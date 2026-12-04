@@ -3,6 +3,7 @@
 mod ala;
 mod alo;
 mod collision;
+mod pose;
 
 /// A chunk of a kind around its bytes.
 fn chunk(kind: u32, body: &[u8]) -> Vec<u8> {
