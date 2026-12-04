@@ -1,6 +1,6 @@
 # Models
 
-How the port reads the game's models and animations, and poses them for the rules: `crates/models`.
+How the port reads the game's models and animations, and sizes and poses them for the rules: `crates/models`.
 
 ## Chunks
 
@@ -94,7 +94,22 @@ What the rules read weapon, hardpoint and effect positions from: a model's bones
   hidden by an animation, so the next track without bits for it shows it, as in the reference.
 - `three`: the three.js maths, in its steps and order, in 64 bits. Only `slerp`'s sine and arc tangent are `libm`'s.
 
-Claude's calls, for the owner to change:
+## Bounds
+
+`model_bounds`: the box and radius of a model built headless, which size a space unit and its hit shape and space a
+campaign's fleets. The box is around each sub-mesh `buildModel` makes a part for (one with a material, triangles and
+vertices, and a shader not for collision, shadows, light or heat) whose mesh is shown and whose shader is solid (not
+additive, nebula, shield, alpha, tree or grass). Each is placed by its mesh's bone at rest, a skinned mesh by the root.
+
+- Of each chain of levels of detail (names ending `_LOD` and a digit), only the first with the most triangles counts.
+- A name whose first `_ALT` with digits has any but `0` is an alternate, and left out.
+- A sub-mesh's own box is around all its vertices; a vertex with a part that is not a finite number stands where the
+  first whole vertex does.
+- Nothing counted gives the box from -1 to 1. The radius is half the box's larger width across x and y.
+
+A model whose skeleton `buildModel` throws on is refused, as for posing.
+
+Claude's calls on posing, for the owner to change:
 
 - Bones are read against the model's root standing at rest. The reference reads them through the unit's place in the
   world and back out by the root's inverse, which agrees to within rounding.
@@ -115,4 +130,8 @@ the bit, over about 26,000 turns between frames. With V8's own sine, 171 cases d
 argument in 100. The arc tangent agreed on all of 200,000 arguments. A skeleton with a ring of parents was not looked
 up in, as the reference may never return.
 
-Still to come in this crate: the box and radius of a headless build, and particle systems (`parseParticles`).
+40,000 more, with meshes (chains of detail, alternates, every kind of shader, hidden, skinned and broken vertices), read
+for positions only as the battle reads them: the box and radius of all 31,658 models `buildModel` built, and their
+poses, the same to the bit with the sine swapped; with V8's own sine, the boxes still the same to the bit.
+
+Still to come in this crate: particle systems (`parseParticles`).
