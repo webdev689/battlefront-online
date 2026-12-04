@@ -1,0 +1,11 @@
+[package]
+name = "meg"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Petroglyph's MEG archives, the packs Empire at War and Forces of Corruption keep their files in: an archive's index, and each file's bytes."
+
+[lints]
+workspace = true

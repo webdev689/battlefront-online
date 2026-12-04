@@ -1,0 +1,76 @@
+# Architecture
+
+How the port is built ([[Servers on Cloudflare, With No Shores' Lessons]]). Built so far: the MEG reader alone
+([[Hand-off]]); the rest is the plan each part is built to. Each choice below not in the owner's words is Claude's
+call, for the owner to change.
+
+## Rooms
+
+- **One room for each shared space:** a skirmish battle in space or on land, a conquest's galaxy, and each battle a
+  conquest opens. The room crate has no network and no clock: its host hands it each player's orders, ticks it at the
+  reference's rate (space 30 a second, `spacebattleworker.js`), and sends each player what their side sees.
+- **The host:** a Cloudflare Worker sends `/room/<name>` to one Durable Object for each room. The object keeps its room
+  in WebAssembly behind a small door, bytes in and bytes out; the Worker's TypeScript carries only bytes and time
+  (No Shores' `server/` and `room-wasm`).
+- **When a battle outgrows an object:** a Durable Object gives one thread and 30 s of CPU an event (No Shores'
+  measure). The room crate is written so the same code also runs natively in a Cloudflare Container, with threads, for
+  a battle that needs it. Which battles need it is measured, not guessed.
+- **Playing alone** (skirmish against the AI, a campaign offline) runs the same room in a worker of the page's own,
+  heard as a server is heard, so the game still plays offline, as the reference does.
+
+## Threads
+
+- **Server:** rooms run side by side, each in its own object. A conquest's battle is a room beside its galaxy's, not
+  a step inside it.
+- **Browser:** one game worker holds the loop, the room's connection, the snapshots, the prediction and every draw,
+  through WebGPU on an `OffscreenCanvas`. The main thread keeps only what browsers allow nowhere else: input, pointer
+  lock, fullscreen, gamepads, sound and typing. Decoding the game's files (textures, video) runs in workers of its own,
+  as the reference already does.
+- **Messages, not shared memory:** shared memory needs cross-origin isolation headers, and Rust's WebAssembly threads
+  still need the nightly compiler (No Shores' Platform Research, "Threads").
+
+## Cost per tick
+
+- **The room runs rules alone.** No animation, particles, sound, camera or drawing: the client makes those from the
+  snapshots.
+- **Each tick has a budget, measured.** Work that need not land in one tick is spread over several, as the
+  reference's scan jobs spread target searches (`scanjobs.js`): path searches, target scans, the AI's plans.
+- **Nearby things are found through a grid**, never by testing every pair.
+- **Hot paths split by authority:** the path search (`wasm/pathsearch.ts`) becomes the room's; the soldiers' poses
+  (`wasm/landpose.ts`) stay the client's.
+- **Measured at the reference's benchmark sizes**, 100 against 100 up to 400 ships a side, from the first space room.
+
+## The wire
+
+- **FlatBuffers from one schema** (No Shores' choice); the protocol's version is the schema's hash.
+- **Orders in:** each player's commands (move, attack, attack-move, guard, stop, abilities, building) numbered, one
+  out of order refused, and each socket held to a budget of messages a second.
+- **Snapshots out, cut for each player:** only what their side sees, so the fog of war is the room's and a client
+  cannot show what it was never sent. Whole first, then only what changed against one the player holds; positions as
+  small whole numbers measured from the room, not 64-bit floats; deflated by the WebSocket. No Shores measured small
+  numbers at 55 to 59% smaller deflated, and only what changed at about 88%.
+- **Prediction only where a player flies a craft** (the reference's Space Battlefront). Orders show when the room takes
+  them; everything else is interpolated between snapshots.
+- **WebSocket now.** No Cloudflare product accepts WebTransport yet; inputs that survive a loss and snapshots that fit
+  a datagram come first, so it can follow.
+
+## The game's data
+
+- **The bake:** the rules need the game's XML database, maps, collision and scripts. A bake reads them from an install
+  the operator owns, through `meg` and the game's file system (archive order, patches, loose files and mods, laid as
+  the reference's `tools/megfs.mjs` lays them), and writes what each room reads.
+- **Baked files are the game's data:** never in git, never served to a browser. No Shores serves its baked files to
+  its rooms alone (`run_worker_first`).
+- **The browser reads the player's own copy** for models, textures, sound and video, as the reference does.
+- **Mods:** the bake takes a stack of mods in the reference's order, and a room opens on one baked stack.
+
+## Scripts
+
+- The story, tutorial and AI scripts are the game's Lua 5.0. The reference runs them on Fengari, a Lua 5.3, with
+  `lua50.js` loading 5.0's compiled chunks. They decide outcomes, so they run in the room.
+- That needs a Lua in pure Rust that builds for WebAssembly and agrees to the bit. Which one, an existing machine or
+  our own, is researched before the AI is ported.
+
+## Open
+
+- The client's language and renderer ([[Hand-off]], "Open questions").
