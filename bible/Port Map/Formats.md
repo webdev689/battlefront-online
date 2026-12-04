@@ -4,9 +4,9 @@ Reading the game's files and building its database. Columns and values: [[Port M
 
 | Reference file | What it does | Authority | Goes to | Status |
 |---|---|---|---|---|
-| `public/js/ala.js` | Parses ALA animation files and caches them; AnimState plays a clip onto a model instance's bones. | data | crates/models (parseALA, clip lengths); AnimState bone posing -> client/src/render | to port |
-| `public/js/alo.js` | Parses ALO models: bones, meshes, materials, proxies; loads whole models or a cheap outline read by ranged requests. | data | crates/models | to port |
-| `public/js/game/animkinds.js` | Lists which numbered ALA animation clips exist for a model, grouped by animation suffix. | data | crates/models | to port |
+| `public/js/ala.js` | Parses ALA animation files and caches them; AnimState plays a clip onto a model instance's bones. | data | crates/models (parseALA, frameKeys, loopTime, animName, file names; AnimState posing for the rules); drawing posed bones -> client/src/render | porting |
+| `public/js/alo.js` | Parses ALO models: bones, meshes, materials, proxies; loads whole models or a cheap outline read by ranged requests. | data | crates/models (parseALO, model file names); the outline's ranged reads (`loadALOOutline`) -> client/src/files | porting |
+| `public/js/game/animkinds.js` | Lists which numbered ALA animation clips exist for a model, grouped by animation suffix. | data | crates/models | ported |
 | `public/js/game/collmesh.js` | Builds collision meshes, extent boxes and shapes from model data, and ray-tests against them. | data | crates/models | to port |
 | `public/js/gamedata.js` | Loads the XML object database: types with variant inheritance, hardpoints, sound events, factions, constants, armour table, text. | data | crates/xml (object database, variants, hardpoints, SFX, factions, music, constants, armour table, categories, type CRCs, spawn lists, skirmish stations and factions, particle files); text loading -> crates/text; unit names -> crates/game; UI colour helpers -> client/src/interface | porting |
 | `public/js/language.js` | Game language list, active language, text file per language with fallback, and refreshing views on a change. | data | crates/gamefs (language ids, text file names, fallback order) and crates/text (reading the text in that order); refreshing views on a change -> client/src/interface | porting |

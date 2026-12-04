@@ -1,0 +1,11 @@
+[package]
+name = "models"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "The game's models and animations: ALO and ALA files, read as the reference reads them."
+
+[lints]
+workspace = true
