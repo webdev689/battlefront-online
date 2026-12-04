@@ -12,7 +12,8 @@ authority, on Cloudflare. Everything else is in the Obsidian vault `bible/`: sta
   memory. A port names the reference file and function it follows (`bible/Porting.md`).
 - **Follow `bible/Rules.md`.** A new rule needs the owner's agreement.
 - **Done means `cargo xtask check` passes** in CI on the pull request's head. Run it before a push.
-- **A pull request for each change.** Merge or deploy only after the owner says yes, every time.
+- **A pull request for each change,** squash-merged by Claude once CI passes on its head
+  (`bible/Decisions/Pull Requests Are Claude's to Open and Merge.md`). Deploy only after the owner says yes.
 - **Verify before claiming.** Say "tested offline" or "tested live" and which commit; anything not yet checked is
   called unchecked.
 - **No game data in git**, not even in tests: a test builds the bytes it needs.

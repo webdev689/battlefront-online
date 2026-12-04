@@ -88,6 +88,13 @@ and `xtask` are built.
 - **The browser reads the player's own copy** for models, textures, sound and video, as the reference does.
 - **Mods:** the bake takes a stack of mods in the reference's order, and a room opens on one baked stack.
 
+## The desktop app
+
+- Tauri, as the reference's ([[The Desktop App Is Claude's Call]]): its Rust side reads the player's install natively
+  through `meg` and `gamefs`, finds Steam and GOG installs and Workshop mods as the reference's does, and serves
+  Windows, macOS, Linux and Android from one app. Its page is the same client as the browser's.
+- WebGPU in each system's web view is checked when the client first draws; Linux's WebKitGTK is the known risk.
+
 ## Scripts
 
 - The story, tutorial and AI scripts are the game's Lua 5.0. The reference runs them on Fengari, a Lua 5.3, with

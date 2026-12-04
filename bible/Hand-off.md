@@ -25,5 +25,4 @@ Formats first, as every rules crate and the bake stand on them:
 
 ## Open questions
 
-- **The desktop app.** The reference's is Tauri (Windows, macOS, Linux, Android); No Shores' is Electron. Which does
-  the port carry?
+None for the owner.
