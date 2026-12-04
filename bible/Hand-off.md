@@ -14,11 +14,13 @@ Where the port stands.
 - `crates/xml`: the reference's lenient XML reader and its object database: types and variants, hardpoints, sound
   events, factions, music, constants, the armour table, categories and skirmish spawns ([[Object Database]]). Ported
   from `xml.js` and most of `gamedata.js`.
-- `crates/js`: text and numbers read as the reference's JavaScript reads them ([[Reading as the Reference Does]]),
-  checked against the reference's own functions on random input, with no difference.
+- `crates/js`: text and numbers read as the reference's JavaScript reads them, and its `Math.min`, `Math.max` and
+  `sort` ([[Reading as the Reference Does]]), checked against the reference's own functions on random input, with
+  no difference.
 - `crates/text`: the MasterTextFile strings in the nearest language the game has, and the unit name files ([[Text]]).
-- `crates/models`: ALO models and ALA animations, clip names and kinds ([[Models]]), from `alo.js`, `ala.js` and
-  `animkinds.js`, checked against the reference's own parsers on random and damaged files, with no difference.
+- `crates/models`: ALO models and ALA animations, clip names and kinds, collision meshes, boxes and the ray test
+  ([[Models]]), from `alo.js`, `ala.js`, `animkinds.js` and `collmesh.js`, checked against the reference's own
+  functions on random and damaged files, with no difference.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `664616f`.
 - The [[Port Map]]: all 684 code files of the reference, each with its authority and where its port goes, held whole
   by the repo checks; and its [[Gaps]], the 48 features to fill.
@@ -27,10 +29,9 @@ Where the port stands.
 
 Formats first, as every rules crate and the bake stand on them:
 
-1. `models` collision: collision meshes, extent boxes and ray tests (`collmesh.js`).
-2. `models` posing: models posed by their animations without drawing them, as the space battle reads weapon and
+1. `models` posing: models posed by their animations without drawing them, as the space battle reads weapon and
    hardpoint positions (`AnimState`, the three.js maths it uses, `model.js` built headless).
-3. The Lua machine: research which (an existing one in pure Rust, or our own) before the scripts and the AI.
+2. The Lua machine: research which (an existing one in pure Rust, or our own) before the scripts and the AI.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text` and `models` are tested on files built in memory. The first check
 against the operator's copy comes with the bake.
