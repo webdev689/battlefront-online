@@ -48,10 +48,32 @@ the two frames a moment lies between. `animation_name` names a model's clip of a
 `animation_kinds` lists the clips a model has of each of the reference's 119 kinds, numbered from 00 until one is
 missing.
 
+## Collision
+
+What the rules test shots and placement against, from a model's bones at rest: each bone's pose is its parent's
+times its own. A bone whose parent is not one of the bones, or that is its own ancestor, makes the reference throw;
+the port refuses the model with `BrokenSkeleton`.
+
+- `collision_mesh`: the collision meshes, leaving out shields.
+- `shape_mesh`: the shown meshes, leaving out hidden and collision meshes and any named for a shadow, light,
+  alternate (`_ALT1` to `_ALT9`), shield or stealth effect.
+- `collision_box`: the first mesh named COLLISIONBOX that has a box, as twelve triangles.
+- `collision_half_extents`, `visible_half_extents`: half the size of the box around the collision meshes' boxes, or
+  the shown ones' leaving out shadows, each placed by its bone; 1 each way when there are none.
+
+A mesh's vertices are placed by its bone, unless it is skinned. Triangles with a corner past the vertices or not a
+finite number are left out. The triangles are kept in a tree of boxes: a box of more than four is split at the middle
+of their centres, sorted along its longest side as the reference's `sort` orders them. `Collision::hit` gives where a
+segment first meets a triangle, as a fraction of its length.
+
+Numbers are worked in 64 bits and kept in 32 where the reference keeps them in a `Float32Array`, so the tree and every
+hit agree with the reference's to the bit. The reference keeps each result per model; whatever keeps models in the
+port keeps these with them.
+
 ## Checked
 
 50,000 random and damaged files and names, read by the reference's own `parseALO`, `parseALA`, `frameKeys`,
-`loopTime` and `animName` and its model file rule: no differences.
+`loopTime` and `animName` and its model file rule: no differences. 20,000 random models, lists and pairs through its
+`collmesh.js`, `sort`, `Math.min` and `Math.max`, with segments cast at each tree: no differences.
 
-Still to come in this crate: collision (`collmesh.js`), posing models for the rules (`AnimState`), and particle
-systems (`parseParticles`).
+Still to come in this crate: posing models for the rules (`AnimState`), and particle systems (`parseParticles`).

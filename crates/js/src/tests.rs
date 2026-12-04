@@ -1,4 +1,4 @@
-use crate::{finite, parse_big_int, parse_float, parse_int, trim, utf8, utf16, windows_1252};
+use crate::{finite, max, min, parse_big_int, parse_float, parse_int, sort_by, trim, utf8, utf16, windows_1252};
 
 #[test]
 fn a_number_is_read_from_the_start_of_its_text_as_parse_float_reads_it() {
@@ -73,4 +73,34 @@ fn utf16_is_read_with_its_mark_dropped_and_broken_halves_replaced() {
 fn utf8_is_read_with_its_mark_dropped_and_broken_sequences_replaced() {
     assert_eq!(utf8(b"\xef\xbb\xbfcaf\xc3\xa9"), "caf\u{e9}");
     assert_eq!(utf8(b"a\xe2\x82b"), "a\u{fffd}b");
+}
+
+#[test]
+fn min_and_max_spread_nan_and_order_the_zeros_as_javascript_does() {
+    assert!(min(1.0, f64::NAN).is_nan() && max(f64::NAN, 1.0).is_nan());
+    assert!(min(0.0, -0.0).is_sign_negative() && min(-0.0, 0.0).is_sign_negative());
+    assert!(max(-0.0, 0.0).is_sign_positive() && max(0.0, -0.0).is_sign_positive());
+    assert_eq!((min(2.0, -3.0), max(2.0, -3.0)), (-3.0, 2.0));
+}
+
+fn sorted(values: &[f64]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..values.len()).collect();
+    sort_by(&mut order, |&first, &second| values[first] - values[second]);
+    order
+}
+
+#[test]
+fn a_short_list_sorts_as_v8_sorts_it_even_against_nan() {
+    assert_eq!(sorted(&[2.0, 1.0, 2.0, 1.0]), [1, 3, 0, 2]);
+    assert_eq!(sorted(&[3.0, f64::NAN, 1.0, 2.0, 0.0]), [0, 1, 4, 2, 3]);
+    assert_eq!(sorted(&[5.0, 4.0, 3.0, f64::NAN, 1.0, 2.0]), [4, 5, 2, 1, 0, 3]);
+    assert_eq!(sorted(&[]), [0; 0]);
+}
+
+#[test]
+fn a_long_list_sorts_stably() {
+    let values: Vec<f64> = (0..100).rev().map(|place| f64::from(place % 7)).collect();
+    let mut stable: Vec<usize> = (0..values.len()).collect();
+    stable.sort_by(|&first, &second| values[first].total_cmp(&values[second]));
+    assert_eq!(sorted(&values), stable);
 }

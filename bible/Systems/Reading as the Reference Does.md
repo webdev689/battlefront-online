@@ -9,6 +9,10 @@ differ at the edges, so `crates/js` holds JavaScript's:
 - `parse_big_int`: what `BigInt` takes (`0x`, `0o`, `0b`, a sign only in decimal, empty text as 0).
 - `windows_1252`, `utf16`, `utf8`: bytes as `TextDecoder` decodes them, its byte order mark dropped and broken
   sequences as U+FFFD.
+- `min`, `max`: `Math.min` and `Math.max`, NaN when either number is, and -0 below +0.
+- `sort_by`: `Array.prototype.sort` with a comparison, as V8 sorts. Below 64 items it is V8's own steps, so a
+  comparison against NaN orders as V8 orders; longer lists are sorted stably, which is V8's order when the comparison
+  is consistent.
 
 ## How it was checked
 

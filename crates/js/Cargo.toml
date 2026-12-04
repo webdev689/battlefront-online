@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
-description = "Text and numbers read as the reference's JavaScript reads them: its white space, trim, parseFloat, parseInt, BigInt and TextDecoder."
+description = "Text and numbers read as the reference's JavaScript reads them: its white space, trim, parseFloat, parseInt, BigInt, TextDecoder, Math.min, Math.max and sort."
 
 [lints]
 workspace = true
