@@ -1,6 +1,5 @@
 //! Data files in memory, read as the game's.
 
-mod js;
 mod objects;
 mod parse;
 mod skirmish;

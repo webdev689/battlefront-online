@@ -4,10 +4,9 @@
 //! data file the game's lists name into tables of objects: types and their variants, hardpoints, sound events,
 //! factions and music events, with the constants, the armour table and the object categories. An [`Object`] reads its
 //! own values first, then those of the object it is a variant of. Text is read the way the reference's JavaScript
-//! reads it ([`js`]), so every value is the same to the bit natively and as WebAssembly.
+//! reads it (the `js` crate), so every value is the same to the bit natively and as WebAssembly.
 
 mod database;
-pub mod js;
 mod node;
 mod object;
 mod parse;

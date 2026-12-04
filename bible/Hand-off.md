@@ -13,8 +13,10 @@ Where the port stands.
   file-system parts of `mods.js`, `language.js` and `vfs.rs`. Tested offline, against folders built in memory.
 - `crates/xml`: the reference's lenient XML reader and its object database: types and variants, hardpoints, sound
   events, factions, music, constants, the armour table, categories and skirmish spawns ([[Object Database]]). Ported
-  from `xml.js` and most of `gamedata.js`; checked against the reference's own parser and number reading on random
-  input, with no difference.
+  from `xml.js` and most of `gamedata.js`.
+- `crates/js`: text and numbers read as the reference's JavaScript reads them ([[Reading as the Reference Does]]),
+  checked against the reference's own functions on random input, with no difference.
+- `crates/text`: the MasterTextFile strings in the nearest language the game has, and the unit name files ([[Text]]).
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `664616f`.
 - The [[Port Map]]: all 684 code files of the reference, each with its authority and where its port goes, held whole
   by the repo checks; and its [[Gaps]], the 48 features to fill.
@@ -23,11 +25,10 @@ Where the port stands.
 
 Formats first, as every rules crate and the bake stand on them:
 
-1. `text`: the MasterTextFile strings, the language order and the unit name files.
-2. `models`: ALO and ALA, with what the rules read (positions, collision, clip lengths).
-3. The Lua machine: research which (an existing one in pure Rust, or our own) before the scripts and the AI.
+1. `models`: ALO and ALA, with what the rules read (positions, collision, clip lengths).
+2. The Lua machine: research which (an existing one in pure Rust, or our own) before the scripts and the AI.
 
-Not yet checked against a real install: `gamefs` and `xml` are tested on files built in memory. The first check
+Not yet checked against a real install: `gamefs`, `xml` and `text` are tested on files built in memory. The first check
 against the operator's copy comes with the bake.
 
 ## Open questions

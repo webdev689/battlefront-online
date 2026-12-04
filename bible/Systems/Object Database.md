@@ -15,9 +15,8 @@ How the port reads the game's data files: `crates/xml`.
   value.
 - A `<` that starts no tag is text.
 
-Values are read with JavaScript's white space, `trim`, `parseFloat`, `parseInt` and `BigInt` (`xml::js`), which differ
-from Rust's at the edges. A differential run against the reference's own functions, 65,000 random inputs a run, found
-no difference.
+Values are read as JavaScript reads them ([[Reading as the Reference Does]]). A differential run against the
+reference's own `parseXML`, 20,000 random inputs a run, found no difference.
 
 ## The database
 
@@ -56,7 +55,7 @@ with (`spawn_list`, `skirmish_station`, `skirmish_factions`).
 
 ## Not here
 
-- The MasterTextFile strings and the language switch: `crates/text`.
+- The MasterTextFile strings: `crates/text` ([[Text]]). The language switch: the client.
 - Unit names dealt from the name files: `crates/game`.
 - Faction colours for the interface: the client.
 - The sandbox's live value changes: with the sandbox mode.

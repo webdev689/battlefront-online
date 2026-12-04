@@ -1,4 +1,4 @@
-use crate::js::{finite, parse_big_int, parse_float, parse_int, trim, windows_1252};
+use crate::{finite, parse_big_int, parse_float, parse_int, trim, utf8, utf16, windows_1252};
 
 #[test]
 fn a_number_is_read_from_the_start_of_its_text_as_parse_float_reads_it() {
@@ -56,4 +56,21 @@ fn bytes_are_read_as_windows_1252() {
 fn trimming_takes_javascript_s_white_space() {
     assert_eq!(trim("\u{a0}\u{feff} x \u{3000}"), "x");
     assert_eq!(trim("\u{85}x"), "\u{85}x");
+}
+
+#[test]
+fn utf16_is_read_with_its_mark_dropped_and_broken_halves_replaced() {
+    assert_eq!(utf16(&[0xff, 0xfe, b'h', 0, b'i', 0], true), "hi");
+    assert_eq!(utf16(&[0, b'h', 0xd8, 0x3d, 0xde, 0x00], false), "h\u{1f600}");
+    assert_eq!(utf16(&[0x00, 0xdc, b'x', 0], true), "\u{fffd}x");
+    assert_eq!(utf16(&[0x3d, 0xd8, b'x', 0], true), "\u{fffd}x");
+    assert_eq!(utf16(&[b'x', 0, 0x3d, 0xd8, 7], true), "x\u{fffd}");
+    assert_eq!(utf16(&[b'x', 0, 7], true), "x\u{fffd}");
+    assert_eq!(utf16(&[b'a', 0, 0xff, 0xfe], true), "a\u{feff}");
+}
+
+#[test]
+fn utf8_is_read_with_its_mark_dropped_and_broken_sequences_replaced() {
+    assert_eq!(utf8(b"\xef\xbb\xbfcaf\xc3\xa9"), "caf\u{e9}");
+    assert_eq!(utf8(b"a\xe2\x82b"), "a\u{fffd}b");
 }

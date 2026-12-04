@@ -2,11 +2,11 @@
 //! sound event, faction and music event the game's data files name, its constants, its armour table and its object
 //! categories, read in the reference's order.
 
-use crate::js::{parse_big_int, parse_float, trim};
 use crate::node::Node;
 use crate::object::{Object, Record, Table};
 use crate::parse::parse;
 use indexmap::IndexMap;
+use js::{parse_big_int, parse_float, trim};
 use std::collections::BTreeMap;
 
 /// Where the data files lie.
