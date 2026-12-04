@@ -11,5 +11,6 @@ The port's notes. Each says how things work now; decisions are kept apart, in th
   - [[Object Database]]: reading its data files.
   - [[Text]]: its strings and unit names.
   - [[Models]]: its models and animations.
+  - [[Maps]]: its maps.
   - [[Reading as the Reference Does]]: values read as JavaScript reads them.
 - `Decisions/`: the owner's decisions.
