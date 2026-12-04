@@ -1,0 +1,62 @@
+# Object Database
+
+How the port reads the game's data files: `crates/xml`.
+
+## Reading XML
+
+`parse` reads a file as the reference's `parseXML` does, token for token, so a mod's broken XML reads the same:
+
+- Bytes are windows-1252, as the reference's `fetchText` decodes them.
+- Comments, declarations and CDATA are dropped; entities are kept as written.
+- An end tag closes the nearest open element of its name, whatever its case. A stray end tag closes the element on
+  top only when that element holds no others.
+- Elements left open end with the file; text after the last tag is dropped.
+- An attribute is a name, `=` and a quoted value; anything else in a tag is passed over. A repeated name keeps its last
+  value.
+- A `<` that starts no tag is text.
+
+Values are read with JavaScript's white space, `trim`, `parseFloat`, `parseInt` and `BigInt` (`xml::js`), which differ
+from Rust's at the edges. A differential run against the reference's own functions, 65,000 random inputs a run, found
+no difference.
+
+## The database
+
+`Database::load` reads, through a function that gives a file's bytes by its game path:
+
+1. The object types of every file GameObjectFiles.xml lists, then links each variant to the type its
+   `Variant_Of_Existing_Type` names.
+2. The hardpoints of HardPointDataFiles.xml, linked the same way.
+3. The sound events of SFXEventFiles.xml, each linked to its `Use_Preset`.
+4. GameConstants.xml, and from it the armour table (`Damage_To_Armor_Mod`). Without it the game cannot be read.
+5. The factions of FactionFiles.xml, or of Factions.xml and Expansion_Factions.xml when it names none.
+6. The object categories of Enum/GameObjectCategoryType.xml, and the music events of MusicEvents.xml.
+
+A list file names files by `File` elements at any depth. A missing data file is passed over.
+
+## Objects
+
+An object is each element with a `Name` inside each top-level element of a data file. Its values are kept by tag in
+small letters, trimmed, every one in order; an element holding elements is kept whole as a block. A block wrapping a
+value list in one more copy of its own tag gives the list as values too, as the game reads it.
+
+A table keeps objects by name in capitals, in the order names were first read. A later object of a name takes the
+earlier's place; only the last is linked to a parent. A link that would make a loop is refused.
+
+An `Object` reads its own values first, then its parent's, and on up:
+
+- `str`: the last value, `num`: the number it starts with, `bool`: `yes`, `true` or `1`.
+- `list`: every word, split at white space, commas and bars. `tuples`: each value split at commas. `vec`: numbers.
+- `sub`: blocks. `behaviors`, `own_categories`, `has_property`.
+- `num` of the two required base levels gives them as the game reads them (`base_levels`): a unit for sale that is
+  no hero and no ground structure needs a ground base of 1 when it names no level.
+
+The database adds the armour table (`damage_mod`, 1 by default), categories with every category sharing a bit
+(`categories`, `is_category_list`), types by the CRC-32 of their name (`type_by_crc`), and what a skirmish starts
+with (`spawn_list`, `skirmish_station`, `skirmish_factions`).
+
+## Not here
+
+- The MasterTextFile strings and the language switch: `crates/text`.
+- Unit names dealt from the name files: `crates/game`.
+- Faction colours for the interface: the client.
+- The sandbox's live value changes: with the sandbox mode.

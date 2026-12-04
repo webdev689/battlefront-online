@@ -1,0 +1,59 @@
+use crate::js::{finite, parse_big_int, parse_float, parse_int, trim, windows_1252};
+
+#[test]
+fn a_number_is_read_from_the_start_of_its_text_as_parse_float_reads_it() {
+    let read = [
+        ("12", 12.0),
+        ("  -3.5 tons", -3.5),
+        ("\u{a0}\t.5", 0.5),
+        ("5.", 5.0),
+        ("5.e3", 5000.0),
+        ("1e", 1.0),
+        ("1e+2x", 100.0),
+        ("+7", 7.0),
+        ("0x10", 0.0),
+        ("1,5", 1.0),
+        ("-Infinity", f64::NEG_INFINITY),
+    ];
+    for (text, number) in read {
+        assert_eq!(parse_float(text).to_bits(), number.to_bits(), "{text}");
+    }
+    for text in ["", ".", "-", "e5", "abc", "infinity"] {
+        assert!(parse_float(text).is_nan(), "{text}");
+    }
+    assert_eq!(parse_float("-0").to_bits(), (-0.0_f64).to_bits());
+    assert_eq!(finite(parse_float("Infinity")), None);
+}
+
+#[test]
+fn a_whole_number_is_read_as_parse_int_reads_it() {
+    assert_eq!(parse_int(" 42abc"), Some(42));
+    assert_eq!(parse_int("-3.9"), Some(-3));
+    assert_eq!(parse_int("+0"), Some(0));
+    assert_eq!(parse_int("x1"), None);
+    assert_eq!(parse_int("99999999999999999999"), Some(i64::MAX));
+}
+
+#[test]
+fn a_big_int_is_read_where_javascript_reads_one() {
+    assert_eq!(parse_big_int(" 4 "), Some(4));
+    assert_eq!(parse_big_int(""), Some(0));
+    assert_eq!(parse_big_int("-8"), Some(-8));
+    assert_eq!(parse_big_int("0x10"), Some(16));
+    assert_eq!(parse_big_int("0B101"), Some(5));
+    for text in ["1.0", "1e3", "-0x10", "0x", "ten"] {
+        assert_eq!(parse_big_int(text), None, "{text}");
+    }
+}
+
+#[test]
+fn bytes_are_read_as_windows_1252() {
+    assert_eq!(windows_1252(b"Ackbar\x92s \x80 caf\xe9"), "Ackbar\u{2019}s \u{20ac} caf\u{e9}");
+    assert_eq!(windows_1252(b"\x81\x9d"), "\u{81}\u{9d}");
+}
+
+#[test]
+fn trimming_takes_javascript_s_white_space() {
+    assert_eq!(trim("\u{a0}\u{feff} x \u{3000}"), "x");
+    assert_eq!(trim("\u{85}x"), "\u{85}x");
+}

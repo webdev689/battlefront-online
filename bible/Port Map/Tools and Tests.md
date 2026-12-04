@@ -245,6 +245,6 @@ The reference's development tools and tests. Columns and values: [[Port Map]].
 | `tools/test-weapon-scatter.mjs` | Checks weapon scatter: projectile counts, inaccuracy by hardpoint and target category, doubled in space. | tool | crates/tactical tests | to port |
 | `tools/test-weather-lightning.mjs` | Checks weather lightning flash timing and frames. | tool | client/src/render tests | to port |
 | `tools/test-wind-disturbance.mjs` | Checks particle wind from moving units: wake weight, the front sector and the radius. | tool | client/src/render tests | to port |
-| `tools/test-xml-nested-list.mjs` | Checks a value list nested inside a second copy of its own tag is still read. | tool | crates/xml tests | to port |
+| `tools/test-xml-nested-list.mjs` | Checks a value list nested inside a second copy of its own tag is still read. | tool | crates/xml tests | ported |
 | `tools/typeinfo.mjs` | Prints an object type's and its parents' properties and blocks matching a pattern, via the dev server. | tool | tools/ (a data inspection command on crates/xml) | to port |
 | `tools/vendor.mjs` | Copies three.js, the ffmpeg core and fengari from node_modules into public/vendor. | tool | not ported: packages come through npm; three.js and fengari are dropped | not ported |
