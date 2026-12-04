@@ -4,6 +4,28 @@ How the port is built ([[Servers on Cloudflare, With No Shores' Lessons]]). Buil
 ([[Hand-off]]); the rest is the plan each part is built to. Each choice below not in the owner's words is Claude's
 call, for the owner to change.
 
+## Code layout
+
+Where each part of the port lives; the [[Port Map]] sends every file of the reference to one of these. Only `meg`
+and `xtask` are built.
+
+- **Formats** (`crates/`): `meg` archives; `gamefs` the game's file system (archive order, patches, loose files,
+  mods, languages); `xml` the game's XML and its object database with variant inheritance; `text` the MasterTextFile
+  strings; `models` ALO and ALA models and animations (skeletons, meshes, proxies, hardpoints, collision); `maps` map
+  files (terrain, passability, markers, regions).
+- **Scripts**: `lua` a Lua 5.0 machine in pure Rust; `scripts` the game's script API that Lua calls.
+- **Rules**: `game` what every rules crate stands on (each room's seeded random stream, game time in ticks, the
+  rule mode, the names dealt to units); `paths` path search and routes; `tactical` what both battle kinds share (objects, health, shields,
+  armour and damage, weapons and projectiles, fog of war, abilities' common parts, victory); `space`; `land`;
+  `galaxy`; `ai` the computer players; `saves` a room's state saved and loaded.
+- **Rooms**: `protocol` every message between a browser and a room; `room` a room (players, orders, ticks,
+  snapshots for each player); `room-wasm` the room behind its WebAssembly door; `client-wasm` the client's door
+  (formats for drawing, prediction of a craft flown); `bake` an install read into what rooms read.
+- **Client** (`client/src/`): `boot` the page and the main thread's share; `files` the player's own copy; `textures`
+  DDS decoding; `render` WebGPU drawing, the D3D9 effects translated; `camera`; `interface`; `audio`; `video` Bink;
+  `network` the room's connection, snapshots, interpolation, prediction and the lobby; `debug`.
+- **Elsewhere**: `server/` the Cloudflare Workers (the rooms' host, the lobby); `desktop/` the apps; `tools/`.
+
 ## Rooms
 
 - **One room for each shared space:** a skirmish battle in space or on land, a conquest's galaxy, and each battle a
@@ -35,6 +57,8 @@ call, for the owner to change.
   snapshots.
 - **Each tick has a budget, measured.** Work that need not land in one tick is spread over several, as the
   reference's scan jobs spread target searches (`scanjobs.js`): path searches, target scans, the AI's plans.
+- **Budgets count work, never time.** The reference budgets path searches by elapsed time, on which no two
+  machines agree; the room counts the search's steps.
 - **Nearby things are found through a grid**, never by testing every pair.
 - **Hot paths split by authority:** the path search (`wasm/pathsearch.ts`) becomes the room's; the soldiers' poses
   (`wasm/landpose.ts`) stay the client's.
@@ -71,6 +95,11 @@ call, for the owner to change.
 - That needs a Lua in pure Rust that builds for WebAssembly and agrees to the bit. Which one, an existing machine or
   our own, is researched before the AI is ported.
 
-## Open
+## The client
 
-- The client's language and renderer ([[Hand-off]], "Open questions").
+- Strict TypeScript drawing with WebGPU alone ([[The Client Is TypeScript Drawing With WebGPU]]), from the game
+  worker ("Threads" above).
+- The game's files are read through the format crates compiled to WebAssembly (`client-wasm`), so the bake and the
+  client read them one way. Decoding that only serves drawing or sound (textures, video) is the client's own, in
+  workers.
+- The same door predicts a craft the player flies, with the room's own rules.

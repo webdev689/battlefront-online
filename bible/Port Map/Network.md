@@ -1,0 +1,22 @@
+# Network
+
+Multiplayer, the lobby and keeping players in step. Columns and values: [[Port Map]].
+
+| Reference file | What it does | Authority | Goes to | Status |
+|---|---|---|---|---|
+| `lobby/src/content.js` | Checks and trims the game and mod description a host attaches to its lobby listing, dropping anything malformed. | host | server/ (lobby listing) | to port |
+| `lobby/src/index.js` | Cloudflare Worker with Durable Objects: game list registry, chat hall, and per-game WebSocket relay between host and peers, rate-limited. | host | server/ (lobby: game list and chat hall); its per-game host-to-peer relay is replaced by the room | to port |
+| `public/js/game/desyncreport.js` | Hashes unit and galaxy state and compares peers' reports to find lockstep desyncs. | replaced | nothing: room state is authoritative, so no peer desync hashes or reports | not ported |
+| `public/js/game/galacticmpbattle.js` | Multiplayer galactic battles: launches tactical battles, collects and checks peers' reports, picks a host, applies results. | replaced | the room runs each galactic battle and applies its result itself; no peer reports, timeouts or host hand-off | not ported |
+| `public/js/game/galacticnet.js` | Galactic multiplayer: builds and validates order messages, runs them, hashes state, pumps lockstep turns. | split | runCommand (order checks and effects) -> crates/galaxy; orders/recordRef/fleetRef -> crates/protocol; GalacticNet lockstep pump and galaxyHash -> replaced by room ticks | to port |
+| `public/js/game/hotjoin.js` | Host keeps a running battle listed and lets joiners take an open slot, then adds or relaunches them in. | replaced | crates/room (a player joining a running room takes an open seat); server/ lobby keeps the running room listed | not ported |
+| `public/js/game/lobbycontent.js` | Describes what a hosted game runs for the game list: version, data fingerprint hash, edition and mod list. | client | client/src/network | to port |
+| `public/js/game/mpgalaxyframe.js` | Opens each multiplayer galaxy in a new iframe on its own lockstep channel, carrying epoch, leavers, speed and hot-join seats. | replaced | crates/room keeps one galaxy room across campaigns; client/src/network reconnects to it, no per-galaxy frame or channel | not ported |
+| `public/js/game/multiplayer.js` | Lobby screens: game list, chat, host options, joining by code or link, and the staging room's slots and seed. | client | client/src/network (lobby screens); staging decisions (seed, slots, version and data match) -> server/ lobby | to port |
+| `public/js/game/netgame.js` | Lockstep: puts peers' orders into turns, waits for acks, hashes state to catch desyncs, resyncs from saves, formats chat. | replaced | crates/room (order queue per tick) and protocol (orders, chat); turn acks, desync hashes and resync dropped | not ported |
+| `public/js/game/shooternet.js` | Battlefront multiplayer: host runs the battle and streams snapshots; clients interpolate and send deploy, take and enter requests. | replaced | crates/room snapshots per player and protocol; its client-side snapshot interpolation -> client/src/network | not ported |
+| `public/js/game/spacemirror.js` | Page mirror of the battle thread: starts the worker, applies step records and events to the drawn world, sends commands. | client | client/src/network (apply snapshots and events, interpolate, send orders and direct controls); lockstep frame pacing -> replaced | to port |
+| `public/js/game/spacenet.js` | Space Battlefront multiplayer: host runs battle and streams records; clients fly their own craft locally and send its pose. | replaced | crates/room runs every space Battlefront battle; pilots' controls via crates/protocol to crates/space; own craft prediction -> client-wasm; HangarCrew walkers -> client/src/render | not ported |
+| `public/js/game/unitposes.js` | Packed per-unit previous, current, true and shown poses for drawing between simulation steps. | client | client/src/network | to port |
+| `public/js/net.js` | Multiplayer transport: WebRTC links between host and peers with lobby relay fallback, chunked messages, game list, chat hall. | replaced | client/src/network: one room connection replaces the WebRTC peer mesh and lobby relay; game list and chat hall client kept | not ported |
+| `src-tauri/src/invite.rs` | Turns playeaw:// invite links into a join query and registers the link handler on each system. | desktop | desktop/ | to port |
