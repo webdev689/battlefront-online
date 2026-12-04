@@ -20,7 +20,10 @@ Where the port stands.
 - `crates/text`: the MasterTextFile strings in the nearest language the game has, and the unit name files ([[Text]]).
 - `crates/models`: ALO models and ALA animations, clip names and kinds, collision meshes, boxes and the ray test
   ([[Models]]), from `alo.js`, `ala.js`, `animkinds.js` and `collmesh.js`, checked against the reference's own
-  functions on random and damaged files, with no difference.
+  functions on random and damaged files, with no difference. Models posed by their clips without drawing them: the
+  bones of `buildModel` headless, `bone` with `rigKey`, `AnimState` and `sim.js`'s `restPose`, over three.js's maths
+  in `three`; the same to the bit as the reference with its sine taken from `libm`, and within the last bits of
+  V8's own sine. Tested offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `664616f`.
 - The [[Port Map]]: all 684 code files of the reference, each with its authority and where its port goes, held whole
   by the repo checks; and its [[Gaps]], the 48 features to fill.
@@ -29,8 +32,8 @@ Where the port stands.
 
 Formats first, as every rules crate and the bake stand on them:
 
-1. `models` posing: models posed by their animations without drawing them, as the space battle reads weapon and
-   hardpoint positions (`AnimState`, the three.js maths it uses, `model.js` built headless).
+1. `models` bounds: the box and radius of `buildModel` built headless, which size a space unit and its hit shape
+   (its LOD and alternate choice, see-through shaders, each geometry's bounds placed by its bone).
 2. The Lua machine: research which (an existing one in pure Rust, or our own) before the scripts and the AI.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text` and `models` are tested on files built in memory. The first check

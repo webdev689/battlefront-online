@@ -11,6 +11,8 @@ publish = false
 [workspace.dependencies]
 # Maps kept in the order their keys were first set, as the reference's JavaScript maps keep them.
 indexmap = "2"
+# The maths the platform may round its own way (sine, arc tangent), the same to the bit on every machine.
+libm = "0.2"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

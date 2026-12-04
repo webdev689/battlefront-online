@@ -8,14 +8,14 @@ use crate::alo::{Mesh, Model};
 
 const IDENTITY: [f64; 12] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0];
 
-/// A skeleton the reference cannot walk: a bone's parent is not one of its bones, or a bone is its own ancestor. The
-/// reference throws there, and the unit is not made.
+/// A skeleton the reference cannot walk: a bone's parent is not one of its bones; for collision, a bone is its own
+/// ancestor; for posing, a bone has no pose. The reference throws there, and the unit is not made.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BrokenSkeleton;
 
 impl std::fmt::Display for BrokenSkeleton {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("a bone's parent is missing, or a bone is its own ancestor")
+        formatter.write_str("a bone's parent or pose is missing, or a bone is its own ancestor")
     }
 }
 

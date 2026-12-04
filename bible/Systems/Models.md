@@ -1,6 +1,6 @@
 # Models
 
-How the port reads the game's models and animations: `crates/models`.
+How the port reads the game's models and animations, and poses them for the rules: `crates/models`.
 
 ## Chunks
 
@@ -70,10 +70,49 @@ Numbers are worked in 64 bits and kept in 32 where the reference keeps them in a
 hit agree with the reference's to the bit. The reference keeps each result per model; whatever keeps models in the
 port keeps these with them.
 
+## Posing
+
+What the rules read weapon, hardpoint and effect positions from: a model's bones posed without drawing them, as
+`buildModel` builds them headless and `AnimState` plays a clip on them.
+
+- `Pose::new`: each bone's place, turn and scale taken from its matrix as three.js's `decompose` takes them, a matrix
+  that mirrors read as one whose first axis is turned about. A bone whose parent is not one of the bones, or that has
+  no pose, makes the reference throw; the port refuses the model with `BrokenSkeleton`. A bone that is its own parent
+  or ancestor hangs from nothing: three.js never reaches it, so its matrix stays as made, with no place or turn.
+- `PosedBone::world`: the bone's matrix against the model's root, its parent's times its own, sixteen numbers column
+  after column as three.js keeps them.
+- `Pose::bone`: a bone by its name in any case, the last of that name; else by the part of a body its name says
+  (`rigKey`): `Bip01 L Hand`, `L_Hand`, `LeftHand` and `Hand_L` are each the left hand. The spine, chest and torso are
+  the spine's bones above the head, in order; no name finds the spine itself, as none finds it in the reference.
+- `AnimationState`: a clip's moment, moved on by `step` or `advance` at its speed. Looping, it comes round after all
+  but its last frame; else it stops 0.0001 seconds short of its end. Each track moves the bone at its place when that
+  bone has its name, else the last bone of its name in any case, else, with no name, the bone at its place. A bone
+  takes its place between the two frames' positions, its turn between their turns the short way round (`slerp`), a
+  held turn when the track has no frames of turns, and its visibility from the first frame's bit. A bone an
+  animation hid shows as it did before once a track without bits plays on it.
+- `Pose::rest`: every bone back as the file stands and shows it (`restPose` in `sim.js`), each hidden one marked as
+  hidden by an animation, so the next track without bits for it shows it, as in the reference.
+- `three`: the three.js maths, in its steps and order, in 64 bits. Only `slerp`'s sine and arc tangent are `libm`'s.
+
+Claude's calls, for the owner to change:
+
+- Bones are read against the model's root standing at rest. The reference reads them through the unit's place in the
+  world and back out by the root's inverse, which agrees to within rounding.
+- What only drawing does to bones stays with the client: the first update's showing of a hidden bone that holds
+  others, so its children draw (`syncSkins`), and updates put off for distant units (`lazy`).
+- Where a head hangs in a ring of parents, the port stops at the ring, where the reference never returns.
+
 ## Checked
 
 50,000 random and damaged files and names, read by the reference's own `parseALO`, `parseALA`, `frameKeys`,
 `loopTime` and `animName` and its model file rule: no differences. 20,000 random models, lists and pairs through its
 `collmesh.js`, `sort`, `Math.min` and `Math.max`, with segments cast at each tree: no differences.
 
-Still to come in this crate: posing models for the rules (`AnimState`), and particle systems (`parseParticles`).
+40,000 random skeletons, clips and runs of steps, seeks, rests and lookups, through the reference's own
+`buildModel` (headless), `AnimState`, `bone` and `restPose`, with V8's sine swapped for `libm`'s: no differences, to
+the bit, over about 26,000 turns between frames. With V8's own sine, 171 cases differ, in numbers only and by under
+10⁻¹⁵ of the bone's largest: V8 takes its sine from glibc, which differs from `libm`'s in the last bit for about 1
+argument in 100. The arc tangent agreed on all of 200,000 arguments. A skeleton with a ring of parents was not looked
+up in, as the reference may never return.
+
+Still to come in this crate: the box and radius of a headless build, and particle systems (`parseParticles`).
