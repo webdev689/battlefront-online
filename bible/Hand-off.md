@@ -23,7 +23,7 @@ Where the port stands.
   functions on random and damaged files, with no difference. Models posed by their clips without drawing them: the
   bones of `buildModel` headless, `bone` with `rigKey`, `AnimState` and `sim.js`'s `restPose`, over three.js's maths
   in `three`; the same to the bit as the reference with its sine taken from `libm`, and within the last bits of
-  V8's own sine. Tested offline.
+  V8's own sine. The box and radius of a headless build (`model_bounds`), the same to the bit. Tested offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `664616f`.
 - The [[Port Map]]: all 684 code files of the reference, each with its authority and where its port goes, held whole
   by the repo checks; and its [[Gaps]], the 48 features to fill.
@@ -32,8 +32,8 @@ Where the port stands.
 
 Formats first, as every rules crate and the bake stand on them:
 
-1. `models` bounds: the box and radius of `buildModel` built headless, which size a space unit and its hit shape
-   (its LOD and alternate choice, see-through shaders, each geometry's bounds placed by its bone).
+1. `maps`: the game's TED map files (`ted.js`): headers, players, markers, zones, terrain and objects, which the
+   land battles, skirmish and the bake stand on.
 2. The Lua machine: research which (an existing one in pure Rust, or our own) before the scripts and the AI.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text` and `models` are tested on files built in memory. The first check

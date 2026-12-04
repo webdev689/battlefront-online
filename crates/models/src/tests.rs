@@ -2,6 +2,7 @@
 
 mod ala;
 mod alo;
+mod bounds;
 mod collision;
 mod pose;
 
