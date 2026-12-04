@@ -2,8 +2,8 @@
 //! `particleFile` in the reference's `gamedata.js`).
 
 use crate::database::Database;
-use crate::js::{parse_int, trim};
 use crate::object::Object;
+use js::{parse_int, trim};
 
 /// The tech levels a station names spawned units for, 0 to 5.
 pub const SPAWN_TIERS: usize = 6;

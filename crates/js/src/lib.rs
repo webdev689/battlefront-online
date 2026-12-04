@@ -1,6 +1,12 @@
-//! Text read as the reference's JavaScript reads it: bytes as windows-1252 (its `fetchText`), its white space (`\s`,
-//! `trim`), `parseFloat`, `parseInt` and `BigInt`. Rust's own differ at the edges, and the rules must read every
-//! value the same.
+//! Text and numbers read as the reference's JavaScript reads them: bytes decoded as its `TextDecoder` decodes them,
+//! its white space (`\s`, `trim`), `parseFloat`, `parseInt` and `BigInt`. Rust's own differ at the edges, and the
+//! rules must read every value the same.
+
+mod decode;
+#[cfg(test)]
+mod tests;
+
+pub use decode::{utf8, utf16, windows_1252};
 
 /// Whether JavaScript counts a character as white space.
 pub fn is_space(character: char) -> bool {
@@ -18,24 +24,6 @@ pub fn is_space_byte(byte: u8) -> bool {
 
 pub fn trim(text: &str) -> &str {
     text.trim_matches(is_space)
-}
-
-/// The characters of 0x80 to 0x9f in windows-1252, as browsers decode it; the rest are Latin-1.
-const HIGH: [char; 32] = [
-    '\u{20ac}', '\u{81}', '\u{201a}', '\u{192}', '\u{201e}', '\u{2026}', '\u{2020}', '\u{2021}', '\u{2c6}', '\u{2030}',
-    '\u{160}', '\u{2039}', '\u{152}', '\u{8d}', '\u{17d}', '\u{8f}', '\u{90}', '\u{2018}', '\u{2019}', '\u{201c}',
-    '\u{201d}', '\u{2022}', '\u{2013}', '\u{2014}', '\u{2dc}', '\u{2122}', '\u{161}', '\u{203a}', '\u{153}', '\u{9d}',
-    '\u{17e}', '\u{178}',
-];
-
-pub fn windows_1252(bytes: &[u8]) -> String {
-    bytes
-        .iter()
-        .map(|&byte| match byte {
-            0x80..=0x9f => HIGH[usize::from(byte - 0x80)],
-            _ => char::from(byte),
-        })
-        .collect()
 }
 
 /// `parseFloat`: the number its text starts with, after white space; NaN when it starts with none.

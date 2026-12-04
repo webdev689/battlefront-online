@@ -1,17 +1,16 @@
 # Architecture
 
-How the port is built ([[Servers on Cloudflare, With No Shores' Lessons]]). Built so far: the MEG reader alone
-([[Hand-off]]); the rest is the plan each part is built to. Each choice below not in the owner's words is Claude's
-call, for the owner to change.
+How the port is built ([[Servers on Cloudflare, With No Shores' Lessons]]). What is built so far is in the
+[[Hand-off]]; the rest is the plan each part is built to. Each choice below not in the owner's words is Claude's call,
+for the owner to change.
 
 ## Code layout
 
-Where each part of the port lives; the [[Port Map]] sends every file of the reference to one of these. Only `meg`
-and `xtask` are built.
+Where each part of the port lives; the [[Port Map]] sends every file of the reference to one of these.
 
-- **Formats** (`crates/`): `meg` archives; `gamefs` the game's file system (archive order, patches, loose files,
+- **Formats** (`crates/`): `js` text and numbers read as the reference's JavaScript reads them; `meg` archives; `gamefs` the game's file system (archive order, patches, loose files,
   mods, languages); `xml` the game's XML and its object database with variant inheritance; `text` the MasterTextFile
-  strings; `models` ALO and ALA models and animations (skeletons, meshes, proxies, hardpoints, collision); `maps` map
+  strings and the unit name files; `models` ALO and ALA models and animations (skeletons, meshes, proxies, hardpoints, collision); `maps` map
   files (terrain, passability, markers, regions).
 - **Scripts**: `lua` a Lua 5.0 machine in pure Rust; `scripts` the game's script API that Lua calls.
 - **Rules**: `game` what every rules crate stands on (each room's seeded random stream, game time in ticks, the

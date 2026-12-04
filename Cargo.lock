@@ -32,14 +32,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "js"
+version = "0.0.0"
+
+[[package]]
 name = "meg"
 version = "0.0.0"
+
+[[package]]
+name = "text"
+version = "0.0.0"
+dependencies = [
+ "gamefs",
+ "js",
+]
 
 [[package]]
 name = "xml"
 version = "0.0.0"
 dependencies = [
  "indexmap",
+ "js",
 ]
 
 [[package]]

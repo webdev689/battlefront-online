@@ -1,6 +1,6 @@
 //! An element of the game's XML (the reference's `XNode`): its tag, attributes, child elements and text.
 
-use crate::js::{finite, parse_float, trim};
+use js::{finite, parse_float, trim};
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Node {

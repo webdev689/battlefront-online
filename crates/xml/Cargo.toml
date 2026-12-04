@@ -9,6 +9,7 @@ description = "The game's XML, read as the reference reads it, and the object da
 
 [dependencies]
 indexmap.workspace = true
+js = { path = "../js" }
 
 [lints]
 workspace = true

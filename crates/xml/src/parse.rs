@@ -3,8 +3,8 @@
 //! dropped, an end tag closes the nearest open element of its name, and a stray one closes an element holding no
 //! others. Text after the last tag is dropped.
 
-use crate::js::{is_space_byte, windows_1252};
 use crate::node::Node;
+use js::{is_space_byte, windows_1252};
 
 enum Token {
     /// A comment, declaration or CDATA section: nothing kept.

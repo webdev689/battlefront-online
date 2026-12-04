@@ -1,9 +1,9 @@
 //! The game's objects (the reference's `ObjType` and `readObjects` in `gamedata.js`): each named element of a data
 //! file, its values by tag, the elements it holds, and the object it is a variant of.
 
-use crate::js::{finite, is_space, parse_float, trim};
 use crate::node::Node;
 use indexmap::IndexMap;
+use js::{finite, is_space, parse_float, trim};
 
 /// One object as its file gives it.
 #[derive(Debug, Clone, PartialEq)]
