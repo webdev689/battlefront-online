@@ -29,7 +29,7 @@ Page startup, storage, importing the game, workers, the apps. Columns and values
 | `public/js/splash.js` | Shows or hides the loading splash and writes start-up messages on the play page. | client | client/src/boot | to port |
 | `public/js/touch.js` | Turns touch gestures into mouse clicks, drags and holds, and two-finger camera pan, zoom and turn. | client | client/src/boot | to port |
 | `public/js/update.js` | Reloads the page and clears cached shell files when the site has a newer build than this one. | client | client/src/boot | to port |
-| `public/js/vfs.js` | Game file reads: mod overlay first, else the asset server; ranged reads, file search, Lua 5.0 translation, chunk reader. | client | client/src/files (reads through the player's copy); ChunkReader -> crates/models (ported) and crates/maps | porting |
+| `public/js/vfs.js` | Game file reads: mod overlay first, else the asset server; ranged reads, file search, Lua 5.0 translation, chunk reader. | client | client/src/files (reads through the player's copy); ChunkReader -> crates/models (ported), which crates/maps reads with | porting |
 | `public/js/windowsize.js` | Lists and sets the desktop app's window sizes and restores the saved size. | client | client/src/boot | to port |
 | `public/play.html` | Game page shell: HUD, menus, loading and dialog markup, stylesheets, and reloads after failed module loads. | client | client/src/boot (page shell); HUD and menu markup -> client/src/interface | to port |
 | `public/sw.js` | Service worker serving game files from the imported archive, caching the site shell, and adding cross-origin isolation headers. | client | client/src/files (service worker) | to port |

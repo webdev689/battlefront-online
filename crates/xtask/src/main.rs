@@ -17,7 +17,7 @@ commands:
 
 /// Every crate a room or a page runs as WebAssembly, built for it in the check so that none comes to lean on what
 /// only a native build has.
-const WASM_CRATES: &[&str] = &["js", "meg", "gamefs", "xml", "text", "models"];
+const WASM_CRATES: &[&str] = &["js", "meg", "gamefs", "xml", "text", "models", "maps"];
 
 fn main() -> ExitCode {
     let passed = match std::env::args().nth(1).as_deref() {
