@@ -1,0 +1,33 @@
+# Scripts
+
+Lua, the script API, story and tutorials. Columns and values: [[Port Map]].
+
+| Reference file | What it does | Authority | Goes to | Status |
+|---|---|---|---|---|
+| `public/js/game/cinematiclayer.js` | Lifts a unit, squadron or company onto the space cinematic layer by raising its height for staged shots. | rules | crates/scripts | to port |
+| `public/js/game/cinematictransport.js` | Script-created land transports that land, idle and take off on animation timing, then despawn. | split | cinematicTransportRequest/create/update timing and despawn -> crates/scripts; play/hold clip playback -> client/src/render | to port |
+| `public/js/game/enginehash.js` | CRC32 and a copy of the engine's hash table order, so story plots and events iterate as the original. | rules | crates/scripts | to port |
+| `public/js/game/galacticbattleevents.js` | Advances story events on battles, conquests, construction, destruction and hero defeats, and makes scoring calls. | rules | crates/scripts | to port |
+| `public/js/game/galacticstory.js` | Galactic story host: runs story and object Lua scripts, script API globals, rewards, neutralize, per-side copies in multiplayer. | rules | crates/scripts | to port |
+| `public/js/game/globalvalues.js` | Copies plain GlobalValue script values between a campaign's galaxy scripts and its battle scripts. | rules | crates/scripts | to port |
+| `public/js/game/landscripts.js` | Binds the script host to a land battle: script commands, perceptions, spawns, AI commanders and their plans. | rules | crates/scripts | to port |
+| `public/js/game/linkedpresentation.js` | Gives linked battle scripts screen fades and letterbox bars, forwarding them from the battle thread to the page. | split | Fade_Screen_*, Letter_Box_*, End_Cinematic_Mode, Resume_Hyperspace_In script calls -> crates/scripts (as events); fade and letterbox drawing -> client/src/interface | to port |
+| `public/js/game/objectives.js` | Objective list that story rewards add, complete, fail, replace, remove or hide; snapshotted and restored with the story. | rules | crates/scripts | to port |
+| `public/js/game/randomstory.js` | Generates random story plots from constants: triggers, rewards, dialog script; saves and restores generated plots. | rules | crates/scripts | to port |
+| `public/js/game/scripts.js` | Tactical Lua script host: loads scripts, exposes units, players, types and globals to Lua, runs threads and events. | rules | crates/scripts | to port |
+| `public/js/game/storyart.js` | Scans story plot XML and Lua scripts recursively for object type names, so their models can be preloaded. | data | crates/bake (types each plot and script can spawn), read by client/src/files for model preloading | to port |
+| `public/js/game/storyenums.js` | Numeric parameter constants for story events and rewards: flash targets, slots, ship classes, regions. | rules | crates/scripts | to port |
+| `public/js/game/storyflags.js` | Story flag store keyed by CRC32 of the upper-cased name, with get, set, increment and snapshot. | rules | crates/scripts | to port |
+| `public/js/game/storyplots.js` | Base story host: reads plot XML, keeps events and prerequisites, fires rewards on signals like arrival, credits, capture. | rules | crates/scripts (plots, events, prerequisites, signals, common rewards); objective panel update -> event to client/src/interface | to port |
+| `public/js/game/storyrewards.js` | Applies galactic story rewards: credits, ownership, fleets, visibility, powers, and camera, movie and interface effects. | split | credits, ownership, unit removal, fleet moves, invasions, visibility, powers, retreat, random story -> crates/scripts and crates/galaxy; zoom, scroll, planet selection, movies, cinematic mode, cursor, advisor -> client/src/interface and client/src/camera | to port |
+| `public/js/game/storyworldrewards.js` | Story rewards that change a battle: skirmish rules switch, bombard delay, setting units' health. | rules | crates/scripts | to port |
+| `public/js/game/tacticalcinematics.js` | Script-driven cinematic camera: position and target keys, transitions, letterbox state, back to tactical camera. | split | Lua camera globals (Start_Cinematic_Camera, keys, transitions, Point_Camera_At) -> crates/scripts as events; TacticalCinematics key evaluation and painting -> client/src/camera | to port |
+| `public/js/game/tacticalmission.js` | Installs mission-script globals: cinematic camera and transports, control lock, AI suspend, movies, music and speech. | split | Lock_Controls, Suspend_AI, Create_Cinematic_Transport -> crates/scripts; movie, music, speech, environment and camera globals -> events to client/src/video, client/src/audio, client/src/camera | to port |
+| `public/js/game/tacticalsandbox.js` | Chooses and fills the sandbox objective plot for generic campaign battles from mode, side and target structure. | rules | crates/scripts | to port |
+| `public/js/game/tacticalstory.js` | Battle story host: loads plots, polls proximity and destruction, applies rewards from credits and victory to camera and movies. | split | TacticalStoryHost plots, polling and battle-changing rewards (credits, victory, retreat, ownership, powers, AI, tech) -> crates/scripts; camera, speech, multimedia, screen text, movie, advisor rewards -> events to client/src/interface, client/src/audio, client/src/video | to port |
+| `public/js/game/tacticalstorypage.js` | Re-exports the page-only parts of the battle story host: mission globals, notices, tutorial rewards. | client | client/src/interface | to port |
+| `public/js/game/tutorialprofile.js` | Records which tutorials were played as CRC32 hashes in local storage; decides whether to suggest one. | client | client/src/files | to port |
+| `public/js/game/tutorialrewards.js` | Applies tutorial story rewards: interface flashes and highlights, dialogs, spawns, weather, control lock, pauses. | split | SET_SPAWN, SWITCH_SIDES, SET_WEATHER, LOCK_CONTROLS, pauses, event toggles, special structures, planet spawns -> crates/scripts; flashes, highlights, command bar, dialogs, cursor -> client/src/interface | to port |
+| `public/js/lua.js` | Lua VM over fengari: sandbox, seeded random, run limits, threads, and passing engine objects to and from Lua. | rules | crates/lua (machine, sandbox, seeded math.random, run limits); engine object bridging -> crates/scripts | to port |
+| `public/js/lua50.js` | Translates precompiled Lua 5.0 bytecode chunks into equivalent Lua source for the newer Lua machine. | data | crates/lua (a Lua 5.0 machine runs compiled chunks directly) | to port |
+| `public/vendor/fengari/` | Fengari, a Lua 5.3 in JavaScript | vendor | replaced by `crates/lua` | not ported |
