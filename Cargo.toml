@@ -8,6 +8,10 @@ rust-version = "1.97"
 license = "GPL-3.0-or-later"
 publish = false
 
+[workspace.dependencies]
+# Maps kept in the order their keys were first set, as the reference's JavaScript maps keep them.
+indexmap = "2"
+
 [workspace.lints.rust]
 unsafe_code = "deny"
 missing_debug_implementations = "warn"

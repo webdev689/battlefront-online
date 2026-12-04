@@ -6,5 +6,5 @@ The port's notes. Each says how things work now; decisions are kept apart, in th
 - [[Rules]]: what every change keeps to.
 - [[Architecture]]: how the port is built: rooms on Cloudflare, threads, cost per tick, the wire, the game's data.
 - [[Porting]]: how a piece of the reference becomes the port's.
-- `Systems/`: how each part of the port works now. [[Game Files]]: finding a file of the game.
+- `Systems/`: how each part of the port works now. [[Game Files]]: finding a file of the game. [[Object Database]]: reading its data files.
 - `Decisions/`: the owner's decisions.
