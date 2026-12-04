@@ -40,6 +40,10 @@ name = "meg"
 version = "0.0.0"
 
 [[package]]
+name = "models"
+version = "0.0.0"
+
+[[package]]
 name = "text"
 version = "0.0.0"
 dependencies = [

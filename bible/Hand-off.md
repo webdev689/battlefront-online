@@ -17,6 +17,8 @@ Where the port stands.
 - `crates/js`: text and numbers read as the reference's JavaScript reads them ([[Reading as the Reference Does]]),
   checked against the reference's own functions on random input, with no difference.
 - `crates/text`: the MasterTextFile strings in the nearest language the game has, and the unit name files ([[Text]]).
+- `crates/models`: ALO models and ALA animations, clip names and kinds ([[Models]]), from `alo.js`, `ala.js` and
+  `animkinds.js`, checked against the reference's own parsers on random and damaged files, with no difference.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `664616f`.
 - The [[Port Map]]: all 684 code files of the reference, each with its authority and where its port goes, held whole
   by the repo checks; and its [[Gaps]], the 48 features to fill.
@@ -25,10 +27,12 @@ Where the port stands.
 
 Formats first, as every rules crate and the bake stand on them:
 
-1. `models`: ALO and ALA, with what the rules read (positions, collision, clip lengths).
-2. The Lua machine: research which (an existing one in pure Rust, or our own) before the scripts and the AI.
+1. `models` collision: collision meshes, extent boxes and ray tests (`collmesh.js`).
+2. `models` posing: models posed by their animations without drawing them, as the space battle reads weapon and
+   hardpoint positions (`AnimState`, the three.js maths it uses, `model.js` built headless).
+3. The Lua machine: research which (an existing one in pure Rust, or our own) before the scripts and the AI.
 
-Not yet checked against a real install: `gamefs`, `xml` and `text` are tested on files built in memory. The first check
+Not yet checked against a real install: `gamefs`, `xml`, `text` and `models` are tested on files built in memory. The first check
 against the operator's copy comes with the bake.
 
 ## Open questions
