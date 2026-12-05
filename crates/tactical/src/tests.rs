@@ -8,6 +8,7 @@ mod flight;
 mod losing_bonus;
 mod priorities;
 mod projectile_mods;
+mod victory;
 mod weapon_swap;
 
 use std::collections::BTreeMap;

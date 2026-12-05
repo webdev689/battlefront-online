@@ -4,7 +4,8 @@
 //! ([`bonus_sources`]), how projectiles fly ([`intercept`], [`rocket_path`], [`sweep`] and the rest), the mods their
 //! hits put on units ([`ProjectileMods`]), targeting priorities ([`priority_of`]), the bonus paid to teams behind
 //! ([`losing_side_bonus`]), what building costs by a battle's rules ([`tactical_cost`]), map beacons
-//! ([`Beacons`]), and the powers stories switch in battle ([`BattlePowers`]).
+//! ([`Beacons`]), the powers stories switch in battle ([`BattlePowers`]), and victory
+//! ([`TacticalVictory`]).
 
 mod battle_powers;
 mod beacons;
@@ -22,6 +23,7 @@ mod rocket_paths;
 mod survivors;
 #[cfg(test)]
 mod tests;
+mod victory;
 mod weapon_swap;
 
 pub use battle_powers::BattlePowers;
@@ -42,4 +44,5 @@ pub use priorities::{priority_of, priority_set};
 pub use projectile_mods::{ProjectileMod, ProjectileMods, Struck};
 pub use rocket_paths::{Ground, Path, boomerang_path, rocket_path};
 pub use survivors::survivor_picks;
+pub use victory::{TacticalVictory, Told, Win};
 pub use weapon_swap::{fire_number, fixed_muzzle, starting_weapon, swap_mode, swapped, thrown_reach};

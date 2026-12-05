@@ -72,7 +72,8 @@ Where the port stands.
   `priorities.js`: the same on 20,000 random databases, 514,136 checks. Weapon swaps, from `weaponswap.js` (its
   fire sounds the client's): the same on 20,000 random databases, 2,960,512 checks. Map beacons' placing and
   lifetimes, from `beacons.js`: the same on 20,000 random battles, 840,000 checks. Story power switches in battle,
-  from `battlepowers.js`: the same on 100,000 random runs, 3,000,000 checks. Tested offline.
+  from `battlepowers.js`: the same on 100,000 random runs, 3,000,000 checks. Victory requests and their countdown,
+  from `tacticalvictory.js`: the same on 100,000 random battles, 6,000,000 checks. Tested offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
   run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
   12,200 programs with messages set aside, against 5,519 before, the rest Fengari's own ([[Lua]], Checked). The
@@ -94,9 +95,11 @@ The formats the rules read are ported, and the first rules crate begun. Next:
    thread's 2 MiB unoptimised. A table's keys are set in the reference's order: Fengari sets a source constructor's
    list last to first, 50 at a time.
 2. The rules crates, a row of the [[Port Map]] at a time, each once what it calls is ported ([[Porting]]): next
-   `tacticalvictory.js`'s victory requests, the last rules both battles share that stand alone; then the objects
-   they act on, which the rest of `tactical`'s rows wait for (`bounty.js` once abilities are read, `retreat.js`,
-   `tacticalautoresolve.js`, `tacticalbattle.js`, `tacticalobjects.js`).
+   the objects the rules both battles share act on, which the rest of `tactical`'s rows wait for (`bounty.js` once
+   abilities are read, `retreat.js`, `tacticalautoresolve.js`, `tacticalbattle.js`, `tacticalobjects.js`). Every
+   `tactical` row that stands alone is ported. The objects start with a plan: space's are `sim.js`'s `Team`, `Player`,
+   `Hardpoint`, `Unit`, `Squad` and `World` (8,213 lines), land's `land.js` (9,667), and what the two share goes to
+   `tactical` ([[Architecture]]); how the room holds them, and the order they are ported in, is the plan's to say.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
 memory. The first check against the operator's copy comes with the bake.
