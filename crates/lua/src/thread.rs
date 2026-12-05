@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
 use crate::function::{Code, UpvalueId};
-use crate::value::{FunctionId, Value};
+use crate::value::{FunctionId, TableId, Value};
 
 /// A thread of Lua, a coroutine: its stack of values and its calls, each a record rather than Rust's own stack, so a
 /// thread can stop anywhere and be saved.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Thread {
     pub(crate) stack: Vec<Value>,
     /// Where values of a count known only when run end: a call's arguments or results (`L->top`).
@@ -16,6 +16,23 @@ pub struct Thread {
     pub(crate) status: Status,
     /// Where the values the thread is resumed with go: the results of the native that yielded.
     pub(crate) waiting: Option<Returns>,
+    /// Its table of globals, where the chunks it loads and its natives find them (`gt(L)`).
+    pub(crate) globals: TableId,
+}
+
+impl Thread {
+    /// A thread with nothing to run, finding globals in a table.
+    pub(crate) const fn new(globals: TableId) -> Self {
+        Self {
+            stack: Vec::new(),
+            top: 0,
+            frames: Vec::new(),
+            open: Vec::new(),
+            status: Status::Suspended,
+            waiting: None,
+            globals,
+        }
+    }
 }
 
 /// Where a thread stands, as `coroutine.status` names it.
@@ -63,16 +80,19 @@ pub(crate) enum Returns {
     /// Into the caller's stack from this place: as many as given, filled with nil, or all of them, the thread's top
     /// set after them; then the caller goes on as `then` says.
     Values { slot: usize, count: Option<usize>, then: Then },
-    /// To the host, ending its run.
-    Host,
-    /// As `pcall` gives them: true, then the results from this place, as many as given or all; then as `then` says.
-    Protected { slot: usize, count: Option<usize>, then: Then },
+    /// As `pcall` gives them, from this place: `true` for each of the `layers` protected calls ending here, as
+    /// `pcall(pcall, f)` makes two, then the results; then as `then` says. The innermost catches an error, giving
+    /// `false` and the error after the others' `true`. With a `handler`, which `xpcall` put just below the function
+    /// called, the error is what the handler makes of it.
+    Protected { slot: usize, count: Option<usize>, then: Then, layers: usize, handler: bool },
 }
 
 /// What the caller does once a call it made for an instruction has returned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Then {
     Nothing,
+    /// The run ends, giving whoever began it the values: a host's call, or a thread's resumer.
+    Host,
     /// A comparison's metamethod answered at this place: the jump after it is taken when the answer's truth, turned
     /// over if `negate`, is `expect` (`OP_EQ`, `OP_LT`, `OP_LE`).
     Compare {

@@ -49,8 +49,9 @@ pub enum Outcome {
     /// with become the native's results.
     Yield(Vec<Value>),
     /// Calls a function with these arguments, protected: its results come back after `true`, or an error as `false`
-    /// and the error, as `pcall` gives them.
-    CallProtected(Value, Vec<Value>),
+    /// and the error, as `pcall` gives them. With a handler, as `xpcall` has, the error is what the handler returns
+    /// for it.
+    CallProtected { function: Value, arguments: Vec<Value>, handler: Option<Value> },
 }
 
 /// A native among the machine's.

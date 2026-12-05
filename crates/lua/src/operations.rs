@@ -49,7 +49,7 @@ impl Machine {
                 Opcode::Divide => x / y,
                 _ => {
                     let name = self.heap.string(b"__pow");
-                    let power = self.heap.table(self.globals).get(name);
+                    let power = self.heap.table(self.globals()).get(name);
                     if !matches!(power, Value::Function(_)) {
                         return Err(self.runtime_error("`__pow' (`^' operator) is not a function"));
                     }
