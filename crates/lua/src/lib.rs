@@ -9,6 +9,7 @@
 mod call;
 mod check;
 mod chunk;
+mod dump;
 mod error;
 mod execute;
 mod function;
@@ -27,6 +28,7 @@ mod thread;
 mod value;
 
 pub use chunk::{ChunkError, Constant, Local, MAX_DEPTH, Proto, SIGNATURE, read_chunk};
+pub use dump::write_chunk;
 pub use error::LuaError;
 pub use function::{Closure, Code, Function, NativeClosure, NativeFunction, NativeId, Outcome};
 pub use heap::Heap;

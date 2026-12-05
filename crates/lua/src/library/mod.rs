@@ -3,7 +3,10 @@
 mod auxiliary;
 mod base;
 mod coroutine;
+mod format;
 mod math;
+mod pattern;
+mod string;
 mod table;
 
 pub(crate) use math::Draws;

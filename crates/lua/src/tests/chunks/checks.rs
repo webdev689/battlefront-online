@@ -1,8 +1,8 @@
-use super::{LUA_5_0, abc, abx, asbx, chunk, function, returns};
-use crate::{ChunkError, Constant, Instruction, Opcode, Proto, read_chunk};
+use super::{abc, abx, asbx, function, returns};
+use crate::{ChunkError, Constant, Instruction, Opcode, Proto, read_chunk, write_chunk};
 
 fn verdict(proto: &Proto) -> Result<(), ChunkError> {
-    read_chunk(&chunk(proto, LUA_5_0)).map(|_| ())
+    read_chunk(&write_chunk(proto)).map(|_| ())
 }
 
 fn code(code: Vec<Instruction>) -> Result<(), ChunkError> {
@@ -28,7 +28,7 @@ fn a_function_using_more_registers_than_it_counts_runs_with_those_it_uses() {
     // As 5.0.0's compiler writes `local function f(a, b) local function g() end end`: g goes in a third register.
     let mut proto = function(vec![abx(Opcode::Closure, 2, 0), returns()]);
     proto.functions = vec![function(vec![returns()]).into()];
-    let read = read_chunk(&chunk(&proto, LUA_5_0)).unwrap();
+    let read = read_chunk(&write_chunk(&proto)).unwrap();
     assert_eq!((read.max_stack, read.registers), (2, 3));
     assert_eq!(code(vec![abc(Opcode::Move, 249, 0, 0), returns()]), Ok(()));
     assert_eq!(code(vec![abc(Opcode::Move, 0, 250, 0), returns()]), Err(ChunkError::BadCode));

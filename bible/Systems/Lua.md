@@ -3,8 +3,8 @@
 The machine that runs the game's Lua 5.0: `crates/lua`, our own
 ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]). It follows the reference's Lua (`lua.js` over Fengari, a
 Lua 5.3); where that departs from 5.0, it follows 5.0 ([[Porting]], step 7), and each such departure is listed here.
-Built so far: values, tables, reading compiled chunks and running them, and the base, coroutine, table and math
-libraries.
+Built so far: values, tables, reading compiled chunks, running and writing them, and the base, coroutine, table, math
+and string libraries.
 
 ## Values
 
@@ -145,6 +145,13 @@ reference's draws from the room's seeded stream, and scales it as 5.0 does, a dr
 checked. `pow`, `atan2`, `mod` and `ldexp` check their second argument first, as C's compilers evaluate a call's
 arguments, gcc's (checked) and 32-bit Windows' (not).
 
+The string library is 5.0.2's (`lstrlib.c`), all twelve functions. Its places are C's `long`, 32 bits on the game's
+Windows, and its letters and classes C's own locale's. A pattern ends at its first zero byte, and one with none of
+`^$*+?.([%-` is searched for as plain text. `string.format` writes each item as glibc's `printf` does (below), cut at
+its first zero byte as 5.0 adds it by C's length. `string.dump` writes a 5.0 chunk as the game's machine wrote one
+(`write_chunk`): little-endian, C's `int` and `size_t` of 4 bytes and numbers of 8; it dumps the last argument, as
+5.0 does, though it checks the first.
+
 Where the reference's library departs from 5.0, the machine follows 5.0; each is Fengari's 5.3 or the reference's
 `COMPAT` shims:
 
@@ -184,6 +191,19 @@ Where the reference's library departs from 5.0, the machine follows 5.0; each is
   gives NaN for 1 to a NaN and for 1 or -1 to an infinity, where C's gives 1.
 - `math.random` cuts its bounds as C casts them and refuses a third argument; Fengari's refuses a bound with a
   fraction and takes no notice of a third.
+- `string` has 5.0's functions, where Fengari has 5.3's (`match`, `gmatch`, `reverse` and the rest), and `gfind` is
+  5.0's own, where the reference makes it 5.3's `gmatch`. Fengari's `gmatch` and `gsub` skip an empty match where a
+  match ended, so `string.gsub("abc", "%w*", "-")` is `"-"`, where 5.0 gives `"--"`.
+- `gsub` takes a string or a function, `%0` and a capture the pattern lacks are "invalid capture index", and a
+  function's answer that is no string or number is left out with its match. Fengari's takes a table too, `%0` and a
+  lone `%1` as the whole match, keeps the match for `nil` or `false`, and refuses any other answer.
+- In a pattern, an escaped byte past 127 is never itself, as C's signed `char` has it; Fengari's is.
+- `string.format`'s `%s` takes a string or number and cuts it at its first zero byte; Fengari's takes any value by
+  `tostring`, keeps a long or plain one whole and refuses one with zeros otherwise. `%c`, `%d` and `%i` cut a number
+  as C's `int`, and `%o`, `%u`, `%x` and `%X` as its `unsigned int`; the reference's shim cuts a fraction toward 0.
+- `string.char` refuses a byte out of range as "invalid value", and `format` an option as "invalid option to
+  `format'", where Fengari's says "value out of range" and names the option.
+- `string.dump` writes a 5.0 chunk, where Fengari's writes 5.3's.
 
 Claude's calls, for the owner to change:
 
@@ -208,6 +228,15 @@ Claude's calls, for the owner to change:
   `frexp` and `ldexp` agree with glibc on every one.
 - `math.randomseed` checks its argument, as 5.0 does, and changes nothing, as the reference's does: the stream is
   the host's, seeded once.
+- A match goes at most 200 calls deep ("pattern too complex"), as 5.1's and Fengari's do, where 5.0's goes as deep
+  as C's stack.
+- A pattern ending in `%` is "malformed pattern (ends with `%')", the message 5.0 means: 5.0's error writer has no
+  `%'`, so it writes the message wrong in every 5.0 release.
+- `string.format`'s flags end at the format's end or a zero byte, as 5.1 mended it; 5.0 reads past the format's
+  end, so a lone `%` is undefined. Items are written as glibc's `printf` writes them, an exponent of two digits,
+  where Microsoft's of the time wrote three; NaN is `nan` whatever its sign, as `tostring` writes it.
+- Each copy `string.rep` makes, each step of a match, each place a plain search tries and each byte `string.dump`
+  writes counts a step of the run, so none holds the machine past the run limit.
 
 ## Checked
 
@@ -243,7 +272,11 @@ and taken, and `concat` over places in and out of the list: the same, every one.
 ever in 5.0, and both stop at the limit, 5.0.2 given the same 50,000,000 instructions. The math library: 24
 programs written for its edges, the same but `exp(1)` and `tan(1e22)`, a last bit of `libm`'s; 10,000 random
 programs of the functions C gives exactly, with arguments of every kind and `random` given the stream 5.0's `rand`
-gives: the same, every one.
+gives: the same, every one. The string library: 44 programs written for its edges, the same but the three listed
+above (NaN's sign, the `%'` message and a lone `%`), and `string.dump` the same to the byte; 24,000 random programs
+of `find`, `gsub` (with strings, functions and limits), `gfind`, `format` (every option, flags, widths and
+precisions, numbers of every size) and the rest, patterns of classes, sets, captures, `%b`, `%f`, anchors and
+repeats over small alphabets with zero bytes and bytes past 127: the same, but one `%'` message.
 
 The reference, on the same 12,200 programs, messages set aside: as written, the same as 5.0.0 on 5,519; mended, on
 10,999. Of the other 1,201, 1,117 differ as Fengari does when it runs the program from its source, and the 84 left,
