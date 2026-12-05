@@ -148,6 +148,7 @@ The reference's development tools and tests. Columns and values: [[Port Map]].
 | `tools/test-lua-persist.mjs` | Checks Lua state persistence: table order, numbers, strings, metatables, functions, permanent and host objects. | tool | crates/lua tests (persistence for crates/saves) | to port |
 | `tools/test-lua-require-wait.mjs` | Checks a Lua require waits while the module source is still loading and goes on once it arrives. | tool | crates/lua tests | to port |
 | `tools/test-lua-sandbox.mjs` | Checks the Lua sandbox hides ways out to the host, keeps tracebacks and stops scripts that run too long. | tool | crates/lua tests | to port |
+| `tools/test-lua50.mjs` | Checks compiled Lua 5.0 chunks, built as 5.0 compiles them, turned into source and run, give what 5.0 gives. | tool | crates/lua tests (`tests/machine`), each case run on the machine | ported |
 | `tools/test-map-environment.mjs` | Checks map environment choice: one seed gives one environment, cinematic ones skipped, every weather reachable. | tool | crates/maps tests | to port |
 | `tools/test-menu-camera.mjs` | Checks menu and cinematic shot cameras use the unlocked tactical camera clip planes, not a fixed far plane. | tool | client/src/camera tests | to port |
 | `tools/test-meshgloss-emissive.mjs` | Checks gloss mesh materials with different specular values do not share an emissive-only cached material. | tool | client/src/render tests | to port |
