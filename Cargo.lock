@@ -86,6 +86,7 @@ version = "0.0.0"
 dependencies = [
  "game",
  "js",
+ "libm",
  "xml",
 ]
 
