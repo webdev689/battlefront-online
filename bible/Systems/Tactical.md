@@ -23,6 +23,22 @@ where that is on, else in normal attack. Its delay multipliers in defend, turbo,
 (`hardpoint_delays`) slow its pulses by their product for the modes on (`mode_delay`), and its recharge the same but
 never slower than 1 (`recharge_delay`).
 
+## Weapon swaps
+
+`weaponswap.js`'s rules, in `weapon_swap.rs`:
+
+- `swap_mode` (`swapMode`): a unit swaps weapons where it names more than one projectile, or one of its first two
+  abilities, across its Unit_Abilities_Data blocks, is SWAP_WEAPONS in any case.
+- `fire_number` (`fireNum`): a swapping unit's fire timings are the projectile's it fires, a projectile naming none
+  giving recharge 0, pulse count 1 and pulse delay 1 in place of the caller's default; any other unit's are its own.
+- `starting_weapon` (`startingWeapon`): the index of the first permanent weapon swap ability that starts on (or does
+  not say) and that the black market does not hold back, rounded down and not below 0; else 0.
+- `thrown_reach` (`thrownReach`): a grenade's speed squared over its gravity times its lob, where both are above 0.
+- `fixed_muzzle` (`fixedMuzzle`) and `swapped`: a unit of several weapons and muzzles fires each from its own; a swap
+  of two or more turns the first to the second and any other to the first.
+
+Which sound a shot makes (`fireSound`, `weaponFireSound`) is the client's.
+
 ## Survivors
 
 `survivor_picks` is `survivors.js`: a dying object's Destruction_Survivors pairs types with chances. Each chance
@@ -131,6 +147,8 @@ Claude's calls, for the owner to change:
   reference counts once for the page: two battles side by side, or a battle after another, number them alike.
 - A projectile's mod is known by its type's place, where the reference keeps it by object; `apply` and `tick` hand
   their mods back, where the reference calls its caller's functions.
+- Whether the black market holds back a weapon swap is asked of the caller (`locked`), as the black market is the
+  galaxy's (`blackmarket.js`).
 - Priority sets are each room's, read with its data, where the reference keeps one table for the page that a second
   load adds to and never clears. Ranks are worked out each time, where the reference keeps each set's by type.
 - The losing sides' bonus hands back what each player is given, where the reference calls its caller's function;
@@ -192,3 +210,12 @@ case, spaced, empty, by `name` and twice, nested and misspelt; ranks of 0, -0, b
 odd counts, split every way and at bars; exclusions and hardpoints split every way; types named in either case with
 categories sharing bits and property flags; every set looked up by eight names and ranking six types; 514,136
 checks, no difference. Each of 25 changes to the port was caught.
+
+20,000 random databases through the reference's `weaponswap.js`, with its own black market of two items loaded:
+units naming none to three projectiles, swap abilities first, third or in a second block, in any case, and variants;
+fire timings of every kind, missing, 0, -0, below 0 and not numbers, read with each projectile and none; weapon swap
+abilities on, off and saying neither, to be bought or not, named for an item or not, with indexes fractional, below
+0, -0, huge and not numbers, inside and outside a campaign with five lists bought; grenades in any case with gravity,
+lob and speed of each kind; every muzzle and swap of up to three; 2,960,512 checks, no difference. 26 of 28 changes
+to the port were caught; the other two cannot change a result (rounding toward 0 for down, where below 0 is 0
+anyway, and the platform's maximum for the reference's).
