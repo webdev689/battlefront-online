@@ -65,7 +65,8 @@ Where the port stands.
   `projflight.js` (categories, leading targets straight, turning and circling, straying, homing, rocket and
   boomerang paths, swept hits): the same to the bit, with `libm`'s sine, cosine and arc tangent, on 20,000 random
   scenarios, 9,706,601 checks. The timed changes a projectile's hit puts on units, from `projectilemods.js`: the same on
-  20,000 random scenarios, 1,280,258 checks. Tested offline.
+  20,000 random scenarios, 1,280,258 checks. The bonus paid to the teams behind, from `losingbonus.js`: the same on
+  100,000 random battles, 300,215 checks. Tested offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
   run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
   12,200 programs with messages set aside, against 5,519 before, the rest Fengari's own ([[Lua]], Checked). The
@@ -87,8 +88,8 @@ The formats the rules read are ported, and the first rules crate begun. Next:
    thread's 2 MiB unoptimised. A table's keys are set in the reference's order: Fengari sets a source constructor's
    list last to first, 50 at a time.
 2. The rules crates, a row of the [[Port Map]] at a time, each once what it calls is ported ([[Porting]]): next
-   the other rules both battles share that stand alone (`tactical`: `losingbonus.js` and the like;
-   `bounty.js` once abilities are read), then the objects they act on.
+   the other rules both battles share that stand alone (`tactical`: `priorities.js`, `tacticalrules.js`
+   and the like; `bounty.js` once abilities are read), then the objects they act on.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
 memory. The first check against the operator's copy comes with the bake.

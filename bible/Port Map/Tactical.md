@@ -10,7 +10,7 @@ Rules both battle kinds share, and their presentation. Columns and values: [[Por
 | `public/js/game/combatmods.js` | Combat bonus modifiers (damage, defense, speed, fire rate and more) from abilities and auras, with stacking and caps. | rules | crates/tactical | ported |
 | `public/js/game/diminishing.js` | Diminishing firepower: a spline from constants that scales repeated normal hits on one target. | rules | crates/tactical | ported |
 | `public/js/game/firemodes.js` | Which ability modes let a hardpoint fire, and its weapon delay multipliers in those modes. | rules | crates/tactical | ported |
-| `public/js/game/losingbonus.js` | Pays the trailing teams of a three-team battle a share of the leader's income lead, split among their players. | rules | crates/tactical | to port |
+| `public/js/game/losingbonus.js` | Pays the trailing teams of a three-team battle a share of the leader's income lead, split among their players. | rules | crates/tactical | ported |
 | `public/js/game/priorities.js` | Loads targeting priority sets from XML and ranks a target type for a unit, with exclusions and hardpoint priorities. | rules | crates/tactical (prioritySet, priorityOf, namedSet); loadPrioritySets parsing -> crates/xml | to port |
 | `public/js/game/projectilemods.js` | Projectile combat mods: timed stat changes a hit puts on units of matching categories, refreshed and expired. | rules | crates/tactical | ported |
 | `public/js/game/projflight.js` | Projectile flight maths: categories, intercept, inaccuracy, rocket and boomerang paths, splines, swept hit tests, lead aiming. | rules | crates/tactical | ported |

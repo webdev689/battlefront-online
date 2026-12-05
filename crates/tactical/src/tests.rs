@@ -2,6 +2,7 @@
 
 mod combat;
 mod flight;
+mod losing_bonus;
 mod projectile_mods;
 
 use std::collections::BTreeMap;

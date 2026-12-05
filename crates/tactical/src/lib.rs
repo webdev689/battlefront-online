@@ -1,8 +1,8 @@
 //! The rules both kinds of battle share: so far, diminishing firepower ([`DiminishingFirepower`]), which ability modes
 //! let a hardpoint fire and how fast ([`mode_allows`]), the survivors a dying object leaves ([`survivor_picks`]), and
 //! the combat modifiers on units ([`CombatMods`]) with the sources that give them ([`bonus_sources`]), how
-//! projectiles fly ([`intercept`], [`rocket_path`], [`sweep`] and the rest), and the mods their hits put on units
-//! ([`ProjectileMods`]).
+//! projectiles fly ([`intercept`], [`rocket_path`], [`sweep`] and the rest), the mods their hits put on units
+//! ([`ProjectileMods`]), and the bonus paid to teams behind ([`losing_side_bonus`]).
 
 mod bonus_sources;
 mod combat_mods;
@@ -10,6 +10,7 @@ mod diminishing;
 mod fire_modes;
 mod flight;
 mod lead;
+mod losing_bonus;
 mod projectile_mods;
 mod rocket_paths;
 mod survivors;
@@ -26,6 +27,7 @@ pub use flight::{
     Category, Point, Track, aims_off, category_of, inaccuracy, intercept, lead_turning, sweep, sweep_box, turn_toward,
 };
 pub use lead::lead_circle;
+pub use losing_bonus::{Earners, losing_side_bonus};
 pub use projectile_mods::{ProjectileMod, ProjectileMods, Struck};
 pub use rocket_paths::{Ground, Path, boomerang_path, rocket_path};
 pub use survivors::survivor_picks;
