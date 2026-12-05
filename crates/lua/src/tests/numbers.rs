@@ -50,6 +50,22 @@ fn a_number_is_written_as_printf_writes_it_with_14_digits() {
     }
 }
 
+/// Every whole number short enough is written as itself, of either sign, and one a digit longer in exponent form.
+#[test]
+fn a_whole_number_of_14_digits_is_written_as_itself() {
+    let mut state: u64 = 1;
+    for _ in 0..100_000 {
+        state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        let whole = ((state >> 11) as i64 % 100_000_000_000_000) >> (state % 47);
+        for number in [whole, -whole] {
+            assert_eq!(number_to_string(number as f64), number.to_string());
+        }
+    }
+    assert_eq!(number_to_string(1e14), "1e+14");
+    assert_eq!(number_to_string(-100_000_000_000_001.0), "-1e+14");
+    assert_eq!(number_to_string(0.0), "0");
+}
+
 /// A last digit exactly halfway goes to the even one, as glibc writes it.
 #[test]
 fn a_number_halfway_between_two_of_14_digits_goes_to_the_even() {

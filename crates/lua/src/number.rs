@@ -1,5 +1,7 @@
 //! Numbers read from strings and written as strings, as 5.0 reads and writes them (`luaO_str2d`, `lua_number2str`).
 
+use core::fmt::Write;
+
 /// A string read as a number, as 5.0 reads one for arithmetic (`luaO_str2d`): a decimal number as C's `strtod`
 /// reads it, with spaces around it. The string ends at its first zero byte, as a C string does.
 ///
@@ -72,29 +74,77 @@ pub fn number_to_string(number: f64) -> String {
     if number.is_infinite() {
         return if number > 0.0 { "inf" } else { "-inf" }.into();
     }
+    // A whole number of 14 digits or fewer is written as itself; zero takes the longer way, which keeps its sign.
+    if number.trunc() == number && number.abs() < 1e14 && number != 0.0 {
+        return (number as i64).to_string();
+    }
+    let mut digits = Scientific::default();
     // Rust gives the digits correctly rounded, halfway to even: "d.ddddddddddddde<exponent>".
-    let scientific = format!("{number:.13e}");
-    let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
-    let exponent: i32 = exponent.parse().unwrap_or(0);
-    let negative = mantissa.starts_with('-');
-    let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
-    let sign = if negative { "-" } else { "" };
+    let _ = write!(digits, "{:.13e}", number.abs());
+    let (mantissa, exponent) = digits.parts();
+    let mut digits = [b'0'; 14];
+    for (digit, &byte) in digits.iter_mut().zip(mantissa.iter().filter(|byte| byte.is_ascii_digit())) {
+        *digit = byte;
+    }
+    let mut text = String::with_capacity(24);
+    if number.is_sign_negative() {
+        text.push('-');
+    }
+    let push = |text: &mut String, bytes: &[u8]| text.extend(bytes.iter().map(|&byte| char::from(byte)));
     if (-4..14).contains(&exponent) {
         let point = usize::try_from(exponent + 1).unwrap_or(0);
-        let text = if exponent < 0 {
-            let zeros = "0".repeat(exponent.unsigned_abs() as usize - 1);
-            format!("0.{zeros}{digits}")
-        } else {
-            format!("{}.{}", &digits[..point], &digits[point..])
-        };
-        format!("{sign}{}", trim_zeros(&text))
+        if exponent < 0 {
+            text.push_str("0.");
+            text.extend(std::iter::repeat_n('0', exponent.unsigned_abs() as usize - 1));
+        }
+        push(&mut text, &digits[..point]);
+        let fraction = trim_zeros(&digits[point..]);
+        if !fraction.is_empty() {
+            if exponent >= 0 {
+                text.push('.');
+            }
+            push(&mut text, fraction);
+        }
     } else {
-        let text = format!("{}.{}", &digits[..1], &digits[1..]);
-        let exponent_sign = if exponent < 0 { '-' } else { '+' };
-        format!("{sign}{}e{exponent_sign}{:02}", trim_zeros(&text), exponent.unsigned_abs())
+        push(&mut text, &digits[..1]);
+        let fraction = trim_zeros(&digits[1..]);
+        if !fraction.is_empty() {
+            text.push('.');
+            push(&mut text, fraction);
+        }
+        let _ = write!(text, "e{}{:02}", if exponent < 0 { '-' } else { '+' }, exponent.unsigned_abs());
+    }
+    text
+}
+
+fn trim_zeros(digits: &[u8]) -> &[u8] {
+    let end = digits.iter().rposition(|&digit| digit != b'0').map_or(0, |last| last + 1);
+    &digits[..end]
+}
+
+/// A number in Rust's exponent form, written where it stands rather than in a string of its own.
+#[derive(Default)]
+struct Scientific {
+    bytes: [u8; 32],
+    length: usize,
+}
+
+impl Scientific {
+    /// The digits before the exponent, and the exponent.
+    fn parts(&self) -> (&[u8], i32) {
+        let written = &self.bytes[..self.length];
+        let at = written.iter().position(|&byte| byte == b'e').unwrap_or(written.len());
+        let exponent =
+            core::str::from_utf8(&written[(at + 1).min(written.len())..]).ok().and_then(|text| text.parse().ok());
+        (&written[..at], exponent.unwrap_or(0))
     }
 }
 
-fn trim_zeros(text: &str) -> &str {
-    text.trim_end_matches('0').trim_end_matches('.')
+impl Write for Scientific {
+    fn write_str(&mut self, text: &str) -> core::fmt::Result {
+        let end = self.length + text.len();
+        self.bytes.get_mut(self.length..end).ok_or(core::fmt::Error)?.copy_from_slice(text.as_bytes());
+        self.length = end;
+        Ok(())
+    }
 }
