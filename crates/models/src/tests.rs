@@ -4,6 +4,7 @@ mod ala;
 mod alo;
 mod bounds;
 mod collision;
+mod particles;
 mod pose;
 
 /// A chunk of a kind around its bytes.

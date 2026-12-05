@@ -1,14 +1,17 @@
 //! Text and numbers read as the reference's JavaScript reads them: bytes decoded as its `TextDecoder` decodes them,
-//! its white space (`\s`, `trim`), `parseFloat`, `parseInt` and `BigInt`, and its `Math.min`, `Math.max` and `sort`.
+//! its white space (`\s`, `trim`), `parseFloat`, `parseInt` and `BigInt`, and its `Math.min`, `Math.max`, `Math.hypot`
+//! and `sort`.
 //! Rust's own differ at the edges, and the rules must read every value the same.
 
 mod decode;
 mod math;
+mod sort;
 #[cfg(test)]
 mod tests;
 
 pub use decode::{utf8, utf16, windows_1252};
-pub use math::{max, min, sort_by};
+pub use math::{hypot, max, min};
+pub use sort::sort_by;
 
 /// Whether JavaScript counts a character as white space.
 pub fn is_space(character: char) -> bool {

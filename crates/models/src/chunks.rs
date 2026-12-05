@@ -93,6 +93,10 @@ impl<'a> Reader<'a> {
         Ok(array)
     }
 
+    pub fn u8(&self, at: usize) -> Result<u8, Error> {
+        self.bytes.get(at).copied().ok_or(Error::PastEnd)
+    }
+
     pub fn u32(&self, at: usize) -> Result<u32, Error> {
         self.array(at).map(u32::from_le_bytes)
     }

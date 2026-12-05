@@ -10,13 +10,16 @@ differ at the edges, so `crates/js` holds JavaScript's:
 - `windows_1252`, `utf16`, `utf8`: bytes as `TextDecoder` decodes them, its byte order mark dropped and broken
   sequences as U+FFFD.
 - `min`, `max`: `Math.min` and `Math.max`, NaN when either number is, and -0 below +0.
-- `sort_by`: `Array.prototype.sort` with a comparison, as V8 sorts. Below 64 items it is V8's own steps, so a
-  comparison against NaN orders as V8 orders; longer lists are sorted stably, which is V8's order when the comparison
-  is consistent.
+- `hypot`: `Math.hypot` as V8 works it out: infinity where any number is, else NaN where any is, else the squares
+  scaled by the largest, summed with Kahan's compensation.
+- `sort_by`: `Array.prototype.sort` with a comparison, as V8 sorts: its TimSort step for step, gallops and all, so a
+  comparison that is no order, as one against NaN is not, puts items where V8 puts them.
 
 ## How it was checked
 
 When written, each was run against the reference's own functions on random input (`parseXML`, `parseFloat`,
 `parseInt`, `BigInt`, `trim`, `TextDecoder`, `decodeNameFile`, `parseText`): 140,000 inputs over two seeds, no
-difference. The run used Node and a scratch harness, not kept in the repository; the crates' tests hold the cases
-that matter.
+difference. `sort_by` against V8 12.4's `sort` on 9,000 random lists, 6,252 of them 64 items or more, with NaN,
+duplicates, runs that rise and fall, and a comparison answering by a hash of the pair: no difference. `hypot` against
+its `Math.hypot` on 2,000,000 random lists of up to five numbers: no difference. The runs used Node and a scratch
+harness, not kept in the repository; the crates' tests hold the cases that matter.
