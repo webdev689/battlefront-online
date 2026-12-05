@@ -25,18 +25,24 @@ impl LuaError {
 /// The most a chunk's name takes in a message, with its closing byte (`LUA_IDSIZE`).
 const NAME_SIZE: usize = 60;
 
-/// A chunk's name as messages give it (`luaO_chunkid`): after `=` as written, after `@` a file's name, its start cut
-/// to fit, and otherwise the start of its source.
+/// A chunk's name as a running function's messages give it (`luaO_chunkid` with `LUA_IDSIZE`).
 pub(crate) fn chunk_name(source: &[u8]) -> Vec<u8> {
+    chunk_name_in(source, NAME_SIZE)
+}
+
+/// A chunk's name in this much room, as C's string, to its first zero byte (`luaO_chunkid`): after `=` as written,
+/// after `@` a file's name, its start cut to fit, and otherwise the start of its source.
+pub(crate) fn chunk_name_in(source: &[u8], size: usize) -> Vec<u8> {
+    let source = &source[..source.iter().position(|&byte| byte == 0).unwrap_or(source.len())];
     match source.split_first() {
-        Some((b'=', name)) => name[..name.len().min(NAME_SIZE - 1)].to_vec(),
+        Some((b'=', name)) => name[..name.len().min(size - 1)].to_vec(),
         Some((b'@', name)) => {
-            let room = NAME_SIZE - " `...' ".len() - 1;
+            let room = size - " `...' ".len() - 1;
             if name.len() > room { [b"...", &name[name.len() - room..]].concat() } else { name.to_vec() }
         }
         _ => {
             let line = source.iter().position(|&byte| byte == b'\n').unwrap_or(source.len());
-            let room = NAME_SIZE - " [string \"...\"] ".len() - 1;
+            let room = size - " [string \"...\"] ".len() - 1;
             let length = line.min(room);
             let cut = if length < source.len() { "..." } else { "" };
             [b"[string \"", &source[..length], cut.as_bytes(), b"\"]"].concat()
