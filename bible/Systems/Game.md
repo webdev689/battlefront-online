@@ -33,6 +33,13 @@ Claude's calls, for the owner to change:
   room holds every unit, and the original gives each its name as it is made.
 - A saved deal's places are whole numbers of 32 bits, as the reference leaves them once read (`| 0`).
 
+## The rule mode
+
+`RuleMode` is `tacticalrules.js`'s mode: whether a battle is a campaign's, played by a skirmish's rules, and on a
+corrupted planet. A campaign's prices and build lists apply to a campaign's battle not played as a skirmish
+(`campaign_rules`). The reference holds one for the page; each room holds its own ([[Porting]]), and `tactical`
+prices by it ([[Tactical]]).
+
 ## Checked
 
 42,000 random scenarios through the reference's own `unitnames.js`, its lists read by `loadUnitNames`: files named
