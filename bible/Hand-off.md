@@ -14,16 +14,18 @@ Where the port stands.
 - `crates/xml`: the reference's lenient XML reader and its object database: types and variants, hardpoints, sound
   events, factions, music, constants, the armour table, categories and skirmish spawns ([[Object Database]]). Ported
   from `xml.js` and most of `gamedata.js`.
-- `crates/js`: text and numbers read as the reference's JavaScript reads them, and its `Math.min`, `Math.max` and
-  `sort` ([[Reading as the Reference Does]]), checked against the reference's own functions on random input, with
-  no difference.
+- `crates/js`: text and numbers read as the reference's JavaScript reads them, and its `Math.min`, `Math.max`,
+  `Math.hypot` and `sort`, V8's TimSort step for step ([[Reading as the Reference Does]]), checked against the
+  reference's own functions and V8's on random input, with no difference.
 - `crates/text`: the MasterTextFile strings in the nearest language the game has, and the unit name files ([[Text]]).
 - `crates/models`: ALO models and ALA animations, clip names and kinds, collision meshes, boxes and the ray test
   ([[Models]]), from `alo.js`, `ala.js`, `animkinds.js` and `collmesh.js`, checked against the reference's own
   functions on random and damaged files, with no difference. Models posed by their clips without drawing them: the
   bones of `buildModel` headless, `bone` with `rigKey`, `AnimState` and `sim.js`'s `restPose`, over three.js's maths
   in `three`; the same to the bit as the reference with its sine taken from `libm`, and within the last bits of
-  V8's own sine. The box and radius of a headless build (`model_bounds`), the same to the bit. Tested offline.
+  V8's own sine. The box and radius of a headless build (`model_bounds`), the same to the bit. Particle systems
+  (`parse_particles`) and their reach, from `particles.js`: the same to the bit as the reference on 162,000 random
+  and damaged files with its cosine taken from `libm`. Tested offline.
 - `crates/maps`: TED map files ([[Maps]]): headers, players, markers, the layout's extent, and whole maps (corners,
   environments, terrain, passability, zones, objects), from `ted.js`, checked against the reference's own functions
   on random and damaged files, with no difference but the lights' directions in their last bits. Tested offline.
@@ -73,7 +75,6 @@ The formats the rules read are ported. Next:
    chosen. Unchecked: how deep source may nest in WebAssembly's stack, where the room runs; 200 levels fit a test
    thread's 2 MiB unoptimised. A table's keys are set in the reference's order: Fengari sets a source constructor's
    list last to first, 50 at a time.
-2. Particle systems in `models` (`parseParticles`), the last format part, which only the client's effects read.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
 memory. The first check against the operator's copy comes with the bake.

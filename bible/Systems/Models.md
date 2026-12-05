@@ -117,6 +117,28 @@ Claude's calls on posing, for the owner to change:
   others, so its children draw (`syncSkins`), and updates put off for distant units (`lazy`).
 - Where a head hangs in a ring of parents, the port stops at the ring, where the reference never returns.
 
+## Particles
+
+`parse_particles`: an effect's particle system from its ALO file, as `parseParticles` reads it. Each emitter keeps
+its settings, where its particles start (`position`) and which way they set off (`velocity`), and its seven tracks
+baked into 32 values over a life; with what the reference works out once it is read: a weather emitter falls in a
+cube half its size across, without pushes or bursts, and every emitter has its fastest speed, its texture grid, the
+time between bursts or particles, and whether its bursts end within 5 seconds. `ParticleSystem::reach` is
+`particleReach`: how far from the effect any emitter shown may send its particles, at most 50,000.
+
+- The numbers are JavaScript's, in 64 bits and the tracks in 32 as its `Float32Array` holds them, each sum in the
+  reference's order, with `js`'s `Math.hypot`, `Math.min`, `Math.max` and `sort`, and `libm`'s cosine.
+- A value read past the end of the file reads no system (an error), where the reference throws and its loader gives
+  none.
+- An index two emitters give names the last of them, as the reference's map keeps the last.
+
+Claude's calls on particles, for the owner to change:
+
+- Every emitter is kept, in order, and `listed` leaves out those for weather unless all are, where the reference
+  drops them: a trail may be one left out, and names its emitter by its place among all.
+- A group the file does not give has zeros and no edges where the reference's has no fields; its simulation reads
+  either alike.
+
 ## Checked
 
 50,000 random and damaged files and names, read by the reference's own `parseALO`, `parseALA`, `frameKeys`,
@@ -134,4 +156,8 @@ up in, as the reference may never return.
 for positions only as the battle reads them: the box and radius of all 31,658 models `buildModel` built, and their
 poses, the same to the bit with the sine swapped; with V8's own sine, the boxes still the same to the bit.
 
-Still to come in this crate: particle systems (`parseParticles`).
+162,000 random and damaged particle files, read by the reference's own `loadParticles` and `particleReach` with V8's
+cosine swapped for `libm`'s: every field of every emitter shown, its tracks, its trail and the reach the same to the
+bit, the same 397 files refused, and 86,099 holding a system. Read with V8's own cosine, 20,000 of them were the same
+too: its cosine differs from `libm`'s in the last bit for 953 of their 134,304 arguments, never enough to change a
+track's 32-bit value there.

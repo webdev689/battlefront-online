@@ -1,4 +1,4 @@
-use crate::{finite, max, min, parse_big_int, parse_float, parse_int, sort_by, trim, utf8, utf16, windows_1252};
+use crate::{finite, hypot, max, min, parse_big_int, parse_float, parse_int, sort_by, trim, utf8, utf16, windows_1252};
 
 #[test]
 fn a_number_is_read_from_the_start_of_its_text_as_parse_float_reads_it() {
@@ -83,6 +83,18 @@ fn min_and_max_spread_nan_and_order_the_zeros_as_javascript_does() {
     assert_eq!((min(2.0, -3.0), max(2.0, -3.0)), (-3.0, 2.0));
 }
 
+/// Each as node gives it: V8's own sum, whose last bit C's `hypot` gives otherwise for these two.
+#[test]
+fn hypot_is_worked_out_as_v8_works_it_out() {
+    assert_eq!(hypot(&[0.1, 0.2]), 0.223_606_797_749_979);
+    assert_eq!(hypot(&[0.1, 0.8]), 0.806_225_774_829_854_9);
+    assert_eq!(hypot(&[3.0, 4.0]), 5.0);
+    assert_eq!(hypot(&[]), 0.0);
+    assert!(hypot(&[-0.0]).is_sign_positive());
+    assert_eq!(hypot(&[f64::NAN, f64::NEG_INFINITY]), f64::INFINITY);
+    assert!(hypot(&[f64::NAN, 1.0]).is_nan());
+}
+
 fn sorted(values: &[f64]) -> Vec<usize> {
     let mut order: Vec<usize> = (0..values.len()).collect();
     sort_by(&mut order, |&first, &second| values[first] - values[second]);
@@ -103,4 +115,47 @@ fn a_long_list_sorts_stably() {
     let mut stable: Vec<usize> = (0..values.len()).collect();
     stable.sort_by(|&first, &second| values[first].total_cmp(&values[second]));
     assert_eq!(sorted(&values), stable);
+}
+
+#[test]
+fn a_long_list_sorts_as_v8_sorts_it_against_nan() {
+    let values: Vec<f64> =
+        (0..64).map(|place| if place * 13 % 23 == 0 { f64::NAN } else { f64::from(place * 37 % 101) }).collect();
+    let v8 = [
+        0, 41, 11, 52, 22, 63, 33, 3, 44, 14, 55, 25, 36, 6, 47, 17, 58, 28, 39, 9, 50, 20, 61, 31, 1, 42, 12, 53, 34,
+        4, 45, 15, 56, 26, 37, 7, 48, 18, 59, 29, 40, 10, 51, 21, 62, 32, 2, 43, 13, 24, 35, 5, 16, 27, 38, 8, 19, 23,
+        46, 54, 57, 49, 60, 30,
+    ];
+    assert_eq!(sorted(&values), v8);
+}
+
+/// A comparison that is no order at all, answering by a hash of the pair, so that every gallop and merge V8 makes
+/// shows in where the items end.
+#[test]
+fn a_comparison_that_is_no_order_merges_and_gallops_as_v8_does() {
+    let pair = |first: &u32, second: &u32| {
+        let mut hash = first.wrapping_mul(0x9e37_79b1) ^ second.wrapping_add(0x7f4a_7c15).wrapping_mul(0x85eb_ca6b);
+        hash ^= hash >> 13;
+        hash = hash.wrapping_mul(0xc2b2_ae35);
+        hash ^= hash >> 16;
+        f64::from(hash % 3) - 1.0
+    };
+    let mut items: Vec<u32> = (0..300).collect();
+    sort_by(&mut items, pair);
+    let v8 = [
+        152, 45, 2, 5, 8, 0, 7, 38, 10, 33, 39, 53, 34, 40, 12, 36, 72, 42, 16, 55, 26, 13, 18, 48, 23, 1, 25, 4, 41,
+        49, 43, 9, 3, 66, 24, 37, 47, 14, 15, 11, 6, 17, 19, 20, 21, 22, 28, 27, 76, 29, 31, 35, 30, 69, 64, 52, 73,
+        44, 57, 58, 46, 60, 74, 50, 56, 75, 70, 67, 61, 51, 54, 59, 71, 63, 62, 65, 78, 95, 100, 86, 68, 96, 77, 112,
+        32, 83, 90, 85, 97, 88, 115, 128, 117, 102, 110, 98, 107, 113, 79, 118, 80, 89, 84, 114, 108, 130, 81, 147, 91,
+        125, 153, 132, 154, 116, 167, 103, 155, 243, 229, 156, 232, 236, 182, 200, 228, 190, 187, 178, 230, 197, 168,
+        157, 245, 158, 231, 159, 192, 209, 237, 160, 202, 203, 161, 226, 177, 191, 162, 211, 169, 171, 173, 206, 214,
+        235, 163, 244, 174, 204, 208, 246, 201, 252, 164, 234, 166, 165, 240, 233, 199, 179, 170, 242, 185, 253, 172,
+        256, 175, 251, 131, 137, 193, 180, 183, 176, 247, 184, 194, 238, 224, 94, 210, 195, 181, 239, 186, 188, 198,
+        120, 129, 92, 223, 207, 99, 218, 220, 87, 82, 196, 216, 133, 205, 105, 241, 93, 254, 101, 123, 213, 121, 249,
+        219, 212, 146, 221, 217, 104, 151, 248, 134, 106, 250, 258, 222, 135, 255, 189, 259, 145, 227, 257, 111, 119,
+        139, 262, 140, 215, 263, 122, 124, 264, 260, 265, 261, 149, 272, 271, 269, 290, 273, 276, 150, 270, 297, 283,
+        267, 278, 280, 126, 266, 274, 293, 127, 136, 268, 138, 144, 277, 141, 285, 288, 275, 279, 142, 281, 299, 294,
+        295, 284, 291, 289, 143, 292, 282, 286, 298, 109, 296, 287, 225, 148,
+    ];
+    assert_eq!(items, v8);
 }
