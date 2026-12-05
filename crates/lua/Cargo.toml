@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
-description = "The game's Lua 5.0, run by a machine of our own: its values and tables, kept in the reference's order."
+description = "The game's Lua 5.0: compiled chunks read and run by a machine of our own, tables kept in the reference's order."
 
 [dependencies]
 hashbrown.workspace = true

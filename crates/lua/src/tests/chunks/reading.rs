@@ -13,7 +13,7 @@ fn sample() -> Proto {
     outer.source = Some(Arc::from(&b"@Data/Scripts/Story.lua"[..]));
     outer.constants = vec![Constant::Nil, Constant::Number(-2.5), Constant::String((*b"Find_Player").into())];
     outer.locals = vec![Local { name: (*b"count").into(), start: 0, end: 2 }];
-    outer.functions = vec![inner];
+    outer.functions = vec![inner.into()];
     outer
 }
 
@@ -23,7 +23,7 @@ fn a_chunk_is_read_whole_and_its_functions_take_its_name() {
     let read = read_chunk(&chunk(&outer, LUA_5_0)).unwrap();
     assert_eq!(read.functions[0].source, outer.source);
     let mut expected = outer;
-    expected.functions[0].source.clone_from(&expected.source);
+    Arc::make_mut(&mut expected.functions[0]).source.clone_from(&expected.source);
     assert_eq!(read, expected);
 }
 
@@ -105,7 +105,7 @@ fn functions_nest_200_deep_at_most() {
         let mut deepest = function(vec![returns()]);
         for _ in 1..depth {
             let mut outer = function(vec![returns()]);
-            outer.functions = vec![deepest];
+            outer.functions = vec![deepest.into()];
             deepest = outer;
         }
         read_chunk(&chunk(&deepest, LUA_5_0))

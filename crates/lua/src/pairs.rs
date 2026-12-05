@@ -49,6 +49,25 @@ impl Pairs {
         }
     }
 
+    /// The length the walk took when it began.
+    pub(crate) const fn count(&self) -> usize {
+        self.count
+    }
+
+    /// The walk's state as values, kept as the reference keeps it in its iterator's upvalues.
+    pub(crate) fn to_values(self) -> [Value; 4] {
+        [Value::Number(self.count as f64), Value::Number(self.index as f64), Value::Boolean(self.past_array), self.key]
+    }
+
+    pub(crate) fn from_values(values: &[Value]) -> Option<Self> {
+        match *values {
+            [Value::Number(count), Value::Number(index), Value::Boolean(past_array), key] => {
+                Some(Self { count: count as usize, index: index as usize, past_array, key })
+            }
+            _ => None,
+        }
+    }
+
     fn in_array(&self, key: Value) -> bool {
         matches!(key, Value::Number(number) if number >= 1.0 && number <= self.count as f64 && number.floor() == number)
     }

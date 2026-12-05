@@ -2,8 +2,8 @@
 
 The machine that runs the game's Lua 5.0: `crates/lua`, our own ([[Lua Machine]], [[The Lua Machine Is Claude's
 Call]]). It follows the reference's Lua (`lua.js` over Fengari, a Lua 5.3); where that departs from 5.0, it follows
-5.0 ([[Porting]], step 7), and each such departure is listed here. Built so far: values, tables, and reading compiled
-chunks.
+5.0 ([[Porting]], step 7), and each such departure is listed here. Built so far: values, tables, reading compiled
+chunks and running them, with the base library's first functions.
 
 ## Values
 
@@ -72,6 +72,48 @@ Claude's calls, for the owner to change:
 - A count of locals, constants or functions larger than the rest of the chunk can hold is refused when the chunk
   ends, where 5.0 may first run out of memory making room for them.
 
+## Running chunks
+
+The machine runs a chunk's 35 instructions as 5.0 runs them (`lvm.c`, `ldo.c`, `ltm.c`, `ldebug.c`), where the
+reference turns the chunk back into source and runs that on Fengari (`lua50.js`). A call is a record in the thread,
+not a call in Rust, so a thread can stop at a yield and be written into a save; natives, the host's functions, run at
+once and return, yield, or ask for a protected call. Errors are raised in 5.0's words, with its positions (`story:3:`)
+and its names for what failed (global `` `f' ``, field, method, local). Built of the base library: `next`, `pairs`,
+`setmetatable`, `getmetatable`, `rawget`, `rawset`, `rawequal`, `type`, `error` and `pcall`; `^` calls the global
+`__pow`, as 5.0's does, which the math library will give.
+
+Where the reference departs from 5.0, the machine follows 5.0:
+
+- `lua50.js` writes a constant, global or call loaded into a register straight into the instruction that first reads
+  it (its `hold`), and leaves the register unset, so a second read finds nil. Every numeric `for` 5.0 compiles fails
+  so (its step is read twice), and so does `local a, b = 1, "2"` with `b` read twice. It also closes no upvalues
+  (`OP_CLOSE`), so closures made in a loop share a local 5.0 gives each its own.
+- Errors in 5.0's words and positions, where the reference gives Fengari's (5.3's), with lines of the translated source.
+- No thread yields from beneath a protected call, a metamethod or a step of `for ... in`, which 5.0 makes calls of
+  C ("attempt to yield across metamethod/C-call boundary"), where Fengari lets a yield cross some of them.
+- A string is read as a number only in decimal (below), where Fengari reads `"0x10"` as 16.
+
+Claude's calls, for the owner to change:
+
+- As 5.0 read numbers on the game's own machine, a 32-bit Windows: no hexadecimal, `inf` or `nan` in a string read as
+  a number, which Microsoft's `strtod` of the time is taken not to have read (unchecked), where glibc's reads them.
+  Numbers are written as glibc writes them: a last digit halfway goes to the even one, and infinity and NaN are `inf`,
+  `-inf` and `nan`, which Microsoft's library wrote otherwise.
+- `for k, v in t` over a table walks it with the global `pairs`, as the reference's translation does (`__iter`), so
+  in the reference's order; 5.0 walks it with the global `next`.
+- A list is set first to last, as the reference's translation sets it; a function's extra arguments, `arg`, are set
+  `n` first, then last to first, as the reference's `{ n = select("#", ...), ... }` sets them.
+- A run from the host stops after 50,000,000 of 5.0's instructions, with the reference's words ("script ran too long
+  without yielding"); once stopped, each instruction after fails too, so a protected call cannot go on past it. The
+  reference counts 50,000,000 of Fengari's instructions, those of its translated source, so its limit falls
+  elsewhere.
+- Code a damaged chunk may hold that reads the stack's top below its own registers reads no values there, where 5.0
+  reads outside its stack.
+- A thread's calls nest 4,096 deep ("stack overflow"), as 5.0's `LUA_MAXCALLS`, and natives calling back into the
+  machine 200 ("C stack overflow"), as `LUA_MAXCCALLS`. Calls through metamethods, `pcall` and steps of `for ... in`
+  nest as any call does, where 5.0 counts them as calls of C and stops them at 200.
+- Nothing is collected yet: what a script makes stays in the heap until the machine goes.
+
 ## Checked
 
 24,500 random programs of setting, reading and clearing keys (whole numbers, fractions, -0, large numbers, strings,
@@ -82,6 +124,15 @@ they go, run by the reference's own Lua (its Fengari, with `pairsLua50`) and by 
 Compiled chunks: 1,743 chunks compiled by 5.0 from random programs, read and written back as 5.0 writes them, the same
 to the byte, and read as the reference's `lua50.js` reads them, every count, constant, function and instruction the
 same. About 22,000 damaged chunks judged by 5.0 and by the machine: the same verdict and message, but where listed
-above, and where 5.0 says it expects version 5.0 at most and the machine 5.1. Against the reference on 5,490 damaged
+above, and where 5.0 says it expects version 5.0 at most and the machine 5.1. Against the reference on 11,150 damaged
 chunks: every chunk both read is read the same; the machine refuses what the reference reads unchecked. Not checked
 against a later 5.0 than 5.0.0, such as 5.0.3, which the game may have been compiled with.
+
+Running: 12,200 random programs compiled by 5.0.0 (arithmetic and concatenation on numbers, strings and the rest,
+comparisons, numeric and generic `for`, `while` and `repeat`, closures in loops, varargs, multiple results, lists past
+32, metatables and their metamethods, methods, `pcall` and `error`), run by 5.0.0 and by the machine, printing what
+each gives and how it ends: the same, messages and positions included, but for two walks of a table by hash. 5.0.0
+was built to read numbers as the Windows one did. The reference agrees with 5.0.0 on none of 200: once its words and
+lines are set aside, on 83; the rest looked at differ as listed above. 68,500 damaged chunks the reader accepts, each run to a
+limit: no failure of the machine itself. `pow` from the `libm` crate differs from glibc's in its last bit, which the
+math library must weigh.

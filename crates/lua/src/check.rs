@@ -38,7 +38,7 @@ impl Registers {
 /// 5.0's walk over a function's code (`luaG_symbexec`), up to `last_pc`, checking each instruction, and the registers
 /// the code uses. Given a register, it follows forward jumps and finds the last instruction that set the register,
 /// which messages name a value by.
-fn symbolic_execution(proto: &Proto, last_pc: usize, register: usize) -> Option<(usize, usize)> {
+pub(crate) fn symbolic_execution(proto: &Proto, last_pc: usize, register: usize) -> Option<(usize, usize)> {
     let code = &proto.code;
     let size = code.len();
     let lines_fit = proto.lines.len() == size || proto.lines.is_empty();

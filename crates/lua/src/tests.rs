@@ -1,6 +1,9 @@
-//! Tables built in memory, each expectation as the reference's Fengari gives it unless it says Lua 5.0.
+//! The crate's tests. Tables' expectations are as the reference's Fengari gives them unless a test says Lua 5.0;
+//! chunks' and the machine's are as Lua 5.0 gives them, or the reference where a test says so.
 
 mod chunks;
+mod machine;
+mod numbers;
 mod pairs;
 mod tables;
 
