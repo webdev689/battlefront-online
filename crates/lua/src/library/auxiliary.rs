@@ -1,10 +1,12 @@
 //! What the libraries share, from 5.0's auxiliary library (`lauxlib.c`): argument checks, errors raised where the
 //! caller stands, the levels of calls (`lua_getstack`), and the length of a list (`luaL_getn`, `luaL_setn`).
 
+use crate::call::is_true;
 use crate::error::{LuaError, position, register_name};
 use crate::machine::Machine;
 use crate::meta::Reach;
 use crate::opcodes::Opcode;
+use crate::operations::Compared;
 use crate::table::TableError;
 use crate::value::{FunctionId, StringId, TableId, Value};
 
@@ -168,6 +170,24 @@ impl Machine {
         Ok(c_int(self.optional_number(function, arguments, number, f64::from(default))?))
     }
 
+    /// A whole number argument, cut as C casts it to `int` (`luaL_checkint`).
+    pub fn check_integer(&mut self, function: FunctionId, arguments: &[Value], number: usize) -> Result<i32, LuaError> {
+        Ok(c_int(self.check_number(function, arguments, number)?))
+    }
+
+    /// A function argument (`luaL_checktype`).
+    pub fn check_function(
+        &mut self,
+        function: FunctionId,
+        arguments: &[Value],
+        number: usize,
+    ) -> Result<Value, LuaError> {
+        match arguments.get(number - 1) {
+            Some(&value @ Value::Function(_)) => Ok(value),
+            _ => Err(self.type_argument_error(function, arguments, number, "function")),
+        }
+    }
+
     /// A string argument, or a number written as one (`luaL_checklstring`).
     pub fn check_string(
         &mut self,
@@ -214,13 +234,24 @@ impl Machine {
         }
     }
 
+    /// Whether `left < right`, as 5.0's interface compares (`lua_lessthan`): `__lt` called at once.
+    pub(crate) fn less_than(&mut self, left: Value, right: Value) -> Result<bool, LuaError> {
+        match self.less(left, right, false)? {
+            Compared::Answer(answer) => Ok(answer),
+            Compared::Ask { metamethod, left, right, negate } => {
+                let answer = self.call(metamethod, &[left, right])?.first().copied().unwrap_or(Value::Nil);
+                Ok(is_true(answer) != negate)
+            }
+        }
+    }
+
     pub(crate) fn table_error(&mut self, error: TableError) -> LuaError {
         self.runtime_error(&error.to_string())
     }
 
     /// A list's length as 5.0 takes it (`luaL_getn`): its field `n` if a number not below 0, else the length
     /// `table.setn` gave it, else its values counted from 1 to the first nil.
-    pub fn list_length(&mut self, table: TableId) -> usize {
+    pub fn list_length(&mut self, table: TableId) -> i32 {
         let n = self.string("n");
         let field = self.heap.table(table).get(n);
         if let Some(length) = self.whole_length(field) {
@@ -230,14 +261,14 @@ impl Machine {
             return length;
         }
         let list = self.heap.table(table);
-        (1..).find(|&index| list.get(Value::Number(index as f64)).is_nil()).map_or(0, |end| end - 1)
+        (1..).find(|&index| list.get(Value::Number(f64::from(index))).is_nil()).map_or(0, |end| end - 1)
     }
 
     /// Sets a list's length as 5.0 does (`luaL_setn`): in its field `n` if it has a number there, else apart.
-    pub fn set_list_length(&mut self, table: TableId, length: usize) -> Result<(), LuaError> {
+    pub fn set_list_length(&mut self, table: TableId, length: i32) -> Result<(), LuaError> {
         let n = self.string("n");
         let field = self.heap.table(table).get(n);
-        let length = Value::Number(length as f64);
+        let length = Value::Number(f64::from(length));
         if self.whole_length(field).is_some() {
             return self.set_raw(table, n, length);
         }
@@ -247,7 +278,7 @@ impl Machine {
 
     /// A value as a list's length, as `checkint` reads it: a number or a string read as one, cut to a whole one,
     /// and not below 0.
-    fn whole_length(&self, value: Value) -> Option<usize> {
-        usize::try_from(c_int(self.to_number(value)?)).ok()
+    fn whole_length(&self, value: Value) -> Option<i32> {
+        Some(c_int(self.to_number(value)?)).filter(|&length| length >= 0)
     }
 }

@@ -3,7 +3,8 @@
 The machine that runs the game's Lua 5.0: `crates/lua`, our own
 ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]). It follows the reference's Lua (`lua.js` over Fengari, a
 Lua 5.3); where that departs from 5.0, it follows 5.0 ([[Porting]], step 7), and each such departure is listed here.
-Built so far: values, tables, reading compiled chunks and running them, and the base and coroutine libraries.
+Built so far: values, tables, reading compiled chunks and running them, and the base, coroutine and table
+libraries.
 
 ## Values
 
@@ -104,7 +105,8 @@ Claude's calls, for the owner to change:
 - As 5.0 read numbers on the game's own machine, a 32-bit Windows: no hexadecimal, `inf` or `nan` in a string read as
   a number, which Microsoft's `strtod` of the time is taken not to have read (unchecked), where glibc's reads them.
   Numbers are written as glibc writes them: a last digit halfway goes to the even one, and infinity and NaN are `inf`,
-  `-inf` and `nan`, which Microsoft's library wrote otherwise.
+  `-inf` and `nan`, which Microsoft's library wrote otherwise. NaN is `nan` whatever its sign, where glibc writes
+  `-nan` for one with its sign set, as `0/0` gives.
 - `for k, v in t` over a table walks it with the global `pairs`, as the reference's translation does (`__iter`), so
   in the reference's order; 5.0 walks it with the global `next`.
 - A list is set first to last, as the reference's translation sets it; a function's extra arguments, `arg`, are set
@@ -118,7 +120,8 @@ Claude's calls, for the owner to change:
 - A thread's calls nest 4,096 deep ("stack overflow"), as 5.0's `LUA_MAXCALLS`, and natives calling back into the
   machine 200 ("C stack overflow"), as `LUA_MAXCCALLS`. Calls through metamethods, `pcall` and steps of `for ... in`
   nest as any call does, where 5.0 counts them as calls of C and stops them at 200.
-- Nothing is collected yet: what a script makes stays in the heap until the machine goes.
+- Nothing is collected yet: what a script makes stays in the heap until the machine goes. When it is, the lengths
+  `table.setn` keeps apart must not hold their tables, as 5.0 keeps them in a table of weak keys.
 - `rawget` and `rawset` take their key and value from the arguments in place, as 5.0.3 fixed them; 5.0.0 to 5.0.2
   take them from the last arguments given, so `rawget(t, "a", "b")` reads `t.b`.
 
@@ -130,6 +133,11 @@ it: every function but those that load code. `loadstring` and `require` come wit
 (`take_output`), as `fputs` writes: a piece at a time, each as far as its first NUL. `xpcall`'s handler is called
 where the error was raised, and one that fails is called again on its own error until 5.0's count of calls of C runs
 out ("error in error handling"). A thread that failed is dead, as 5.0.2 has it.
+
+The table library is 5.0.2's (`ltablib.c`). A list's length is its field `n` if that is a number not below 0, else
+the one `table.setn` gave it, else its values counted to the first nil (`luaL_getn`); every function reads and
+writes the list raw. `table.sort` is 5.0's quicksort, so equal values, and the values an order that is not one
+leaves, come out where 5.0 put them.
 
 Where the reference's library departs from 5.0, the machine follows 5.0; each is Fengari's 5.3 or the reference's
 `COMPAT` shims:
@@ -151,6 +159,19 @@ Where the reference's library departs from 5.0, the machine follows 5.0; each is
 - `tostring` writes a table, function or thread as `table: 0012FF7C`, eight digits, where Fengari writes `0x` and a
   count.
 - `_VERSION` is "Lua 5.0.2", and 5.3's own functions (`select`, `rawlen`, `load` and the rest) are not given.
+- The table library goes by the length above; the reference's `table.getn` is `#t`, and its `table.setn` does
+  nothing.
+- `table.insert` at a place past the end makes that the end, and `insert` and `remove` set the length they leave;
+  Fengari's `insert` refuses a place outside 1 to one past the end, and more than three arguments, and the
+  reference's `remove` leaves `n` as it was.
+- `table.concat` goes to the list's length where its last place is 0 or not given, checks the separator before the
+  table, and refuses a value but a string or number as "table contains non-strings"; Fengari's takes 0 as 0.
+- `table.foreach` walks by `next` and `table.foreachi` reads raw; the reference's walk by `pairs` and read `t[i]`
+  through `__index`, taking any value as the function. Fengari's `insert`, `concat` and `sort` read and write
+  through metamethods.
+- `table.sort` takes the middle place as its pivot, always, and checks its order function however short the list.
+  Fengari's picks pivots by `Math.random` after a lopsided partition, so equal values can come out in another order
+  each run, and checks an order that is not one otherwise: 5.0's can run on for ever, until the run limit.
 
 Claude's calls, for the owner to change:
 
@@ -164,6 +185,10 @@ Claude's calls, for the owner to change:
 - `newproxy`, which 5.0 has but does not document, is left out, as the reference has none.
 - "C stack overflow", when a failing `xpcall` handler runs 5.0's count out, has no position, where 5.0 gives the
   handler's line if it failed in its own code.
+- Each value the table library's functions step over, and each comparison `table.sort` makes, counts a step of the
+  run, so a length set far past a list's end, or a sort that runs on for ever, meets the run limit; 5.0 counts no
+  steps in C. Places are C's `int`, and where 5.0's sums of places overflow, undefined in C, they wrap, as 32-bit
+  Windows' do.
 
 ## Checked
 
@@ -193,7 +218,11 @@ that fail, threads dead, running and waiting, too many values, yields across cal
 machine: the same, messages, positions and output included, but `tonumber` past 4294967295, where 5.0 built here
 reads 64-bit numbers (above). 60 more on `xpcall` handlers failing up to 230 times from three depths: the same but
 the one position listed. 8,288 random programs of threads, protected calls, handlers, errors and levels, wrapped
-threads, `getfenv`, `ipairs` and `unpack`: the same, every one.
+threads, `getfenv`, `ipairs` and `unpack`: the same, every one. The table library: 56 programs written for its
+edges, the same but NaN's sign (above); 18,000 random programs of sorts (numbers, strings, records sorted by a key,
+orders that count or list their comparisons, orders that are not one, `<=`) and of inserts, removes, lengths set
+and taken, and `concat` over places in and out of the list: the same, every one. 35 of them are sorts that run on for
+ever in 5.0, and both stop at the limit, 5.0.2 given the same 50,000,000 instructions.
 
 The reference, on the same 12,200 programs, messages set aside: as written, the same as 5.0.0 on 5,519; mended, on
 10,999. Of the other 1,201, 1,117 differ as Fengari does when it runs the program from its source, and the 84 left,

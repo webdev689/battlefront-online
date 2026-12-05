@@ -359,11 +359,11 @@ fn ipairs(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) ->
 fn unpack(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) -> Result<Outcome, LuaError> {
     let table = machine.check_table(function, &arguments, 1)?;
     let length = machine.list_length(table);
-    if arguments.len() + length > MAX_NATIVE_STACK {
+    if arguments.len() + usize::try_from(length).unwrap_or(0) > MAX_NATIVE_STACK {
         return Err(machine.library_error("stack overflow (table too big to unpack)"));
     }
     let list = machine.heap.table(table);
-    Ok(Outcome::Return((1..=length).map(|index| list.get(Value::Number(index as f64))).collect()))
+    Ok(Outcome::Return((1..=length).map(|index| list.get(Value::Number(f64::from(index)))).collect()))
 }
 
 /// `getfenv(f)` (`luaB_getfenv`): the table a function, or the call at a level, finds globals in; its field
