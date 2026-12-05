@@ -5,6 +5,7 @@ mod coroutines;
 mod errors;
 mod instructions;
 mod library;
+mod maths;
 mod tables;
 mod threads;
 

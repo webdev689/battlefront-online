@@ -3,7 +3,7 @@
 The machine that runs the game's Lua 5.0: `crates/lua`, our own
 ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]). It follows the reference's Lua (`lua.js` over Fengari, a
 Lua 5.3); where that departs from 5.0, it follows 5.0 ([[Porting]], step 7), and each such departure is listed here.
-Built so far: values, tables, reading compiled chunks and running them, and the base, coroutine and table
+Built so far: values, tables, reading compiled chunks and running them, and the base, coroutine, table and math
 libraries.
 
 ## Values
@@ -80,7 +80,7 @@ reference turns the chunk back into source and runs that on Fengari (`lua50.js`)
 not a call in Rust, so a thread can stop at a yield and be written into a save; natives, the host's functions, run at
 once and return, yield, or ask for a protected call. Errors are raised in 5.0's words, with its positions (`story:3:`)
 and its names for what failed (global `` `f' ``, field, method, local). `^` calls the global `__pow`, as 5.0's
-does, which the math library will give.
+does, which the math library gives.
 
 The reference's translation is mended in our fork to run as 5.0 runs
 ([[The Reference's Lua Translation Is Mended]]). As written, `lua50.js` left a register unset when one instruction
@@ -139,6 +139,12 @@ the one `table.setn` gave it, else its values counted to the first nil (`luaL_ge
 writes the list raw. `table.sort` is 5.0's quicksort, so equal values, and the values an order that is not one
 leaves, come out where 5.0 put them.
 
+The math library is 5.0.2's (`lmathlib.c`), its functions `libm`'s, with `__pow` for `^`, a function of its own as in
+5.0. `math.random` takes each number from a source the host gives when it opens the library (`open_math`), as the
+reference's draws from the room's seeded stream, and scales it as 5.0 does, a draw taken before the arguments are
+checked. `pow`, `atan2`, `mod` and `ldexp` check their second argument first, as C's compilers evaluate a call's
+arguments, gcc's (checked) and 32-bit Windows' (not).
+
 Where the reference's library departs from 5.0, the machine follows 5.0; each is Fengari's 5.3 or the reference's
 `COMPAT` shims:
 
@@ -172,6 +178,12 @@ Where the reference's library departs from 5.0, the machine follows 5.0; each is
 - `table.sort` takes the middle place as its pivot, always, and checks its order function however short the list.
   Fengari's picks pivots by `Math.random` after a lopsided partition, so equal values can come out in another order
   each run, and checks an order that is not one otherwise: 5.0's can run on for ever, until the run limit.
+- `math` has 5.0's functions, `mod`, `pow`, `atan2`, `log10`, `frexp` and `ldexp` among them, where Fengari has
+  5.3's (`fmod`, `modf`, `huge`, `tointeger` and the rest) and the reference makes `mod` its `fmod`, which refuses
+  to divide a whole number by 0 where 5.0 gives NaN. Fengari's `^` is 5.3's own, JavaScript's `Math.pow`, which
+  gives NaN for 1 to a NaN and for 1 or -1 to an infinity, where C's gives 1.
+- `math.random` cuts its bounds as C casts them and refuses a third argument; Fengari's refuses a bound with a
+  fraction and takes no notice of a third.
 
 Claude's calls, for the owner to change:
 
@@ -189,6 +201,13 @@ Claude's calls, for the owner to change:
   run, so a length set far past a list's end, or a sort that runs on for ever, meets the run limit; 5.0 counts no
   steps in C. Places are C's `int`, and where 5.0's sums of places overflow, undefined in C, they wrap, as 32-bit
   Windows' do.
+- The math library's functions are `libm`'s, where 5.0 took the platform's, so that every machine gives the same
+  bits (Agree to the Bit, [[Rules]]). On 200,000 random arguments `libm` is within a last bit of glibc's (two for
+  `log10`) on 1 to 11 in 100 of them, and of V8's, which the reference takes, the same for `tan`, `asin`, `acos`
+  and `atan` and within a last bit (two for `log10`) on up to 6 in 100; `sqrt`, `floor`, `ceil`, `abs`, `mod`,
+  `frexp` and `ldexp` agree with glibc on every one.
+- `math.randomseed` checks its argument, as 5.0 does, and changes nothing, as the reference's does: the stream is
+  the host's, seeded once.
 
 ## Checked
 
@@ -210,8 +229,7 @@ comparisons, numeric and generic `for`, `while` and `repeat`, closures in loops,
 each gives and how it ends: the same, messages and positions included, but for two walks of a table by hash. 5.0.0
 was built to read numbers as the Windows one did. 9,000 random programs each compiled and run by 5.0.1, 5.0.2 and
 5.0.3, built from lua.org's releases: the same as the machine, every one. The game came out before 5.0.3 (June 2006).
-68,500 damaged chunks the reader accepts, each run to a limit: no failure of the machine itself. `pow` from the
-`libm` crate differs from glibc's in its last bit, which the math library must weigh.
+68,500 damaged chunks the reader accepts, each run to a limit: no failure of the machine itself.
 
 Libraries: 580 programs written to reach each function's edges (types, lengths, bases, levels, tail calls, handlers
 that fail, threads dead, running and waiting, too many values, yields across calls), run by 5.0.2 and by the
@@ -222,7 +240,10 @@ threads, `getfenv`, `ipairs` and `unpack`: the same, every one. The table librar
 edges, the same but NaN's sign (above); 18,000 random programs of sorts (numbers, strings, records sorted by a key,
 orders that count or list their comparisons, orders that are not one, `<=`) and of inserts, removes, lengths set
 and taken, and `concat` over places in and out of the list: the same, every one. 35 of them are sorts that run on for
-ever in 5.0, and both stop at the limit, 5.0.2 given the same 50,000,000 instructions.
+ever in 5.0, and both stop at the limit, 5.0.2 given the same 50,000,000 instructions. The math library: 24
+programs written for its edges, the same but `exp(1)` and `tan(1e22)`, a last bit of `libm`'s; 10,000 random
+programs of the functions C gives exactly, with arguments of every kind and `random` given the stream 5.0's `rand`
+gives: the same, every one.
 
 The reference, on the same 12,200 programs, messages set aside: as written, the same as 5.0.0 on 5,519; mended, on
 10,999. Of the other 1,201, 1,117 differ as Fengari does when it runs the program from its source, and the 84 left,
