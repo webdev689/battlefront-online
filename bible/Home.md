@@ -12,6 +12,7 @@ The port's notes. Each says how things work now; decisions are kept apart, in th
   - [[Text]]: its strings and unit names.
   - [[Models]]: its models and animations.
   - [[Maps]]: its maps.
+  - [[Lua]]: the machine that runs its scripts.
   - [[Reading as the Reference Does]]: values read as JavaScript reads them.
 - `Research/`: what was looked into before a choice.
   - [[Lua Machine]]: which Lua runs the scripts.

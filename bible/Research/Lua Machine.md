@@ -80,6 +80,6 @@ front end to the same machine.
 
 - Against the reference's own path, in Node: its Fengari, `lua50.js`, its 5.0 layer and `pairsLua50`, on generated
   programs and chunks, as the format crates were checked.
-- Against the original Lua 5.0 where the reference departs from it. Its source is in Lua's own repository (tag
-  `v5.0`); building it here, outside git, waits on the owner's leave, as running fetched C code was refused.
+- Against the original Lua 5.0 where the reference departs from it, built from Lua's own repository (tag `v5.0`)
+  outside git. Asked whether it might be, the owner said: "Do it".
 - Tests build their chunks with an assembler of their own: no game file in git.

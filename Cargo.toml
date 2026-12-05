@@ -9,6 +9,8 @@ license = "GPL-3.0-or-later"
 publish = false
 
 [workspace.dependencies]
+# A hash table that holds only numbers and finds by what they name: the Lua machine's strings, each kept once.
+hashbrown = { version = "0.17", default-features = false }
 # Maps kept in the order their keys were first set, as the reference's JavaScript maps keep them.
 indexmap = "2"
 # The maths the platform may round its own way (sine, arc tangent), the same to the bit on every machine.

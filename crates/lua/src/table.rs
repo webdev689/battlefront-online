@@ -1,0 +1,160 @@
+use std::collections::HashMap;
+use std::fmt;
+use std::hash::{BuildHasherDefault, DefaultHasher};
+
+use crate::value::{FunctionId, StringId, TableId, ThreadId, UserdataId, Value};
+
+/// A Lua table, keeping its keys in the order they were first set, as the reference's Fengari keeps them
+/// (`ltable.js`): `next` walks them in that order, a key set again keeps its place, and a key removed and set again
+/// goes last.
+///
+/// A key removed can still be walked on from, as a loop that clears the key it stands on does, until a new key is
+/// set: then only the keys in the table can be (`luaH_next`).
+#[derive(Debug, Clone, Default)]
+pub struct Table {
+    /// Every key in the order first set; a removed key's slot holds nil until the next new key.
+    slots: Vec<Slot>,
+    places: Places,
+    /// The slots of the keys removed since the last new key.
+    removed: Places,
+    metatable: Option<TableId>,
+}
+
+/// Where each key's slot is. Only found by key, never walked: the order is the slots'.
+type Places = HashMap<Key, usize, BuildHasherDefault<DefaultHasher>>;
+
+#[derive(Debug, Clone, Copy)]
+struct Slot {
+    key: Value,
+    value: Value,
+}
+
+/// A value that can be a key: not nil, not NaN, and 0 and -0 the same key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum Key {
+    Boolean(bool),
+    Number(u64),
+    String(StringId),
+    Table(TableId),
+    Function(FunctionId),
+    Userdata(UserdataId),
+    Thread(ThreadId),
+}
+
+impl Key {
+    fn of(value: Value) -> Option<Self> {
+        Some(match value {
+            Value::Nil => return None,
+            Value::Number(number) if number.is_nan() => return None,
+            Value::Number(number) => Self::Number(if number == 0.0 { 0 } else { number.to_bits() }),
+            Value::Boolean(boolean) => Self::Boolean(boolean),
+            Value::String(string) => Self::String(string),
+            Value::Table(table) => Self::Table(table),
+            Value::Function(function) => Self::Function(function),
+            Value::Userdata(userdata) => Self::Userdata(userdata),
+            Value::Thread(thread) => Self::Thread(thread),
+        })
+    }
+}
+
+/// What a table refuses, in Lua 5.0's words (`ltable.c`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TableError {
+    IndexIsNil,
+    IndexIsNaN,
+    InvalidKeyForNext,
+}
+
+impl fmt::Display for TableError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(match self {
+            Self::IndexIsNil => "table index is nil",
+            Self::IndexIsNaN => "table index is NaN",
+            Self::InvalidKeyForNext => "invalid key for `next'",
+        })
+    }
+}
+
+impl std::error::Error for TableError {}
+
+impl Table {
+    /// The value under a key, nil if there is none; a nil or NaN key has none (`rawget`).
+    #[must_use]
+    pub fn get(&self, key: Value) -> Value {
+        Key::of(key).and_then(|key| self.places.get(&key)).map_or(Value::Nil, |&slot| self.slots[slot].value)
+    }
+
+    /// Sets the value under a key, and nil removes it (`rawset`). A nil or NaN key is refused, even to set nil. A key
+    /// is kept as first set, so -0 stays -0 as in Lua 5.0, where the reference's Fengari keeps it as 0.
+    pub fn set(&mut self, key: Value, value: Value) -> Result<(), TableError> {
+        let Some(found) = Key::of(key) else {
+            return Err(if key.is_nil() { TableError::IndexIsNil } else { TableError::IndexIsNaN });
+        };
+        if value.is_nil() {
+            if let Some(slot) = self.places.remove(&found) {
+                self.slots[slot].value = Value::Nil;
+                self.removed.insert(found, slot);
+            }
+        } else if let Some(&slot) = self.places.get(&found) {
+            self.slots[slot].value = value;
+        } else {
+            self.removed.clear();
+            if self.slots.len() - self.places.len() > self.places.len() {
+                self.compact();
+            }
+            self.places.insert(found, self.slots.len());
+            self.slots.push(Slot { key, value });
+        }
+        Ok(())
+    }
+
+    /// The key and value after a key in the table's order, or the first for nil; none after the last (`next`). From
+    /// a removed key, the first after it still in the table, until a new key is set.
+    pub fn next(&self, key: Value) -> Result<Option<(Value, Value)>, TableError> {
+        let start = if key.is_nil() {
+            0
+        } else {
+            let found = Key::of(key).and_then(|key| self.places.get(&key).or_else(|| self.removed.get(&key)));
+            found.ok_or(TableError::InvalidKeyForNext)? + 1
+        };
+        let after = self.slots.iter().skip(start).find(|slot| !slot.value.is_nil());
+        Ok(after.map(|slot| (slot.key, slot.value)))
+    }
+
+    /// The reference's length of a table, `#t` (`luaH_getn` in Fengari): a whole number n with t[n] set and t[n + 1]
+    /// not, found by halving between 0 and one more than the count of keys. In a table with holes it may stop short
+    /// of the first hole or go past it.
+    #[must_use]
+    pub fn border(&self) -> usize {
+        let (mut low, mut high) = (0, self.places.len() + 1);
+        while high - low > 1 {
+            let middle = usize::midpoint(low, high);
+            if self.get(Value::Number(middle as f64)).is_nil() {
+                high = middle;
+            } else {
+                low = middle;
+            }
+        }
+        low
+    }
+
+    #[must_use]
+    pub const fn metatable(&self) -> Option<TableId> {
+        self.metatable
+    }
+
+    pub const fn set_metatable(&mut self, metatable: Option<TableId>) {
+        self.metatable = metatable;
+    }
+
+    /// Drops the slots of removed keys once they outnumber the keys, keeping the order. Only when a new key is set,
+    /// when no removed key can be walked on from.
+    fn compact(&mut self) {
+        self.slots.retain(|slot| !slot.value.is_nil());
+        for (place, slot) in self.slots.iter().enumerate() {
+            if let Some(key) = Key::of(slot.key) {
+                self.places.insert(key, place);
+            }
+        }
+    }
+}
