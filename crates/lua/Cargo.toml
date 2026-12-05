@@ -9,6 +9,7 @@ description = "The game's Lua 5.0: compiled chunks read and run by a machine of 
 
 [dependencies]
 hashbrown.workspace = true
+libm.workspace = true
 
 [lints]
 workspace = true

@@ -4,6 +4,7 @@ use crate::chunk::Proto;
 use crate::error::{LuaError, position, register_name};
 use crate::function::{Closure, Code, Function, NativeClosure, NativeFunction, NativeId};
 use crate::heap::Heap;
+use crate::library::Draws;
 use crate::meta::Event;
 use crate::thread::{Frame, Resumed, Returns, Status, Then, Thread};
 use crate::value::{TableId, ThreadId, Value};
@@ -29,6 +30,8 @@ pub struct Machine {
     pub(crate) sizes: TableId,
     /// What `print` wrote, until the host takes it.
     pub(crate) output: Vec<u8>,
+    /// Where `math.random` takes its numbers, once the math library is opened.
+    pub(crate) draws: Option<Draws>,
     pub(crate) natives: Vec<(&'static str, NativeFunction)>,
     /// The names of the metatables' events, as strings, by [`Event`].
     pub(crate) event_names: [Value; Event::ALL.len()],
@@ -83,6 +86,7 @@ impl Machine {
             current: ThreadId(0),
             sizes,
             output: Vec::new(),
+            draws: None,
             natives: Vec::new(),
             event_names,
             runs: Vec::new(),
