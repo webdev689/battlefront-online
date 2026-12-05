@@ -27,6 +27,9 @@ Where the port stands.
 - `crates/maps`: TED map files ([[Maps]]): headers, players, markers, the layout's extent, and whole maps (corners,
   environments, terrain, passability, zones, objects), from `ted.js`, checked against the reference's own functions
   on random and damaged files, with no difference but the lights' directions in their last bits. Tested offline.
+- `crates/lua`, the first step of our own Lua 5.0 machine ([[Lua]]): values, the heap, strings kept once, tables in
+  the reference's order and walked as its `pairs` walks them; checked against the reference's own Lua on random
+  programs, with no difference but where it follows 5.0. Tested offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `664616f`.
 - The [[Port Map]]: all 684 code files of the reference, each with its authority and where its port goes, held whole
   by the repo checks; and its [[Gaps]], the 48 features to fill.
@@ -36,9 +39,10 @@ Where the port stands.
 The formats the rules read are ported. Next:
 
 1. `crates/lua`, our own Lua 5.0 machine ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]), in steps, each
-   checked against the reference's Fengari path: values and tables in the reference's order; 5.0's compiled chunks
-   and its 35 instructions, with threads as data and runs counted; the libraries the scripts use; the 5.0 parser
-   for mods' source; whole states saved and read back; the bridge to the engine.
+   checked against the reference's Fengari path and, where they differ, Lua 5.0 itself: next, 5.0's compiled chunks
+   and its 35 instructions, with threads as data and runs counted; then the libraries the scripts use; the 5.0
+   parser for mods' source; whole states saved and read back; the bridge to the engine. A table's keys are set in
+   the reference's order: Fengari sets a constructor's list last to first, 50 at a time, where 5.0's chunks hold 32.
 2. Particle systems in `models` (`parseParticles`), the last format part, which only the client's effects read.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
@@ -46,5 +50,4 @@ memory. The first check against the operator's copy comes with the bake.
 
 ## Open questions
 
-- May the original Lua 5.0 (Lua's own repository, tag `v5.0`) be built and run here, outside git, to check the
-  machine where the reference departs from 5.0? Running fetched C code was refused without the owner's leave.
+None.
