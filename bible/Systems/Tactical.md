@@ -80,12 +80,29 @@ ability's Activation_Style (none set is combat automatic, both; an unknown style
   one (at most 16 deep), so `Path::at` (`pathAt`) places a shot by the distance it has flown.
 - `sweep` and `sweep_box`: when a shot's step first meets an ellipsoid or a box turned to a heading.
 
+## Projectile mods
+
+`projectilemods.js`, in `projectile_mods.rs`:
+
+- `ProjectileMods::of` (`projectileMod`): a projectile's mod, read once: a kind it names (any case; fire range and
+  range are one), lasting above 0 seconds, by a value not 0, else none. Its stacking category is 1,000,000 and one
+  more for each made before it; its effect type's model in space is the space model, else the land one, and on land
+  the other way about; the categories it names are taken in capitals.
+- `apply`: none on a dead unit, or one of no category the mod names, where it names any. A unit that has the mod
+  already is given more time from now, and the caller told it is not new.
+- `tick`: each mod whose time is up is taken off and handed back, in the order put on; those on dead units go
+  without.
+
 Claude's calls, for the owner to change:
 
 - The sine, cosine and arc tangent are `libm`'s ([[Rules]]), where the reference's are the browser's: the same
   path to the bit as the reference with `libm`'s, and within the last bits of V8's.
 - `lead_circle` tries the secant fourteen times: the reference allows fifteen, but falls back whatever its
   fifteenth finds.
+- Projectile mods' stacking categories count from each battle's first, in the order it meets them, where the
+  reference counts once for the page: two battles side by side, or a battle after another, number them alike.
+- A projectile's mod is known by its type's place, where the reference keeps it by object; `apply` and `tick` hand
+  their mods back, where the reference calls its caller's functions.
 - Sums are worked out each time, the unit's and the side's categories merged in order, where the reference keeps
   each until a modifier changes. Whether keeping them pays is measured with the room.
 - A modifier's source is whatever the room names its givers by, where the reference tells sources apart by object.
@@ -118,3 +135,9 @@ rocket and boomerang paths over no ground, flat, sloped and bumpy ground, sample
 tests on ellipsoids and boxes, from starting on a surface or just past a face to steps too short to measure;
 9,706,601 checks, no difference. Each of the changes to the port tried was caught but two that cannot change a
 result, which were taken out: the guard on boomerang's ground, and the secant's fifteenth try.
+
+20,000 random scenarios through the reference's `projectilemods.js`, a fresh copy for each so its count starts
+again: five projectile types with kinds in any case, unknown and missing, durations of 0, below 0 and not numbers,
+values of 0, -0 and not numbers, effects with both models, one or none and missing, and category masks; 40 hits and
+ticks on four units, some dying, of matching categories or not; 1,280,258 checks, no difference. Each of 22 changes
+to the port was caught.
