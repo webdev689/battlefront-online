@@ -1,5 +1,7 @@
 //! Each rule through its public functions, on databases built in memory; the expected values are the reference's own.
 
+mod combat;
+
 use std::collections::BTreeMap;
 
 use game::Random;
@@ -11,7 +13,7 @@ use crate::{
 };
 
 /// A database of the constants and one object file.
-fn database(constants: &str, objects: &str) -> Database {
+pub(crate) fn database(constants: &str, objects: &str) -> Database {
     let files: BTreeMap<String, Vec<u8>> = [
         ("GameConstants.xml", format!("<GameConstants>{constants}</GameConstants>")),
         ("GameObjectFiles.xml", "<Files><File>Units.xml</File></Files>".to_owned()),

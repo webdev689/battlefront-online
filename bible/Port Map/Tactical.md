@@ -7,7 +7,7 @@ Rules both battle kinds share, and their presentation. Columns and values: [[Por
 | `public/js/game/battlepowers.js` | Story power switches in battle: carries faction ability on/off overrides from the galaxy and back, plus galaxy rewards. | rules | crates/tactical | to port |
 | `public/js/game/beacons.js` | Multiplayer map beacons: per-owner placement cooldown and lifetime, and drawing their models in the scene. | split | Beacons (placement cooldown, lifetime) -> crates/tactical; BeaconView (beacon models) -> client/src/render | to port |
 | `public/js/game/bounty.js` | Kill bounty values per type and category, and bounty abilities that pay credits for kills. | rules | crates/tactical | to port |
-| `public/js/game/combatmods.js` | Combat bonus modifiers (damage, defense, speed, fire rate and more) from abilities and auras, with stacking and caps. | rules | crates/tactical | to port |
+| `public/js/game/combatmods.js` | Combat bonus modifiers (damage, defense, speed, fire rate and more) from abilities and auras, with stacking and caps. | rules | crates/tactical | ported |
 | `public/js/game/diminishing.js` | Diminishing firepower: a spline from constants that scales repeated normal hits on one target. | rules | crates/tactical | ported |
 | `public/js/game/firemodes.js` | Which ability modes let a hardpoint fire, and its weapon delay multipliers in those modes. | rules | crates/tactical | ported |
 | `public/js/game/losingbonus.js` | Pays the trailing teams of a three-team battle a share of the leader's income lead, split among their players. | rules | crates/tactical | to port |
