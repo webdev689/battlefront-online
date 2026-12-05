@@ -145,6 +145,17 @@ milliseconds (5,000 unless given, none below 0) have passed since their last (`r
 Beacon_Lifetime_In_Secs (10 unless given) and takes the place of its owner's last, those gone dropped with it
 (`place`); `live` gives those standing, oldest first. Who sees them, and their models, are the client's.
 
+## Story powers in battle
+
+`battlepowers.js`'s switches, in `battle_powers.rs`: a story's NEW_POWER_FOR_ALL and REMOVE_POWER_FROM_ALL switch a
+faction's ability of one unit type on or off over its Initially_Enabled. `BattlePowers::set` (`setBattlePower`) keeps
+the switch by the faction and the type and ability joined by a bar, each trimmed in capitals, saying whether it
+changed; a name that is empty sets nothing. `on` (`powerOn`) is the switch where one is set, else the ability's own;
+`switched_off` (`powerSwitchedOff`) is whether an activated ability with an interface name was switched off. Handing
+switches between the galaxy and a battle (`campaignPowers`, `takeBattlePowers`) waits for the galaxy's ability
+overrides (`abilityoverride.js`), replaying its story rewards (`replayGalaxyRewards`) for the galaxy's story host; the
+reference's checks on a peer's switches and rewards (`plainPowers`, `plainGalaxyRewards`) are the room's protocol's.
+
 Claude's calls, for the owner to change:
 
 - The sine, cosine and arc tangent are `libm`'s ([[Rules]]), where the reference's are the browser's: the same
@@ -234,3 +245,8 @@ anyway, and the platform's maximum for the reference's).
 not numbers; lifetimes the same; factions naming a type in any case, spaced, missing and none; 40 placings, waits
 asked and beacons listed for four owners, time standing, moving on and stepping back; 840,000 checks, no difference.
 Each of 14 changes to the port was caught.
+
+100,000 random runs of 30 switches set, read and asked through the reference's `battlepowers.js`: factions, types and
+abilities in any case, spaced, empty, blank and holding bars, switched off and on by values of each kind, read with
+either default, and asked by type and by name; 3,000,000 checks, no difference. Each of 12 changes to the port was
+caught.

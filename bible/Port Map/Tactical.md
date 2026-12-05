@@ -4,7 +4,7 @@ Rules both battle kinds share, and their presentation. Columns and values: [[Por
 
 | Reference file | What it does | Authority | Goes to | Status |
 |---|---|---|---|---|
-| `public/js/game/battlepowers.js` | Story power switches in battle: carries faction ability on/off overrides from the galaxy and back, plus galaxy rewards. | rules | crates/tactical | to port |
+| `public/js/game/battlepowers.js` | Story power switches in battle: carries faction ability on/off overrides from the galaxy and back, plus galaxy rewards. | rules | crates/tactical | porting |
 | `public/js/game/beacons.js` | Multiplayer map beacons: per-owner placement cooldown and lifetime, and drawing their models in the scene. | split | Beacons (placement cooldown, lifetime) -> crates/tactical; BeaconView (beacon models) -> client/src/render | porting |
 | `public/js/game/bounty.js` | Kill bounty values per type and category, and bounty abilities that pay credits for kills. | rules | crates/tactical | to port |
 | `public/js/game/combatmods.js` | Combat bonus modifiers (damage, defense, speed, fire rate and more) from abilities and auras, with stacking and caps. | rules | crates/tactical | ported |

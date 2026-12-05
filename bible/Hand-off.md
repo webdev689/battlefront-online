@@ -71,7 +71,8 @@ Where the port stands.
   random databases, 6,880,000 checks. Targeting priority sets, read in `xml`, and targets ranked by them, from
   `priorities.js`: the same on 20,000 random databases, 514,136 checks. Weapon swaps, from `weaponswap.js` (its
   fire sounds the client's): the same on 20,000 random databases, 2,960,512 checks. Map beacons' placing and
-  lifetimes, from `beacons.js`: the same on 20,000 random battles, 840,000 checks. Tested offline.
+  lifetimes, from `beacons.js`: the same on 20,000 random battles, 840,000 checks. Story power switches in battle,
+  from `battlepowers.js`: the same on 100,000 random runs, 3,000,000 checks. Tested offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
   run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
   12,200 programs with messages set aside, against 5,519 before, the rest Fengari's own ([[Lua]], Checked). The
