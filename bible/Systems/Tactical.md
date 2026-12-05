@@ -137,6 +137,14 @@ own set before its type's (`setOf`) comes with units.
 times the second of the faction's corruption pad multipliers, where that is a finite number. `build_list_tag`
 (`buildListTag`) names the list of what a type may build.
 
+## Map beacons
+
+`beacons.js`'s rules, in `beacons.rs`: `beacon_type` (`beaconType`) is the type a faction's Multiplayer_Beacon_Type
+names. `Beacons` (`Beacons`) keeps a battle's: an owner may place one where they have none yet or BeaconPlaceDelay
+milliseconds (5,000 unless given, none below 0) have passed since their last (`ready`); a beacon lasts its type's
+Beacon_Lifetime_In_Secs (10 unless given) and takes the place of its owner's last, those gone dropped with it
+(`place`); `live` gives those standing, oldest first. Who sees them, and their models, are the client's.
+
 Claude's calls, for the owner to change:
 
 - The sine, cosine and arc tangent are `libm`'s ([[Rules]]), where the reference's are the browser's: the same
@@ -149,6 +157,8 @@ Claude's calls, for the owner to change:
   their mods back, where the reference calls its caller's functions.
 - Whether the black market holds back a weapon swap is asked of the caller (`locked`), as the black market is the
   galaxy's (`blackmarket.js`).
+- The wait between beacons is read once for the battle, where the reference reads it at each placing; the constants
+  do not change during a battle. A beacon received from another machine (`add`) is server authority's to drop.
 - Priority sets are each room's, read with its data, where the reference keeps one table for the page that a second
   load adds to and never clears. Ranks are worked out each time, where the reference keeps each set's by type.
 - The losing sides' bonus hands back what each player is given, where the reference calls its caller's function;
@@ -219,3 +229,8 @@ abilities on, off and saying neither, to be bought or not, named for an item or 
 lob and speed of each kind; every muzzle and swap of up to three; 2,960,512 checks, no difference. 26 of 28 changes
 to the port were caught; the other two cannot change a result (rounding toward 0 for down, where below 0 is 0
 anyway, and the platform's maximum for the reference's).
+
+20,000 random battles through the reference's `beacons.js`: waits missing, 0, -0, below 0, fractional, infinite and
+not numbers; lifetimes the same; factions naming a type in any case, spaced, missing and none; 40 placings, waits
+asked and beacons listed for four owners, time standing, moving on and stepping back; 840,000 checks, no difference.
+Each of 14 changes to the port was caught.
