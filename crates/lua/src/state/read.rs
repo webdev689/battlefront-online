@@ -6,10 +6,11 @@ use super::{FALSE, FUNCTION, NIL, NUMBER, Read, Reader, SIGNATURE, STRING, State
 use crate::check::check_code;
 use crate::chunk::{Constant, Local, MAX_DEPTH, Proto};
 use crate::function::{Closure, Code, Function, NativeClosure, NativeId, Upvalue, UpvalueId};
-use crate::heap::Heap;
+use crate::heap::{Heap, free_function};
 use crate::machine::Machine;
 use crate::meta::Event;
 use crate::opcodes::Instruction;
+use crate::slots::Slots;
 use crate::table::Table;
 use crate::thread::{Frame, Returns, Status, Then, Thread};
 use crate::value::{FunctionId, StringId, TableId, ThreadId, Value};
@@ -31,36 +32,44 @@ impl Machine {
         if reader.take(SIGNATURE.len()).ok() != Some(SIGNATURE) {
             return Err(StateError::Damaged("its signature"));
         }
-        let counts = Counts {
-            strings: reader.length()?,
-            codes: reader.length()?,
-            upvalues: reader.length()?,
-            tables: reader.length()?,
-            functions: reader.length()?,
-            threads: reader.length()?,
-        };
+        let lengths = [(); 6].map(|()| reader.length());
+        let [strings, codes, upvalues, tables, functions, threads] = lengths;
+        let mut places = [strings?, upvalues?, tables?, functions?, threads?].map(Places::new);
+        for kind in &mut places {
+            kind.read_free(&mut reader)?;
+        }
+        let [strings, upvalues, tables, functions, threads] = places;
+        let counts = Counts { strings, upvalues, tables, functions, threads };
         let natives = self.read_natives(&mut reader)?;
         let mut reading = Reading { reader, counts };
-        let strings = (0..counts.strings).map(|_| reading.reader.text()).collect::<Read<Vec<_>>>()?;
-        let mut heap = Heap::with_strings(&strings).ok_or(StateError::Damaged("a string twice"))?;
-        let mut codes: Vec<(Arc<Code>, usize)> = Vec::new();
-        for place in 0..counts.codes {
-            let code = reading.code(&mut heap, &codes, place)?;
-            codes.push(code);
+        let strings =
+            reading.parts(|reading| &reading.counts.strings, Box::default, |reading| reading.reader.text())?;
+        let mut heap = Heap::with_strings(strings).ok_or(StateError::Damaged("a string twice"))?;
+        let mut read_codes: Vec<(Arc<Code>, usize)> = Vec::new();
+        for place in 0..codes? {
+            let code = reading.code(&mut heap, &read_codes, place)?;
+            read_codes.push(code);
         }
-        let upvalues = (0..counts.upvalues).map(|_| reading.upvalue()).collect::<Read<Vec<_>>>()?;
-        let tables = (0..counts.tables).map(|_| reading.table()).collect::<Read<Vec<_>>>()?;
-        let functions = (0..counts.functions).map(|_| reading.function(&codes, &natives)).collect::<Read<Vec<_>>>()?;
-        let threads = (0..counts.threads).map(|_| reading.thread(&functions)).collect::<Read<Vec<_>>>()?;
-        let current = ThreadId(reading.reader.place(counts.threads)?);
-        let sizes = TableId(reading.reader.place(counts.tables)?);
+        let closed = || Upvalue::Closed(Value::Nil);
+        let upvalues = reading.parts(|reading| &reading.counts.upvalues, closed, Reading::upvalue)?;
+        let tables = reading.parts(|reading| &reading.counts.tables, Table::default, Reading::table)?;
+        let read_function = |reading: &mut Reading| reading.function(&read_codes, &natives);
+        let functions = reading.parts(|reading| &reading.counts.functions, free_function, read_function)?;
+        let free_thread = || Thread { status: Status::Dead, ..Thread::new(TableId(usize::MAX)) };
+        let read_thread = |reading: &mut Reading| reading.thread(functions.items());
+        let threads = reading.parts(|reading| &reading.counts.threads, free_thread, read_thread)?;
+        let current = ThreadId(live(&mut reading.reader, &reading.counts.threads)?);
+        let sizes = TableId(live(&mut reading.reader, &reading.counts.tables)?);
+        let registry = TableId(live(&mut reading.reader, &reading.counts.tables)?);
+        let (in_use, threshold) = (reading.reader.big()?, reading.reader.big()?);
         if reading.reader.at != bytes.len() {
             return Err(StateError::Damaged("bytes after its end"));
         }
         heap.set_parts(tables, functions, upvalues);
-        super::threads::check(&heap, &threads, current)?;
+        super::threads::check(&heap, threads.items(), current)?;
         self.event_names = Event::ALL.map(|event| heap.string(event.name().as_bytes()));
-        (self.heap, self.threads, self.current, self.sizes) = (heap, threads, current, sizes);
+        (heap.in_use, heap.threshold) = (in_use, threshold);
+        (self.heap, self.threads, self.current, self.sizes, self.registry) = (heap, threads, current, sizes, registry);
         Ok(())
     }
 
@@ -82,15 +91,47 @@ impl Machine {
     }
 }
 
-/// How many of each part the state holds, so a place can be checked before the part it names is read.
-#[derive(Clone, Copy)]
+/// The places of each kind of part the state holds, so a place can be checked before the part it names is read.
 struct Counts {
-    strings: usize,
-    codes: usize,
-    upvalues: usize,
-    tables: usize,
-    functions: usize,
-    threads: usize,
+    strings: Places,
+    upvalues: Places,
+    tables: Places,
+    functions: Places,
+    threads: Places,
+}
+
+/// The places of one kind of part, and which the collector freed.
+struct Places {
+    free: Vec<bool>,
+    /// The free places, in rising order.
+    rising: Vec<usize>,
+}
+
+impl Places {
+    fn new(count: usize) -> Self {
+        Self { free: vec![false; count], rising: Vec::new() }
+    }
+
+    fn read_free(&mut self, reader: &mut Reader) -> Read<()> {
+        for _ in 0..reader.length()? {
+            let place = reader.place(self.free.len())?;
+            if self.rising.last().is_some_and(|&last| last >= place) {
+                return Err(StateError::Damaged("free places out of order"));
+            }
+            self.free[place] = true;
+            self.rising.push(place);
+        }
+        Ok(())
+    }
+}
+
+/// A place of a part not freed.
+fn live(reader: &mut Reader, places: &Places) -> Read<usize> {
+    let place = reader.place(places.free.len())?;
+    if places.free[place] {
+        return Err(StateError::Damaged("a place the collector freed"));
+    }
+    Ok(place)
 }
 
 struct Reading<'bytes> {
@@ -98,18 +139,33 @@ struct Reading<'bytes> {
     counts: Counts,
 }
 
-impl Reading<'_> {
+impl<'bytes> Reading<'bytes> {
+    /// Each part of a kind in its place: `empty` in a free one, else one read.
+    fn parts<T>(
+        &mut self,
+        kind: impl Fn(&Self) -> &Places,
+        empty: impl Fn() -> T,
+        mut read: impl FnMut(&mut Self) -> Read<T>,
+    ) -> Read<Slots<T>> {
+        let count = kind(self).free.len();
+        let mut parts = Vec::with_capacity(count);
+        for place in 0..count {
+            parts.push(if kind(self).free[place] { empty() } else { read(self)? });
+        }
+        Slots::from_parts(parts, &kind(self).rising).ok_or(StateError::Damaged("free places out of order"))
+    }
+
     fn value(&mut self) -> Read<Value> {
-        let counts = self.counts;
-        Ok(match self.reader.byte()? {
+        let (reader, counts) = (&mut self.reader, &self.counts);
+        Ok(match reader.byte()? {
             NIL => Value::Nil,
             FALSE => Value::Boolean(false),
             TRUE => Value::Boolean(true),
-            NUMBER => Value::Number(self.reader.number()?),
-            STRING => Value::String(StringId(self.reader.place(counts.strings)?)),
-            TABLE => Value::Table(TableId(self.reader.place(counts.tables)?)),
-            FUNCTION => Value::Function(FunctionId(self.reader.place(counts.functions)?)),
-            THREAD => Value::Thread(ThreadId(self.reader.place(counts.threads)?)),
+            NUMBER => Value::Number(reader.number()?),
+            STRING => Value::String(StringId(live(reader, &counts.strings)?)),
+            TABLE => Value::Table(TableId(live(reader, &counts.tables)?)),
+            FUNCTION => Value::Function(FunctionId(live(reader, &counts.functions)?)),
+            THREAD => Value::Thread(ThreadId(live(reader, &counts.threads)?)),
             _ => return Err(StateError::Damaged("a value of no kind")),
         })
     }
@@ -176,7 +232,7 @@ impl Reading<'_> {
         Ok(match self.reader.byte()? {
             0 => Upvalue::Closed(self.value()?),
             1 => {
-                let thread = ThreadId(self.reader.place(self.counts.threads)?);
+                let thread = ThreadId(live(&mut self.reader, &self.counts.threads)?);
                 Upvalue::Open { thread, slot: self.reader.count()? }
             }
             _ => return Err(StateError::Damaged("an upvalue neither open nor closed")),
@@ -184,7 +240,8 @@ impl Reading<'_> {
     }
 
     fn table(&mut self) -> Read<Table> {
-        let metatable = self.optional_place(self.counts.tables)?.map(TableId);
+        let metatable =
+            if self.reader.flag()? { Some(TableId(live(&mut self.reader, &self.counts.tables)?)) } else { None };
         let count = self.reader.length()?;
         let mut slots = Vec::new();
         for _ in 0..count {
@@ -199,13 +256,14 @@ impl Reading<'_> {
         Ok(match self.reader.byte()? {
             0 => {
                 let code = Arc::clone(&codes[self.reader.place(codes.len())?].0);
-                let environment = TableId(self.reader.place(self.counts.tables)?);
+                let environment = TableId(live(&mut self.reader, &self.counts.tables)?);
                 let count = self.reader.length()?;
                 if count != code.proto.upvalue_count {
                     return Err(StateError::Damaged("a function's upvalues not as its code counts them"));
                 }
-                let upvalues =
-                    (0..count).map(|_| self.reader.place(self.counts.upvalues).map(UpvalueId)).collect::<Read<_>>()?;
+                let upvalues = (0..count)
+                    .map(|_| live(&mut self.reader, &self.counts.upvalues).map(UpvalueId))
+                    .collect::<Read<_>>()?;
                 Function::Lua(Closure { code, upvalues, environment })
             }
             1 => {
@@ -219,7 +277,7 @@ impl Reading<'_> {
     }
 
     fn thread(&mut self, functions: &[Function]) -> Read<Thread> {
-        let globals = TableId(self.reader.place(self.counts.tables)?);
+        let globals = TableId(live(&mut self.reader, &self.counts.tables)?);
         let status = match self.reader.byte()? {
             0 => Status::Suspended,
             1 => Status::Running,
@@ -233,7 +291,7 @@ impl Reading<'_> {
         let count = self.reader.length()?;
         let mut open = Vec::new();
         for _ in 0..count {
-            open.push((self.reader.count()?, UpvalueId(self.reader.place(self.counts.upvalues)?)));
+            open.push((self.reader.count()?, UpvalueId(live(&mut self.reader, &self.counts.upvalues)?)));
         }
         let waiting = if self.reader.flag()? { Some(self.returns()?) } else { None };
         let count = self.reader.length()?;
@@ -242,7 +300,7 @@ impl Reading<'_> {
     }
 
     fn frame(&mut self, functions: &[Function]) -> Read<Frame> {
-        let closure = FunctionId(self.reader.place(functions.len())?);
+        let closure = FunctionId(live(&mut self.reader, &self.counts.functions)?);
         let Function::Lua(called) = &functions[closure.0] else {
             return Err(StateError::Damaged("a call of a native among a thread's frames"));
         };
@@ -273,10 +331,6 @@ impl Reading<'_> {
             None => Returns::Values { slot, count, then },
             Some((layers, handler)) => Returns::Protected { slot, count, then, layers, handler },
         })
-    }
-
-    fn optional_place(&mut self, count: usize) -> Read<Option<usize>> {
-        Ok(if self.reader.flag()? { Some(self.reader.place(count)?) } else { None })
     }
 }
 

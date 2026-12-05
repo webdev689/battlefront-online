@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use crate::error::LuaError;
 use crate::function::{Function, Outcome, Upvalue, UpvalueId};
-use crate::machine::{MAX_RUNS, Machine, Stop};
+use crate::heap::size;
+use crate::machine::{MAX_RUNS, Machine, Stop, UnderWay};
 use crate::meta::Event;
 use crate::thread::{Frame, Returns, Then};
 use crate::value::{FunctionId, Value};
@@ -59,7 +60,10 @@ impl Machine {
                 let arguments = self.thread().stack[slot + 1..slot + 1 + count].to_vec();
                 let outer = (self.native_running, self.native_from_lua);
                 (self.native_running, self.native_from_lua) = (true, !from_native);
+                let under_way = UnderWay { thread: self.current, top: slot + 1 + count, holding: true };
+                self.natives_under_way.push(under_way);
                 let outcome = native(self, function, arguments);
+                self.natives_under_way.pop();
                 (self.native_running, self.native_from_lua) = outer;
                 self.native_returned(slot, outcome?, returns, boundary)
             }
@@ -93,10 +97,9 @@ impl Machine {
     fn vararg_table(&mut self, arguments: &[Value]) -> Value {
         let table = self.heap.new_table();
         let n = self.heap.string(b"n");
-        let entries = self.heap.table_mut(table);
-        let _ = entries.set(n, Value::Number(arguments.len() as f64));
+        let _ = self.heap.set(table, n, Value::Number(arguments.len() as f64));
         for (index, &argument) in arguments.iter().enumerate().rev() {
-            let _ = entries.set(Value::Number((index + 1) as f64), argument);
+            let _ = self.heap.set(table, Value::Number((index + 1) as f64), argument);
         }
         Value::Table(table)
     }
@@ -113,6 +116,7 @@ impl Machine {
         match outcome {
             Outcome::Return(results) => {
                 self.place(slot, &results);
+                self.collect_if_due(slot + results.len());
                 self.finish(returns, slot, results.len())
             }
             Outcome::Yield(values) => {
@@ -322,7 +326,9 @@ impl Machine {
     pub(crate) fn ensure_stack(&mut self, end: usize) {
         let stack = &mut self.thread_mut().stack;
         if stack.len() < end {
+            let grown = end - stack.len();
             stack.resize(end, Value::Nil);
+            self.heap.charge(size::STACK_SLOT * grown as u64);
         }
     }
 }

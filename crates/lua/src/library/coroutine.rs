@@ -46,7 +46,13 @@ impl Machine {
         if usize::from(fresh) + arguments.len() > MAX_NATIVE_STACK {
             return Err(self.library_error("too many arguments to resume"));
         }
-        let values = match self.resume(thread, arguments) {
+        // While the thread runs the native holds nothing the collector does not see: the thread is running, and what
+        // it is resumed with is held. So collection goes on inside it, as in 5.0.
+        let under_way = self.natives_under_way.len() - 1;
+        self.natives_under_way[under_way].holding = false;
+        let resumed = self.resume(thread, arguments);
+        self.natives_under_way[under_way].holding = true;
+        let values = match resumed {
             Ok(Resumed::Yielded(values) | Resumed::Returned(values)) => values,
             Err(error) => return Ok(Err(error)),
         };

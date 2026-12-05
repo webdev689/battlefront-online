@@ -32,7 +32,7 @@ pub(super) fn check(heap: &Heap, threads: &[Thread], current: ThreadId) -> Resul
         }
         check_open(heap, thread, ThreadId(place))?;
     }
-    for upvalue in heap.upvalues() {
+    for upvalue in heap.upvalues().items() {
         if let Upvalue::Open { thread, slot } = *upvalue {
             let open = &threads[thread.0].open;
             if !open.iter().any(|&(open_slot, _)| open_slot == slot) {
@@ -90,7 +90,7 @@ fn made_by(caller: &Frame, slot: usize, count: Option<usize>, native: bool) -> b
 
 /// A thread's open upvalues: each open on its own register, in the stack, lowest first, and each once.
 fn check_open(heap: &Heap, thread: &Thread, place: ThreadId) -> Result<(), StateError> {
-    let upvalues = heap.upvalues();
+    let upvalues = heap.upvalues().items();
     let mut last = None;
     for &(slot, upvalue) in &thread.open {
         let open = upvalues.get(upvalue.0) == Some(&Upvalue::Open { thread: place, slot });

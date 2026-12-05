@@ -4,7 +4,7 @@ The machine that runs the game's Lua 5.0: `crates/lua`, our own
 ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]). It follows the reference's Lua (`lua.js` over Fengari, a
 Lua 5.3); where that departs from 5.0, it follows 5.0 ([[Porting]], step 7), and each such departure is listed here.
 Built so far: values, tables, reading compiled chunks, running and writing them, compiling source, whole states saved
-and restored, and the base, coroutine, table, math and string libraries.
+and restored, garbage collected, and the base, coroutine, table, math and string libraries.
 
 ## Values
 
@@ -120,8 +120,6 @@ Claude's calls, for the owner to change:
 - A thread's calls nest 4,096 deep ("stack overflow"), as 5.0's `LUA_MAXCALLS`, and natives calling back into the
   machine 200 ("C stack overflow"), as `LUA_MAXCCALLS`. Calls through metamethods, `pcall` and steps of `for ... in`
   nest as any call does, where 5.0 counts them as calls of C and stops them at 200.
-- Nothing is collected yet: what a script makes stays in the heap until the machine goes. When it is, the lengths
-  `table.setn` keeps apart must not hold their tables, as 5.0 keeps them in a table of weak keys.
 - `rawget` and `rawset` take their key and value from the arguments in place, as 5.0.3 fixed them; 5.0.0 to 5.0.2
   take them from the last arguments given, so `rawget(t, "a", "b")` reads `t.b`.
 
@@ -167,13 +165,44 @@ Claude's calls, for the owner to change:
 - The format is the machine's own: places and counts in LEB128, numbers as their 8 bytes. A change to it is a new
   signature, so an older state is refused rather than misread; carrying saves across formats is `saves`' work, as
   `savegame.js` upgrades its own.
-- The whole heap is saved, what scripts no longer reach with it, until it is collected.
+- The whole heap is saved, with what scripts no longer reach until it is collected: a host wanting the least
+  collects first. The places the collector freed are kept free, and its count of bytes kept, so a restored state
+  makes the same places and collects when the saved one would.
 - A native that makes functions of another (`pairs`, `gfind`, `coroutine.wrap`) keeps the other as a function, not as
   its place among the machine's natives, which another machine need not share.
 - Two natives of one name are refused when a state calls either, as a save could not tell them apart.
 - Engine objects in a state come with the bridge to the engine. The reference names the values there when a script
   began (the libraries, the engine's functions) by their path from the globals rather than saving them, and saves a
   value it cannot name as nil, listing it.
+
+## Collecting garbage
+
+What scripts no longer reach is collected as 5.0 collects it (`lgc.c`): whole, never part-way, once the bytes in use
+reach twice what was live after the last collection, or when `collectgarbage` asks. What the running threads, the
+registry and the machine's own tables reach is kept, and the rest freed. A weak table, its metatable's `__mode` a
+string holding `k` or `v` before any zero byte, loses the entries whose keys or values only it reaches; a string is
+never weak, and a value its weak key no longer reaches outlives one collection, as 5.0 has no ephemerons. A thread
+freed leaves its closures their values. The lengths `table.setn` keeps are held in a table of weak keys, as 5.0's.
+The host keeps values between runs by number and releases them (`keep`, `release`, as `luaL_ref` and `luaL_unref`),
+as the reference keeps its references to Lua's values.
+
+Where the reference departs from 5.0, the machine follows 5.0: Fengari leaves collection to JavaScript, which keeps
+every entry of a weak table, and `gcinfo` and `collectgarbage` there give 0.
+
+Claude's calls, for the owner to change:
+
+- The bytes counted are about what 5.0 built for 32 bits takes for each part, not what Rust allocates, so every
+  machine collects at the same moments; `gcinfo` gives these, as kilobytes in C's `int`.
+- What is made next takes the lowest place freed, so a run makes the same places each time, and `tostring` names
+  them alike.
+- A collection runs only where no native holds values on Rust's stack that it cannot see: within a chunk's code at
+  5.0's moments (a table, a closure or a concatenation made), as a native returns, and within a coroutine resumed
+  from Lua, as in 5.0. Within a function a native calls (`table.sort`'s order, `gsub`'s replacement, a metamethod
+  `tostring` calls), it waits until the native returns.
+- A call or resume from the host holds what it was given until it returns, and what it gives back stays until the
+  next run; any other value the host holds may be freed by a run, unless kept.
+- A thread ended by an error keeps nothing on its stack, where 5.0 keeps what its calls held when the error came.
+- No `__gc`: 5.0 calls it only for userdata, of which the machine makes none yet.
 
 ## Libraries
 
@@ -264,8 +293,6 @@ Claude's calls, for the owner to change:
   on Windows itself): too large a number is 4294967295, and a minus sign wraps it round, so `"-100000000"` in base
   16 is 1. 64-bit `strtoul`, as 5.0 built here has, reads past 4294967295.
 - `tostring`'s eight digits are the value's place in the heap, so two live tables never share them.
-- `gcinfo` gives 0 and 0, as the reference does, and `collectgarbage` checks its argument and does nothing, as
-  nothing is collected yet.
 - `newproxy`, which 5.0 has but does not document, is left out, as the reference has none.
 - "C stack overflow", when a failing `xpcall` handler runs 5.0's count out, has no position, where 5.0 gives the
   handler's line if it failed in its own code.
@@ -344,6 +371,13 @@ their own, `loadstring` and `string.dump` functions, `table.setn` lengths, `math
 straight and again with its state saved and restored into a fresh machine before each call: the same, every one,
 and every restored state saved as the bytes it came from. 100,000 damaged copies of their states: 81,940 refused,
 each saying what was wrong, and 18,060 restored and run on, none a failure of the machine.
+
+Collecting: 5,300 random programs of tables, functions and strings held strongly, in weak tables of each mode, in
+closures and in suspended threads, with holds dropped and collections asked for part-way, run by 5.0.2 and by the
+machine: what each weak table held, entry by entry, the same, every one. The 2,300 saved-state programs again, once
+as they run and once collecting before each call on both paths: the same, every one. The library programs above:
+the same as before collection came. A program making a million tables and strings runs in 13 MB where it took 500 MB
+with collection off, and 2.8 times as fast; one holding 200,000 live tables runs 9 in 100 slower.
 
 The reference, on the same 12,200 programs, messages set aside: as written, the same as 5.0.0 on 5,519; mended, on
 10,999. Of the other 1,201, 1,117 differ as Fengari does when it runs the program from its source, and the 84 left,

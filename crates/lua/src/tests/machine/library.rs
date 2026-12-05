@@ -57,6 +57,8 @@ fn tonumber_reads_a_base_but_10_as_32_bit_windows_strtoul_does() {
         assert_eq!(called(&mut machine, "tonumber", &[text, Value::Number(base)]), [expected], "{base}");
     }
     let (ten, spaced) = (Value::Number(10.0), machine.string(" 0x10 "));
+    // Held across the calls below, which the collector may run in.
+    machine.keep(spaced);
     assert_eq!(called(&mut machine, "tonumber", &[ten, Value::Number(16.0)]), ["16"]);
     assert_eq!(called(&mut machine, "tonumber", &[spaced]), ["nil"]);
     let error = called(&mut machine, "tonumber", &[ten, Value::Number(37.0)]);
@@ -116,6 +118,8 @@ fn unpack_takes_a_list_length_as_5_0_takes_it() {
     let mut machine = base();
     let list = [1.0, 2.0, 3.0].map(Value::Number);
     let lengths = [Value::Number(2.0), machine.string("1"), Value::Number(-1.0), Value::Number(1e10)];
+    // Held across the calls below, which the collector may run in.
+    machine.keep(lengths[1]);
     let mut unpacked = Vec::new();
     for length in lengths {
         let list = table(&mut machine, &list, &[("n", length)]);
@@ -390,21 +394,20 @@ fn getfenv_and_setfenv_reach_functions_and_the_calls_at_levels() {
 fn setfenv_at_level_0_gives_the_running_thread_its_globals() {
     let mut machine = base();
     let (fresh, print) = (table(&mut machine, &[], &[]), machine.global("print"));
+    // Held across the calls below, which the collector may run in.
+    machine.keep(print);
     assert!(called(&mut machine, "setfenv", &[Value::Number(0.0), fresh]).is_empty());
     assert_eq!(Value::Table(machine.globals()), fresh);
     let error = machine.call(print, &[Value::Number(1.0)]).unwrap_err();
     assert_eq!(error.message(&machine.heap), "attempt to call a nil value");
 }
 
-/// Claude's call: `gcinfo` gives 0 and 0, as the reference does, and `collectgarbage` checks its argument and does
-/// nothing, as nothing is collected yet.
 #[test]
-fn the_globals_name_the_version_and_themselves_and_collect_nothing() {
+fn the_globals_name_the_version_and_themselves() {
     let mut machine = base();
     let version = machine.global("_VERSION");
     assert_eq!(shown(&machine, &[version]), ["\"Lua 5.0.2\""]);
     assert_eq!(machine.global("_G"), Value::Table(machine.globals()));
-    assert_eq!(called(&mut machine, "gcinfo", &[]), ["0", "0"]);
     let wrong = machine.string("x");
     let error = called(&mut machine, "collectgarbage", &[wrong]);
     assert_eq!(error, ["error", "bad argument #1 to `collectgarbage' (number expected, got string)"]);

@@ -164,10 +164,15 @@ impl Table {
     }
 
     /// A table of slots as [`Table::slots`] gives them. None where a key cannot be one, a key in the table or one
-    /// that can be walked on from is there twice, or a slot with a value is marked removed.
+    /// that can be walked on from is there twice, or a slot with a value is marked removed. A slot of a nil key is
+    /// one whose key the collector freed, so it has no value and cannot be walked on from.
     pub(crate) fn from_slots(slots: &[(Value, Value, bool)], metatable: Option<TableId>) -> Option<Self> {
         let mut table = Self { metatable, ..Self::default() };
         for (place, &(key, value, walkable)) in slots.iter().enumerate() {
+            if key.is_nil() && value.is_nil() && !walkable {
+                table.slots.push(Slot { key, value });
+                continue;
+            }
             let found = Key::of(key)?;
             if !value.is_nil() {
                 if walkable || table.places.insert(found, place).is_some() {
@@ -179,6 +184,41 @@ impl Table {
             table.slots.push(Slot { key, value });
         }
         table.removed.keys().all(|key| !table.places.contains_key(key)).then_some(table)
+    }
+
+    /// The slots the table holds, those of removed keys among them, as the collector counts its size.
+    pub(crate) const fn slot_count(&self) -> usize {
+        self.slots.len()
+    }
+
+    /// Each key in the table and its value, in order.
+    pub(crate) fn entries(&self) -> impl Iterator<Item = (Value, Value)> + '_ {
+        self.slots.iter().filter(|slot| !slot.value.is_nil()).map(|slot| (slot.key, slot.value))
+    }
+
+    /// Forgets what the collector frees (`cleartablekeys`, `cleartablevalues`): where keys are weak, a key in the
+    /// table that is `gone`, with its slot; where values are, the key of a value gone, removed as `t[k] = nil`
+    /// removes it. A removed key gone loses its slot too: nothing holds it, so no walk stands on it.
+    pub(crate) fn forget(&mut self, gone: impl Fn(Value) -> bool, weak_keys: bool, weak_values: bool) {
+        if !weak_keys && !weak_values && self.slots.len() == self.places.len() {
+            return;
+        }
+        for place in 0..self.slots.len() {
+            let Slot { key, value } = self.slots[place];
+            let Some(found) = Key::of(key) else { continue };
+            if (value.is_nil() || weak_keys) && gone(key) {
+                for places in [&mut self.places, &mut self.removed] {
+                    if places.get(&found) == Some(&place) {
+                        places.remove(&found);
+                    }
+                }
+                self.slots[place] = Slot { key: Value::Nil, value: Value::Nil };
+            } else if !value.is_nil() && weak_values && gone(value) {
+                self.places.remove(&found);
+                self.slots[place].value = Value::Nil;
+                self.removed.insert(found, place);
+            }
+        }
     }
 
     /// Drops the slots of removed keys once they outnumber the keys, keeping the order. Only when a new key is set,
