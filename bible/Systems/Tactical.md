@@ -156,6 +156,16 @@ switches between the galaxy and a battle (`campaignPowers`, `takeBattlePowers`) 
 overrides (`abilityoverride.js`), replaying its story rewards (`replayGalaxyRewards`) for the galaxy's story host; the
 reference's checks on a peer's switches and rewards (`plainPowers`, `plainGalaxyRewards`) are the room's protocol's.
 
+## Victory
+
+`tacticalvictory.js`'s requests, in `victory.rs`: `TacticalVictory::request` (`request`) names a winning team, a
+victory type and the frames until the battle ends, refused once a team has won. While victory is held back (a
+superweapon's countdown) the request waits; else the team wins, offered a retry where the caller says its player may.
+`update` (`update`), each frame: a waiting request is let go once victory is no longer held back, else the caller's
+test may find a winner; then the winner's frames count down to 0. A win the player may retry stops at its last frame
+and offers the retry once; any other ends the battle when its frames are out and victory is not held back, giving the
+win. The sounds, music and text announcing it (`tacticalAnnouncement`) are the client's.
+
 Claude's calls, for the owner to change:
 
 - The sine, cosine and arc tangent are `libm`'s ([[Rules]]), where the reference's are the browser's: the same
@@ -170,6 +180,10 @@ Claude's calls, for the owner to change:
   galaxy's (`blackmarket.js`).
 - The wait between beacons is read once for the battle, where the reference reads it at each placing; the constants
   do not change during a battle. A beacon received from another machine (`add`) is server authority's to drop.
+- Victory tells its caller what happened, a win and a retry offered, as a list it drains (`told`), where the reference
+  calls its caller's functions; the reference's page setting a winner from its battle thread is the room's snapshot.
+- Victory keeps only the first request held back: the reference keeps each, once for each team and kind, but only the
+  first can win, as those after it are refused once it has.
 - Priority sets are each room's, read with its data, where the reference keeps one table for the page that a second
   load adds to and never clears. Ranks are worked out each time, where the reference keeps each set's by type.
 - The losing sides' bonus hands back what each player is given, where the reference calls its caller's function;
@@ -250,3 +264,8 @@ Each of 14 changes to the port was caught.
 abilities in any case, spaced, empty, blank and holding bars, switched off and on by values of each kind, read with
 either default, and asked by type and by name; 3,000,000 checks, no difference. Each of 12 changes to the port was
 caught.
+
+100,000 random battles of 60 frames and requests through the reference's `tacticalvictory.js`: three teams, a player
+who may or may not retry, requests held back and not, of four types, with frames of 210, few, 0, below 0, -0,
+fractional and not a number, quiet or not; victory held back and let go at random, and tests finding a winner;
+6,000,000 checks, no difference. Each of 16 changes to the port was caught.
