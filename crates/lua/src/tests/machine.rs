@@ -5,6 +5,7 @@ mod coroutines;
 mod errors;
 mod instructions;
 mod library;
+mod tables;
 mod threads;
 
 use super::chunks::{LUA_5_0, chunk};

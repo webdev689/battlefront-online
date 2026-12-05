@@ -36,8 +36,10 @@ Where the port stands.
   limit counted in 5.0's instructions; the same as 5.0.0 on 12,200 random programs but for two walks by hash, the
   same as 5.0.1, 5.0.2 and 5.0.3 on 9,000 each, and no failure on 68,500 damaged chunks run. The base and coroutine
   libraries, 5.0.2's but for loading code: the same as 5.0.2 on 580 programs written for their edges, but where its
-  64-bit `strtoul` reads past 32 bits, and on 8,288 random programs of threads, protected calls and handlers; the
-  differences from the reference and Claude's calls in [[Lua]], Libraries. Tested offline.
+  64-bit `strtoul` reads past 32 bits, and on 8,288 random programs of threads, protected calls and handlers. The
+  table library, 5.0.2's: the same on 56 programs for its edges, but NaN's sign, and on 18,000 random ones of sorts,
+  inserts, removes and lengths. The differences from the reference and Claude's calls in [[Lua]], Libraries. Tested
+  offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
   run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
   12,200 programs with messages set aside, against 5,519 before, the rest Fengari's own ([[Lua]], Checked). The
@@ -50,8 +52,8 @@ Where the port stands.
 The formats the rules read are ported. Next:
 
 1. `crates/lua`, our own Lua 5.0 machine ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]), in steps, each
-   checked against the reference's Fengari path and, where they differ, Lua 5.0 itself: next, the string, table and
-   math libraries (math with `libm`, whose `pow` is a bit off glibc's; `math.random` through the reference's seeded
+   checked against the reference's Fengari path and, where they differ, Lua 5.0 itself: next, the string and math
+   libraries (math with `libm`, whose `pow` is a bit off glibc's; `math.random` through the reference's seeded
    random; `string.format` writing numbers the same on every machine), from what the reference's `lua.js` gives its
    scripts; then the 5.0 parser for mods' source, with `loadstring` and `require`; whole states saved and read back;
    collecting what scripts no longer reach; the bridge to the engine, which takes what `print` writes. A table's keys
