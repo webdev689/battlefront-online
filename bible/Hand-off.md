@@ -35,7 +35,10 @@ Where the port stands.
 
 The formats the rules read are ported. Next:
 
-1. The Lua machine: research which (an existing one in pure Rust, or our own) before the scripts and the AI.
+1. `crates/lua`, our own Lua 5.0 machine ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]), in steps, each
+   checked against the reference's Fengari path: values and tables in the reference's order; 5.0's compiled chunks
+   and its 35 instructions, with threads as data and runs counted; the libraries the scripts use; the 5.0 parser
+   for mods' source; whole states saved and read back; the bridge to the engine.
 2. Particle systems in `models` (`parseParticles`), the last format part, which only the client's effects read.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
@@ -43,4 +46,5 @@ memory. The first check against the operator's copy comes with the bake.
 
 ## Open questions
 
-None for the owner.
+- May the original Lua 5.0 (Lua's own repository, tag `v5.0`) be built and run here, outside git, to check the
+  machine where the reference departs from 5.0? Running fetched C code was refused without the owner's leave.

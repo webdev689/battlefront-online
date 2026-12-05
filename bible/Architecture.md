@@ -98,8 +98,8 @@ Where each part of the port lives; the [[Port Map]] sends every file of the refe
 
 - The story, tutorial and AI scripts are the game's Lua 5.0. The reference runs them on Fengari, a Lua 5.3, with
   `lua50.js` loading 5.0's compiled chunks. They decide outcomes, so they run in the room.
-- That needs a Lua in pure Rust that builds for WebAssembly and agrees to the bit. Which one, an existing machine or
-  our own, is researched before the AI is ported.
+- That needs a Lua in pure Rust that builds for WebAssembly and agrees to the bit: our own Lua 5.0 machine, `lua`
+  ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]).
 
 ## The client
 
