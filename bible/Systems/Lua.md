@@ -409,6 +409,11 @@ as they run and once collecting before each call on both paths: the same, every 
 the same as before collection came. A program making a million tables and strings runs in 13 MB where it took 500 MB
 with collection off, and 2.8 times as fast; one holding 200,000 live tables runs 9 in 100 slower.
 
+Numbers as text, written the faster way: the same text as before on 30,000,000 numbers, of random bits, decimals
+of every scale, whole numbers, and each side of every power of ten. A whole number is written in 25 nanoseconds
+where it took 365, any other in 142 where it took 306; `'k' .. i` runs in 0.32 microseconds where it took 0.72,
+the rest making its two strings.
+
 Limiting memory: 20 probes of each way to meet the limit (tables, threads, long strings and copies, handlers,
 garbage collected under it), run by 5.0.2 built with an allocator that fails past a limit and by the machine: the
 same, every one. The machine, library, weak-table and saved-state programs with no limit: the same as before, every
