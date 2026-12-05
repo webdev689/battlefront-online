@@ -104,6 +104,14 @@ given nothing. Those parts add up to one less than the team's players, so a team
 more than its bonus, two or more times it: kept as the reference, for the owner to judge. What reads the constant,
 the teams and their earnings is space's and land's own.
 
+## Build costs
+
+`tacticalrules.js`'s prices, in `build_costs.rs`, by the room's `RuleMode` ([[Game]]). `tactical_cost`
+(`tacticalCost`) is a type's multiplayer price, or by a campaign's rules its campaign price where that is above 0.
+`pad_cost` (`padCost`) is that price in whole credits toward 0, by a campaign's rules on a corrupted planet first
+times the second of the faction's corruption pad multipliers, where that is a finite number. `build_list_tag`
+(`buildListTag`) names the list of what a type may build.
+
 Claude's calls, for the owner to change:
 
 - The sine, cosine and arc tangent are `libm`'s ([[Rules]]), where the reference's are the browser's: the same
@@ -160,3 +168,9 @@ to the port was caught.
 to four players, earning what their players do or not, ties, 0, -0, below 0, infinite and not numbers; teams not
 paid and players beaten; shares of each kind; 300,215 checks, no difference. Each of 17 changes to the port was
 caught.
+
+20,000 random databases through the reference's `tacticalrules.js`: six types with multiplayer and campaign prices
+missing, 0, -0, below 0, fractions, huge, infinite and not numbers; factions with multiplier lists of one word,
+several, none, words not numbers or infinite, given twice, and faction names in other cases, padded, missing and
+empty; every type under each of the eight modes; 6,880,000 checks, no difference. Each of 12 changes to the port
+was caught.
