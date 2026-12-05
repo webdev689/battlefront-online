@@ -420,7 +420,10 @@ same, every one. The machine, library, weak-table and saved-state programs with 
 one. The 10,535 library programs under limits 2, 8, 30 and 120 KB past what each began with: no failure of the
 machine; each run ending no more than a sixteenth past its limit but five whose stack grew 24 KB at once; and each
 that printed no "not enough memory" printing what it printed without a limit, the places its tables took set
-aside, but two that print only how many values a thread gave back, there "not enough memory".
+aside, but two that print only how many values a thread gave back, there "not enough memory". 714,000 damaged
+copies of the 2,100 saved-state programs' states, restored and run under a 64 MB limit: none a failure of the
+machine, each corpus in under a minute. Without a limit, one whose script doubles a string asked for 1.3 GB within
+the run limit's steps, which ended the process: a room's machine needs its limit set.
 
 Tables as held now: 60,000 random sets, removals, walks, lengths and reads, in runs from 1 and at random, against a
 plain list kept in order: the same, every one (a test). The 12,200 machine programs, the library programs, the
