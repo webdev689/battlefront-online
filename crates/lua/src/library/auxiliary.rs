@@ -33,21 +33,36 @@ pub(crate) enum Level {
 
 impl Machine {
     /// The call `level` calls below the running native: 0 the native itself. Natives are calls of their own; the
-    /// host and a thread's resumer are none. None past the last.
+    /// host and a thread's resumer are none. None past the last. Counted down rather than listed, as a frame may
+    /// stand for millions of tail calls.
     pub(crate) fn level(&self, level: usize) -> Option<Level> {
         let frames = &self.thread().frames;
-        let mut calls = vec![Level::Native];
-        if !self.native_from_lua && !frames.is_empty() {
-            calls.push(Level::Native);
+        let mut left = level;
+        let mut passes = |calls: usize| match left.checked_sub(calls) {
+            Some(rest) => {
+                left = rest;
+                true
+            }
+            None => false,
+        };
+        if !passes(1) {
+            return Some(Level::Native);
+        }
+        if !self.native_from_lua && !frames.is_empty() && !passes(1) {
+            return Some(Level::Native);
         }
         for (index, frame) in frames.iter().enumerate().rev() {
-            calls.push(Level::Lua(index));
-            calls.extend(std::iter::repeat_n(Level::TailCall, frame.tail_calls));
-            if frame.called_by_native && index > 0 {
-                calls.push(Level::Native);
+            if !passes(1) {
+                return Some(Level::Lua(index));
+            }
+            if !passes(frame.tail_calls) {
+                return Some(Level::TailCall);
+            }
+            if frame.called_by_native && index > 0 && !passes(1) {
+                return Some(Level::Native);
             }
         }
-        calls.get(level).copied()
+        None
     }
 
     /// An error raised by a native, after where the function that called it stands (`luaL_error`).

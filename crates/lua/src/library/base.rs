@@ -6,7 +6,7 @@ use crate::call::is_true;
 use crate::chunk::{ChunkError, SIGNATURE, read_chunk};
 use crate::compile::compile;
 use crate::error::LuaError;
-use crate::function::{Function, NativeFunction, NativeId, Outcome};
+use crate::function::{Function, NativeFunction, Outcome};
 use crate::machine::Machine;
 use crate::number::number_to_string;
 use crate::pairs::Pairs;
@@ -34,7 +34,8 @@ impl Machine {
         self.set_natives(&[("ipairs", ipairs)]);
         let step = self.register_native("pairs step", pairs_step);
         let pairs = self.register_native("pairs", pairs);
-        let pairs = self.native_function(pairs, vec![next, Value::Number(step.0 as f64)]);
+        let step = self.native_function(step, Vec::new());
+        let pairs = self.native_function(pairs, vec![next, step]);
         self.set_global("pairs", pairs);
         let natives: [(&'static str, NativeFunction); 14] = [
             ("print", print),
@@ -120,7 +121,10 @@ fn pairs(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) -> 
     let Function::Native(native) = machine.heap.function(function) else {
         return Err(machine.library_error("pairs is a native"));
     };
-    let [next, Value::Number(step)] = native.upvalues[..] else {
+    let [next, step] = native.upvalues[..] else {
+        return Err(machine.library_error("pairs is a native"));
+    };
+    let Some(step) = machine.native_of(step) else {
         return Err(machine.library_error("pairs is a native"));
     };
     let walk = Pairs::new(machine.heap.table(table));
@@ -129,7 +133,7 @@ fn pairs(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) -> 
     }
     let mut state = vec![Value::Table(table)];
     state.extend(walk.to_values());
-    let step = machine.native_function(NativeId(step as usize), state);
+    let step = machine.native_function(step, state);
     Ok(Outcome::Return(vec![step]))
 }
 
@@ -138,8 +142,8 @@ fn pairs_step(machine: &mut Machine, function: FunctionId, _: Vec<Value>) -> Res
     let Function::Native(native) = machine.heap.function(function) else {
         return Err(machine.library_error("a walk is a native"));
     };
-    let (Some(&Value::Table(table)), Some(mut walk)) =
-        (native.upvalues.first(), Pairs::from_values(&native.upvalues[1..]))
+    let Some((&Value::Table(table), Some(mut walk))) =
+        native.upvalues.split_first().map(|(table, state)| (table, Pairs::from_values(state)))
     else {
         return Err(machine.library_error("a walk is a native"));
     };

@@ -61,6 +61,39 @@ impl Heap {
         &mut self.functions[function.0]
     }
 
+    /// Each string in its place, as a saved state keeps them, and the tables, functions and upvalues alike.
+    pub(crate) fn strings(&self) -> &[Box<[u8]>] {
+        &self.strings.texts
+    }
+
+    pub(crate) fn tables(&self) -> &[Table] {
+        &self.tables
+    }
+
+    pub(crate) fn functions(&self) -> &[Function] {
+        &self.functions
+    }
+
+    pub(crate) fn upvalues(&self) -> &[Upvalue] {
+        &self.upvalues
+    }
+
+    /// A heap of these strings, each in its place. None where a string is there twice, as each is kept once.
+    pub(crate) fn with_strings(strings: &[Box<[u8]>]) -> Option<Self> {
+        let mut heap = Self::default();
+        for (place, text) in strings.iter().enumerate() {
+            if heap.strings.find_or_add(text).0 != place {
+                return None;
+            }
+        }
+        Some(heap)
+    }
+
+    /// Gives the heap its tables, functions and upvalues, each in its place.
+    pub(crate) fn set_parts(&mut self, tables: Vec<Table>, functions: Vec<Function>, upvalues: Vec<Upvalue>) {
+        (self.tables, self.functions, self.upvalues) = (tables, functions, upvalues);
+    }
+
     pub(crate) fn new_upvalue(&mut self, upvalue: Upvalue) -> UpvalueId {
         self.upvalues.push(upvalue);
         UpvalueId(self.upvalues.len() - 1)

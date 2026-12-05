@@ -3,7 +3,7 @@
 
 use super::auxiliary::MAX_NATIVE_STACK;
 use crate::error::LuaError;
-use crate::function::{Function, NativeFunction, NativeId, Outcome};
+use crate::function::{Function, NativeFunction, Outcome};
 use crate::machine::Machine;
 use crate::thread::{Resumed, Status};
 use crate::value::{FunctionId, ThreadId, Value};
@@ -17,7 +17,7 @@ impl Machine {
             [("create", create), ("wrap", wrap), ("resume", resume), ("yield", yield_values), ("status", status)];
         for (name, function) in natives {
             let native = self.register_native(name, function);
-            let upvalues = if name == "wrap" { vec![Value::Number(wrapped.0 as f64)] } else { Vec::new() };
+            let upvalues = if name == "wrap" { vec![self.native_function(wrapped, Vec::new())] } else { Vec::new() };
             let value = self.native_function(native, upvalues);
             let key = self.string(name);
             let _ = self.heap.table_mut(library).set(key, value);
@@ -76,10 +76,10 @@ fn wrap(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) -> R
     let Function::Native(native) = machine.heap.function(function) else {
         return Err(machine.library_error("coroutine.wrap is a native"));
     };
-    let [Value::Number(wrapped)] = native.upvalues[..] else {
+    let Some(wrapped) = native.upvalues.first().and_then(|&wrapped| machine.native_of(wrapped)) else {
         return Err(machine.library_error("coroutine.wrap is a native"));
     };
-    Ok(Outcome::Return(vec![machine.native_function(NativeId(wrapped as usize), created)]))
+    Ok(Outcome::Return(vec![machine.native_function(wrapped, created)]))
 }
 
 /// A function `coroutine.wrap` made (`luaB_auxwrap`): an error of its thread is raised again, a string or number

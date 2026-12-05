@@ -44,7 +44,9 @@ Where the port stands.
   its edges but three listed, and on 24,000 random ones of patterns and formats but one message 5.0 writes wrong.
   Source compiled as 5.0.3 compiles it, instruction for instruction and message for message, with `loadstring`:
   the same to the byte on 11,900 random and mangled sources, and on 99 programs for `loadstring`'s edges but two
-  listed. The differences from the reference and Claude's calls in [[Lua]], Compiling and Libraries. Tested
+  listed. Whole states saved and restored, threads suspended mid-call among them: the same run on 2,300 random
+  programs saved before every call, and damaged states refused or run without a failure of the machine. The
+  differences from the reference and Claude's calls in [[Lua]], Compiling, Saved states and Libraries. Tested
   offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
   run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
@@ -58,10 +60,10 @@ Where the port stands.
 The formats the rules read are ported. Next:
 
 1. `crates/lua`, our own Lua 5.0 machine ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]), in steps, each
-   checked against the reference's Fengari path and, where they differ, Lua 5.0 itself: next, whole states saved
-   and read back; collecting what scripts no longer reach; the bridge to the engine, which takes what `print`
-   writes, gives `math.random` the room's seeded stream and each script's globals their `require`
-   (`requireFunction`). Unchecked: how deep source may nest in WebAssembly's stack, where the room runs; 200 levels
+   checked against the reference's Fengari path and, where they differ, Lua 5.0 itself: next, collecting what
+   scripts no longer reach, saved states then holding only what they reach; the bridge to the engine, which takes
+   what `print` writes, gives `math.random` the room's seeded stream, each script's globals their `require`
+   (`requireFunction`), and engine objects to Lua and to saved states. Unchecked: how deep source may nest in WebAssembly's stack, where the room runs; 200 levels
    fit a test thread's 2 MiB unoptimised. A table's keys are set in the reference's order: Fengari sets a source
    constructor's list last to first, 50 at a time.
 2. Particle systems in `models` (`parseParticles`), the last format part, which only the client's effects read.
