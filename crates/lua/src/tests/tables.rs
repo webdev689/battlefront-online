@@ -103,3 +103,99 @@ fn a_string_is_kept_once_and_tables_are_keys_by_which_they_are() {
     heap.table_mut(left).set_metatable(Some(right));
     assert_eq!(heap.table(left).metatable(), Some(right));
 }
+
+/// A table as a plain list: every key in the order first set, a removed key's slot kept with nil, and the slots of
+/// the keys removed since the last new key, which a walk may stand on.
+#[derive(Default)]
+struct Listed {
+    slots: Vec<(Value, Value)>,
+    walkable: Vec<usize>,
+}
+
+impl Listed {
+    fn live(&self, key: Value) -> Option<usize> {
+        self.slots.iter().position(|&(other, value)| other == key && !value.is_nil())
+    }
+
+    fn get(&self, key: Value) -> Value {
+        self.live(key).map_or(Value::Nil, |place| self.slots[place].1)
+    }
+
+    fn set(&mut self, key: Value, value: Value) {
+        if let Some(place) = self.live(key) {
+            self.slots[place].1 = value;
+            if value.is_nil() {
+                self.walkable.push(place);
+            }
+        } else if !value.is_nil() {
+            self.walkable.clear();
+            self.slots.push((key, value));
+        }
+    }
+
+    /// None where `next` refuses the key.
+    fn next(&self, key: Value) -> Option<Option<(Value, Value)>> {
+        let start = if key.is_nil() {
+            0
+        } else {
+            let removed = self.walkable.iter().copied().find(|&place| self.slots[place].0 == key);
+            self.live(key).or(removed)? + 1
+        };
+        Some(self.slots[start..].iter().find(|(_, value)| !value.is_nil()).copied())
+    }
+
+    fn border(&self) -> usize {
+        let count = self.slots.iter().filter(|(_, value)| !value.is_nil()).count();
+        let (mut low, mut high) = (0, count + 1);
+        while high - low > 1 {
+            let middle = usize::midpoint(low, high);
+            if self.get(number(middle as f64)).is_nil() { high = middle } else { low = middle }
+        }
+        low
+    }
+}
+
+/// Keys set in runs from 1 and at random, removed, walked from and counted, in tables small and large, as a plain
+/// list kept in order has them.
+#[test]
+fn random_keys_set_removed_and_walked_as_a_list_kept_in_order() {
+    let mut heap = Heap::new();
+    let mut pool: Vec<Value> = (1..=40).map(|whole| number(f64::from(whole))).collect();
+    pool.extend([0.0, -0.0, 1.5, 100.0].map(number));
+    pool.extend(strings(&mut heap, &["a", "b", "c", "d", "e", "f"]));
+    pool.extend([Value::Boolean(true), Value::Boolean(false)]);
+    let mut seed: u64 = 7;
+    let mut draw = |below: usize| {
+        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        (seed >> 33) as usize % below
+    };
+    let (mut table, mut listed, mut run) = (Table::default(), Listed::default(), 0);
+    for step in 0..60_000 {
+        if step % 600 == 0 {
+            (table, listed, run) = (Table::default(), Listed::default(), 0);
+        }
+        let key = if draw(2) == 0 {
+            run = run % 30 + 1;
+            number(f64::from(run))
+        } else {
+            pool[draw(pool.len())]
+        };
+        match draw(20) {
+            0..=8 => {
+                let value = number(step as f64);
+                table.set(key, value).unwrap();
+                listed.set(key, value);
+            }
+            9..=13 => {
+                table.set(key, Value::Nil).unwrap();
+                listed.set(key, Value::Nil);
+            }
+            14..=16 => {
+                let key = if draw(8) == 0 { Value::Nil } else { key };
+                assert_eq!(table.next(key).ok(), listed.next(key), "step {step}");
+            }
+            17..=18 => assert_eq!(table.get(key), listed.get(key), "step {step}"),
+            _ => assert_eq!(table.border(), listed.border(), "step {step}"),
+        }
+    }
+}
