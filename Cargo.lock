@@ -81,6 +81,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "tactical"
+version = "0.0.0"
+dependencies = [
+ "game",
+ "js",
+ "xml",
+]
+
+[[package]]
 name = "text"
 version = "0.0.0"
 dependencies = [

@@ -15,6 +15,7 @@ The port's notes. Each says how things work now; decisions are kept apart, in th
   - [[Lua]]: the machine that runs its scripts.
   - [[Reading as the Reference Does]]: values read as JavaScript reads them.
   - [[Game]]: the random stream and the names dealt to units, which every rule stands on.
+  - [[Tactical]]: the rules both kinds of battle share.
 - `Research/`: what was looked into before a choice.
   - [[Lua Machine]]: which Lua runs the scripts.
 - `Decisions/`: the owner's decisions.
