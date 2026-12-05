@@ -99,3 +99,18 @@ fn shown(machine: &Machine, values: &[Value]) -> Vec<String> {
     };
     values.iter().map(show).collect()
 }
+
+/// Claude's call: the key and value are the arguments in their places, as 5.0.3 fixed them. 5.0.0 to 5.0.2 take them
+/// from the last arguments, so there `rawset(t, "a", 1, "b")` sets `t[1]` and `rawget(t, "a", "b")` reads `t.b`.
+#[test]
+fn rawget_and_rawset_take_their_key_and_value_in_place_as_5_0_3_does() {
+    let mut machine = Machine::new();
+    machine.open_base();
+    let table = Value::Table(machine.heap.new_table());
+    let (a, b) = (machine.string("a"), machine.string("b"));
+    let (rawset, rawget) = (machine.global("rawset"), machine.global("rawget"));
+    machine.call(rawset, &[table, a, Value::Number(1.0), b]).unwrap();
+    let in_place = machine.call(rawget, &[table, a, b]).unwrap();
+    let at_one = machine.call(rawget, &[table, Value::Number(1.0)]).unwrap();
+    assert_eq!(shown(&machine, &[in_place, at_one].concat()), ["1", "nil"]);
+}

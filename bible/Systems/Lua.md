@@ -1,9 +1,9 @@
 # Lua
 
-The machine that runs the game's Lua 5.0: `crates/lua`, our own ([[Lua Machine]], [[The Lua Machine Is Claude's
-Call]]). It follows the reference's Lua (`lua.js` over Fengari, a Lua 5.3); where that departs from 5.0, it follows
-5.0 ([[Porting]], step 7), and each such departure is listed here. Built so far: values, tables, reading compiled
-chunks and running them, with the base library's first functions.
+The machine that runs the game's Lua 5.0: `crates/lua`, our own
+([[Lua Machine]], [[The Lua Machine Is Claude's Call]]). It follows the reference's Lua (`lua.js` over Fengari, a
+Lua 5.3); where that departs from 5.0, it follows 5.0 ([[Porting]], step 7), and each such departure is listed here.
+Built so far: values, tables, reading compiled chunks and running them, with the base library's first functions.
 
 ## Values
 
@@ -82,16 +82,23 @@ and its names for what failed (global `` `f' ``, field, method, local). Built of
 `setmetatable`, `getmetatable`, `rawget`, `rawset`, `rawequal`, `type`, `error` and `pcall`; `^` calls the global
 `__pow`, as 5.0's does, which the math library will give.
 
-Where the reference departs from 5.0, the machine follows 5.0:
+The reference's translation is mended in our fork to run as 5.0 runs
+([[The Reference's Lua Translation Is Mended]]). As written, `lua50.js` left a register unset when one instruction
+took its value, so a second read found nil and every numeric `for` 5.0 compiles failed; closed no upvalues
+(`OP_CLOSE`), so closures made in a loop shared one local; moved a `for`'s index on its last turn too; and gave all
+of `(f())`'s results in a list's last place.
 
-- `lua50.js` writes a constant, global or call loaded into a register straight into the instruction that first reads
-  it (its `hold`), and leaves the register unset, so a second read finds nil. Every numeric `for` 5.0 compiles fails
-  so (its step is read twice), and so does `local a, b = 1, "2"` with `b` read twice. It also closes no upvalues
-  (`OP_CLOSE`), so closures made in a loop share a local 5.0 gives each its own.
-- Errors in 5.0's words and positions, where the reference gives Fengari's (5.3's), with lines of the translated source.
+Where the reference departs from 5.0, the machine follows 5.0; each is Fengari's own, as 5.3 does it:
+
+- Errors in 5.0's words and positions, where the reference gives Fengari's, with lines of the translated source.
 - No thread yields from beneath a protected call, a metamethod or a step of `for ... in`, which 5.0 makes calls of
   C ("attempt to yield across metamethod/C-call boundary"), where Fengari lets a yield cross some of them.
 - A string is read as a number only in decimal (below), where Fengari reads `"0x10"` as 16.
+- Every number is a double. Fengari's whole numbers are 32-bit integers that wrap (`65536 * 65536` is 0), and it
+  writes a whole number that is not one of them with `.0` (`6 / 2 .. ""` is `"3.0"`), and infinity as `Infinity`.
+- A string has no metatable, so `("x").k` fails, where Fengari gives strings the string library.
+- `__eq`, `__lt` and `__le` are called only when both sides have the same one, where Fengari calls either side's.
+- `error` given a number makes it a string, with its position as for a string, where Fengari keeps the number.
 
 Claude's calls, for the owner to change:
 
@@ -113,6 +120,8 @@ Claude's calls, for the owner to change:
   machine 200 ("C stack overflow"), as `LUA_MAXCCALLS`. Calls through metamethods, `pcall` and steps of `for ... in`
   nest as any call does, where 5.0 counts them as calls of C and stops them at 200.
 - Nothing is collected yet: what a script makes stays in the heap until the machine goes.
+- `rawget` and `rawset` take their key and value from the arguments in place, as 5.0.3 fixed them; 5.0.0 to 5.0.2
+  take them from the last arguments given, so `rawget(t, "a", "b")` reads `t.b`.
 
 ## Checked
 
@@ -125,14 +134,18 @@ Compiled chunks: 1,743 chunks compiled by 5.0 from random programs, read and wri
 to the byte, and read as the reference's `lua50.js` reads them, every count, constant, function and instruction the
 same. About 22,000 damaged chunks judged by 5.0 and by the machine: the same verdict and message, but where listed
 above, and where 5.0 says it expects version 5.0 at most and the machine 5.1. Against the reference on 11,150 damaged
-chunks: every chunk both read is read the same; the machine refuses what the reference reads unchecked. Not checked
-against a later 5.0 than 5.0.0, such as 5.0.3, which the game may have been compiled with.
+chunks: every chunk both read is read the same; the machine refuses what the reference reads unchecked. 5.0.1, 5.0.2
+and 5.0.3 load and check chunks with 5.0.0's code (`lundump.c` and `ldebug.c` are unchanged).
 
 Running: 12,200 random programs compiled by 5.0.0 (arithmetic and concatenation on numbers, strings and the rest,
 comparisons, numeric and generic `for`, `while` and `repeat`, closures in loops, varargs, multiple results, lists past
 32, metatables and their metamethods, methods, `pcall` and `error`), run by 5.0.0 and by the machine, printing what
 each gives and how it ends: the same, messages and positions included, but for two walks of a table by hash. 5.0.0
-was built to read numbers as the Windows one did. The reference agrees with 5.0.0 on none of 200: once its words and
-lines are set aside, on 83; the rest looked at differ as listed above. 68,500 damaged chunks the reader accepts, each run to a
-limit: no failure of the machine itself. `pow` from the `libm` crate differs from glibc's in its last bit, which the
-math library must weigh.
+was built to read numbers as the Windows one did. 9,000 random programs each compiled and run by 5.0.1, 5.0.2 and
+5.0.3, built from lua.org's releases: the same as the machine, every one. The game came out before 5.0.3 (June 2006).
+68,500 damaged chunks the reader accepts, each run to a limit: no failure of the machine itself. `pow` from the
+`libm` crate differs from glibc's in its last bit, which the math library must weigh.
+
+The reference, on the same 12,200 programs, messages set aside: as written, the same as 5.0.0 on 5,519; mended, on
+10,999. Of the other 1,201, 1,117 differ as Fengari does when it runs the program from its source, and the 84 left,
+each looked at, are Fengari's too: listed above, or `pow`'s last digit.

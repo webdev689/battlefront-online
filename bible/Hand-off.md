@@ -34,9 +34,13 @@ Where the port stands.
   damaged ones, each difference listed. Chunks run as 5.0 runs them: all 35 instructions, metamethods, closures,
   varargs, threads that yield and resume as data, protected calls, errors in 5.0's words and positions, a run limit
   counted in 5.0's instructions, and the base library's first ten functions; the same as 5.0.0 on 12,200 random
-  programs but for two walks by hash, and no failure on 68,500 damaged chunks run. Tested offline.
-- `reference/`: our fork of Empire at War: Browser Edition, pinned at `664616f`.
-- The [[Port Map]]: all 684 code files of the reference, each with its authority and where its port goes, held whole
+  programs but for two walks by hash, the same as 5.0.1, 5.0.2 and 5.0.3 on 9,000 each, and no failure on 68,500
+  damaged chunks run. Tested offline.
+- `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
+  run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
+  12,200 programs with messages set aside, against 5,519 before, the rest Fengari's own ([[Lua]], Checked). The
+  fork's tests that need no game pass on the merged change, run here, as the fork runs no checks of its own.
+- The [[Port Map]]: all 685 code files of the reference, each with its authority and where its port goes, held whole
   by the repo checks; and its [[Gaps]], the 48 features to fill.
 
 ## Next
@@ -54,11 +58,14 @@ The formats the rules read are ported. Next:
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
 memory. The first check against the operator's copy comes with the bake.
 
+Where the reference still parts from 5.0, it is Fengari's own, as 5.3 does it ([[Lua]], Running chunks): its whole
+numbers are 32-bit integers that wrap, so `65536 * 65536` is 0, and it writes `6 / 2` as `3.0`. A battle checked
+against the reference parts there; mending it means changing Fengari, left until a check trips on it.
+
+How the port is made is Claude's to decide, aiming to be perfect and better than its source
+([[Perfect, and Better Than the Source]]). Lua 5.0.1 to 5.0.3, built from lua.org's releases, are at hand to check
+against ([[Lua 5.0.3 May Be Run]]); they live outside git, and a new session builds them again.
+
 ## Open questions
 
-- Should the reference's fork have its `lua50.js` mended? It leaves a register unset when the register is read
-  twice, which breaks each numeric `for` 5.0 compiles with no step or a constant one ([[Lua]], Running chunks), so
-  battles checked against the reference will part wherever a compiled script runs one. The machine follows 5.0.
-- May Lua 5.0.3 be run to check the machine against? The game was likely compiled by a later 5.0 than the 5.0.0
-  built here. Building it needs `www.lua.org` allowed in this environment's network; running the prebuilt
-  WebAssembly 5.0.3 from npm (`lua-wasm-bindings`) needs a permission rule, as the session's safety check stopped it.
+None.

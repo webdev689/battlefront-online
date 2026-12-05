@@ -354,6 +354,49 @@ fn closures_made_in_a_loop_share_its_variable_as_in_5_0() {
     assert_eq!(returned(program), ["3", "3", "3", "2"]);
 }
 
+/// A local of the loop's body is closed at the end of each turn, so each turn's closure keeps its own. Compiled from:
+/// local t = {} for i = 1, 3 do local j = i * 10 t[i] = function() j = j + 1 return j end end
+/// return t[1](), t[1](), t[2](), t[3]()
+#[test]
+fn closures_made_in_a_loop_each_keep_their_own_local_of_its_body() {
+    let constants = [1.0, 3.0, 10.0, 2.0].map(Constant::Number);
+    let program = Build::new(6)
+        .constants(&constants)
+        .function(Build::new(2).upvalues(1).constants(&constants[..1]).code(&[
+            (1, abc(GetUpvalue, 0, 0, 0)),
+            (1, abc(Add, 0, 0, 250)),
+            (1, abc(SetUpvalue, 0, 0, 0)),
+            (1, abc(GetUpvalue, 0, 0, 0)),
+            (1, abc(Return, 0, 2, 0)),
+            (1, abc(Return, 0, 1, 0)),
+        ]))
+        .code(&[
+            (1, abc(NewTable, 0, 0, 0)),
+            (1, abx(LoadConstant, 1, 0)),
+            (1, abx(LoadConstant, 2, 1)),
+            (1, abx(LoadConstant, 3, 0)),
+            (1, abc(Subtract, 1, 1, 3)),
+            (1, asbx(Jump, 0, 5)),
+            (1, abc(Multiply, 4, 1, 252)),
+            (1, abx(Closure, 5, 0)),
+            (1, abc(Move, 0, 4, 0)),
+            (1, abc(SetTable, 0, 1, 5)),
+            (1, abc(Close, 4, 0, 0)),
+            (1, asbx(ForLoop, 1, -6)),
+            (2, abc(GetTable, 1, 0, 250)),
+            (2, abc(Call, 1, 1, 2)),
+            (2, abc(GetTable, 2, 0, 250)),
+            (2, abc(Call, 2, 1, 2)),
+            (2, abc(GetTable, 3, 0, 253)),
+            (2, abc(Call, 3, 1, 2)),
+            (2, abc(GetTable, 4, 0, 251)),
+            (2, abc(Call, 4, 1, 0)),
+            (2, abc(Return, 1, 0, 0)),
+            (2, abc(Return, 0, 1, 0)),
+        ]);
+    assert_eq!(returned(program), ["11", "12", "21", "31"]);
+}
+
 /// Compiled from:
 /// local function f(a, ...) return a, arg.n, arg[2] end
 /// local function three() return 1, 2, 3 end
