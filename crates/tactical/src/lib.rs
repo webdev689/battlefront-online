@@ -13,6 +13,7 @@ mod fire_modes;
 mod flight;
 mod lead;
 mod losing_bonus;
+mod priorities;
 mod projectile_mods;
 mod rocket_paths;
 mod survivors;
@@ -31,6 +32,7 @@ pub use flight::{
 };
 pub use lead::lead_circle;
 pub use losing_bonus::{Earners, losing_side_bonus};
+pub use priorities::{priority_of, priority_set};
 pub use projectile_mods::{ProjectileMod, ProjectileMods, Struck};
 pub use rocket_paths::{Ground, Path, boomerang_path, rocket_path};
 pub use survivors::survivor_picks;

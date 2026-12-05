@@ -104,6 +104,15 @@ given nothing. Those parts add up to one less than the team's players, so a team
 more than its bonus, two or more times it: kept as the reference, for the owner to judge. What reads the constant,
 the teams and their earnings is space's and land's own.
 
+## Targeting priorities
+
+`priorities.js`'s ranks, in `priorities.rs`, from the sets `xml` reads ([[Object Database]]). `priority_set`
+(`prioritySet`) is the set a type's Targeting_Priority_Set names. `priority_of` (`priorityOf`) ranks a target type,
+the lower the sooner attacked: -1 where the set excludes its type, one of its categories or one of its property
+flags; else its type's rank; else the lowest of its categories' ranks, in the order the database gives them, the
+first of equal ranks kept, so 0 and -0 fall as there; else the lowest of its properties'; else infinite. A unit's
+own set before its type's (`setOf`) comes with units.
+
 ## Build costs
 
 `tacticalrules.js`'s prices, in `build_costs.rs`, by the room's `RuleMode` ([[Game]]). `tactical_cost`
@@ -122,6 +131,8 @@ Claude's calls, for the owner to change:
   reference counts once for the page: two battles side by side, or a battle after another, number them alike.
 - A projectile's mod is known by its type's place, where the reference keeps it by object; `apply` and `tick` hand
   their mods back, where the reference calls its caller's functions.
+- Priority sets are each room's, read with its data, where the reference keeps one table for the page that a second
+  load adds to and never clears. Ranks are worked out each time, where the reference keeps each set's by type.
 - The losing sides' bonus hands back what each player is given, where the reference calls its caller's function;
   a team with no players is given nothing, where the reference gives a player who is not there. No battle of the
   reference's makes such a team.
@@ -174,3 +185,10 @@ missing, 0, -0, below 0, fractions, huge, infinite and not numbers; factions wit
 several, none, words not numbers or infinite, given twice, and faction names in other cases, padded, missing and
 empty; every type under each of the eight modes; 6,880,000 checks, no difference. Each of 12 changes to the port
 was caught.
+
+20,000 random databases through the reference's `priorities.js`, a fresh copy for each, with its types read by
+`loadGameData`: set lists missing, with files named twice, in other cases, nested and missing; sets named in any
+case, spaced, empty, by `name` and twice, nested and misspelt; ranks of 0, -0, below 0, infinite and not numbers in
+odd counts, split every way and at bars; exclusions and hardpoints split every way; types named in either case with
+categories sharing bits and property flags; every set looked up by eight names and ranking six types; 514,136
+checks, no difference. Each of 25 changes to the port was caught.
