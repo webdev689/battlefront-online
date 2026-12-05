@@ -53,6 +53,17 @@ The database adds the armour table (`damage_mod`, 1 by default), categories with
 (`categories`, `is_category_list`), types by the CRC-32 of their name (`type_by_crc`), and what a skirmish starts
 with (`spawn_list`, `skirmish_station`, `skirmish_factions`).
 
+## Targeting priority sets
+
+`PrioritySets::load` is `loadPrioritySets` (`priorities.js`): each `File` element's text in
+TargetingPrioritySetFiles.xml, at any depth, names a file of the data folder, and each `Priority_Set` element with a
+`Name` in those files, at any depth, is a set, kept by its name in capitals, a later set of a name taking an earlier
+one's place. Attack_Priorities gives pairs of a name and its rank, split at white space and commas, a rank not a
+finite number left out and a later rank of a name taking the place; the exclusions and hardpoint priorities are
+split at bars too, in capitals, hardpoints without their `HARD_POINT_`. A missing file gives no sets. `named`
+(`namedSet`) finds a set by name in any case, spacing around it aside. How sets rank targets is `tactical`'s
+([[Tactical]]).
+
 ## Not here
 
 - The MasterTextFile strings: `crates/text` ([[Text]]). The language switch: the client.

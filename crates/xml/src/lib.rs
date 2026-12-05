@@ -10,6 +10,7 @@ mod database;
 mod node;
 mod object;
 mod parse;
+mod priority_sets;
 mod skirmish;
 #[cfg(test)]
 mod tests;
@@ -18,4 +19,5 @@ pub use database::{Database, Error, crc32, file_list, records};
 pub use node::Node;
 pub use object::{Object, Record, Table};
 pub use parse::parse;
+pub use priority_sets::{PrioritySet, PrioritySets};
 pub use skirmish::{SPAWN_TIERS, Spawn};

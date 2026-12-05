@@ -12,8 +12,8 @@ Where the port stands.
   typefaces inside the program, and how complete a copy is ([[Game Files]]). Ported from `tools/megfs.mjs`, and the
   file-system parts of `mods.js`, `language.js` and `vfs.rs`. Tested offline, against folders built in memory.
 - `crates/xml`: the reference's lenient XML reader and its object database: types and variants, hardpoints, sound
-  events, factions, music, constants, the armour table, categories and skirmish spawns ([[Object Database]]). Ported
-  from `xml.js` and most of `gamedata.js`.
+  events, factions, music, constants, the armour table, categories, skirmish spawns and targeting priority sets
+  ([[Object Database]]). Ported from `xml.js`, most of `gamedata.js` and `loadPrioritySets`.
 - `crates/js`: text and numbers read as the reference's JavaScript reads them, and its `Math.min`, `Math.max`,
   `Math.hypot` and `sort`, V8's TimSort step for step ([[Reading as the Reference Does]]), checked against the
   reference's own functions and V8's on random input, with no difference.
@@ -68,7 +68,8 @@ Where the port stands.
   scenarios, 9,706,601 checks. The timed changes a projectile's hit puts on units, from `projectilemods.js`: the same on
   20,000 random scenarios, 1,280,258 checks. The bonus paid to the teams behind, from `losingbonus.js`: the same on
   100,000 random battles, 300,215 checks. Build costs by the rule mode, from `tacticalrules.js`: the same on 20,000
-  random databases, 6,880,000 checks. Tested offline.
+  random databases, 6,880,000 checks. Targeting priority sets, read in `xml`, and targets ranked by them, from
+  `priorities.js`: the same on 20,000 random databases, 514,136 checks. Tested offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
   run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
   12,200 programs with messages set aside, against 5,519 before, the rest Fengari's own ([[Lua]], Checked). The
@@ -90,7 +91,7 @@ The formats the rules read are ported, and the first rules crate begun. Next:
    thread's 2 MiB unoptimised. A table's keys are set in the reference's order: Fengari sets a source constructor's
    list last to first, 50 at a time.
 2. The rules crates, a row of the [[Port Map]] at a time, each once what it calls is ported ([[Porting]]): next
-   the other rules both battles share that stand alone (`tactical`: `priorities.js`, `tacticalobjects.js`
+   the other rules both battles share that stand alone (`tactical`: `tacticalobjects.js`, `weaponswap.js`
    and the like; `bounty.js` once abilities are read), then the objects they act on.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
