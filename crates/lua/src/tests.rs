@@ -1,5 +1,6 @@
 //! Tables built in memory, each expectation as the reference's Fengari gives it unless it says Lua 5.0.
 
+mod chunks;
 mod pairs;
 mod tables;
 
