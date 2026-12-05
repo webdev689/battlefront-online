@@ -3,7 +3,7 @@
 The machine that runs the game's Lua 5.0: `crates/lua`, our own
 ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]). It follows the reference's Lua (`lua.js` over Fengari, a
 Lua 5.3); where that departs from 5.0, it follows 5.0 ([[Porting]], step 7), and each such departure is listed here.
-Built so far: values, tables, reading compiled chunks and running them, with the base library's first functions.
+Built so far: values, tables, reading compiled chunks and running them, and the base and coroutine libraries.
 
 ## Values
 
@@ -78,9 +78,8 @@ The machine runs a chunk's 35 instructions as 5.0 runs them (`lvm.c`, `ldo.c`, `
 reference turns the chunk back into source and runs that on Fengari (`lua50.js`). A call is a record in the thread,
 not a call in Rust, so a thread can stop at a yield and be written into a save; natives, the host's functions, run at
 once and return, yield, or ask for a protected call. Errors are raised in 5.0's words, with its positions (`story:3:`)
-and its names for what failed (global `` `f' ``, field, method, local). Built of the base library: `next`, `pairs`,
-`setmetatable`, `getmetatable`, `rawget`, `rawset`, `rawequal`, `type`, `error` and `pcall`; `^` calls the global
-`__pow`, as 5.0's does, which the math library will give.
+and its names for what failed (global `` `f' ``, field, method, local). `^` calls the global `__pow`, as 5.0's
+does, which the math library will give.
 
 The reference's translation is mended in our fork to run as 5.0 runs
 ([[The Reference's Lua Translation Is Mended]]). As written, `lua50.js` left a register unset when one instruction
@@ -123,6 +122,49 @@ Claude's calls, for the owner to change:
 - `rawget` and `rawset` take their key and value from the arguments in place, as 5.0.3 fixed them; 5.0.0 to 5.0.2
   take them from the last arguments given, so `rawget(t, "a", "b")` reads `t.b`.
 
+## Libraries
+
+The base library is 5.0.2's (`lbaselib.c`, with `lauxlib.c` for its checks and errors), the coroutine library within
+it: every function but those that load code. `loadstring` and `require` come with the parser; `loadfile` and
+`dofile` the reference's sandbox takes away. `print` writes to the machine's output, which the host takes
+(`take_output`), as `fputs` writes: a piece at a time, each as far as its first NUL. `xpcall`'s handler is called
+where the error was raised, and one that fails is called again on its own error until 5.0's count of calls of C runs
+out ("error in error handling"). A thread that failed is dead, as 5.0.2 has it.
+
+Where the reference's library departs from 5.0, the machine follows 5.0; each is Fengari's 5.3 or the reference's
+`COMPAT` shims:
+
+- `getfenv` and `setfenv` reach a function's table of globals, or a call's by level, `__fenv` guarding it; the
+  reference's `getfenv` gives `_G` and its `setfenv` does nothing.
+- `ipairs` steps a list raw, with the global `ipairs`, where Fengari's reads through `__index`.
+- `unpack` takes the table alone and its length as `table.getn` does (`n`, cut as C casts it, if not below 0, else
+  the values counted); the reference's takes a first and last place and uses `n` as it is.
+- `tonumber` in another base reads as 32-bit Windows' `strtoul` (below), where Fengari gives `-ff` in base 16 as
+  -255.
+- `assert` gives its first value alone, and its message must be a string; Fengari's gives them all and raises any
+  value.
+- `xpcall` calls its function with no arguments and takes any handler, one that is no function failing only on an
+  error ("error in error handling"); Fengari passes the rest on and refuses such a handler at once.
+- `coroutine.create` takes a function of a chunk alone; a thread waiting on one it resumed is "suspended", not
+  "normal"; a wrapped thread's number error is made a string with where its caller stands; no `running` or
+  `isyieldable`.
+- `tostring` writes a table, function or thread as `table: 0012FF7C`, eight digits, where Fengari writes `0x` and a
+  count.
+- `_VERSION` is "Lua 5.0.2", and 5.3's own functions (`select`, `rawlen`, `load` and the rest) are not given.
+
+Claude's calls, for the owner to change:
+
+- 5.0.2's library, the release the machine's calls follow, but for `rawget` and `rawset` (above).
+- `tonumber` in a base but 10 reads as 32-bit Windows' `strtoul` does, from Microsoft's published source (unchecked
+  on Windows itself): too large a number is 4294967295, and a minus sign wraps it round, so `"-100000000"` in base
+  16 is 1. 64-bit `strtoul`, as 5.0 built here has, reads past 4294967295.
+- `tostring`'s eight digits are the value's place in the heap, so two live tables never share them.
+- `gcinfo` gives 0 and 0, as the reference does, and `collectgarbage` checks its argument and does nothing, as
+  nothing is collected yet.
+- `newproxy`, which 5.0 has but does not document, is left out, as the reference has none.
+- "C stack overflow", when a failing `xpcall` handler runs 5.0's count out, has no position, where 5.0 gives the
+  handler's line if it failed in its own code.
+
 ## Checked
 
 24,500 random programs of setting, reading and clearing keys (whole numbers, fractions, -0, large numbers, strings,
@@ -145,6 +187,13 @@ was built to read numbers as the Windows one did. 9,000 random programs each com
 5.0.3, built from lua.org's releases: the same as the machine, every one. The game came out before 5.0.3 (June 2006).
 68,500 damaged chunks the reader accepts, each run to a limit: no failure of the machine itself. `pow` from the
 `libm` crate differs from glibc's in its last bit, which the math library must weigh.
+
+Libraries: 580 programs written to reach each function's edges (types, lengths, bases, levels, tail calls, handlers
+that fail, threads dead, running and waiting, too many values, yields across calls), run by 5.0.2 and by the
+machine: the same, messages, positions and output included, but `tonumber` past 4294967295, where 5.0 built here
+reads 64-bit numbers (above). 60 more on `xpcall` handlers failing up to 230 times from three depths: the same but
+the one position listed. 8,288 random programs of threads, protected calls, handlers, errors and levels, wrapped
+threads, `getfenv`, `ipairs` and `unpack`: the same, every one.
 
 The reference, on the same 12,200 programs, messages set aside: as written, the same as 5.0.0 on 5,519; mended, on
 10,999. Of the other 1,201, 1,117 differ as Fengari does when it runs the program from its source, and the 84 left,

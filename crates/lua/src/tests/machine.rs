@@ -1,8 +1,10 @@
 //! Functions as Lua 5.0.0's compiler writes them, each run by the machine, each expectation as 5.0.0 gives it unless
 //! it says otherwise. Each test shows the source its function was compiled from.
 
+mod coroutines;
 mod errors;
 mod instructions;
+mod library;
 mod threads;
 
 use super::chunks::{LUA_5_0, chunk};

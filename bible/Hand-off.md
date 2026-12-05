@@ -32,10 +32,12 @@ Where the port stands.
   programs, with no difference but where it follows 5.0. Compiled 5.0 chunks read and their code checked as 5.0
   checks it, against 5.0.0 itself and the reference's `lua50.js` on chunks compiled from random programs and
   damaged ones, each difference listed. Chunks run as 5.0 runs them: all 35 instructions, metamethods, closures,
-  varargs, threads that yield and resume as data, protected calls, errors in 5.0's words and positions, a run limit
-  counted in 5.0's instructions, and the base library's first ten functions; the same as 5.0.0 on 12,200 random
-  programs but for two walks by hash, the same as 5.0.1, 5.0.2 and 5.0.3 on 9,000 each, and no failure on 68,500
-  damaged chunks run. Tested offline.
+  varargs, threads that yield and resume as data, protected calls, errors in 5.0's words and positions, and a run
+  limit counted in 5.0's instructions; the same as 5.0.0 on 12,200 random programs but for two walks by hash, the
+  same as 5.0.1, 5.0.2 and 5.0.3 on 9,000 each, and no failure on 68,500 damaged chunks run. The base and coroutine
+  libraries, 5.0.2's but for loading code: the same as 5.0.2 on 580 programs written for their edges, but where its
+  64-bit `strtoul` reads past 32 bits, and on 8,288 random programs of threads, protected calls and handlers; the
+  differences from the reference and Claude's calls in [[Lua]], Libraries. Tested offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
   run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
   12,200 programs with messages set aside, against 5,519 before, the rest Fengari's own ([[Lua]], Checked). The
@@ -48,11 +50,12 @@ Where the port stands.
 The formats the rules read are ported. Next:
 
 1. `crates/lua`, our own Lua 5.0 machine ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]), in steps, each
-   checked against the reference's Fengari path and, where they differ, Lua 5.0 itself: next, the libraries the
-   scripts use (the rest of the base library, string, table, math with `libm`, whose `pow` is a bit off glibc's, and
-   coroutine), from what the reference's `lua.js` gives its scripts; then the 5.0 parser for mods' source; whole
-   states saved and read back; collecting what scripts no longer reach; the bridge to the engine. A table's keys are
-   set in the reference's order: Fengari sets a source constructor's list last to first, 50 at a time.
+   checked against the reference's Fengari path and, where they differ, Lua 5.0 itself: next, the string, table and
+   math libraries (math with `libm`, whose `pow` is a bit off glibc's; `math.random` through the reference's seeded
+   random; `string.format` writing numbers the same on every machine), from what the reference's `lua.js` gives its
+   scripts; then the 5.0 parser for mods' source, with `loadstring` and `require`; whole states saved and read back;
+   collecting what scripts no longer reach; the bridge to the engine, which takes what `print` writes. A table's keys
+   are set in the reference's order: Fengari sets a source constructor's list last to first, 50 at a time.
 2. Particle systems in `models` (`parseParticles`), the last format part, which only the client's effects read.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
@@ -64,7 +67,8 @@ against the reference parts there; mending it means changing Fengari, left until
 
 How the port is made is Claude's to decide, aiming to be perfect and better than its source
 ([[Perfect, and Better Than the Source]]). Lua 5.0.1 to 5.0.3, built from lua.org's releases, are at hand to check
-against ([[Lua 5.0.3 May Be Run]]); they live outside git, and a new session builds them again.
+against ([[Lua 5.0.3 May Be Run]]), with a driver in C that runs compiled programs in a fresh state as the machine's
+tests run them; they live outside git, and a new session builds them again.
 
 ## Open questions
 

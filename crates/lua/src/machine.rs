@@ -5,7 +5,7 @@ use crate::error::{LuaError, position, register_name};
 use crate::function::{Closure, Code, Function, NativeClosure, NativeFunction, NativeId};
 use crate::heap::Heap;
 use crate::meta::Event;
-use crate::thread::{Frame, Resumed, Returns, Status, Thread};
+use crate::thread::{Frame, Resumed, Returns, Status, Then, Thread};
 use crate::value::{TableId, ThreadId, Value};
 
 /// How many steps a call from the host may run, counted in 5.0's instructions: the reference's 50 million.
@@ -16,7 +16,7 @@ const TOO_LONG: &str = "script ran too long without yielding (a loop that never 
 
 /// The most runs one inside another: a native calling Lua, which calls a native calling Lua, and so on
 /// (`LUA_MAXCCALLS`).
-const MAX_RUNS: usize = 200;
+pub(crate) const MAX_RUNS: usize = 200;
 
 /// A Lua state: its heap, its threads, its globals and the natives it may call.
 #[derive(Debug)]
@@ -25,7 +25,10 @@ pub struct Machine {
     pub(crate) threads: Vec<Thread>,
     /// The thread running, or last to run.
     pub(crate) current: ThreadId,
-    pub(crate) globals: TableId,
+    /// The length `table.setn` gave each table without an `n` (5.0's `sizes`, held in its registry).
+    pub(crate) sizes: TableId,
+    /// What `print` wrote, until the host takes it.
+    pub(crate) output: Vec<u8>,
     pub(crate) natives: Vec<(&'static str, NativeFunction)>,
     /// The names of the metatables' events, as strings, by [`Event`].
     pub(crate) event_names: [Value; Event::ALL.len()],
@@ -72,12 +75,14 @@ impl Machine {
         let mut heap = Heap::new();
         let globals = heap.new_table();
         let event_names = Event::ALL.map(|event| heap.string(event.name().as_bytes()));
-        let main = Thread { status: Status::Running, ..Thread::default() };
+        let sizes = heap.new_table();
+        let main = Thread { status: Status::Running, ..Thread::new(globals) };
         Self {
             heap,
             threads: vec![main],
             current: ThreadId(0),
-            globals,
+            sizes,
+            output: Vec::new(),
             natives: Vec::new(),
             event_names,
             runs: Vec::new(),
@@ -91,10 +96,15 @@ impl Machine {
         }
     }
 
-    /// The table of globals.
+    /// The running thread's table of globals.
     #[must_use]
-    pub const fn globals(&self) -> TableId {
-        self.globals
+    pub fn globals(&self) -> TableId {
+        self.thread().globals
+    }
+
+    /// What `print` wrote since last taken.
+    pub fn take_output(&mut self) -> Vec<u8> {
+        std::mem::take(&mut self.output)
     }
 
     /// The string of these bytes.
@@ -105,13 +115,13 @@ impl Machine {
     /// Sets a global, without metatables.
     pub fn set_global(&mut self, name: &str, value: Value) {
         let key = self.string(name);
-        let _ = self.heap.table_mut(self.globals).set(key, value);
+        let _ = self.heap.table_mut(self.globals()).set(key, value);
     }
 
     /// A global, without metatables.
     pub fn global(&mut self, name: &str) -> Value {
         let key = self.string(name);
-        self.heap.table(self.globals).get(key)
+        self.heap.table(self.globals()).get(key)
     }
 
     /// Gives Lua a native, by a name for whoever reads a saved state.
@@ -137,7 +147,7 @@ impl Machine {
             name_functions(&mut proto, &Arc::from(name));
         }
         let code = self.ready(Arc::new(proto));
-        let environment = environment.unwrap_or(self.globals);
+        let environment = environment.unwrap_or_else(|| self.globals());
         let closure = Closure { code, upvalues: Vec::new(), environment };
         Value::Function(self.heap.new_function(Function::Lua(closure)))
     }
@@ -170,11 +180,12 @@ impl Machine {
         self.runs.push(Run { floor, resumable: false });
         let native_running = std::mem::replace(&mut self.native_running, false);
         self.calling_from_native = true;
-        let result = match self.call_at(slot, arguments.len(), Returns::Host, None) {
-            Ok(None) => self.execute(floor),
-            Ok(Some(stop)) => Ok(stop),
-            Err(error) => Err(error),
-        };
+        let result =
+            match self.call_at(slot, arguments.len(), Returns::Values { slot, count: None, then: Then::Host }, None) {
+                Ok(None) => self.execute(floor),
+                Ok(Some(stop)) => Ok(stop),
+                Err(error) => Err(error),
+            };
         self.native_running = native_running;
         self.runs.pop();
         match result {
@@ -188,9 +199,11 @@ impl Machine {
         }
     }
 
-    /// A new thread, to run a function when first resumed (`coroutine.create`).
+    /// A new thread, to run a function when first resumed, finding globals where the running thread does
+    /// (`lua_newthread`).
     pub fn new_thread(&mut self, function: Value) -> ThreadId {
-        self.threads.push(Thread { stack: vec![function], top: 1, ..Thread::default() });
+        let globals = self.globals();
+        self.threads.push(Thread { stack: vec![function], top: 1, ..Thread::new(globals) });
         ThreadId(self.threads.len() - 1)
     }
 
@@ -221,12 +234,12 @@ impl Machine {
         self.thread_mut().status = Status::Running;
         self.runs.push(Run { floor: 0, resumable: true });
         let native_running = std::mem::replace(&mut self.native_running, false);
-        self.calling_from_native = true;
         let waiting = self.thread_mut().waiting.take();
         let started = match waiting {
             None => {
+                self.calling_from_native = true;
                 self.place(1, arguments);
-                self.call_at(0, arguments.len(), Returns::Host, None)
+                self.call_at(0, arguments.len(), Returns::Values { slot: 0, count: None, then: Then::Host }, None)
             }
             Some(returns) => {
                 let slot = self.thread().frames.last().map_or(0, Frame::top);
@@ -264,6 +277,13 @@ impl Machine {
             return Err(self.runtime_error("C stack overflow"));
         }
         Ok(())
+    }
+
+    /// The calls of C under way in the running thread, as 5.0 counts them (`nCcalls`): the runs since it was
+    /// resumed, natives calling into the machine, and the calls it made as 5.0 makes them through `luaD_call`.
+    pub(crate) fn native_calls(&self) -> usize {
+        let runs = self.runs.iter().rev().take_while(|run| !run.resumable).count();
+        runs + self.thread().frames.iter().filter(|frame| frame.boundary).count()
     }
 
     /// Counts a step of the run, failing once past its limit.

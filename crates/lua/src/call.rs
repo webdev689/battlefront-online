@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use crate::error::LuaError;
 use crate::function::{Function, Outcome, Upvalue, UpvalueId};
-use crate::machine::{Machine, Stop};
+use crate::machine::{MAX_RUNS, Machine, Stop};
 use crate::meta::Event;
 use crate::thread::{Frame, Returns, Then};
 use crate::value::{FunctionId, Value};
@@ -124,24 +124,34 @@ impl Machine {
                 self.thread_mut().waiting = Some(returns);
                 Ok(Some(Stop::Yielded(values)))
             }
-            Outcome::CallProtected(function, arguments) => {
+            Outcome::CallProtected { function, arguments, handler } => {
                 let protected = match returns {
-                    Returns::Values { slot, count, then } => Returns::Protected { slot, count, then },
-                    other => other,
+                    Returns::Values { slot, count, then } => {
+                        Returns::Protected { slot, count, then, layers: 1, handler: handler.is_some() }
+                    }
+                    Returns::Protected { slot, count, then, layers, .. } => {
+                        Returns::Protected { slot, count, then, layers: layers + 1, handler: handler.is_some() }
+                    }
                 };
-                self.place(slot, &[function]);
-                self.place(slot + 1, &arguments);
+                // `xpcall` keeps its handler in the stack, under the function it calls (`luaB_xpcall`).
+                if let Some(handler) = handler {
+                    self.place(slot, &[handler]);
+                }
+                let at = slot + usize::from(handler.is_some());
+                self.place(at, &[function]);
+                self.place(at + 1, &arguments);
                 // As in 5.0, where `pcall` is a call of its own, an error making the call has no line of a chunk.
                 (self.calling_from_native, self.calling_boundary) = (true, true);
                 let native_running = std::mem::replace(&mut self.native_running, true);
-                let called = self.call_at(slot, arguments.len(), protected, None);
+                let called = self.call_at(at, arguments.len(), protected, None);
                 self.native_running = native_running;
-                match called {
-                    Err(error) => {
-                        self.place(slot, &[Value::Boolean(false), error.value]);
-                        self.finish(returns, slot, 2)
+                match (called, handler) {
+                    (Err(error), Some(handler)) => {
+                        let error = self.handled(handler, error);
+                        self.fail(protected, error)
                     }
-                    other => other,
+                    (Err(error), None) => self.fail(protected, error),
+                    (other, _) => other,
                 }
             }
         }
@@ -157,16 +167,14 @@ impl Machine {
     /// with what the caller was doing.
     pub(crate) fn finish(&mut self, returns: Returns, first: usize, count: usize) -> Result<Option<Stop>, LuaError> {
         let (slot, wanted, then) = match returns {
-            Returns::Host => {
-                let results = self.thread().stack[first..first + count].to_vec();
-                return Ok(Some(Stop::Returned(results)));
-            }
             Returns::Values { slot, count, then } => (slot, count, then),
-            Returns::Protected { slot, count: wanted, then } => {
-                // `true` goes before the results, which never begin below the place after it.
-                self.thread_mut().stack.copy_within(first..first + count, slot + 1);
-                self.thread_mut().stack[slot] = Value::Boolean(true);
-                return self.finish(Returns::Values { slot, count: wanted, then }, slot, count + 1);
+            Returns::Protected { slot, count: wanted, then, layers, .. } => {
+                // Moved up before the `true`s go in, as they may begin below where they go.
+                self.ensure_stack(slot + layers + count);
+                let stack = &mut self.thread_mut().stack;
+                stack.copy_within(first..first + count, slot + layers);
+                stack[slot..slot + layers].fill(Value::Boolean(true));
+                return self.finish(Returns::Values { slot, count: wanted, then }, slot, count + layers);
             }
         };
         let given = wanted.map_or(count, |wanted| wanted.min(count));
@@ -182,13 +190,17 @@ impl Machine {
             }
             None => thread.top = slot + count,
         }
+        if then == Then::Host {
+            let results = self.thread().stack[slot..slot + wanted.unwrap_or(count)].to_vec();
+            return Ok(Some(Stop::Returned(results)));
+        }
         self.then(then)
     }
 
     /// Goes on with an instruction that called, once the call has returned.
     fn then(&mut self, then: Then) -> Result<Option<Stop>, LuaError> {
         match then {
-            Then::Nothing => {}
+            Then::Nothing | Then::Host => {}
             Then::Compare { slot, expect, negate } => {
                 let answer = is_true(self.thread().stack[slot]) != negate;
                 self.jump_if(answer == expect);
@@ -209,19 +221,58 @@ impl Machine {
         frame.pc = if taken { pc.wrapping_add_signed(frame.code.proto.code[pc].sbx()) + 1 } else { pc + 1 };
     }
 
-    /// Catches an error at the latest protected call above `floor`, as `pcall` does (`luaD_pcall`): its frames are
-    /// left, their upvalues closed, and `false` and the error given as its results. None to catch it.
+    /// Catches an error at the latest protected call above `floor`, as `pcall` does (`luaD_pcall`): its handler, if
+    /// it has one, is called while its frames stand; then they are left, their upvalues closed, and `false` and the
+    /// error given as its results. None to catch it.
     pub(crate) fn catch(&mut self, floor: usize, error: LuaError) -> Option<Result<Option<Stop>, LuaError>> {
         let frames = &self.thread().frames;
-        let found = frames[floor..].iter().rposition(|frame| matches!(frame.returns, Returns::Protected { .. }))?;
-        let frame = &frames[floor + found];
-        let (level, Returns::Protected { slot, count, then }) = (frame.base - 1, frame.returns) else {
-            return None;
+        let found =
+            floor + frames[floor..].iter().rposition(|frame| matches!(frame.returns, Returns::Protected { .. }))?;
+        let (base, returns) = (frames[found].base, frames[found].returns);
+        let error = match returns {
+            Returns::Protected { handler: true, .. } => {
+                let handler = self.thread().stack[base - 2];
+                self.handled(handler, error)
+            }
+            _ => error,
         };
-        self.close_upvalues(level);
-        self.thread_mut().frames.truncate(floor + found);
-        self.place(slot, &[Value::Boolean(false), error.value]);
-        Some(self.finish(Returns::Values { slot, count, then }, slot, 2))
+        self.close_upvalues(base - 1);
+        self.thread_mut().frames.truncate(found);
+        Some(self.fail(returns, error))
+    }
+
+    /// Gives a protected call's results for an error: `true` for each layer but the innermost, then `false` and the
+    /// error.
+    fn fail(&mut self, returns: Returns, error: LuaError) -> Result<Option<Stop>, LuaError> {
+        let Returns::Protected { slot, count, then, layers, .. } = returns else {
+            return Err(error);
+        };
+        let mut values = vec![Value::Boolean(true); layers - 1];
+        values.extend([Value::Boolean(false), error.value]);
+        self.place(slot, &values);
+        self.finish(Returns::Values { slot, count, then }, slot, values.len())
+    }
+
+    /// What `xpcall`'s handler makes of an error, called where it was raised (`luaG_errormsg`): its first result. A
+    /// handler that fails is called on its own error in turn, each call one more of C as 5.0 counts them: at its
+    /// limit the error becomes "C stack overflow", and soon past it "error in error handling", as it is at once for
+    /// a handler that is no function.
+    fn handled(&mut self, handler: Value, mut error: LuaError) -> LuaError {
+        let mut calls = self.native_calls();
+        loop {
+            calls += 1;
+            if !matches!(handler, Value::Function(_)) || calls >= MAX_RUNS + MAX_RUNS / 8 {
+                return self.message("error in error handling");
+            }
+            if calls == MAX_RUNS {
+                error = self.message("C stack overflow");
+                continue;
+            }
+            match self.call(handler, &[error.value]) {
+                Ok(results) => return LuaError { value: results.first().copied().unwrap_or(Value::Nil) },
+                Err(again) => error = again,
+            }
+        }
     }
 
     /// The upvalue of a register of the running thread, the same one each time while it is open (`luaF_findupval`).

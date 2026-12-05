@@ -6,7 +6,6 @@
 //! runs compiled chunks ([`read_chunk`]) as 5.0 runs them, each call a record in its thread, so a thread can stop at a
 //! yield and be saved.
 
-mod base;
 mod call;
 mod check;
 mod chunk;
@@ -14,6 +13,7 @@ mod error;
 mod execute;
 mod function;
 mod heap;
+mod library;
 mod machine;
 mod meta;
 mod number;
