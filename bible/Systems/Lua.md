@@ -42,6 +42,10 @@ Claude's calls, for the owner to change:
   and tables and functions by their address in memory, which no other machine shares; the reference's order lets
   whole battles be checked against the reference.
 - A table drops the slots of removed keys once they outnumber its keys, when a new key is set. Its order is kept.
+- A table holds its slots in order and finds a key three ways. The keys 1, 2, 3 and on, set in that order from its
+  first slot, are found by their number, as 5.0 finds those in its array part. Up to 8 other slots are looked
+  through. Past 8, an index of the other slots by their keys' hashes is kept, never walked, so any hash serves. A
+  table that has lost no key and has 8 other slots or fewer keeps no index: 64 bytes and 32 for each slot.
 
 ## Compiled chunks
 
@@ -378,6 +382,14 @@ machine: what each weak table held, entry by entry, the same, every one. The 2,3
 as they run and once collecting before each call on both paths: the same, every one. The library programs above:
 the same as before collection came. A program making a million tables and strings runs in 13 MB where it took 500 MB
 with collection off, and 2.8 times as fast; one holding 200,000 live tables runs 9 in 100 slower.
+
+Tables as held now: 60,000 random sets, removals, walks, lengths and reads, in runs from 1 and at random, against a
+plain list kept in order: the same, every one (a test). The 12,200 machine programs, the library programs, the
+weak-table programs and the 2,300 saved-state programs, plain and collecting: the same as with tables held in hash
+maps before, every one. 41,000 random programs of table operations, run by the reference's own Lua: the same but
+`next` from NaN, worded as 5.0 words it; 17,000 of them the same as the tables before, line for line.
+200,000 tables of one entry take 30 MB where they took 87; a table of 2,000,000 whole-number keys and 200,000
+strings, filled, walked and read, runs in 0.9 seconds where it took 3.6, in 96 MB where it took 209.
 
 The reference, on the same 12,200 programs, messages set aside: as written, the same as 5.0.0 on 5,519; mended, on
 10,999. Of the other 1,201, 1,117 differ as Fengari does when it runs the program from its source, and the 84 left,
