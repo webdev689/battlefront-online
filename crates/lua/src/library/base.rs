@@ -1,8 +1,10 @@
-//! 5.0's base library (`lbaselib.c`), but for loading code (`loadstring`, `require`), which comes with the parser,
-//! and `loadfile` and `dofile`, which the reference's sandbox leaves out.
+//! 5.0's base library (`lbaselib.c`), but for `require`, which the engine gives each script's globals as the
+//! reference does, and `loadfile` and `dofile`, which the reference's sandbox leaves out.
 
 use super::auxiliary::{Level, MAX_NATIVE_STACK, c_int};
 use crate::call::is_true;
+use crate::chunk::{ChunkError, SIGNATURE, read_chunk};
+use crate::compile::compile;
 use crate::error::LuaError;
 use crate::function::{Function, NativeFunction, NativeId, Outcome};
 use crate::machine::Machine;
@@ -34,7 +36,7 @@ impl Machine {
         let pairs = self.register_native("pairs", pairs);
         let pairs = self.native_function(pairs, vec![next, Value::Number(step.0 as f64)]);
         self.set_global("pairs", pairs);
-        let natives: [(&'static str, NativeFunction); 13] = [
+        let natives: [(&'static str, NativeFunction); 14] = [
             ("print", print),
             ("tonumber", to_number),
             ("tostring", to_string),
@@ -48,6 +50,7 @@ impl Machine {
             ("xpcall", handled_call),
             ("collectgarbage", collect_garbage),
             ("gcinfo", garbage_info),
+            ("loadstring", load_string),
         ];
         self.set_natives(&natives);
         let version = self.string(VERSION);
@@ -405,4 +408,39 @@ fn garbage_info(_: &mut Machine, _: FunctionId, _: Vec<Value>) -> Result<Outcome
 fn collect_garbage(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) -> Result<Outcome, LuaError> {
     machine.optional_integer(function, &arguments, 1, 0)?;
     Ok(Outcome::Return(Vec::new()))
+}
+
+/// `loadstring(s, name)` (`luaB_loadstring`, `lua_load`): the function of the chunk `s`, compiled, or read where it
+/// starts with a compiled chunk's escape, finding its globals in the running thread's; nil and 5.0's message where it
+/// is refused. The name defaults to `s`, and is cut at its first NUL, as 5.0 reads it as a C string.
+fn load_string(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) -> Result<Outcome, LuaError> {
+    let source = machine.check_string(function, &arguments, 1)?;
+    let source = machine.heap.bytes(source).to_vec();
+    let mut name = machine.optional_string(function, &arguments, 2, &source)?;
+    if let Some(end) = name.iter().position(|&byte| byte == 0) {
+        name.truncate(end);
+    }
+    let loaded = if source.first() == SIGNATURE.first() {
+        read_chunk(&source).map_err(|error| refused_chunk(error, &name))
+    } else {
+        compile(&source, &name).map_err(|error| error.0)
+    };
+    match loaded {
+        Ok(proto) => Ok(Outcome::Return(vec![machine.load(proto, &name, None)])),
+        Err(message) => Ok(Outcome::Return(vec![Value::Nil, machine.string(message)])),
+    }
+}
+
+/// 5.0's message for a compiled chunk refused, naming it as `luaU_undump` does: without a leading `@` or `=`, and
+/// "binary string" for a name that is the chunk itself.
+fn refused_chunk(error: ChunkError, name: &[u8]) -> Vec<u8> {
+    let name = match name.first() {
+        Some(b'@' | b'=') => &name[1..],
+        first if first == SIGNATURE.first() => b"binary string",
+        _ => name,
+    };
+    // The name has no NUL, and no message has one of its own, so a NUL marks where the name goes.
+    let message = error.describe("\0");
+    let at = message.find('\0').expect("every message names the chunk");
+    [&message.as_bytes()[..at], name, &message.as_bytes()[at + 1..]].concat()
 }

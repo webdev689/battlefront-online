@@ -3,8 +3,8 @@
 The machine that runs the game's Lua 5.0: `crates/lua`, our own
 ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]). It follows the reference's Lua (`lua.js` over Fengari, a
 Lua 5.3); where that departs from 5.0, it follows 5.0 ([[Porting]], step 7), and each such departure is listed here.
-Built so far: values, tables, reading compiled chunks, running and writing them, and the base, coroutine, table, math
-and string libraries.
+Built so far: values, tables, reading compiled chunks, running and writing them, compiling source, and the base,
+coroutine, table, math and string libraries.
 
 ## Values
 
@@ -125,11 +125,36 @@ Claude's calls, for the owner to change:
 - `rawget` and `rawset` take their key and value from the arguments in place, as 5.0.3 fixed them; 5.0.0 to 5.0.2
   take them from the last arguments given, so `rawget(t, "a", "b")` reads `t.b`.
 
+## Compiling
+
+The machine compiles a chunk's source as 5.0.3's compiler does (`llex.c`, `lparser.c`, `lcode.c`): the same function,
+instruction for instruction, so it is written out by `string.dump` the same to the byte, and every syntax error in
+5.0's words, with the chunk's name, the line and what it is near. The game's scripts ship compiled; source comes
+from `loadstring` and from mods. 5.0's limits are kept: 200 locals in a function, 32 upvalues, 100 parameters, 250
+registers, 262,143 constants, and expressions and blocks nested 200 deep, the chunk's own block one of them. A
+compiled function is checked as a chunk read is (`luaG_checkcode`) before it runs.
+
+Where the reference departs from 5.0, the machine follows 5.0: the reference compiles source with Fengari, so 5.3's
+syntax (`#`, `//`, `goto`, hexadecimal numbers, `...` as a value) and its messages.
+
+Claude's calls, for the owner to change:
+
+- The code generator is 5.0.3's (`lcode.c`), where the machine's calls follow 5.0.2. 5.0.2's gives the wrong value
+  for some mixes of `not`, `and` and `or` with a constant (72 of 4,000 random programs): `not ((a and not b) and
+  nil)` is 1 where `a` and `b` are 1. 5.0.3 mended it; the two read source the same (`llex.c` and `lparser.c` are
+  unchanged).
+- Past 262,143 constants, "constant table overflow" is given as `loadstring`'s message, plainly. 5.0 raises it as an
+  error of the run, so an `xpcall` handler around the `loadstring` is called on it first.
+- `require` comes with the engine: the reference gives each script's globals a `require` of its own that loads the
+  game's scripts by name (`requireFunction`), where 5.0's searches `LUA_PATH` for files.
+
 ## Libraries
 
 The base library is 5.0.2's (`lbaselib.c`, with `lauxlib.c` for its checks and errors), the coroutine library within
-it: every function but those that load code. `loadstring` and `require` come with the parser; `loadfile` and
-`dofile` the reference's sandbox takes away. `print` writes to the machine's output, which the host takes
+it: every function but `require`, which the engine will give (below), and `loadfile` and `dofile`, which the
+reference's sandbox takes away. `loadstring` compiles its string (above), or reads it as a compiled chunk where it
+begins with a chunk's escape byte, refused in 5.0's words, naming it as `luaU_undump` does; the chunk finds its
+globals in the running thread's table, as `lua_load` gives it, not its caller's. `print` writes to the machine's output, which the host takes
 (`take_output`), as `fputs` writes: a piece at a time, each as far as its first NUL. `xpcall`'s handler is called
 where the error was raised, and one that fails is called again on its own error until 5.0's count of calls of C runs
 out ("error in error handling"). A thread that failed is dead, as 5.0.2 has it.
@@ -277,6 +302,14 @@ above (NaN's sign, the `%'` message and a lone `%`), and `string.dump` the same 
 of `find`, `gsub` (with strings, functions and limits), `gfind`, `format` (every option, flags, widths and
 precisions, numbers of every size) and the rest, patterns of classes, sets, captures, `%b`, `%f`, anchors and
 repeats over small alphabets with zero bytes and bytes past 127: the same, but one `%'` message.
+
+Compiling: 1,900 random programs (157 of them refused), 6,000 sources made by mangling programs and tokens at
+random (about 4,850 refused, in more than 40 messages, nesting near the limits among them) and 4,000 random mixes of
+`not`, `and` and `or`, compiled by 5.0.3 and by the machine: the same to the byte, chunk or message, every one; by
+5.0.2 the same but 72 of the mixes (above). The library programs above, compiled by the machine rather than by 5.0,
+run the same. Huge sources (a jump too long, too many constants, 300 arguments): the same. `loadstring`: 99
+programs written for its edges, run by 5.0.3 and by the machine: the same, but a chunk of version 0x51, which the
+machine reads (above), and the run limit's position, which the 5.0 run raises from a hook.
 
 The reference, on the same 12,200 programs, messages set aside: as written, the same as 5.0.0 on 5,519; mended, on
 10,999. Of the other 1,201, 1,117 differ as Fengari does when it runs the program from its source, and the 84 left,

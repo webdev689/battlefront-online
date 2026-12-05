@@ -2,6 +2,7 @@
 //! chunks' and the machine's are as Lua 5.0 gives them, or the reference where a test says so.
 
 mod chunks;
+mod compiling;
 mod machine;
 mod numbers;
 mod pairs;

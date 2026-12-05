@@ -42,6 +42,36 @@ impl Instruction {
     pub const fn sbx(self) -> isize {
         self.bx().cast_signed() - 131_071
     }
+
+    /// An instruction of three arguments (`CREATE_ABC`).
+    pub(crate) const fn abc(opcode: Opcode, a: usize, b: usize, argument_c: usize) -> Self {
+        Self(opcode as u32 | (a as u32) << 24 | (b as u32) << 15 | (argument_c as u32) << 6)
+    }
+
+    /// An instruction of A and Bx (`CREATE_ABx`).
+    pub(crate) const fn abx(opcode: Opcode, a: usize, bx: usize) -> Self {
+        Self(opcode as u32 | (a as u32) << 24 | (bx as u32) << 6)
+    }
+
+    pub(crate) const fn set_a(&mut self, a: usize) {
+        self.0 = (self.0 & 0x00ff_ffff) | (a as u32) << 24;
+    }
+
+    pub(crate) const fn set_b(&mut self, b: usize) {
+        self.0 = (self.0 & !(0x1ff << 15)) | (b as u32 & 0x1ff) << 15;
+    }
+
+    pub(crate) const fn set_c(&mut self, argument_c: usize) {
+        self.0 = (self.0 & !(0x1ff << 6)) | (argument_c as u32 & 0x1ff) << 6;
+    }
+
+    pub(crate) const fn set_sbx(&mut self, sbx: isize) {
+        self.0 = (self.0 & !(0x3ffff << 6)) | ((sbx + 131_071) as u32 & 0x3ffff) << 6;
+    }
+
+    pub(crate) const fn set_opcode(&mut self, opcode: Opcode) {
+        self.0 = (self.0 & !0x3f) | opcode as u32;
+    }
 }
 
 /// The 35 operations of Lua 5.0, in its order, each named after its own (`OP_MOVE` and so on).

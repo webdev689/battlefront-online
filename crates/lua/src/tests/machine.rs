@@ -93,7 +93,7 @@ fn returned(program: Build) -> Vec<String> {
 }
 
 /// Values written plainly, a number as 5.0 writes it and a string in quotes, to tell `1` from `"1"`.
-fn shown(machine: &Machine, values: &[Value]) -> Vec<String> {
+pub(super) fn shown(machine: &Machine, values: &[Value]) -> Vec<String> {
     let show = |&value: &Value| match value {
         Value::Nil => "nil".into(),
         Value::Boolean(boolean) => boolean.to_string(),

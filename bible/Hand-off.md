@@ -42,7 +42,10 @@ Where the port stands.
   the host: the same on 24 programs for its edges but `libm`'s last bits, and on 10,000 random ones. The string
   library, 5.0.2's, `format` writing as glibc's `printf` and `dump` writing 5.0 chunks: the same on 44 programs for
   its edges but three listed, and on 24,000 random ones of patterns and formats but one message 5.0 writes wrong.
-  The differences from the reference and Claude's calls in [[Lua]], Libraries. Tested offline.
+  Source compiled as 5.0.3 compiles it, instruction for instruction and message for message, with `loadstring`:
+  the same to the byte on 11,900 random and mangled sources, and on 99 programs for `loadstring`'s edges but two
+  listed. The differences from the reference and Claude's calls in [[Lua]], Compiling and Libraries. Tested
+  offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
   run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
   12,200 programs with messages set aside, against 5,519 before, the rest Fengari's own ([[Lua]], Checked). The
@@ -55,10 +58,11 @@ Where the port stands.
 The formats the rules read are ported. Next:
 
 1. `crates/lua`, our own Lua 5.0 machine ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]), in steps, each
-   checked against the reference's Fengari path and, where they differ, Lua 5.0 itself: next, the 5.0 parser for
-   mods' source, with `loadstring` and `require`; whole states saved and read back;
-   collecting what scripts no longer reach; the bridge to the engine, which takes what `print` writes and gives
-   `math.random` the room's seeded stream. A table's keys are set in the reference's order: Fengari sets a source
+   checked against the reference's Fengari path and, where they differ, Lua 5.0 itself: next, whole states saved
+   and read back; collecting what scripts no longer reach; the bridge to the engine, which takes what `print`
+   writes, gives `math.random` the room's seeded stream and each script's globals their `require`
+   (`requireFunction`). Unchecked: how deep source may nest in WebAssembly's stack, where the room runs; 200 levels
+   fit a test thread's 2 MiB unoptimised. A table's keys are set in the reference's order: Fengari sets a source
    constructor's list last to first, 50 at a time.
 2. Particle systems in `models` (`parseParticles`), the last format part, which only the client's effects read.
 
@@ -72,7 +76,8 @@ against the reference parts there; mending it means changing Fengari, left until
 How the port is made is Claude's to decide, aiming to be perfect and better than its source
 ([[Perfect, and Better Than the Source]]). Lua 5.0.1 to 5.0.3, built from lua.org's releases, are at hand to check
 against ([[Lua 5.0.3 May Be Run]]), with a driver in C that runs compiled programs in a fresh state as the machine's
-tests run them; they live outside git, and a new session builds them again.
+tests run them, and compile sources to compare the machine's compiler with; they live outside git, and a new
+session builds them again.
 
 ## Open questions
 
