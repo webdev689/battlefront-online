@@ -93,6 +93,17 @@ ability's Activation_Style (none set is combat automatic, both; an unknown style
 - `tick`: each mod whose time is up is taken off and handed back, in the order put on; those on dead units go
   without.
 
+## The losing sides' bonus
+
+`losingbonus.js`, in `losing_bonus.rs`: `losing_side_bonus` (`losingSideBonus`), for a battle of exactly three teams
+of which one earns. The teams are ordered by the reference's own comparisons, so ties and earnings not numbers fall
+as they do there; the middle team, then the last, each where it may be paid, is given the lead of the one earning
+most over its own, times the share. A team of one gives it all to its player. In a larger team each player is given
+it times one less their share of the team's earnings, or evenly where the team earns nothing; beaten players are
+given nothing. Those parts add up to one less than the team's players, so a team of three or more earning is paid
+more than its bonus, two or more times it: kept as the reference, for the owner to judge. What reads the constant,
+the teams and their earnings is space's and land's own.
+
 Claude's calls, for the owner to change:
 
 - The sine, cosine and arc tangent are `libm`'s ([[Rules]]), where the reference's are the browser's: the same
@@ -103,6 +114,9 @@ Claude's calls, for the owner to change:
   reference counts once for the page: two battles side by side, or a battle after another, number them alike.
 - A projectile's mod is known by its type's place, where the reference keeps it by object; `apply` and `tick` hand
   their mods back, where the reference calls its caller's functions.
+- The losing sides' bonus hands back what each player is given, where the reference calls its caller's function;
+  a team with no players is given nothing, where the reference gives a player who is not there. No battle of the
+  reference's makes such a team.
 - Sums are worked out each time, the unit's and the side's categories merged in order, where the reference keeps
   each until a modifier changes. Whether keeping them pays is measured with the room.
 - A modifier's source is whatever the room names its givers by, where the reference tells sources apart by object.
@@ -141,3 +155,8 @@ again: five projectile types with kinds in any case, unknown and missing, durati
 values of 0, -0 and not numbers, effects with both models, one or none and missing, and category masks; 40 hits and
 ticks on four units, some dying, of matching categories or not; 1,280,258 checks, no difference. Each of 22 changes
 to the port was caught.
+
+100,000 random battles through the reference's `losingbonus.js`: three teams mostly, else none to four; teams of one
+to four players, earning what their players do or not, ties, 0, -0, below 0, infinite and not numbers; teams not
+paid and players beaten; shares of each kind; 300,215 checks, no difference. Each of 17 changes to the port was
+caught.
