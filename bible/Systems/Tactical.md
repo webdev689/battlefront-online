@@ -58,8 +58,34 @@ ability's Activation_Style (none set is combat automatic, both; an unknown style
   of one; else one of a category it names, not excluded by type or category. `fits_owner` (`bonusOwnerFits`): its
   faction alone where it names one, else allies.
 
+## Projectile flight
+
+`projflight.js`, in `flight.rs`, `lead.rs` and `rocket_paths.rs`:
+
+- `category_of` (`categoryOf`) reads Projectile_Category, any other the default; `aims_off` (`aimsOff`): default,
+  grenade, rocket, MPTL rocket and laser shots stray, the rest do not.
+- `intercept`: where a shot of a speed meets a target going straight on, by the quadratic's sooner root above 0;
+  where the target is now when there is none. `lead_turning` (`leadTurning`): for a target turning on a circle, the
+  time halved fifteen times; as `intercept` where the turn is slight, slow or wide or the shot cannot catch it.
+  `lead_circle` (`leadCircle`): the circle through a target's last three positions, met by the secant method from
+  1,000 and 0.1 seconds; as a target going straight at its last tick's velocity where those lie on a line, the
+  circle is over 1,000 wide or the search fails, and none where that cannot meet it either.
+- `inaccuracy`: a shot strays by up to a fixed amount on each axis (not up, on land), else by up to its deviation in
+  proportion to the distance over the weapon's reach, drawn from the room's stream.
+- `turn_toward` (`turnToward`): a homing shot turns by at most a step in yaw and in pitch.
+- `rocket_path` and `boomerang_path`: legs of points one for each 1.1 curve distances (at most 64 a leg), each but
+  the last scattered about the line by its share of the curve offset, kept above the ground; a rocket goes straight
+  for up to its straight distance or half the way, curves to its aim, then flies on to its greatest flight. A
+  natural cubic spline goes through the points, each piece's length found by halving until two chords agree with
+  one (at most 16 deep), so `Path::at` (`pathAt`) places a shot by the distance it has flown.
+- `sweep` and `sweep_box`: when a shot's step first meets an ellipsoid or a box turned to a heading.
+
 Claude's calls, for the owner to change:
 
+- The sine, cosine and arc tangent are `libm`'s ([[Rules]]), where the reference's are the browser's: the same
+  path to the bit as the reference with `libm`'s, and within the last bits of V8's.
+- `lead_circle` tries the secant fourteen times: the reference allows fifteen, but falls back whatever its
+  fifteenth finds.
 - Sums are worked out each time, the unit's and the side's categories merged in order, where the reference keeps
   each until a modifier changes. Whether keeping them pays is measured with the room.
 - A modifier's source is whatever the room names its givers by, where the reference tells sources apart by object.
@@ -84,3 +110,11 @@ inherited by variants, read by `loadGameData` with categories from GameObjectCat
 to every type with and without an alias and to factions; 13,606,660 checks, no difference. 27 of 31 changes to the
 port were caught; the other four cannot change a result (a tie of 0 and -0, the same test written backwards, and
 two guards no input reaches), and the two guards were taken out.
+
+20,000 random scenarios through the reference's `projflight.js`, with its sine, cosine and arc tangent `libm`'s
+(the same functions built for WebAssembly), and its projectiles read by `loadGameData`: leads on targets going
+straight, turning and circling (on lines, still, at random and too slow to catch), shots straying, homing turns,
+rocket and boomerang paths over no ground, flat, sloped and bumpy ground, sampled along their length, and swept
+tests on ellipsoids and boxes, from starting on a surface or just past a face to steps too short to measure;
+9,706,601 checks, no difference. Each of the changes to the port tried was caught but two that cannot change a
+result, which were taken out: the guard on boomerang's ground, and the secant's fifteenth try.

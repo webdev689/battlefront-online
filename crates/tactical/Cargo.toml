@@ -10,6 +10,7 @@ description = "The rules both kinds of battle share, as the reference's game fil
 [dependencies]
 game = { path = "../game" }
 js = { path = "../js" }
+libm.workspace = true
 xml = { path = "../xml" }
 
 [lints]

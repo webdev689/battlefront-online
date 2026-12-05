@@ -1,6 +1,7 @@
 //! Each rule through its public functions, on databases built in memory; the expected values are the reference's own.
 
 mod combat;
+mod flight;
 
 use std::collections::BTreeMap;
 
