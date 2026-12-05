@@ -59,6 +59,7 @@ pub(super) fn format(machine: &mut Machine, function: FunctionId, arguments: Vec
             b'q' => {
                 let string = machine.check_string(function, &arguments, argument)?;
                 quote(machine.heap.bytes(string), &mut written);
+                machine.room_for(written.len())?;
                 continue;
             }
             b's' => {
@@ -66,6 +67,7 @@ pub(super) fn format(machine: &mut Machine, function: FunctionId, arguments: Vec
                 let bytes = machine.heap.bytes(string);
                 if item.precision.is_none() && bytes.len() >= 100 {
                     written.extend_from_slice(bytes);
+                    machine.room_for(written.len())?;
                     continue;
                 }
                 let end = bytes.iter().position(|&byte| byte == 0).unwrap_or(bytes.len());
@@ -76,6 +78,7 @@ pub(super) fn format(machine: &mut Machine, function: FunctionId, arguments: Vec
         };
         let end = piece.iter().position(|&byte| byte == 0).unwrap_or(piece.len());
         written.extend_from_slice(&piece[..end]);
+        machine.room_for(written.len())?;
     }
     Ok(Outcome::Return(vec![machine.string(written)]))
 }

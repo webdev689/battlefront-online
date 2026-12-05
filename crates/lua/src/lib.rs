@@ -19,6 +19,7 @@ mod function;
 mod heap;
 mod library;
 mod machine;
+mod memory;
 mod meta;
 mod number;
 mod opcodes;

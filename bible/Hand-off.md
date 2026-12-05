@@ -48,8 +48,10 @@ Where the port stands.
   programs saved before every call, and damaged states refused or run without a failure of the machine. Garbage
   collected as 5.0 collects it, weak tables and all, at the same moments on every machine: what weak tables hold
   the same as 5.0.2 on 5,300 random programs, and the host keeping values by number. Tables held in a third of the
-  memory they took, and their whole-number keys found by number. The differences from the
-  reference and Claude's calls in [[Lua]], Compiling, Saved states, Collecting garbage and Libraries. Tested
+  memory they took, and their whole-number keys found by number. A limit on the bytes in use, past which a script
+  meets 5.0's "not enough memory" rather than the room failing: the same as 5.0.2 with a failing allocator on 20
+  probes, and no failure on 10,535 random programs under small limits. The differences from the reference and
+  Claude's calls in [[Lua]], Compiling, Saved states, Collecting garbage, Limiting memory and Libraries. Tested
   offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
   run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
@@ -63,15 +65,14 @@ Where the port stands.
 The formats the rules read are ported. Next:
 
 1. `crates/lua`, our own Lua 5.0 machine ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]), in steps, each
-   checked against the reference's Fengari path and, where they differ, Lua 5.0 itself: next, room to spare for a
-   room: a limit on the bytes in use, past which a script meets 5.0's "not enough memory" rather than the room
-   failing. Then numbers written as text, about 0.6 microseconds each, six times a string's (`'k' .. i`). The bridge
-   to the engine comes with `crates/scripts`, once there are engine objects to give Lua: what `print` writes,
-   `math.random` from the room's stream (both already the host's), each script's globals their `require`
-   (`requireFunction`), and engine objects to Lua and to saved states, holding Lua's values with `keep` as the
-   reference holds its references. Unchecked: how deep source may nest in WebAssembly's stack, where the room runs;
-   200 levels fit a test thread's 2 MiB unoptimised. A table's keys are set in the reference's order: Fengari sets a
-   source constructor's list last to first, 50 at a time.
+   checked against the reference's Fengari path and, where they differ, Lua 5.0 itself: next, numbers written as
+   text, about 0.6 microseconds each, six times a string's (`'k' .. i`). The bridge to the engine comes with
+   `crates/scripts`, once there are engine objects to give Lua: what `print` writes, `math.random` from the room's
+   stream (both already the host's), each script's globals their `require` (`requireFunction`), and engine objects to
+   Lua and to saved states, holding Lua's values with `keep` as the reference holds its references, and each room's
+   limit on bytes in use (`set_memory_limit`), its size not yet chosen. Unchecked: how deep source may nest in
+   WebAssembly's stack, where the room runs; 200 levels fit a test thread's 2 MiB unoptimised. A table's keys are set
+   in the reference's order: Fengari sets a source constructor's list last to first, 50 at a time.
 2. Particle systems in `models` (`parseParticles`), the last format part, which only the client's effects read.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in

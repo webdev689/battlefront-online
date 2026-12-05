@@ -6,6 +6,7 @@ use crate::error::{LuaError, position, register_name};
 use crate::function::{Closure, Code, Function, NativeClosure, NativeFunction, NativeId};
 use crate::heap::{Heap, size};
 use crate::library::Draws;
+use crate::memory::MEMORY_MESSAGE;
 use crate::meta::Event;
 use crate::slots::Slots;
 use crate::thread::{Frame, Resumed, Returns, Status, Then, Thread};
@@ -40,6 +41,8 @@ pub struct Machine {
     pub(crate) natives: Vec<(&'static str, NativeFunction)>,
     /// The names of the metatables' events, as strings, by [`Event`].
     pub(crate) event_names: [Value; Event::ALL.len()],
+    /// What a script meets for want of memory, as a string.
+    pub(crate) memory_message: Value,
     /// The runs under way, the latest last: the frame each began above, and whether it may yield.
     runs: Vec<Run>,
     steps: u64,
@@ -96,6 +99,7 @@ impl Machine {
         let mut heap = Heap::new();
         let globals = heap.new_table();
         let event_names = Event::ALL.map(|event| heap.string(event.name().as_bytes()));
+        let memory_message = heap.string(MEMORY_MESSAGE);
         let sizes = heap.new_table();
         let (mode, keys) = (heap.string(b"__mode"), heap.string(b"k"));
         let _ = heap.set(sizes, mode, keys);
@@ -116,6 +120,7 @@ impl Machine {
             draws: None,
             natives: Vec::new(),
             event_names,
+            memory_message,
             runs: Vec::new(),
             steps: 0,
             limit: RUN_LIMIT,
@@ -239,6 +244,7 @@ impl Machine {
             };
         self.native_running = native_running;
         self.runs.pop();
+        let result = self.ended(result);
         self.held.truncate(held);
         match result {
             Ok(Stop::Returned(values)) => Ok(values),
@@ -309,6 +315,7 @@ impl Machine {
         };
         self.native_running = native_running;
         self.runs.pop();
+        let result = self.ended(result);
         self.held.truncate(held);
         let status = if matches!(result, Ok(Stop::Yielded(_))) { Status::Suspended } else { Status::Dead };
         if status == Status::Dead {
@@ -333,6 +340,12 @@ impl Machine {
     fn begin_run(&mut self) -> Result<(), LuaError> {
         if self.runs.is_empty() {
             (self.steps, self.tripped) = (0, false);
+            self.heap.past_limit = false;
+            self.heap.collect_next = self.heap.in_use > self.heap.memory_limit;
+            self.heap.allowed = self.heap.memory_limit;
+            if self.heap.collect_next {
+                self.heap.open_reserve();
+            }
         }
         if self.runs.len() >= MAX_RUNS {
             return Err(self.runtime_error("C stack overflow"));
@@ -421,7 +434,7 @@ impl Machine {
 
     /// An error with a message as it is.
     pub(crate) fn message(&mut self, message: &str) -> LuaError {
-        LuaError { value: self.string(message) }
+        LuaError::new(self.string(message))
     }
 
     /// An error with a message, after where the running frame stands (`luaG_runerror`).
@@ -432,7 +445,7 @@ impl Machine {
     fn runtime_error_bytes(&mut self, message: &[u8]) -> LuaError {
         let frame = self.running_frame().filter(|_| !self.native_running);
         let at = frame.map(|frame| position(&frame.code.proto, frame.pc - 1)).unwrap_or_default();
-        LuaError { value: self.string([&at, message].concat()) }
+        LuaError::new(self.string([&at, message].concat()))
     }
 
     /// An error for a value that cannot be used so, naming the register holding it if that tells what it is

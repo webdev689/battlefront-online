@@ -5,6 +5,7 @@ mod chunks;
 mod collecting;
 mod compiling;
 mod machine;
+mod memory;
 mod numbers;
 mod pairs;
 mod saving;

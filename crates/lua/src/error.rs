@@ -9,9 +9,23 @@ use crate::value::Value;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LuaError {
     pub value: Value,
+    /// Raised for want of memory (5.0's `LUA_ERRMEM`), which `xpcall` gives without calling its handler.
+    pub(crate) out_of_memory: bool,
 }
 
 impl LuaError {
+    /// An error raised with a value, as `error` raises it.
+    #[must_use]
+    pub const fn new(value: Value) -> Self {
+        Self { value, out_of_memory: false }
+    }
+
+    /// Whether the error was raised for want of memory, past the machine's limit.
+    #[must_use]
+    pub const fn is_out_of_memory(&self) -> bool {
+        self.out_of_memory
+    }
+
     /// The error as text: its message, or what its value is.
     #[must_use]
     pub fn message(&self, heap: &Heap) -> String {

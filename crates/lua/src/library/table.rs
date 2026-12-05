@@ -219,6 +219,7 @@ fn concat(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) ->
         if index != last {
             joined.extend_from_slice(&separator);
         }
+        machine.room_for(joined.len())?;
         index = index.wrapping_add(1);
     }
     Ok(Outcome::Return(vec![machine.string(joined)]))

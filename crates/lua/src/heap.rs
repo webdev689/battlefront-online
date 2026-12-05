@@ -28,7 +28,7 @@ pub(crate) mod size {
 }
 
 /// Where a Lua state's strings, tables, functions and upvalues live, each named by its place.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Heap {
     strings: Strings,
     tables: Slots<Table>,
@@ -39,6 +39,32 @@ pub struct Heap {
     pub(crate) in_use: u64,
     /// The bytes in use that set off the next collection (`GCthreshold`).
     pub(crate) threshold: u64,
+    /// The most bytes in use the host lets a run reach.
+    pub(crate) memory_limit: u64,
+    /// The most bytes in use a run may reach now: the limit, or the reserve past it once the run has met the limit,
+    /// until a collection leaves a sixteenth of the limit free.
+    pub(crate) allowed: u64,
+    /// The bytes in use passed those allowed since the run last looked.
+    pub(crate) past_limit: bool,
+    /// The run met the limit since the last collection, so values its error let go are collected at the next chance.
+    pub(crate) collect_next: bool,
+}
+
+impl Default for Heap {
+    fn default() -> Self {
+        Self {
+            strings: Strings::default(),
+            tables: Slots::default(),
+            functions: Slots::default(),
+            upvalues: Slots::default(),
+            in_use: 0,
+            threshold: 0,
+            memory_limit: u64::MAX,
+            allowed: u64::MAX,
+            past_limit: false,
+            collect_next: false,
+        }
+    }
 }
 
 impl Heap {
@@ -54,6 +80,11 @@ impl Heap {
             self.charge(size::STRING + bytes.len() as u64);
         }
         Value::String(string)
+    }
+
+    /// The string of these bytes where one is held, made by nothing.
+    pub(crate) fn held_string(&self, bytes: &[u8]) -> Option<Value> {
+        self.strings.find(bytes).map(Value::String)
     }
 
     /// The bytes of a string.
@@ -119,9 +150,12 @@ impl Heap {
         &mut self.upvalues[upvalue.0]
     }
 
-    /// Counts bytes made since the last collection.
+    /// Counts bytes made since the last collection, marking where they pass the limit.
     pub(crate) const fn charge(&mut self, bytes: u64) {
         self.in_use = self.in_use.saturating_add(bytes);
+        if self.in_use > self.allowed {
+            self.past_limit = true;
+        }
     }
 
     /// Each string in its place, as a saved state keeps them, and the tables, functions and upvalues alike.
@@ -200,12 +234,21 @@ struct Strings {
 }
 
 impl Strings {
+    /// The string of these bytes, if there is one.
+    fn find(&self, bytes: &[u8]) -> Option<StringId> {
+        self.find_hashed(self.hashing.hash_one(bytes), bytes)
+    }
+
+    fn find_hashed(&self, hash: u64, bytes: &[u8]) -> Option<StringId> {
+        let texts = &self.texts;
+        self.places.find(hash, |&place| *texts[place] == *bytes).map(|&place| StringId(place))
+    }
+
     /// The string of these bytes, and whether it was made now.
     fn find_or_add(&mut self, bytes: &[u8]) -> (StringId, bool) {
         let hash = self.hashing.hash_one(bytes);
-        let texts = &self.texts;
-        if let Some(&place) = self.places.find(hash, |&place| *texts[place] == *bytes) {
-            return (StringId(place), false);
+        if let Some(string) = self.find_hashed(hash, bytes) {
+            return (string, false);
         }
         let place = self.texts.add(bytes.into());
         let (texts, hashing) = (&self.texts, &self.hashing);

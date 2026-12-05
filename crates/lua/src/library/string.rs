@@ -57,10 +57,10 @@ impl Machine {
     }
 
     /// The values of captures, as Lua is given them.
-    fn pieces(&mut self, pieces: Vec<Piece>) -> Vec<Value> {
+    fn pieces(&mut self, pieces: Vec<Piece>) -> Result<Vec<Value>, LuaError> {
         let value = |machine: &mut Self, piece| match piece {
-            Piece::Bytes(bytes) => machine.string(bytes),
-            Piece::Place(place) => Value::Number(place as f64),
+            Piece::Bytes(bytes) => machine.string_within(bytes),
+            Piece::Place(place) => Ok(Value::Number(place as f64)),
         };
         pieces.into_iter().map(|piece| value(self, piece)).collect()
     }
@@ -85,21 +85,21 @@ fn substring(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>)
     let end = relative(machine.optional_integer(function, &arguments, 3, -1)?, length).min(length as i64);
     let bytes =
         if start <= end { machine.heap.bytes(text)[start as usize - 1..end as usize].to_vec() } else { Vec::new() };
-    Ok(Outcome::Return(vec![machine.string(bytes)]))
+    Ok(Outcome::Return(vec![machine.string_within(bytes)?]))
 }
 
 /// `string.lower(s)` (`str_lower`).
 fn lower(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) -> Result<Outcome, LuaError> {
     let text = machine.check_string(function, &arguments, 1)?;
     let lowered = machine.heap.bytes(text).to_ascii_lowercase();
-    Ok(Outcome::Return(vec![machine.string(lowered)]))
+    Ok(Outcome::Return(vec![machine.buffered_string(lowered)?]))
 }
 
 /// `string.upper(s)` (`str_upper`).
 fn upper(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) -> Result<Outcome, LuaError> {
     let text = machine.check_string(function, &arguments, 1)?;
     let raised = machine.heap.bytes(text).to_ascii_uppercase();
-    Ok(Outcome::Return(vec![machine.string(raised)]))
+    Ok(Outcome::Return(vec![machine.buffered_string(raised)?]))
 }
 
 /// `string.char(...)` (`str_char`): a byte for each number.
@@ -112,13 +112,16 @@ fn characters(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>
         };
         bytes.push(byte);
     }
-    Ok(Outcome::Return(vec![machine.string(bytes)]))
+    Ok(Outcome::Return(vec![machine.buffered_string(bytes)?]))
 }
 
-/// `string.rep(s, n)` (`str_rep`), each copy a step of the run.
+/// `string.rep(s, n)` (`str_rep`), each copy a step of the run, and none made where the whole would pass the limit
+/// on memory.
 fn repeat(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) -> Result<Outcome, LuaError> {
     let text = machine.check_string(function, &arguments, 1)?;
     let count = machine.check_integer(function, &arguments, 2)?;
+    let length = machine.heap.bytes(text).len();
+    machine.room_for(length.saturating_mul(usize::try_from(count).unwrap_or(0)))?;
     let mut repeated = Vec::new();
     for _ in 0..count {
         machine.count_step()?;
@@ -152,7 +155,7 @@ fn dump(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) -> R
     let Some(proto) = proto else { return Err(machine.library_error("unable to dump given function")) };
     let chunk = write_chunk(&proto);
     machine.count_steps(chunk.len() as u64)?;
-    Ok(Outcome::Return(vec![machine.string(chunk)]))
+    Ok(Outcome::Return(vec![machine.buffered_string(chunk)?]))
 }
 
 /// Where `needle` first is in `haystack` from `from` (`lmemfind`), each place tried a step.
@@ -201,7 +204,7 @@ fn find(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) -> R
         return Ok(Outcome::Return(vec![Value::Nil]));
     };
     let places = [Value::Number((start + 1) as f64), Value::Number(end as f64)];
-    Ok(Outcome::Return(places.into_iter().chain(machine.pieces(pieces)).collect()))
+    Ok(Outcome::Return(places.into_iter().chain(machine.pieces(pieces)?).collect()))
 }
 
 /// `string.gfind(s, pattern)` (`gfind`): a function giving each match in turn, its captures or the whole match.
@@ -242,7 +245,7 @@ fn gfind_step(machine: &mut Machine, function: FunctionId, _: Vec<Value>) -> Res
     if let Function::Native(native) = machine.heap.function_mut(function) {
         native.upvalues[2] = Value::Number(next as f64);
     }
-    Ok(Outcome::Return(machine.pieces(pieces)))
+    Ok(Outcome::Return(machine.pieces(pieces)?))
 }
 
 /// `string.gsub(s, pattern, replacement, [n])` (`str_gsub`): the string with each match, up to `n`, replaced by
@@ -278,6 +281,7 @@ fn substitute(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>
                 let replacing = machine.matched(steps, replacing)?;
                 count += 1;
                 result.extend(machine.replace(replacement, replacing)?);
+                machine.room_for(result.len())?;
                 Some(end)
             }
             None => {
@@ -348,7 +352,7 @@ impl Machine {
         match replacing {
             Replacing::Bytes(bytes) => Ok(bytes),
             Replacing::Call(pieces) => {
-                let captures = self.pieces(pieces);
+                let captures = self.pieces(pieces)?;
                 let answer = self.call(replacement, &captures)?.first().copied().unwrap_or(Value::Nil);
                 Ok(match self.coerce_to_string(answer) {
                     Some(Value::String(text)) => self.heap.bytes(text).to_vec(),

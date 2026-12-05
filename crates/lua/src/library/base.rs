@@ -223,11 +223,11 @@ fn error(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) -> 
     let message = machine.check_any(function, &arguments, 1)?;
     let text = match machine.coerce_to_string(message) {
         Some(Value::String(text)) if level != 0 => text,
-        _ => return Err(LuaError { value: message }),
+        _ => return Err(LuaError::new(message)),
     };
     let at = usize::try_from(level).map(|level| machine.where_at(level)).unwrap_or_default();
     let bytes = [at, machine.heap.bytes(text).to_vec()].concat();
-    Err(LuaError { value: machine.string(bytes) })
+    Err(LuaError::new(machine.string(bytes)))
 }
 
 /// `pcall(f, ...)` (`luaB_pcall`): `true` and f's results, or `false` and the error.

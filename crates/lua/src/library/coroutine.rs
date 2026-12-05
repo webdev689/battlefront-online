@@ -103,7 +103,7 @@ fn wrapped(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) -
             Some(Value::String(text)) => {
                 let at = machine.where_at(1);
                 let message = [&at, machine.heap.bytes(text)].concat();
-                Err(LuaError { value: machine.string(message) })
+                Err(LuaError::new(machine.string(message)))
             }
             _ => Err(error),
         },

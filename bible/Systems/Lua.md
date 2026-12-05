@@ -208,6 +208,32 @@ Claude's calls, for the owner to change:
 - A thread ended by an error keeps nothing on its stack, where 5.0 keeps what its calls held when the error came.
 - No `__gc`: 5.0 calls it only for userdata, of which the machine makes none yet.
 
+## Limiting memory
+
+The host may set a limit on the bytes in use (`set_memory_limit`), counted as the collector counts them. A script
+that would hold more meets 5.0's "not enough memory" (`LUA_ERRMEM`), as 5.0 built for 32 bits does where its
+allocator fails, rather than the room failing: `pcall` catches it, `xpcall` gives it without calling its handler
+(5.0 throws it past `luaG_errormsg`), a thread that meets it ends with it, and a call from the host fails with it,
+marked as for want of memory. With no limit set, nothing changes. The reference sets none: in Fengari a script
+takes what JavaScript gives it, and where JavaScript fails, Lua is given no error of its own (`luaD_rawrunprotected`
+with no `atnativeerror`, which the reference does not set).
+
+Claude's calls, for the owner to change:
+
+- Where 5.0 fails the allocation itself, the machine makes what passes the limit and raises the error at the next
+  instruction or as a native returns, once a collection leaves the bytes in use past it. Strings a script can make
+  long are refused before they are made, as 5.0 refuses them: those written in a buffer (`string.rep`, `..`,
+  `table.concat`, `format`, `gsub`, `upper`, `lower`, `char`, `dump`) though the string is held already, and those
+  cut from another (`sub`, captures) unless it is. What else passes is small: a table's slot, a function, a stack
+  grown for at most 2,048 values (24 KB counted).
+- A collection is due by the time the limit is reached: at twice what is live, as in 5.0, but no later than the
+  limit; where what is live leaves less than a sixteenth of it, at a sixteenth of the limit past what is live.
+- A run that meets the limit, or begins past it, has a sixteenth more to handle the error, until a collection
+  leaves a sixteenth of the limit free: in 5.0 the allocation that fails leaves room for smaller ones by chance.
+- What the error let go is collected where it is caught, or at the next instruction outside a native, before it is
+  met again. Each collection the limit forces before one is due counts a step of the run for every 16 bytes live,
+  so a script meeting the limit over and over runs out of time rather than collecting for ever.
+
 ## Libraries
 
 The base library is 5.0.2's (`lbaselib.c`, with `lauxlib.c` for its checks and errors), the coroutine library within
@@ -382,6 +408,14 @@ machine: what each weak table held, entry by entry, the same, every one. The 2,3
 as they run and once collecting before each call on both paths: the same, every one. The library programs above:
 the same as before collection came. A program making a million tables and strings runs in 13 MB where it took 500 MB
 with collection off, and 2.8 times as fast; one holding 200,000 live tables runs 9 in 100 slower.
+
+Limiting memory: 20 probes of each way to meet the limit (tables, threads, long strings and copies, handlers,
+garbage collected under it), run by 5.0.2 built with an allocator that fails past a limit and by the machine: the
+same, every one. The machine, library, weak-table and saved-state programs with no limit: the same as before, every
+one. The 10,535 library programs under limits 2, 8, 30 and 120 KB past what each began with: no failure of the
+machine; each run ending no more than a sixteenth past its limit but five whose stack grew 24 KB at once; and each
+that printed no "not enough memory" printing what it printed without a limit, the places its tables took set
+aside, but two that print only how many values a thread gave back, there "not enough memory".
 
 Tables as held now: 60,000 random sets, removals, walks, lengths and reads, in runs from 1 and at random, against a
 plain list kept in order: the same, every one (a test). The 12,200 machine programs, the library programs, the
