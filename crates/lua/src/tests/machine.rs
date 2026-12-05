@@ -6,11 +6,11 @@ mod errors;
 mod instructions;
 mod library;
 mod maths;
+mod strings;
 mod tables;
 mod threads;
 
-use super::chunks::{LUA_5_0, chunk};
-use crate::{Constant, Instruction, Local, Machine, Proto, Value, number_to_string, read_chunk};
+use crate::{Constant, Instruction, Local, Machine, Proto, Value, number_to_string, read_chunk, write_chunk};
 
 /// A function as the compiler writes one, built a part at a time.
 struct Build(Proto);
@@ -80,7 +80,7 @@ fn text(text: &str) -> Constant {
 fn loaded(program: Build) -> (Machine, Value) {
     let mut machine = Machine::new();
     machine.open_base();
-    let proto = read_chunk(&chunk(&program.0, LUA_5_0)).unwrap();
+    let proto = read_chunk(&write_chunk(&program.0)).unwrap();
     let function = machine.load(proto, b"=story", None);
     (machine, function)
 }

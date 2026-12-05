@@ -39,8 +39,10 @@ Where the port stands.
   64-bit `strtoul` reads past 32 bits, and on 8,288 random programs of threads, protected calls and handlers. The
   table library, 5.0.2's: the same on 56 programs for its edges, but NaN's sign, and on 18,000 random ones of sorts,
   inserts, removes and lengths. The math library, 5.0.2's with `libm`'s functions and `math.random` drawing from
-  the host: the same on 24 programs for its edges but `libm`'s last bits, and on 10,000 random ones. The
-  differences from the reference and Claude's calls in [[Lua]], Libraries. Tested offline.
+  the host: the same on 24 programs for its edges but `libm`'s last bits, and on 10,000 random ones. The string
+  library, 5.0.2's, `format` writing as glibc's `printf` and `dump` writing 5.0 chunks: the same on 44 programs for
+  its edges but three listed, and on 24,000 random ones of patterns and formats but one message 5.0 writes wrong.
+  The differences from the reference and Claude's calls in [[Lua]], Libraries. Tested offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
   run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
   12,200 programs with messages set aside, against 5,519 before, the rest Fengari's own ([[Lua]], Checked). The
@@ -53,9 +55,8 @@ Where the port stands.
 The formats the rules read are ported. Next:
 
 1. `crates/lua`, our own Lua 5.0 machine ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]), in steps, each
-   checked against the reference's Fengari path and, where they differ, Lua 5.0 itself: next, the string library
-   (`string.format` writing numbers the same on every machine), from what the reference's `lua.js` gives its
-   scripts; then the 5.0 parser for mods' source, with `loadstring` and `require`; whole states saved and read back;
+   checked against the reference's Fengari path and, where they differ, Lua 5.0 itself: next, the 5.0 parser for
+   mods' source, with `loadstring` and `require`; whole states saved and read back;
    collecting what scripts no longer reach; the bridge to the engine, which takes what `print` writes and gives
    `math.random` the room's seeded stream. A table's keys are set in the reference's order: Fengari sets a source
    constructor's list last to first, 50 at a time.

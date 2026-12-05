@@ -292,7 +292,17 @@ impl Machine {
 
     /// Counts a step of the run, failing once past its limit.
     pub(crate) fn count_step(&mut self) -> Result<(), LuaError> {
-        self.steps += 1;
+        self.count_steps(1)
+    }
+
+    /// The steps the run may take before its limit.
+    pub(crate) const fn steps_left(&self) -> u64 {
+        if self.tripped { 0 } else { self.limit.saturating_sub(self.steps) }
+    }
+
+    /// Counts steps a native took at once, failing once past the limit.
+    pub(crate) fn count_steps(&mut self, steps: u64) -> Result<(), LuaError> {
+        self.steps = self.steps.saturating_add(steps);
         if self.tripped || self.steps > self.limit {
             self.tripped = true;
             return Err(self.runtime_error(TOO_LONG));

@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
-use super::{LUA_5_0, Layout, abc, abx, chunk, function, returns};
-use crate::{ChunkError, Constant, Local, MAX_DEPTH, Opcode, Proto, read_chunk};
+use super::{abc, abx, function, returns};
+use crate::dump::{LUA_5_0, Layout, write_chunk_as};
+use crate::{ChunkError, Constant, Local, MAX_DEPTH, Opcode, Proto, read_chunk, write_chunk};
 
 /// A chunk's function holding a function of its own, every kind of constant 5.0 writes, and what messages read.
 fn sample() -> Proto {
@@ -20,7 +21,7 @@ fn sample() -> Proto {
 #[test]
 fn a_chunk_is_read_whole_and_its_functions_take_its_name() {
     let outer = sample();
-    let read = read_chunk(&chunk(&outer, LUA_5_0)).unwrap();
+    let read = read_chunk(&write_chunk(&outer)).unwrap();
     assert_eq!(read.functions[0].source, outer.source);
     let mut expected = outer;
     Arc::make_mut(&mut expected.functions[0]).source.clone_from(&expected.source);
@@ -37,27 +38,27 @@ fn the_variants_the_reference_reads_are_read() {
         Layout { big_endian: true, ..LUA_5_0 },
         Layout { number_size: 4, ..LUA_5_0 },
     ] {
-        let read = read_chunk(&chunk(&outer, layout)).unwrap();
+        let read = read_chunk(&write_chunk_as(&outer, layout)).unwrap();
         assert_eq!(read.constants, outer.constants);
         assert_eq!((&read.code, &read.functions[0].code), (&outer.code, &outer.functions[0].code));
     }
     // A number of 4 bytes is a float, made a double.
     let mut fraction = function(vec![returns()]);
     fraction.constants = vec![Constant::Number(0.1)];
-    let read = read_chunk(&chunk(&fraction, Layout { number_size: 4, ..LUA_5_0 })).unwrap();
+    let read = read_chunk(&write_chunk_as(&fraction, Layout { number_size: 4, ..LUA_5_0 })).unwrap();
     assert_eq!(read.constants, [Constant::Number(f64::from(0.1_f32))]);
 }
 
 #[test]
 fn bytes_after_the_chunk_are_left_unread_as_5_0_leaves_them() {
-    let mut bytes = chunk(&sample(), LUA_5_0);
+    let mut bytes = write_chunk(&sample());
     bytes.extend(b"junk");
     assert!(read_chunk(&bytes).is_ok());
 }
 
 #[test]
 fn a_damaged_header_is_refused_in_5_0s_words() {
-    let bytes = chunk(&sample(), LUA_5_0);
+    let bytes = write_chunk(&sample());
     let damaged = |at: usize, byte: u8| {
         let mut bytes = bytes.clone();
         bytes[at] = byte;
@@ -74,7 +75,7 @@ fn a_damaged_header_is_refused_in_5_0s_words() {
 
 #[test]
 fn a_chunk_cut_short_anywhere_is_refused() {
-    let bytes = chunk(&sample(), LUA_5_0);
+    let bytes = write_chunk(&sample());
     for end in 0..bytes.len() {
         assert_eq!(read_chunk(&bytes[..end]), Err(ChunkError::UnexpectedEnd), "cut at {end}");
     }
@@ -84,7 +85,7 @@ fn a_chunk_cut_short_anywhere_is_refused() {
 fn damaged_counts_and_constants_are_refused() {
     let mut proto = function(vec![returns()]);
     proto.constants = vec![Constant::Nil];
-    let bytes = chunk(&proto, LUA_5_0);
+    let bytes = write_chunk(&proto);
     // The function's line, after the header and its empty name; its constant's kind, after its flags and counts.
     let line_at = 22 + 4;
     let kind_at = line_at + 4 + 4 + 4 * 3 + 4;
@@ -96,7 +97,7 @@ fn damaged_counts_and_constants_are_refused() {
     assert_eq!(read_chunk(&kind).unwrap_err().describe("x"), "bad constant type (9) in x");
     let mut names = function(vec![returns()]);
     names.upvalue_names = vec![(*b"a").into()];
-    assert_eq!(read_chunk(&chunk(&names, LUA_5_0)), Err(ChunkError::BadUpvalueNames { read: 1, expected: 0 }));
+    assert_eq!(read_chunk(&write_chunk(&names)), Err(ChunkError::BadUpvalueNames { read: 1, expected: 0 }));
 }
 
 #[test]
@@ -108,7 +109,7 @@ fn functions_nest_200_deep_at_most() {
             outer.functions = vec![deepest.into()];
             deepest = outer;
         }
-        read_chunk(&chunk(&deepest, LUA_5_0))
+        read_chunk(&write_chunk(&deepest))
     };
     assert!(nested(MAX_DEPTH).is_ok());
     assert_eq!(nested(MAX_DEPTH + 1), Err(ChunkError::TooDeep));
