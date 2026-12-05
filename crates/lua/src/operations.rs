@@ -177,7 +177,9 @@ impl Machine {
                 while count < total && self.string_in_place(last - count).is_some() {
                     count += 1;
                 }
-                let mut bytes = Vec::new();
+                let length = (last + 1 - count..=last).map(|register| self.string_length(register)).sum();
+                self.room_for(length)?;
+                let mut bytes = Vec::with_capacity(length);
                 for register in last + 1 - count..=last {
                     if let Value::String(string) = self.slot(register) {
                         bytes.extend_from_slice(self.heap.bytes(string));
@@ -190,6 +192,14 @@ impl Machine {
             last -= count - 1;
         }
         Ok(None)
+    }
+
+    /// The length of a string in a register of the running frame, 0 for any other value.
+    fn string_length(&self, register: usize) -> usize {
+        match self.slot(register) {
+            Value::String(string) => self.heap.bytes(string).len(),
+            _ => 0,
+        }
     }
 
     /// Turns a number in a register of the running frame into a string, as 5.0's concatenation does; none when the

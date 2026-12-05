@@ -117,13 +117,14 @@ impl Machine {
             Outcome::Return(results) => {
                 self.place(slot, &results);
                 self.collect_if_due(slot + results.len());
+                self.check_memory(Some(slot + results.len()))?;
                 self.finish(returns, slot, results.len())
             }
             Outcome::Yield(values) => {
                 if boundary || !self.may_yield() {
                     // Raised in the native, as `lua_yield` raises it: no line of a chunk.
                     let message = self.string("attempt to yield across metamethod/C-call boundary");
-                    return Err(LuaError { value: message });
+                    return Err(LuaError::new(message));
                 }
                 self.thread_mut().waiting = Some(returns);
                 Ok(Some(Stop::Yielded(values)))
@@ -149,13 +150,17 @@ impl Machine {
                 let native_running = std::mem::replace(&mut self.native_running, true);
                 let called = self.call_at(at, arguments.len(), protected, None);
                 self.native_running = native_running;
-                match (called, handler) {
-                    (Err(error), Some(handler)) => {
-                        let error = self.handled(handler, error);
+                match called {
+                    Err(error) => {
+                        let mut error = self.raised(error);
+                        if let Some(handler) = handler
+                            && !error.out_of_memory
+                        {
+                            error = self.handled(handler, error);
+                        }
                         self.fail(protected, error)
                     }
-                    (Err(error), None) => self.fail(protected, error),
-                    (other, _) => other,
+                    other => other,
                 }
             }
         }
@@ -226,15 +231,15 @@ impl Machine {
     }
 
     /// Catches an error at the latest protected call above `floor`, as `pcall` does (`luaD_pcall`): its handler, if
-    /// it has one, is called while its frames stand; then they are left, their upvalues closed, and `false` and the
-    /// error given as its results. None to catch it.
+    /// it has one and the error is not for want of memory, is called while its frames stand; then they are left,
+    /// their upvalues closed, and `false` and the error given as its results. None to catch it.
     pub(crate) fn catch(&mut self, floor: usize, error: LuaError) -> Option<Result<Option<Stop>, LuaError>> {
         let frames = &self.thread().frames;
         let found =
             floor + frames[floor..].iter().rposition(|frame| matches!(frame.returns, Returns::Protected { .. }))?;
         let (base, returns) = (frames[found].base, frames[found].returns);
         let error = match returns {
-            Returns::Protected { handler: true, .. } => {
+            Returns::Protected { handler: true, .. } if !error.out_of_memory => {
                 let handler = self.thread().stack[base - 2];
                 self.handled(handler, error)
             }
@@ -246,7 +251,7 @@ impl Machine {
     }
 
     /// Gives a protected call's results for an error: `true` for each layer but the innermost, then `false` and the
-    /// error.
+    /// error, once what an error for want of memory let go is collected.
     fn fail(&mut self, returns: Returns, error: LuaError) -> Result<Option<Stop>, LuaError> {
         let Returns::Protected { slot, count, then, layers, .. } = returns else {
             return Err(error);
@@ -254,13 +259,14 @@ impl Machine {
         let mut values = vec![Value::Boolean(true); layers - 1];
         values.extend([Value::Boolean(false), error.value]);
         self.place(slot, &values);
+        self.check_memory(Some(slot + values.len()))?;
         self.finish(Returns::Values { slot, count, then }, slot, values.len())
     }
 
     /// What `xpcall`'s handler makes of an error, called where it was raised (`luaG_errormsg`): its first result. A
     /// handler that fails is called on its own error in turn, each call one more of C as 5.0 counts them: at its
     /// limit the error becomes "C stack overflow", and soon past it "error in error handling", as it is at once for
-    /// a handler that is no function.
+    /// a handler that is no function. A handler that runs out of memory gives that error.
     fn handled(&mut self, handler: Value, mut error: LuaError) -> LuaError {
         let mut calls = self.native_calls();
         loop {
@@ -273,7 +279,8 @@ impl Machine {
                 continue;
             }
             match self.call(handler, &[error.value]) {
-                Ok(results) => return LuaError { value: results.first().copied().unwrap_or(Value::Nil) },
+                Ok(results) => return LuaError::new(results.first().copied().unwrap_or(Value::Nil)),
+                Err(again) if again.out_of_memory => return again,
                 Err(again) => error = again,
             }
         }

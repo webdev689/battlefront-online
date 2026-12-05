@@ -8,6 +8,7 @@ use std::mem::replace;
 use crate::function::{Code, Function, Upvalue, UpvalueId};
 use crate::heap::{Heap, function_size, size};
 use crate::machine::Machine;
+use crate::memory::next_threshold;
 use crate::meta::Event;
 use crate::thread::{Frame, Returns, Status, Thread};
 use crate::value::{FunctionId, TableId, ThreadId, Value};
@@ -34,8 +35,8 @@ impl Machine {
     }
 
     /// Marks, clears weak tables and sweeps (`luaC_collectgarbage`); the next collection is set off once the bytes in
-    /// use are twice what is live.
-    fn collect(&mut self, top: Option<usize>) {
+    /// use are twice what is live, or sooner under a limit ([`next_threshold`]).
+    pub(crate) fn collect(&mut self, top: Option<usize>) {
         self.trim_stacks(top);
         let mut marking = Marking::new(&self.heap, self.threads.items(), self.event_names[Event::Mode as usize]);
         for (place, thread) in self.threads.items().iter().enumerate() {
@@ -43,7 +44,7 @@ impl Machine {
                 marking.value(Value::Thread(ThreadId(place)));
             }
         }
-        let machine_roots = [Value::Table(self.sizes), Value::Table(self.registry)];
+        let machine_roots = [Value::Table(self.sizes), Value::Table(self.registry), self.memory_message];
         for root in machine_roots.iter().chain(&self.event_names).chain(&self.held) {
             marking.value(*root);
         }
@@ -66,7 +67,11 @@ impl Machine {
         self.heap.sweep(&strings, &tables, &functions, &upvalues);
         let free_thread = || Thread { status: Status::Dead, ..Thread::new(TableId(usize::MAX)) };
         self.threads.sweep(&threads, free_thread);
-        (self.heap.in_use, self.heap.threshold) = (live, live.saturating_mul(2));
+        (self.heap.in_use, self.heap.threshold) = (live, next_threshold(live, self.heap.memory_limit));
+        self.heap.collect_next = false;
+        if live <= self.heap.memory_limit - self.heap.memory_limit / 16 {
+            self.heap.allowed = self.heap.memory_limit;
+        }
     }
 
     /// Clears what no thread's calls can read again from the top of each stack (`traversestack`): above the running

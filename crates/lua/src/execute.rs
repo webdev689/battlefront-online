@@ -20,6 +20,7 @@ impl Machine {
                 Err(error) => error,
             };
             loop {
+                error = self.raised(error);
                 match self.catch(floor, error) {
                     None => return Err(error),
                     Some(Ok(None)) => break,
@@ -39,6 +40,10 @@ impl Machine {
                 (frame.code.proto.code[frame.pc - 1], frame.base)
             };
             self.count_step()?;
+            if self.heap.past_limit || self.heap.collect_next {
+                let top = self.frame().top().max(self.thread().top);
+                self.check_memory(Some(top))?;
+            }
             if let Some(stop) = self.step(instruction, base)? {
                 return Ok(stop);
             }

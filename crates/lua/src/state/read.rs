@@ -8,6 +8,7 @@ use crate::chunk::{Constant, Local, MAX_DEPTH, Proto};
 use crate::function::{Closure, Code, Function, NativeClosure, NativeId, Upvalue, UpvalueId};
 use crate::heap::{Heap, free_function};
 use crate::machine::Machine;
+use crate::memory::MEMORY_MESSAGE;
 use crate::meta::Event;
 use crate::opcodes::Instruction;
 use crate::slots::Slots;
@@ -68,7 +69,9 @@ impl Machine {
         heap.set_parts(tables, functions, upvalues);
         super::threads::check(&heap, threads.items(), current)?;
         self.event_names = Event::ALL.map(|event| heap.string(event.name().as_bytes()));
-        (heap.in_use, heap.threshold) = (in_use, threshold);
+        self.memory_message = heap.string(MEMORY_MESSAGE);
+        (heap.in_use, heap.threshold, heap.memory_limit) = (in_use, threshold, self.heap.memory_limit);
+        heap.allowed = heap.memory_limit;
         (self.heap, self.threads, self.current, self.sizes, self.registry) = (heap, threads, current, sizes, registry);
         Ok(())
     }

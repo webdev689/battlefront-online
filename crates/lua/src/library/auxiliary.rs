@@ -68,7 +68,7 @@ impl Machine {
     /// An error raised by a native, after where the function that called it stands (`luaL_error`).
     pub fn library_error(&mut self, message: impl AsRef<[u8]>) -> LuaError {
         let at = self.where_at(1);
-        LuaError { value: self.string([&at, message.as_ref()].concat()) }
+        LuaError::new(self.string([&at, message.as_ref()].concat()))
     }
 
     /// Where the function `level` calls below the running native stands, if its line is known (`luaL_where`).
