@@ -1,6 +1,6 @@
 # Tactical
 
-The rules both kinds of battle share: `crates/tactical`. So far the three that stand alone.
+The rules both kinds of battle share: `crates/tactical`. So far those that stand alone.
 
 ## Diminishing firepower
 
@@ -31,8 +31,39 @@ between Minimum_Destruction_Survivor_Count (1 if unset) and Maximum_Destruction_
 number; then each survivor's draw takes the first row whose sum it does not pass, or none when it passes the total.
 An object whose table names no type that exists draws nothing.
 
+## Combat modifiers
+
+`CombatMods` is `combatmods.js`'s class: a unit's bonuses to defense, damage, health, shield, energy, speed, fire
+rate, sight, range, ability recharge and build time, each from a source in a stacking category (a number; either
+zero is one). In each category only the highest counts; the categories add in the order of their numbers, and the
+sum is held to its kind's limits: defense at most 0.75; damage, shield and energy at least -1; health, speed, fire
+rate, recharge and build time at least -0.99; defense, sight and range with no floor. A unit's side may hold modifiers too: for each category the higher
+of the unit's and the side's counts, but never for speed, recharge or build time. What a kind multiplies by is one
+more than its sum (`factor`). Setting a source's value to the one it holds (0 to -0 alike) changes nothing.
+
+The reference makes each land side's modifiers and reads them, but nothing gives to them yet.
+
+## Bonus sources
+
+`bonus_sources` is `bonusSourceDefs`: what a type gives the units around it, in space, on land or both by each
+ability's Activation_Style (none set is combat automatic, both; an unknown style, neither).
+
+- Each Combat_Bonus_Ability of its Abilities blocks with a bonus (`combat_bonus`, `combatBonus`): its stacking
+  category's whole part, and each bonus percentage not 0, a defense above 1 or any other at -1 or below being none.
+  It keeps its name, whether it starts switched on (Initially_Enabled not no or false), the types and categories it
+  names and excludes, its faction, and whether its holder takes it (Apply_Special_Ability_To_Self_On_Creation).
+- Then each Battlefield_Modifier_Ability with a sight multiplier above 0 and not 1, switched on and not reversed:
+  sight to all categories, its holder too.
+- Never to its holder's unique units. `fits_type` (`bonusTypeFits`): a type with categories it names, or a variant
+  of one; else one of a category it names, not excluded by type or category. `fits_owner` (`bonusOwnerFits`): its
+  faction alone where it names one, else allies.
+
 Claude's calls, for the owner to change:
 
+- Sums are worked out each time, the unit's and the side's categories merged in order, where the reference keeps
+  each until a modifier changes. Whether keeping them pays is measured with the room.
+- A modifier's source is whatever the room names its givers by, where the reference tells sources apart by object.
+- The side's modifiers are handed to each sum by its caller, where the reference keeps them with the unit.
 - The curve is built once by its caller from the room's constants, where the reference keeps one for the page and
   builds it again when the constants change.
 - An ability is given to the fire modes as whether it is on and its kind (`ModeAbility`), all they read of it.
@@ -45,3 +76,11 @@ below 0 and after not a number; damage kinds; modes, multipliers and abilities o
 missing types, chances not numbers, counts out of order, variants; 2,760,000 checks, no difference. Each of 22
 changes to the port was caught, the two ties (a draw on a sum, and on the total) by the tests, as random draws
 almost never land on one.
+
+20,000 random scenarios through the reference's `combatmods.js`: 30 changes each to a unit's and its side's
+modifiers (set, removed, dropped; categories either zero, large and negative; values not numbers and infinite), and
+every sum after each; types with Abilities blocks of combat bonuses and battlefield modifiers in every style,
+inherited by variants, read by `loadGameData` with categories from GameObjectCategoryType.xml, and each source fitted
+to every type with and without an alias and to factions; 13,606,660 checks, no difference. 27 of 31 changes to the
+port were caught; the other four cannot change a result (a tie of 0 and -0, the same test written backwards, and
+two guards no input reaches), and the two guards were taken out.
