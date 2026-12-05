@@ -63,6 +63,33 @@ Where each part of the port lives; the [[Port Map]] sends every file of the refe
   (`wasm/landpose.ts`) stay the client's.
 - **Measured at the reference's benchmark sizes**, 100 against 100 up to 400 ships a side, from the first space room.
 
+## The battle's objects
+
+What the battle rules act on: space's `Team`, `Player`, `Hardpoint`, `Unit`, `Squad` and `World` (`sim.js`), and
+land's `LandUnit`, `LandSquad` and `LandWorld` (`land.js`).
+
+- **Each battle kind keeps its own.** The two share no class: land's world holds its sides by number, space's by
+  `Team` and `Player`. Space's go to `space`, land's to `land`; what both call (`bounty.js`, `tacticalobjects.js` and
+  the parts already ported) is `tactical`'s.
+- **Space first**, as the first room is a space battle.
+- **Leaves first.** Each row the world calls is ported before it: `hitgrid.js`, `shots.js`, `spacegunner.js`,
+  `fighterdecide.js`, `fighterflight.js`, `superweapon.js`, `bounty.js`, `tacticalobjects.js` and `orders.js`; then
+  `pathcore.js` with `wasm/pathsearch.ts` into `paths`, and the reading of `abilities.js`.
+- **Then the world in slices**, a pull request each: teams, players and spawning; damage and kills; bonuses; building
+  and reinforcing; sight; targets; ships' movement; weapons and shots; squads and fighters; the step that runs them.
+- **Checked as the reference runs it headless.** Its battle thread (`spacebattleworker.js`) builds the world with
+  nothing drawn. The checks build it in Node the same way, on random databases and maps, and compare each slice's
+  state; then whole seeded battles, tick by tick.
+- **One world owns everything.** Units and squads live in the world by the reference's entity ids (its `nextId`), and
+  its lists hold ids in the reference's order, since the order units are visited in decides which draws of the random
+  stream each takes. Teams and players are held by number, a hardpoint by its unit and place. What the reference keeps
+  module-wide (`nextId`, `shotIds`, the random stream, the rule mode) is the world's own.
+- **References become ids.** Where the reference reads a unit after it leaves the world, held by another (a target's
+  last place), the port keeps what is read; which fields, is settled when `kill` and `removeUnit` are ported.
+- **Drawing and sound become events**, in the shape the battle thread's hooks (`spacebattlehooks.js`) give them. What
+  the rules read from models (hardpoints, muzzles, proxies, bones, collision, clip lengths) comes from `models`,
+  headless.
+
 ## The wire
 
 - **FlatBuffers from one schema** (No Shores' choice); the protocol's version is the schema's hash.

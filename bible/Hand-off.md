@@ -97,9 +97,9 @@ The formats the rules read are ported, and the first rules crate begun. Next:
 2. The rules crates, a row of the [[Port Map]] at a time, each once what it calls is ported ([[Porting]]): next
    the objects the rules both battles share act on, which the rest of `tactical`'s rows wait for (`bounty.js` once
    abilities are read, `retreat.js`, `tacticalautoresolve.js`, `tacticalbattle.js`, `tacticalobjects.js`). Every
-   `tactical` row that stands alone is ported. The objects start with a plan: space's are `sim.js`'s `Team`, `Player`,
-   `Hardpoint`, `Unit`, `Squad` and `World` (8,213 lines), land's `land.js` (9,667), and what the two share goes to
-   `tactical` ([[Architecture]]); how the room holds them, and the order they are ported in, is the plan's to say.
+   `tactical` row that stands alone is ported. The objects' plan is [[Architecture]], The battle's objects: space
+   first, the rows its world calls before it (next `hitgrid.js` and `shots.js`, into a new `space` crate), then the
+   world in slices, each checked against the reference's headless battle thread run in Node.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
 memory. The first check against the operator's copy comes with the bake.
