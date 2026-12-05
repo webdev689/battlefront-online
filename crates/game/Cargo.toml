@@ -1,0 +1,15 @@
+[package]
+name = "game"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "What every rules crate stands on: each room's seeded random stream and the names dealt to its units."
+
+[dependencies]
+indexmap.workspace = true
+js = { path = "../js" }
+
+[lints]
+workspace = true
