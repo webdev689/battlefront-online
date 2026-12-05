@@ -94,8 +94,9 @@ The formats the rules read are ported, and the first rules crate begun. Next:
    thread's 2 MiB unoptimised. A table's keys are set in the reference's order: Fengari sets a source constructor's
    list last to first, 50 at a time.
 2. The rules crates, a row of the [[Port Map]] at a time, each once what it calls is ported ([[Porting]]): next
-   the other rules both battles share that stand alone (`tactical`: `battlepowers.js`, `retreat.js`
-   and the like; `bounty.js` once abilities are read), then the objects they act on.
+   `tacticalvictory.js`'s victory requests, the last rules both battles share that stand alone; then the objects
+   they act on, which the rest of `tactical`'s rows wait for (`bounty.js` once abilities are read, `retreat.js`,
+   `tacticalautoresolve.js`, `tacticalbattle.js`, `tacticalobjects.js`).
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
 memory. The first check against the operator's copy comes with the bake.
