@@ -161,7 +161,7 @@ impl Machine {
 
     /// `table[key] = value` without metatables, refused in 5.0's words for a nil or NaN key.
     pub(crate) fn set_raw(&mut self, table: TableId, key: Value, value: Value) -> Result<(), LuaError> {
-        match self.heap.table_mut(table).set(key, value) {
+        match self.heap.set(table, key, value) {
             Ok(()) => Ok(()),
             Err(error @ (TableError::IndexIsNil | TableError::IndexIsNaN | TableError::InvalidKeyForNext)) => {
                 Err(self.runtime_error(&error.to_string()))

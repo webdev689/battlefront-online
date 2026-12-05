@@ -1,6 +1,7 @@
 //! A machine's whole state written as bytes and read back (the reference's `luapersist.js`): its heap, its threads,
 //! suspended ones in the middle of their calls, and what each native is, by name. Everything is kept in its place,
-//! so a value restored names what it named, and `tostring` writes it the same.
+//! so a value restored names what it named, and `tostring` writes it the same; a place the collector freed is kept
+//! free, and the collector's count of bytes kept, so the restored machine collects when the saved one would.
 
 mod read;
 mod threads;
@@ -10,7 +11,7 @@ use std::fmt;
 
 /// What every saved state begins with. A change to the format is a new signature, so an older state is refused
 /// rather than misread.
-const SIGNATURE: &[u8] = b"\x1bLua 5.0 state\n";
+const SIGNATURE: &[u8] = b"\x1bLua 5.0 collected state\n";
 
 /// Each value's kind, as written.
 const NIL: u8 = 0;
@@ -59,7 +60,11 @@ impl Writer {
         self.bytes.push(byte);
     }
 
-    fn count(&mut self, mut count: usize) {
+    fn count(&mut self, count: usize) {
+        self.big(count as u64);
+    }
+
+    fn big(&mut self, mut count: u64) {
         loop {
             let low = (count & 0x7f) as u8;
             count >>= 7;
@@ -119,12 +124,16 @@ impl Reader<'_> {
     }
 
     fn count(&mut self) -> Read<usize> {
+        usize::try_from(self.big()?).map_err(|_| StateError::Damaged("a count too large"))
+    }
+
+    fn big(&mut self) -> Read<u64> {
         let mut count: u64 = 0;
         for shift in (0..64).step_by(7) {
             let byte = self.byte()?;
             count |= u64::from(byte & 0x7f) << shift;
             if byte & 0x80 == 0 {
-                return usize::try_from(count).map_err(|_| StateError::Damaged("a count too large"));
+                return Ok(count);
             }
         }
         Err(StateError::Damaged("a count too long"))

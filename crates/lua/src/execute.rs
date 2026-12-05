@@ -98,6 +98,7 @@ impl Machine {
             Opcode::NewTable => {
                 let table = self.heap.new_table();
                 self.set(base, a, Value::Table(table));
+                self.collect_if_due(self.frame().top());
             }
             Opcode::Method => {
                 let object = self.get(base, b);
@@ -212,7 +213,10 @@ impl Machine {
                 }
             }
             Opcode::Close => self.close_upvalues(base + a),
-            Opcode::Closure => self.closure_at(instruction, base),
+            Opcode::Closure => {
+                self.closure_at(instruction, base);
+                self.collect_if_due(self.frame().top());
+            }
         }
         Ok(None)
     }
@@ -306,6 +310,7 @@ impl Machine {
             }
             _ => {
                 self.set_slot(a, self.slot(b));
+                self.collect_if_due(self.frame().top());
                 Ok(None)
             }
         }

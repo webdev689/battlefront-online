@@ -1,11 +1,13 @@
 use std::sync::Arc;
 
 use crate::chunk::Proto;
+use crate::collect::code_size;
 use crate::error::{LuaError, position, register_name};
 use crate::function::{Closure, Code, Function, NativeClosure, NativeFunction, NativeId};
-use crate::heap::Heap;
+use crate::heap::{Heap, size};
 use crate::library::Draws;
 use crate::meta::Event;
+use crate::slots::Slots;
 use crate::thread::{Frame, Resumed, Returns, Status, Then, Thread};
 use crate::value::{TableId, ThreadId, Value};
 
@@ -23,11 +25,14 @@ pub(crate) const MAX_RUNS: usize = 200;
 #[derive(Debug)]
 pub struct Machine {
     pub heap: Heap,
-    pub(crate) threads: Vec<Thread>,
+    pub(crate) threads: Slots<Thread>,
     /// The thread running, or last to run.
     pub(crate) current: ThreadId,
-    /// The length `table.setn` gave each table without an `n` (5.0's `sizes`, held in its registry).
+    /// The length `table.setn` gave each table without an `n` (5.0's `sizes`, held in its registry): its keys
+    /// weak, so a table is not kept by its length.
     pub(crate) sizes: TableId,
+    /// The values the host keeps (5.0's registry, `LUA_REGISTRYINDEX`).
+    pub(crate) registry: TableId,
     /// What `print` wrote, until the host takes it.
     pub(crate) output: Vec<u8>,
     /// Where `math.random` takes its numbers, once the math library is opened.
@@ -50,6 +55,19 @@ pub struct Machine {
     pub(crate) calling_from_native: bool,
     /// The next function called is called as 5.0 calls through `luaD_call` (see [`Frame::boundary`]).
     pub(crate) calling_boundary: bool,
+    /// The natives running, the latest last.
+    pub(crate) natives_under_way: Vec<UnderWay>,
+    /// What the host's calls and resumes under way were given, held for the collector until each returns.
+    pub(crate) held: Vec<Value>,
+}
+
+/// A native running: the thread it runs in, where its arguments end there, and whether it holds values on Rust's
+/// stack that the collector does not see, as most do.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct UnderWay {
+    pub thread: ThreadId,
+    pub top: usize,
+    pub holding: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -79,12 +97,21 @@ impl Machine {
         let globals = heap.new_table();
         let event_names = Event::ALL.map(|event| heap.string(event.name().as_bytes()));
         let sizes = heap.new_table();
-        let main = Thread { status: Status::Running, ..Thread::new(globals) };
+        let (mode, keys) = (heap.string(b"__mode"), heap.string(b"k"));
+        let _ = heap.set(sizes, mode, keys);
+        heap.table_mut(sizes).set_metatable(Some(sizes));
+        let registry = heap.new_table();
+        let _ = heap.set(registry, Value::Number(0.0), Value::Number(0.0));
+        let mut threads = Slots::default();
+        threads.add(Thread { status: Status::Running, ..Thread::new(globals) });
+        heap.charge(size::THREAD);
+        heap.threshold = 4 * heap.in_use;
         Self {
             heap,
-            threads: vec![main],
+            threads,
             current: ThreadId(0),
             sizes,
+            registry,
             output: Vec::new(),
             draws: None,
             natives: Vec::new(),
@@ -97,6 +124,8 @@ impl Machine {
             native_from_lua: false,
             calling_from_native: false,
             calling_boundary: false,
+            natives_under_way: Vec::new(),
+            held: Vec::new(),
         }
     }
 
@@ -172,7 +201,9 @@ impl Machine {
     fn ready(&mut self, proto: Arc<Proto>) -> Arc<Code> {
         let constants = proto.constants.iter().map(|constant| self.constant_value(constant)).collect();
         let functions = proto.functions.iter().map(|inner| self.ready(Arc::clone(inner))).collect();
-        Arc::new(Code { proto, constants, functions })
+        let code = Code { proto, constants, functions };
+        self.heap.charge(code_size(&code));
+        Arc::new(code)
     }
 
     fn constant_value(&mut self, constant: &crate::chunk::Constant) -> Value {
@@ -186,9 +217,13 @@ impl Machine {
     }
 
     /// Calls a function from the host on the running thread, and gives its results (`lua_pcall`). An error leaves
-    /// the thread as it was before the call.
+    /// the thread as it was before the call. The function and arguments are held from the collector until it
+    /// returns, and what it gives until the next run: a value held longer is kept with [`Machine::keep`].
     pub fn call(&mut self, function: Value, arguments: &[Value]) -> Result<Vec<Value>, LuaError> {
         self.begin_run()?;
+        let held = self.held.len();
+        self.held.push(function);
+        self.held.extend_from_slice(arguments);
         let slot = self.thread().frames.last().map_or(0, Frame::top);
         let floor = self.thread().frames.len();
         self.place(slot, &[function]);
@@ -204,6 +239,7 @@ impl Machine {
             };
         self.native_running = native_running;
         self.runs.pop();
+        self.held.truncate(held);
         match result {
             Ok(Stop::Returned(values)) => Ok(values),
             Ok(Stop::Yielded(_)) => Err(self.message("attempt to yield across metamethod/C-call boundary")),
@@ -216,11 +252,11 @@ impl Machine {
     }
 
     /// A new thread, to run a function when first resumed, finding globals where the running thread does
-    /// (`lua_newthread`).
+    /// (`lua_newthread`). Kept by nothing until Lua holds it: the host keeps one with [`Machine::keep`].
     pub fn new_thread(&mut self, function: Value) -> ThreadId {
         let globals = self.globals();
-        self.threads.push(Thread { stack: vec![function], top: 1, ..Thread::new(globals) });
-        ThreadId(self.threads.len() - 1)
+        self.heap.charge(size::THREAD + size::STACK_SLOT);
+        ThreadId(self.threads.add(Thread { stack: vec![function], top: 1, ..Thread::new(globals) }))
     }
 
     /// Where a thread stands.
@@ -236,7 +272,8 @@ impl Machine {
     }
 
     /// Runs a thread until it yields or ends (`lua_resume`): its function is called with the arguments the first
-    /// time, and later they are what its yield returns. An error ends the thread.
+    /// time, and later they are what its yield returns. An error ends the thread. The arguments are held as
+    /// [`Machine::call`] holds them.
     pub fn resume(&mut self, thread: ThreadId, arguments: &[Value]) -> Result<Resumed, LuaError> {
         match self.threads[thread.0].status {
             Status::Dead => return Err(self.message("cannot resume dead coroutine")),
@@ -244,6 +281,8 @@ impl Machine {
             Status::Suspended => {}
         }
         self.begin_run()?;
+        let held = self.held.len();
+        self.held.extend_from_slice(arguments);
         let previous = self.current;
         self.threads[previous.0].status = Status::Normal;
         self.current = thread;
@@ -270,6 +309,7 @@ impl Machine {
         };
         self.native_running = native_running;
         self.runs.pop();
+        self.held.truncate(held);
         let status = if matches!(result, Ok(Stop::Yielded(_))) { Status::Suspended } else { Status::Dead };
         if status == Status::Dead {
             self.close_upvalues(0);

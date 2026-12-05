@@ -402,15 +402,19 @@ fn set_environment(machine: &mut Machine, function: FunctionId, arguments: Vec<V
     Ok(Outcome::Return(Vec::new()))
 }
 
-/// `gcinfo()`: 0 and 0, as the reference gives, where 5.0 gives the kilobytes in use and the mark that sets off a
-/// collection.
-fn garbage_info(_: &mut Machine, _: FunctionId, _: Vec<Value>) -> Result<Outcome, LuaError> {
-    Ok(Outcome::Return(vec![Value::Number(0.0), Value::Number(0.0)]))
+/// `gcinfo()` (`luaB_gcinfo`): the kilobytes in use and the kilobytes in use that set off the next collection, as
+/// C's `int` holds them (`lua_getgccount`, `lua_getgcthreshold`).
+fn garbage_info(machine: &mut Machine, _: FunctionId, _: Vec<Value>) -> Result<Outcome, LuaError> {
+    let kilobytes = |bytes: u64| Value::Number(f64::from((bytes >> 10) as u32 as i32));
+    Ok(Outcome::Return(vec![kilobytes(machine.heap.in_use), kilobytes(machine.heap.threshold)]))
 }
 
-/// `collectgarbage(limit)` (`luaB_collectgarbage`): its argument checked, and nothing done, as in the reference.
+/// `collectgarbage(limit)` (`luaB_collectgarbage`, `lua_setgcthreshold`): the next collection is set off at `limit`
+/// kilobytes in use, 0 by default, so at once where that is no more than is in use: as this native returns, when no
+/// other is under way. A negative limit sets none off.
 fn collect_garbage(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) -> Result<Outcome, LuaError> {
-    machine.optional_integer(function, &arguments, 1, 0)?;
+    let limit = machine.optional_integer(function, &arguments, 1, 0)?;
+    machine.heap.threshold = u64::try_from(limit).map_or(u64::MAX, |limit| limit << 10);
     Ok(Outcome::Return(Vec::new()))
 }
 

@@ -53,6 +53,9 @@ fn getn_takes_the_field_n_then_the_length_setn_gave_then_counts_to_the_first_nil
     let mut machine = tables();
     let (one, five) = (Value::Number(1.0), Value::Number(5.0));
     let (text_five, text_x) = (machine.string("5"), machine.string("x"));
+    // Held across the calls below, which the collector may run in.
+    machine.keep(text_five);
+    machine.keep(text_x);
     let cases = [
         (vec![], vec![], "0"),
         (vec![one, one, one], vec![], "3"),
@@ -125,6 +128,9 @@ fn concat_joins_strings_and_numbers_from_i_to_j_the_list_s_length_where_j_is_0()
     let mut machine = tables();
     let list = numbers(&mut machine, &[1.0, 2.0, 3.0]);
     let comma = machine.string(", ");
+    // Held across the calls below, which the collector may run in.
+    machine.keep(list);
+    machine.keep(comma);
     assert_eq!(called(&mut machine, "concat", &[list]), ["\"123\""]);
     assert_eq!(called(&mut machine, "concat", &[list, comma, Value::Number(2.0)]), ["\"2, 3\""]);
     let backwards = [list, comma, Value::Number(3.0), Value::Number(2.0)];

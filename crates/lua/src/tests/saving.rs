@@ -158,3 +158,27 @@ fn a_damaged_state_is_refused_and_changes_nothing() {
     assert_eq!(other.restore(&longer), Err(StateError::Damaged("bytes after its end")));
     assert_eq!(ticks(&mut other, 1), "other\n");
 }
+
+/// A state keeps the places the collector freed and its count of bytes, so a restored one makes the same places and
+/// collects when the saved one would.
+#[test]
+fn a_collected_state_restored_makes_and_collects_as_the_saved_one_would() {
+    let mut original = machine();
+    let script = "
+        local weak = setmetatable({}, {__mode = 'v'})
+        function tick()
+            local made = {}
+            for i = 1, 2000 do made[math.mod(i, 5)] = {i} weak[math.mod(i, 3)] = made[math.mod(i, 5)] end
+            print(tostring(made[1]), weak[0] and weak[0][1], gcinfo())
+        end
+    ";
+    run(&mut original, script);
+    ticks(&mut original, 2);
+    original.collect_garbage();
+    run(&mut original, "local churn = {} for i = 1, 300 do churn[i] = {} end");
+    let saved = original.save().unwrap();
+    let mut restored = machine();
+    restored.restore(&saved).unwrap();
+    assert_eq!(restored.save().unwrap(), saved);
+    assert_eq!(ticks(&mut restored, 4), ticks(&mut original, 4));
+}

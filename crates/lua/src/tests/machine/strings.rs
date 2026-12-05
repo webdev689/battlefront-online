@@ -313,6 +313,10 @@ fn upvalues() -> (Machine, Value) {
 fn dump_writes_a_lua_function_s_chunk_and_refuses_the_rest() {
     let (mut machine, story) = upvalues();
     let closures = machine.call(story, &[]).unwrap();
+    // Held across the calls below, which the collector may run in.
+    for value in [story, closures[0], closures[1]] {
+        machine.keep(value);
+    }
     let Value::Function(chunk) = story else { panic!("a function") };
     let crate::Function::Lua(loaded) = machine.heap.function(chunk) else { panic!("a Lua function") };
     let (proto, inner) = (Arc::clone(&loaded.code.proto), Arc::clone(&loaded.code.proto.functions[1]));

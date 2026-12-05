@@ -13,7 +13,8 @@ use crate::value::Value;
 impl Machine {
     /// The machine's whole state as bytes, to be given to [`Machine::restore`]: its heap, every thread, the running
     /// one and the rest, suspended ones in the middle of their calls, and each native named by its name. The same
-    /// state is written as the same bytes.
+    /// state is written as the same bytes. What no longer reaches is written too, until collected: a host wanting
+    /// the least collects garbage first.
     ///
     /// # Errors
     ///
@@ -25,7 +26,7 @@ impl Machine {
         let heap = &self.heap;
         let (strings, tables, functions, upvalues) = (heap.strings(), heap.tables(), heap.functions(), heap.upvalues());
         let mut saving = Saving::default();
-        for function in functions {
+        for (_, function) in functions.live() {
             match function {
                 Function::Lua(closure) => {
                     saving.code(&closure.code);
@@ -39,17 +40,30 @@ impl Machine {
             writer.count(count);
         }
         writer.count(self.threads.len());
+        let free: [Vec<usize>; 5] = [
+            strings.free().collect(),
+            upvalues.free().collect(),
+            tables.free().collect(),
+            functions.free().collect(),
+            self.threads.free().collect(),
+        ];
+        for places in free {
+            writer.count(places.len());
+            for place in places {
+                writer.count(place);
+            }
+        }
         writer.count(saving.natives.len());
         for &native in &saving.natives {
             writer.text(self.natives[native.0].0.as_bytes());
         }
-        for text in strings {
+        for (_, text) in strings.live() {
             writer.text(text);
         }
         for (code, inner) in &saving.codes {
             write_code(&mut writer, code, inner);
         }
-        for upvalue in upvalues {
+        for (_, upvalue) in upvalues.live() {
             match *upvalue {
                 Upvalue::Closed(value) => {
                     writer.byte(0);
@@ -62,7 +76,7 @@ impl Machine {
                 }
             }
         }
-        for table in tables {
+        for (_, table) in tables.live() {
             writer.optional(table.metatable().map(|metatable| metatable.0));
             let slots: Vec<_> = table.slots().collect();
             writer.count(slots.len());
@@ -74,14 +88,17 @@ impl Machine {
                 }
             }
         }
-        for function in functions {
+        for (_, function) in functions.live() {
             write_function(&mut writer, &saving, function);
         }
-        for thread in &self.threads {
+        for (_, thread) in self.threads.live() {
             write_thread(&mut writer, thread);
         }
-        writer.count(self.current.0);
-        writer.count(self.sizes.0);
+        for place in [self.current.0, self.sizes.0, self.registry.0] {
+            writer.count(place);
+        }
+        writer.big(heap.in_use);
+        writer.big(heap.threshold);
         Ok(writer.bytes)
     }
 }

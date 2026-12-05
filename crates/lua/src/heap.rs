@@ -2,17 +2,43 @@ use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher};
 
 use hashbrown::HashTable;
 
-use crate::function::{Function, Upvalue, UpvalueId};
-use crate::table::Table;
+use crate::function::{Function, NativeClosure, NativeId, Upvalue, UpvalueId};
+use crate::slots::Slots;
+use crate::table::{Table, TableError};
 use crate::value::{FunctionId, StringId, TableId, Value};
+
+/// About the bytes Lua 5.0 built for 32 bits takes for each part (`sizestring`, `sizeof(Table)`, `sizeof(Node)`,
+/// `sizeLclosure`, ...): the collector counts these, not what Rust allocates, so it collects at the same moments on
+/// every machine.
+pub(crate) mod size {
+    pub const STRING: u64 = 17;
+    pub const TABLE: u64 = 32;
+    pub const ENTRY: u64 = 28;
+    pub const CLOSURE: u64 = 28;
+    pub const CLOSURE_UPVALUE: u64 = 4;
+    pub const NATIVE: u64 = 16;
+    pub const NATIVE_VALUE: u64 = 12;
+    pub const UPVALUE: u64 = 24;
+    pub const THREAD: u64 = 100;
+    pub const STACK_SLOT: u64 = 12;
+    pub const CALL: u64 = 24;
+    pub const CODE: u64 = 72;
+    pub const WORD: u64 = 4;
+    pub const CONSTANT: u64 = 12;
+}
 
 /// Where a Lua state's strings, tables, functions and upvalues live, each named by its place.
 #[derive(Debug, Default)]
 pub struct Heap {
     strings: Strings,
-    tables: Vec<Table>,
-    functions: Vec<Function>,
-    upvalues: Vec<Upvalue>,
+    tables: Slots<Table>,
+    functions: Slots<Function>,
+    upvalues: Slots<Upvalue>,
+    /// The bytes in use, as [`size`] counts them: what was live at the last collection and all made since
+    /// (`nblocks`).
+    pub(crate) in_use: u64,
+    /// The bytes in use that set off the next collection (`GCthreshold`).
+    pub(crate) threshold: u64,
 }
 
 impl Heap {
@@ -23,7 +49,11 @@ impl Heap {
 
     /// The string of these bytes, the same one each time, as Lua 5.0 keeps each string once.
     pub fn string(&mut self, bytes: &[u8]) -> Value {
-        Value::String(self.strings.find_or_add(bytes))
+        let (string, made) = self.strings.find_or_add(bytes);
+        if made {
+            self.charge(size::STRING + bytes.len() as u64);
+        }
+        Value::String(string)
     }
 
     /// The bytes of a string.
@@ -34,8 +64,8 @@ impl Heap {
 
     /// A new, empty table.
     pub fn new_table(&mut self) -> TableId {
-        self.tables.push(Table::default());
-        TableId(self.tables.len() - 1)
+        self.charge(size::TABLE);
+        TableId(self.tables.add(Table::default()))
     }
 
     #[must_use]
@@ -43,13 +73,28 @@ impl Heap {
         &self.tables[table.0]
     }
 
+    /// A table to change. A key set through [`Heap::set`] is counted as the collector counts what is made.
     pub fn table_mut(&mut self, table: TableId) -> &mut Table {
         &mut self.tables[table.0]
     }
 
+    /// Sets a table's value under a key, as [`Table::set`] does, counting the slot a new key takes.
+    ///
+    /// # Errors
+    ///
+    /// Where the key is nil or NaN.
+    pub fn set(&mut self, table: TableId, key: Value, value: Value) -> Result<(), TableError> {
+        let table = &mut self.tables[table.0];
+        let before = table.slot_count();
+        table.set(key, value)?;
+        let grown = table.slot_count().saturating_sub(before);
+        self.charge(size::ENTRY * grown as u64);
+        Ok(())
+    }
+
     pub fn new_function(&mut self, function: Function) -> FunctionId {
-        self.functions.push(function);
-        FunctionId(self.functions.len() - 1)
+        self.charge(function_size(&function));
+        FunctionId(self.functions.add(function))
     }
 
     #[must_use]
@@ -61,42 +106,9 @@ impl Heap {
         &mut self.functions[function.0]
     }
 
-    /// Each string in its place, as a saved state keeps them, and the tables, functions and upvalues alike.
-    pub(crate) fn strings(&self) -> &[Box<[u8]>] {
-        &self.strings.texts
-    }
-
-    pub(crate) fn tables(&self) -> &[Table] {
-        &self.tables
-    }
-
-    pub(crate) fn functions(&self) -> &[Function] {
-        &self.functions
-    }
-
-    pub(crate) fn upvalues(&self) -> &[Upvalue] {
-        &self.upvalues
-    }
-
-    /// A heap of these strings, each in its place. None where a string is there twice, as each is kept once.
-    pub(crate) fn with_strings(strings: &[Box<[u8]>]) -> Option<Self> {
-        let mut heap = Self::default();
-        for (place, text) in strings.iter().enumerate() {
-            if heap.strings.find_or_add(text).0 != place {
-                return None;
-            }
-        }
-        Some(heap)
-    }
-
-    /// Gives the heap its tables, functions and upvalues, each in its place.
-    pub(crate) fn set_parts(&mut self, tables: Vec<Table>, functions: Vec<Function>, upvalues: Vec<Upvalue>) {
-        (self.tables, self.functions, self.upvalues) = (tables, functions, upvalues);
-    }
-
     pub(crate) fn new_upvalue(&mut self, upvalue: Upvalue) -> UpvalueId {
-        self.upvalues.push(upvalue);
-        UpvalueId(self.upvalues.len() - 1)
+        self.charge(size::UPVALUE);
+        UpvalueId(self.upvalues.add(upvalue))
     }
 
     pub(crate) fn upvalue(&self, upvalue: UpvalueId) -> Upvalue {
@@ -106,27 +118,110 @@ impl Heap {
     pub(crate) fn upvalue_mut(&mut self, upvalue: UpvalueId) -> &mut Upvalue {
         &mut self.upvalues[upvalue.0]
     }
+
+    /// Counts bytes made since the last collection.
+    pub(crate) const fn charge(&mut self, bytes: u64) {
+        self.in_use = self.in_use.saturating_add(bytes);
+    }
+
+    /// Each string in its place, as a saved state keeps them, and the tables, functions and upvalues alike.
+    pub(crate) const fn strings(&self) -> &Slots<Box<[u8]>> {
+        &self.strings.texts
+    }
+
+    pub(crate) const fn tables(&self) -> &Slots<Table> {
+        &self.tables
+    }
+
+    pub(crate) const fn functions(&self) -> &Slots<Function> {
+        &self.functions
+    }
+
+    pub(crate) const fn upvalues(&self) -> &Slots<Upvalue> {
+        &self.upvalues
+    }
+
+    /// A heap of these strings, each in its place. None where a string is there twice, as each is kept once.
+    pub(crate) fn with_strings(texts: Slots<Box<[u8]>>) -> Option<Self> {
+        let mut strings = Strings { texts, ..Strings::default() };
+        for (place, text) in strings.texts.live() {
+            let hash = strings.hashing.hash_one(text);
+            let texts = &strings.texts;
+            if strings.places.find(hash, |&other| *texts[other] == **text).is_some() {
+                return None;
+            }
+            let hashing = &strings.hashing;
+            strings.places.insert_unique(hash, place, |&place| hashing.hash_one(&*texts[place]));
+        }
+        Some(Self { strings, ..Self::default() })
+    }
+
+    /// Gives the heap its tables, functions and upvalues, each in its place.
+    pub(crate) fn set_parts(&mut self, tables: Slots<Table>, functions: Slots<Function>, upvalues: Slots<Upvalue>) {
+        (self.tables, self.functions, self.upvalues) = (tables, functions, upvalues);
+    }
+
+    pub(crate) fn tables_mut(&mut self) -> &mut [Table] {
+        self.tables.items_mut()
+    }
+
+    pub(crate) fn upvalues_mut(&mut self) -> &mut [Upvalue] {
+        self.upvalues.items_mut()
+    }
+
+    /// Frees each part not marked, its place given to the next made of its kind.
+    pub(crate) fn sweep(&mut self, strings: &[bool], tables: &[bool], functions: &[bool], upvalues: &[bool]) {
+        self.strings.sweep(strings);
+        self.tables.sweep(tables, Table::default);
+        self.functions.sweep(functions, free_function);
+        self.upvalues.sweep(upvalues, || Upvalue::Closed(Value::Nil));
+    }
+}
+
+/// What a freed function's place holds: a native that is none, never called, as nothing names the place.
+pub(crate) fn free_function() -> Function {
+    Function::Native(NativeClosure { native: NativeId(usize::MAX), upvalues: Vec::new() })
+}
+
+/// The bytes a function takes, as [`size`] counts them.
+pub(crate) fn function_size(function: &Function) -> u64 {
+    match function {
+        Function::Lua(closure) => size::CLOSURE + size::CLOSURE_UPVALUE * closure.upvalues.len() as u64,
+        Function::Native(native) => size::NATIVE + size::NATIVE_VALUE * native.upvalues.len() as u64,
+    }
 }
 
 /// Each string once, found by its bytes. The hash only finds; nothing is ever walked in its order.
 #[derive(Debug, Default)]
 struct Strings {
-    texts: Vec<Box<[u8]>>,
+    texts: Slots<Box<[u8]>>,
     places: HashTable<usize>,
     hashing: BuildHasherDefault<DefaultHasher>,
 }
 
 impl Strings {
-    fn find_or_add(&mut self, bytes: &[u8]) -> StringId {
+    /// The string of these bytes, and whether it was made now.
+    fn find_or_add(&mut self, bytes: &[u8]) -> (StringId, bool) {
         let hash = self.hashing.hash_one(bytes);
         let texts = &self.texts;
         if let Some(&place) = self.places.find(hash, |&place| *texts[place] == *bytes) {
-            return StringId(place);
+            return (StringId(place), false);
         }
-        let place = self.texts.len();
-        self.texts.push(bytes.into());
+        let place = self.texts.add(bytes.into());
         let (texts, hashing) = (&self.texts, &self.hashing);
         self.places.insert_unique(hash, place, |&place| hashing.hash_one(&*texts[place]));
-        StringId(place)
+        (StringId(place), true)
+    }
+
+    /// Frees each string not marked, no longer found by its bytes.
+    fn sweep(&mut self, kept: &[bool]) {
+        for (place, text) in self.texts.items().iter().enumerate() {
+            if !kept[place]
+                && let Ok(found) = self.places.find_entry(self.hashing.hash_one(text), |&other| other == place)
+            {
+                found.remove();
+            }
+        }
+        self.texts.sweep(kept, Box::default);
     }
 }
