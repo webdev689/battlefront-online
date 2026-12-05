@@ -2,7 +2,8 @@
 
 The machine that runs the game's Lua 5.0: `crates/lua`, our own ([[Lua Machine]], [[The Lua Machine Is Claude's
 Call]]). It follows the reference's Lua (`lua.js` over Fengari, a Lua 5.3); where that departs from 5.0, it follows
-5.0 ([[Porting]], step 7), and each such departure is listed here. Built so far: values and tables.
+5.0 ([[Porting]], step 7), and each such departure is listed here. Built so far: values, tables, and reading compiled
+chunks.
 
 ## Values
 
@@ -41,9 +42,46 @@ Claude's calls, for the owner to change:
   whole battles be checked against the reference.
 - A table drops the slots of removed keys once they outnumber its keys, when a new key is set. Its order is kept.
 
+## Compiled chunks
+
+The game's scripts ship compiled by 5.0. The machine reads a chunk as 5.0 loads it (`lundump.c`), checks its code
+as 5.0 does (`luaG_checkcode`), and will run it as it is, where the reference turns it back into source for Fengari
+(`lua50.js`). A chunk refused is refused in 5.0's words, naming it.
+
+Read as the reference reads them, beyond what 5.0 reads: version 0x51; a signature ending `p`, with a number more
+after each function's line; true and false among the constants; numbers of 4 bytes, made doubles.
+
+Where the reference departs from 5.0, the machine follows 5.0:
+
+- A chunk written big-endian is read, where the reference refuses it.
+- Bytes after the chunk are left unread, where the reference refuses the chunk.
+- Refused, where the reference reads on unchecked: sizes in the header other than 5.0's, a test number in the header
+  not 5.0's, a count below 0, upvalue names not one for each upvalue, and code 5.0 refuses: a register past 250, a constant,
+  upvalue or function the function lacks, a jump out of its code, a test not followed by its jump.
+
+Claude's calls, for the owner to change:
+
+- A function using more registers than it counts runs with those it uses, where 5.0 refuses it. 5.0.0's compiler
+  counts one too few for a `local function` inside a function (69 of 283 chunks compiled from random programs), and
+  the reference, which checks no code, runs it.
+- Refused, where 5.0 lets it through and would then read outside the function: no code, an operation past the 35,
+  parameters past the 250 registers, the start of a `for ... in` jumping out of the code, and the chunk's own
+  function asking for upvalues.
+- Functions nest 200 deep at most, counting the chunk's own. What 5.0 compiles nests less deeply; 5.0's loader and
+  the reference read deeper, until each runs out of stack.
+- A count of locals, constants or functions larger than the rest of the chunk can hold is refused when the chunk
+  ends, where 5.0 may first run out of memory making room for them.
+
 ## Checked
 
 24,500 random programs of setting, reading and clearing keys (whole numbers, fractions, -0, large numbers, strings,
 booleans, tables, nil and NaN), lengths, `next`, and walks by `pairs` and by `next` that clear, set and add keys as
 they go, run by the reference's own Lua (its Fengari, with `pairsLua50`) and by the machine: no differences, but
 `next` from NaN, where the machine gives 5.0's answer, checked against 5.0 itself, built from Lua's own source.
+
+Compiled chunks: 1,743 chunks compiled by 5.0 from random programs, read and written back as 5.0 writes them, the same
+to the byte, and read as the reference's `lua50.js` reads them, every count, constant, function and instruction the
+same. About 22,000 damaged chunks judged by 5.0 and by the machine: the same verdict and message, but where listed
+above, and where 5.0 says it expects version 5.0 at most and the machine 5.1. Against the reference on 5,490 damaged
+chunks: every chunk both read is read the same; the machine refuses what the reference reads unchecked. Not checked
+against a later 5.0 than 5.0.0, such as 5.0.3, which the game may have been compiled with.

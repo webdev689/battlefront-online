@@ -29,7 +29,9 @@ Where the port stands.
   on random and damaged files, with no difference but the lights' directions in their last bits. Tested offline.
 - `crates/lua`, the first step of our own Lua 5.0 machine ([[Lua]]): values, the heap, strings kept once, tables in
   the reference's order and walked as its `pairs` walks them; checked against the reference's own Lua on random
-  programs, with no difference but where it follows 5.0. Tested offline.
+  programs, with no difference but where it follows 5.0. Compiled 5.0 chunks read and their code checked as 5.0
+  checks it, against 5.0.0 itself and the reference's `lua50.js` on chunks compiled from random programs and
+  damaged ones, each difference listed. Tested offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `664616f`.
 - The [[Port Map]]: all 684 code files of the reference, each with its authority and where its port goes, held whole
   by the repo checks; and its [[Gaps]], the 48 features to fill.
@@ -39,8 +41,8 @@ Where the port stands.
 The formats the rules read are ported. Next:
 
 1. `crates/lua`, our own Lua 5.0 machine ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]), in steps, each
-   checked against the reference's Fengari path and, where they differ, Lua 5.0 itself: next, 5.0's compiled chunks
-   and its 35 instructions, with threads as data and runs counted; then the libraries the scripts use; the 5.0
+   checked against the reference's Fengari path and, where they differ, Lua 5.0 itself: next, running 5.0's 35
+   instructions, with threads as data and runs counted; then the libraries the scripts use; the 5.0
    parser for mods' source; whole states saved and read back; the bridge to the engine. A table's keys are set in
    the reference's order: Fengari sets a constructor's list last to first, 50 at a time, where 5.0's chunks hold 32.
 2. Particle systems in `models` (`parseParticles`), the last format part, which only the client's effects read.
@@ -50,4 +52,6 @@ memory. The first check against the operator's copy comes with the bake.
 
 ## Open questions
 
-None.
+- May Lua 5.0.3 be run to check the machine against? The game was likely compiled by a later 5.0 than the 5.0.0
+  built here. Building it needs `www.lua.org` allowed in this environment's network; running the prebuilt
+  WebAssembly 5.0.3 from npm (`lua-wasm-bindings`) needs a permission rule, as the session's safety check stopped it.
