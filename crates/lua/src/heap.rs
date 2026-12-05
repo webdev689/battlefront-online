@@ -2,14 +2,17 @@ use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher};
 
 use hashbrown::HashTable;
 
+use crate::function::{Function, Upvalue, UpvalueId};
 use crate::table::Table;
-use crate::value::{StringId, TableId, Value};
+use crate::value::{FunctionId, StringId, TableId, Value};
 
-/// Where a Lua state's strings and tables live, each named by its place.
+/// Where a Lua state's strings, tables, functions and upvalues live, each named by its place.
 #[derive(Debug, Default)]
 pub struct Heap {
     strings: Strings,
     tables: Vec<Table>,
+    functions: Vec<Function>,
+    upvalues: Vec<Upvalue>,
 }
 
 impl Heap {
@@ -42,6 +45,33 @@ impl Heap {
 
     pub fn table_mut(&mut self, table: TableId) -> &mut Table {
         &mut self.tables[table.0]
+    }
+
+    pub fn new_function(&mut self, function: Function) -> FunctionId {
+        self.functions.push(function);
+        FunctionId(self.functions.len() - 1)
+    }
+
+    #[must_use]
+    pub fn function(&self, function: FunctionId) -> &Function {
+        &self.functions[function.0]
+    }
+
+    pub fn function_mut(&mut self, function: FunctionId) -> &mut Function {
+        &mut self.functions[function.0]
+    }
+
+    pub(crate) fn new_upvalue(&mut self, upvalue: Upvalue) -> UpvalueId {
+        self.upvalues.push(upvalue);
+        UpvalueId(self.upvalues.len() - 1)
+    }
+
+    pub(crate) fn upvalue(&self, upvalue: UpvalueId) -> Upvalue {
+        self.upvalues[upvalue.0]
+    }
+
+    pub(crate) fn upvalue_mut(&mut self, upvalue: UpvalueId) -> &mut Upvalue {
+        &mut self.upvalues[upvalue.0]
     }
 }
 

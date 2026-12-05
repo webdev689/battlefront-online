@@ -78,6 +78,12 @@ impl fmt::Display for TableError {
 impl std::error::Error for TableError {}
 
 impl Table {
+    /// Whether a value can be a key: any but nil and NaN.
+    #[must_use]
+    pub fn valid_key(key: Value) -> bool {
+        Key::of(key).is_some()
+    }
+
     /// The value under a key, nil if there is none; a nil or NaN key has none (`rawget`).
     #[must_use]
     pub fn get(&self, key: Value) -> Value {

@@ -27,7 +27,7 @@ fn code_within_its_function_is_taken() {
 fn a_function_using_more_registers_than_it_counts_runs_with_those_it_uses() {
     // As 5.0.0's compiler writes `local function f(a, b) local function g() end end`: g goes in a third register.
     let mut proto = function(vec![abx(Opcode::Closure, 2, 0), returns()]);
-    proto.functions = vec![function(vec![returns()])];
+    proto.functions = vec![function(vec![returns()]).into()];
     let read = read_chunk(&chunk(&proto, LUA_5_0)).unwrap();
     assert_eq!((read.max_stack, read.registers), (2, 3));
     assert_eq!(code(vec![abc(Opcode::Move, 249, 0, 0), returns()]), Ok(()));
@@ -56,7 +56,7 @@ fn code_reaching_outside_its_function_is_refused_as_5_0_refuses_it() {
     let mut closure = function(vec![abx(Opcode::Closure, 0, 0), abc(Opcode::Not, 0, 0, 0), returns()]);
     let mut inner = function(vec![returns()]);
     inner.upvalue_count = 1;
-    closure.functions = vec![inner];
+    closure.functions = vec![inner.into()];
     assert_eq!(verdict(&closure), bad);
     closure.code[1] = abc(Opcode::Move, 0, 1, 0);
     assert_eq!(verdict(&closure), Ok(()));

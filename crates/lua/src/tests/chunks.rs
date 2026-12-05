@@ -9,28 +9,28 @@ use crate::{Constant, Instruction, Opcode, Proto};
 
 /// How a chunk is written: 5.0's own layout unless changed.
 #[derive(Clone, Copy)]
-struct Layout {
+pub(super) struct Layout {
     letter: u8,
     version: u8,
     big_endian: bool,
     number_size: usize,
 }
 
-const LUA_5_0: Layout = Layout { letter: b'a', version: 0x50, big_endian: false, number_size: 8 };
+pub(super) const LUA_5_0: Layout = Layout { letter: b'a', version: 0x50, big_endian: false, number_size: 8 };
 
 fn opcode_number(opcode: Opcode) -> u32 {
     (0..64).find(|&number| Instruction(number).opcode() == Some(opcode)).unwrap()
 }
 
-fn abc(opcode: Opcode, a: u32, b: u32, argument_c: u32) -> Instruction {
+pub(super) fn abc(opcode: Opcode, a: u32, b: u32, argument_c: u32) -> Instruction {
     Instruction(opcode_number(opcode) | a << 24 | b << 15 | argument_c << 6)
 }
 
-fn abx(opcode: Opcode, a: u32, bx: u32) -> Instruction {
+pub(super) fn abx(opcode: Opcode, a: u32, bx: u32) -> Instruction {
     Instruction(opcode_number(opcode) | a << 24 | bx << 6)
 }
 
-fn asbx(opcode: Opcode, a: u32, sbx: i32) -> Instruction {
+pub(super) fn asbx(opcode: Opcode, a: u32, sbx: i32) -> Instruction {
     abx(opcode, a, (sbx + 131_071).cast_unsigned())
 }
 
@@ -57,7 +57,7 @@ fn returns() -> Instruction {
     abc(Opcode::Return, 0, 1, 0)
 }
 
-fn chunk(proto: &Proto, layout: Layout) -> Vec<u8> {
+pub(super) fn chunk(proto: &Proto, layout: Layout) -> Vec<u8> {
     let mut out = Writer { out: b"\x1bLu".to_vec(), layout };
     out.out.extend([layout.letter, layout.version, u8::from(!layout.big_endian), 4, 4, 4, 6, 8, 9, 9]);
     out.out.push(u8::try_from(layout.number_size).unwrap());

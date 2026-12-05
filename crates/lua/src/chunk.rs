@@ -22,7 +22,7 @@ pub struct Proto {
     pub locals: Vec<Local>,
     pub upvalue_names: Vec<Box<[u8]>>,
     pub constants: Vec<Constant>,
-    pub functions: Vec<Proto>,
+    pub functions: Vec<Arc<Proto>>,
     pub code: Vec<Instruction>,
 }
 
@@ -144,7 +144,7 @@ pub fn read_chunk(bytes: &[u8]) -> Result<Proto, ChunkError> {
         function.registers = check_code(&function).ok_or(ChunkError::BadCode)?;
         match parents.pop() {
             Some((mut parent, parent_waiting)) => {
-                parent.functions.push(function);
+                parent.functions.push(Arc::new(function));
                 (function, waiting) = (parent, parent_waiting);
             }
             // The chunk's function is called with no upvalues, so it may use none.
