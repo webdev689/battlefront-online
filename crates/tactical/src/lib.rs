@@ -1,9 +1,9 @@
 //! The rules both kinds of battle share: so far, diminishing firepower ([`DiminishingFirepower`]), which ability modes
-//! let a hardpoint fire and how fast ([`mode_allows`]), the survivors a dying object leaves ([`survivor_picks`]), the
-//! combat modifiers on units ([`CombatMods`]) with the sources that give them ([`bonus_sources`]), how projectiles fly
-//! ([`intercept`], [`rocket_path`], [`sweep`] and the rest), the mods their hits put on units ([`ProjectileMods`]),
-//! the bonus paid to teams behind ([`losing_side_bonus`]), and what building costs by a battle's rules
-//! ([`tactical_cost`]).
+//! let a hardpoint fire and how fast ([`mode_allows`]), units that swap weapons ([`swap_mode`]), the survivors a dying
+//! object leaves ([`survivor_picks`]), the combat modifiers on units ([`CombatMods`]) with the sources that give them
+//! ([`bonus_sources`]), how projectiles fly ([`intercept`], [`rocket_path`], [`sweep`] and the rest), the mods their
+//! hits put on units ([`ProjectileMods`]), targeting priorities ([`priority_of`]), the bonus paid to teams behind
+//! ([`losing_side_bonus`]), and what building costs by a battle's rules ([`tactical_cost`]).
 
 mod bonus_sources;
 mod build_costs;
@@ -19,6 +19,7 @@ mod rocket_paths;
 mod survivors;
 #[cfg(test)]
 mod tests;
+mod weapon_swap;
 
 pub use bonus_sources::{BonusSource, CombatBonus, LAND, SPACE, bonus_sources, combat_bonus};
 pub use build_costs::{build_list_tag, pad_cost, tactical_cost};
@@ -36,3 +37,4 @@ pub use priorities::{priority_of, priority_set};
 pub use projectile_mods::{ProjectileMod, ProjectileMods, Struck};
 pub use rocket_paths::{Ground, Path, boomerang_path, rocket_path};
 pub use survivors::survivor_picks;
+pub use weapon_swap::{fire_number, fixed_muzzle, starting_weapon, swap_mode, swapped, thrown_reach};
