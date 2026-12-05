@@ -1,5 +1,6 @@
 //! Each rule through its public functions, on databases built in memory; the expected values are the reference's own.
 
+mod battle_powers;
 mod beacons;
 mod build_costs;
 mod combat;

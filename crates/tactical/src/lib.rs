@@ -3,9 +3,10 @@
 //! object leaves ([`survivor_picks`]), the combat modifiers on units ([`CombatMods`]) with the sources that give them
 //! ([`bonus_sources`]), how projectiles fly ([`intercept`], [`rocket_path`], [`sweep`] and the rest), the mods their
 //! hits put on units ([`ProjectileMods`]), targeting priorities ([`priority_of`]), the bonus paid to teams behind
-//! ([`losing_side_bonus`]), what building costs by a battle's rules ([`tactical_cost`]), and map beacons
-//! ([`Beacons`]).
+//! ([`losing_side_bonus`]), what building costs by a battle's rules ([`tactical_cost`]), map beacons
+//! ([`Beacons`]), and the powers stories switch in battle ([`BattlePowers`]).
 
+mod battle_powers;
 mod beacons;
 mod bonus_sources;
 mod build_costs;
@@ -23,6 +24,7 @@ mod survivors;
 mod tests;
 mod weapon_swap;
 
+pub use battle_powers::BattlePowers;
 pub use beacons::{Beacon, Beacons, beacon_type};
 pub use bonus_sources::{BonusSource, CombatBonus, LAND, SPACE, bonus_sources, combat_bonus};
 pub use build_costs::{build_list_tag, pad_cost, tactical_cost};
