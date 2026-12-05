@@ -7,7 +7,7 @@ use super::auxiliary::c_int;
 use super::pattern::{Failure, Matcher, Piece};
 use crate::dump::write_chunk;
 use crate::error::LuaError;
-use crate::function::{Function, NativeFunction, NativeId, Outcome};
+use crate::function::{Function, NativeFunction, Outcome};
 use crate::machine::Machine;
 use crate::value::{FunctionId, Value};
 
@@ -35,7 +35,7 @@ impl Machine {
         ];
         for (name, function) in natives {
             let native = self.register_native(name, function);
-            let upvalues = if name == "gfind" { vec![Value::Number(found.0 as f64)] } else { Vec::new() };
+            let upvalues = if name == "gfind" { vec![self.native_function(found, Vec::new())] } else { Vec::new() };
             let value = self.native_function(native, upvalues);
             let key = self.string(name);
             let _ = self.heap.table_mut(library).set(key, value);
@@ -211,11 +211,11 @@ fn gfind(machine: &mut Machine, function: FunctionId, arguments: Vec<Value>) -> 
     let Function::Native(native) = machine.heap.function(function) else {
         return Err(machine.library_error("string.gfind is a native"));
     };
-    let [Value::Number(step)] = native.upvalues[..] else {
+    let Some(step) = native.upvalues.first().and_then(|&step| machine.native_of(step)) else {
         return Err(machine.library_error("string.gfind is a native"));
     };
     let upvalues = vec![Value::String(text), Value::String(pattern), Value::Number(0.0)];
-    Ok(Outcome::Return(vec![machine.native_function(NativeId(step as usize), upvalues)]))
+    Ok(Outcome::Return(vec![machine.native_function(step, upvalues)]))
 }
 
 /// A function `string.gfind` made (`gfind_aux`): the next match from where the last ended, a step on past an empty

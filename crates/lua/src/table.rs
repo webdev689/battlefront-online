@@ -153,6 +153,34 @@ impl Table {
         self.metatable = metatable;
     }
 
+    /// Each slot in order, as a saved state keeps it: its key, its value, and for a removed key whether it can still
+    /// be walked on from.
+    pub(crate) fn slots(&self) -> impl Iterator<Item = (Value, Value, bool)> + '_ {
+        self.slots.iter().enumerate().map(|(place, slot)| {
+            let walkable =
+                slot.value.is_nil() && Key::of(slot.key).and_then(|key| self.removed.get(&key)) == Some(&place);
+            (slot.key, slot.value, walkable)
+        })
+    }
+
+    /// A table of slots as [`Table::slots`] gives them. None where a key cannot be one, a key in the table or one
+    /// that can be walked on from is there twice, or a slot with a value is marked removed.
+    pub(crate) fn from_slots(slots: &[(Value, Value, bool)], metatable: Option<TableId>) -> Option<Self> {
+        let mut table = Self { metatable, ..Self::default() };
+        for (place, &(key, value, walkable)) in slots.iter().enumerate() {
+            let found = Key::of(key)?;
+            if !value.is_nil() {
+                if walkable || table.places.insert(found, place).is_some() {
+                    return None;
+                }
+            } else if walkable && table.removed.insert(found, place).is_some() {
+                return None;
+            }
+            table.slots.push(Slot { key, value });
+        }
+        table.removed.keys().all(|key| !table.places.contains_key(key)).then_some(table)
+    }
+
     /// Drops the slots of removed keys once they outnumber the keys, keeping the order. Only when a new key is set,
     /// when no removed key can be walked on from.
     fn compact(&mut self) {

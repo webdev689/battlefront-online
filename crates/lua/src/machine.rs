@@ -139,6 +139,18 @@ impl Machine {
         Value::Function(self.heap.new_function(Function::Native(NativeClosure { native, upvalues })))
     }
 
+    /// The native a function value runs. A native that makes functions of another keeps the other as a function
+    /// among its values, not by its place among the natives, which a machine a state is restored into may not share.
+    pub(crate) fn native_of(&self, value: Value) -> Option<NativeId> {
+        match value {
+            Value::Function(function) => match self.heap.function(function) {
+                Function::Native(native) => Some(native.native),
+                Function::Lua(_) => None,
+            },
+            _ => None,
+        }
+    }
+
     /// Sets how many steps a call from the host may run.
     pub const fn set_run_limit(&mut self, steps: u64) {
         self.limit = steps;
@@ -270,6 +282,11 @@ impl Machine {
             Stop::Yielded(values) => Ok(Resumed::Yielded(values)),
             Stop::Returned(values) => Ok(Resumed::Returned(values)),
         }
+    }
+
+    /// Whether a run is under way: a native is running, or the host's call has not returned.
+    pub(crate) fn run_under_way(&self) -> bool {
+        !self.runs.is_empty()
     }
 
     /// Starts a run from the host, or one inside another: the outermost starts the count of steps.

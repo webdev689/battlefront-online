@@ -22,6 +22,7 @@ mod number;
 mod opcodes;
 mod operations;
 mod pairs;
+mod state;
 mod table;
 #[cfg(test)]
 mod tests;
@@ -38,6 +39,7 @@ pub use machine::{Machine, RUN_LIMIT};
 pub use number::{number_to_string, string_to_number};
 pub use opcodes::{CONSTANT_BASE, Format, Instruction, LIST_BATCH, MAX_STACK, Mode, Opcode};
 pub use pairs::Pairs;
+pub use state::StateError;
 pub use table::{Table, TableError};
 pub use thread::{Resumed, Status};
 pub use value::{FunctionId, StringId, TableId, ThreadId, UserdataId, Value};

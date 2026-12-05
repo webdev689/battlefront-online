@@ -3,8 +3,8 @@
 The machine that runs the game's Lua 5.0: `crates/lua`, our own
 ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]). It follows the reference's Lua (`lua.js` over Fengari, a
 Lua 5.3); where that departs from 5.0, it follows 5.0 ([[Porting]], step 7), and each such departure is listed here.
-Built so far: values, tables, reading compiled chunks, running and writing them, compiling source, and the base,
-coroutine, table, math and string libraries.
+Built so far: values, tables, reading compiled chunks, running and writing them, compiling source, whole states saved
+and restored, and the base, coroutine, table, math and string libraries.
 
 ## Values
 
@@ -147,6 +147,33 @@ Claude's calls, for the owner to change:
   error of the run, so an `xpcall` handler around the `loadstring` is called on it first.
 - `require` comes with the engine: the reference gives each script's globals a `require` of its own that loads the
   game's scripts by name (`requireFunction`), where 5.0's searches `LUA_PATH` for files.
+
+## Saved states
+
+A machine's whole state is written as bytes and read back (`save`, `restore`): its heap, every thread, suspended ones
+in the middle of their calls, and each native, named by its name. The reference does it by walking Fengari's objects
+(`luapersist.js`). Everything keeps its place, so a restored value names what it named, `tostring` writes a table as
+it did, and a restored state saves as the same bytes. Natives are found by name among those of the machine restored
+into, so the host opens the same libraries first; that machine keeps its own `math.random` source, run limit and
+output. A state is saved and restored between runs, never from a native.
+
+A state may come from anywhere, so all of it is checked before the machine takes any of it: every place and count,
+each function's code as a chunk's is checked, each table's keys, and each thread as a state between runs leaves it.
+The thread last to run is running, with no calls under way; every other is dead, not begun, or suspended where it
+yielded, each of its calls made by a `CALL` of the one below. A damaged state is refused whole.
+
+Claude's calls, for the owner to change:
+
+- The format is the machine's own: places and counts in LEB128, numbers as their 8 bytes. A change to it is a new
+  signature, so an older state is refused rather than misread; carrying saves across formats is `saves`' work, as
+  `savegame.js` upgrades its own.
+- The whole heap is saved, what scripts no longer reach with it, until it is collected.
+- A native that makes functions of another (`pairs`, `gfind`, `coroutine.wrap`) keeps the other as a function, not as
+  its place among the machine's natives, which another machine need not share.
+- Two natives of one name are refused when a state calls either, as a save could not tell them apart.
+- Engine objects in a state come with the bridge to the engine. The reference names the values there when a script
+  began (the libraries, the engine's functions) by their path from the globals rather than saving them, and saves a
+  value it cannot name as nil, listing it.
 
 ## Libraries
 
@@ -310,6 +337,13 @@ random (about 4,850 refused, in more than 40 messages, nesting near the limits a
 run the same. Huge sources (a jump too long, too many constants, 300 arguments): the same. `loadstring`: 99
 programs written for its edges, run by 5.0.3 and by the machine: the same, but a chunk of version 0x51, which the
 machine reads (above), and the run limit's position, which the 5.0 run raises from a hook.
+
+Saved states: 2,300 random programs whose state lives between calls (threads suspended deep in calls and loops,
+walks of `pairs` and `gfind` part-way, upvalues open on suspended threads, keys removed mid-walk, environments of
+their own, `loadstring` and `string.dump` functions, `table.setn` lengths, `math.random`), each called 25 times
+straight and again with its state saved and restored into a fresh machine before each call: the same, every one,
+and every restored state saved as the bytes it came from. 100,000 damaged copies of their states: 81,940 refused,
+each saying what was wrong, and 18,060 restored and run on, none a failure of the machine.
 
 The reference, on the same 12,200 programs, messages set aside: as written, the same as 5.0.0 on 5,519; mended, on
 10,999. Of the other 1,201, 1,117 differ as Fengari does when it runs the program from its source, and the 84 left,
