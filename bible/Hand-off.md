@@ -74,6 +74,10 @@ Where the port stands.
   lifetimes, from `beacons.js`: the same on 20,000 random battles, 840,000 checks. Story power switches in battle,
   from `battlepowers.js`: the same on 100,000 random runs, 3,000,000 checks. Victory requests and their countdown,
   from `tacticalvictory.js`: the same on 100,000 random battles, 6,000,000 checks. Tested offline.
+- `crates/space`, space battles' rules ([[Space]]), begun with what the world's projectile step stands on: the units
+  a shot can hit filed by map cell, from `hitgrid.js`, and the rows of shots in flight, from `shots.js`'s store: the
+  same as the reference on 20,300 random grids and 20,300 random runs of shots, 26,113,850 checks, and no failure on
+  4,000 grids of extreme input. Tested offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
   run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
   12,200 programs with messages set aside, against 5,519 before, the rest Fengari's own ([[Lua]], Checked). The
@@ -98,8 +102,8 @@ The formats the rules read are ported, and the first rules crate begun. Next:
    the objects the rules both battles share act on, which the rest of `tactical`'s rows wait for (`bounty.js` once
    abilities are read, `retreat.js`, `tacticalautoresolve.js`, `tacticalbattle.js`, `tacticalobjects.js`). Every
    `tactical` row that stands alone is ported. The objects' plan is [[Architecture]], The battle's objects: space
-   first, the rows its world calls before it (next `hitgrid.js` and `shots.js`, into a new `space` crate), then the
-   world in slices, each checked against the reference's headless battle thread run in Node.
+   first, the rows its world calls before it (`hitgrid.js` and `shots.js` ported; next `spacegunner.js`, which
+   stands alone), then the world in slices, each checked against the reference's headless battle thread run in Node.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
 memory. The first check against the operator's copy comes with the bake.
