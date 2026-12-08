@@ -1,7 +1,7 @@
 # Space
 
-Space battles' rules: `crates/space`. So far what the world's projectile step stands on, and its squadrons' steering
-decisions ([[Architecture]], The battle's objects).
+Space battles' rules: `crates/space`. So far what the world's projectile step stands on, and its fighters' steering
+decisions and flight ([[Architecture]], The battle's objects).
 
 ## The hit grid
 
@@ -58,6 +58,28 @@ and 30 where it has none).
 - A fighter with a least speed never wants less. Hit, it wants that, or half its top speed where it guards a target
   and that is less.
 
+## Fighter flight
+
+`move_fighter` is `fighterflight.js`'s `moveFighter`: each step a fighter that asked to move on a course (`Course`, as
+`FighterMoves.request` takes it) looks ahead, then flies (`Flight`). `fly_toward` is its `flyRow` alone, as
+`FighterMoves.flyOne` flies a fighter with no look.
+
+- The look runs along the way it heads, as far as it turns in two seconds, twice that for a leader. It takes the
+  obstacles the world filed in its map cell (`ProbeGrid`, cells 1,024 units square) in the order filed, but itself
+  and any whose box on the map it is more than a step off. Each is looked at by its model's COLLISIONBOX, or else
+  its collision mesh. The first ahead is avoided; one whose box it is already inside ends the look.
+- Avoiding, it steers straight away from the obstacle's centre, at the speed it wants once hit, then goes on as it
+  heads for half a second.
+- Where its goal is more than 170 degrees round, a fighter with lift that may loop loops over: up where the goal's
+  climb is above its pitch, else down, rolling level, until the goal is within a quarter turn. Past the vertical it
+  comes out turned round and rolled over.
+- Otherwise, with a spin time (Space Battlefront) its turn builds over it, held to what still stops on the bearing,
+  and it banks as it turns. Without, it banks toward the turn, and turns once rolled that way or all but level, the
+  short way round once the roll it must undo is reckoned.
+- Its speed goes toward the one it wants by its thrust, or its own acceleration where it has none, times its turn
+  factor. With lift it climbs toward the goal's height, easing as it nears, by at most its lift; without, its height
+  eases to the goal's. Its goal and its place are kept within the map.
+
 Claude's calls, for the owner to change:
 
 - A unit whose centre or reach is not a number is filed nowhere. The reference counts it nowhere, then files it in
@@ -75,8 +97,11 @@ Claude's calls, for the owner to change:
 - A shot ends once: ending it again, or ending a row not in use, does nothing. In the reference each end frees the row
   again, and two shots are then given it.
 - A row's team is whatever the room names teams by.
-- A squadron and its fighters are records, given and decided, where the reference packs them into columns of numbers
-  to share with its job threads; a room has none.
+- A squadron and its fighters, and a fighter in flight and its obstacles, are records, where the reference packs
+  them into columns of numbers to share with its job threads; a room has none.
+- The probe grid keys a cell by both its coordinates, where the reference keys it `x * 65536 + y`, so that cells
+  65,536 apart share a key; the two agree for cells within 33 million units of 0. A cell not finite holds nothing:
+  the reference finds none, and filing one never ends.
 
 ## Checked
 
@@ -95,3 +120,9 @@ by its reach, none) changed none.
 every mode, with and without a route, a player or a target, closing and not; fighters on and about their points and
 routes, numbers not a number, infinite, 0 and -0, strays of 0 and below. 2,845,780 checks, no difference. Each of 22
 changes to the port was caught; one that cannot change a result (a pitch of -0 kept, not made 0) changed none.
+
+100,000 random runs through the reference's own `fighterflight.js`, with its sine, cosine and arc tangent taken from
+`libm`: up to five fighters flying one to four steps, of every kind of turn, looping and flipping, steering clear, at
+the map's edges, and up to six obstacles posed and scaled, with look boxes (some on a look's very edge), meshes and
+neither, filed in the cells of the fighters near them. 3,300,363 checks, no difference. Of 44 changes to the port,
+43 were caught; the one missed changes a result only where a look grazes a box's edge within 10^-9.

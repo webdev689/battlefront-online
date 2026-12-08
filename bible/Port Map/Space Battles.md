@@ -9,7 +9,7 @@ Space battle rules and their presentation. Columns and values: [[Port Map]].
 | `public/js/game/commands.js` | Applies a player's space battle commands (move, attack, abilities, build, reinforce, beacon, retreat) to the world. | rules | crates/space | to port |
 | `public/js/game/fighterdecide.js` | Packed per-squadron fighter steering decisions: where to fly, how fast, looping, and what to fire at. | rules | crates/space | ported |
 | `public/js/game/fighterdecisions.js` | Collects fighters due a decision, decides whole squadrons (optionally on job threads), returns move requests in order. | rules | crates/space | to port |
-| `public/js/game/fighterflight.js` | Packed fighter movement kernel: obstacle avoidance and flight for one step, same on battle or job threads. | rules | crates/space | to port |
+| `public/js/game/fighterflight.js` | Packed fighter movement kernel: obstacle avoidance and flight for one step, same on battle or job threads. | rules | crates/space | ported |
 | `public/js/game/fightermoves.js` | Packs fighters and obstacles, runs the flight kernel (optionally on job threads), writes positions back. | rules | crates/space | to port |
 | `public/js/game/hangar.js` | Builds a hangar bay beside a station for the fleet mode, with walking crew, and flies fighters out of it. | split | Hangar.place/toWorld/slots and Launcher (fighter launch movement) -> crates/space; hangar geometry and crew Walker -> client/src/render | to port |
 | `public/js/game/hitgrid.js` | Files units into map cells per team so each projectile step only tests units in the cells it crosses. | rules | crates/space | ported |
