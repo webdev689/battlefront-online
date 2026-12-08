@@ -1,11 +1,12 @@
-//! Path search and routes: so far, the space search of the reference's `pathcore.js`, without its detours. Its
-//! geometry: whether two ships' outlines meet along their steps ([`touch`]), the turn onto a final facing
-//! ([`arrival_tangent`]), the time to reach a speed ([`speed_time`]), the states a search may spend
-//! ([`search_budget`]) and the route read back from the search's nodes ([`route_of`]). The scene it looks through
-//! ([`PathCore`]): what a step runs into ([`PathCore::sweep`]), the fields a ship avoids, the free place nearest a
-//! goal ([`PathCore::slot`]), and what a search gathers before it looks ([`PathCore::gather`]). And the search
-//! itself, try by try ([`PathCore::engine_find`]).
+//! Path search and routes: so far, the space search of the reference's `pathcore.js`. Its geometry: whether two
+//! ships' outlines meet along their steps ([`touch`]), the turn onto a final facing ([`arrival_tangent`]), the time
+//! to reach a speed ([`speed_time`]), the states a search may spend ([`search_budget`]) and the route read back from
+//! the search's nodes ([`route_of`]). The scene it looks through ([`PathCore`]): what a step runs into
+//! ([`PathCore::sweep`]), the fields a ship avoids, the free place nearest a goal ([`PathCore::slot`]), and what a
+//! search gathers before it looks ([`PathCore::gather`]). The search itself, try by try ([`PathCore::engine_find`]),
+//! and where it finds no way, a detour round what is in the way ([`PathCore::find`]).
 
+mod detour;
 mod find;
 mod gather;
 mod geometry;

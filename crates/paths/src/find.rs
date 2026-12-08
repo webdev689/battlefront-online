@@ -1,7 +1,8 @@
-//! A search for a ship's path as the reference's engine makes it, from `engineFind`, `findOnce` and
+//! A search for a ship's path as the reference makes it, from `find`, `engineFind`, `findOnce` and
 //! `looseStartFreesMore` in `pathcore.js`: the goal moved off what takes it, then tries of the search, each coarser
-//! and more forgiving than the last, within a budget of states.
+//! and more forgiving than the last, within a budget of states; and where they find nothing, a detour.
 
+use crate::detour::Detour;
 use crate::geometry::length;
 use crate::path_core::{PathCore, sees};
 use crate::route::RoutePoint;
@@ -25,6 +26,9 @@ pub enum Found {
     Route(Vec<RoutePoint>),
     /// No try found a way (the reference's `[]`).
     Nothing,
+    /// The way round where no try found one, timed from the scene's time; partial where it stops short of the goal
+    /// (the reference's route with `detour` and `partial` marked on its last point).
+    Detour { route: Vec<RoutePoint>, partial: bool },
 }
 
 /// A search's answer and the states it spent (`statesUsed`).
@@ -38,6 +42,21 @@ impl PathCore {
     /// The states each search may spend over all its tries (`expBudget`); without one, as many as its tries take.
     pub fn set_budget(&mut self, states: f64) {
         self.budget = states;
+    }
+
+    /// A ship's path to a goal, arriving on a facing if one is given: the engine's search, and where it finds no way,
+    /// a detour, with the states of both (`find`).
+    pub fn find(&self, ship: &Ship, goal: [f64; 2], face: Option<f64>) -> Searched {
+        let engine = self.engine_find(ship, goal, face);
+        if engine.found != Found::Nothing {
+            return engine;
+        }
+        let (detour, states) = self.detour(ship, goal, face);
+        let found = match detour {
+            Some(Detour { route, partial }) => Found::Detour { route, partial },
+            None => Found::Nothing,
+        };
+        Searched { found, states: or(engine.states, 0.0) + states }
     }
 
     /// A search for a ship's path to a goal, arriving on a facing if one is given, then, where it finds none and
@@ -70,6 +89,18 @@ impl PathCore {
     /// estimate further while it is not yet past where earlier tries reached; from the fifth, fields no longer stop
     /// it; from the sixth, each runs at half the speed of the last (`findOnce`).
     pub fn find_once(&self, ship: &Ship, goal: [f64; 2], loose: f64, face: Option<f64>) -> Searched {
+        self.find_once_within(ship, goal, loose, face, self.budget)
+    }
+
+    /// `find_once` within a budget of its own, as a detour's legs are searched.
+    pub(crate) fn find_once_within(
+        &self,
+        ship: &Ship,
+        goal: [f64; 2],
+        loose: f64,
+        face: Option<f64>,
+        budget: f64,
+    ) -> Searched {
         let goal = self.slot(ship, goal).unwrap_or(goal);
         let avoided = self.fields_avoided_on(ship, goal);
         let speed = js::max(1.0, or(ship.max_speed, 40.0));
@@ -101,11 +132,11 @@ impl PathCore {
         let (mut weight_scale, mut progress, mut states) = (1.0, 0.0, 0.0);
         let mut try_number = 0.0;
         while try_number < constants.tries {
-            if states >= self.budget {
+            if states >= budget {
                 break;
             }
             let this_try = Try {
-                states: js::min(given.states, self.budget - states),
+                states: js::min(given.states, budget - states),
                 weight: 1.0 / weight_scale,
                 face: if try_number < 2.0 { face } else { None },
                 ..given

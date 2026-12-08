@@ -10,7 +10,7 @@ use libm::{cos, sin};
 const NAN: f64 = f64::NAN;
 
 /// The constants as `pathfind.js` defaults them where the game's data leaves them out.
-fn game() -> Constants {
+pub(super) fn game() -> Constants {
     Constants {
         max_expansions: 3500.0,
         coefficient: 0.66,
@@ -40,7 +40,7 @@ fn round(reach: f64) -> Extent {
 }
 
 /// A ship of reach 20 standing at the origin, heading along x, with a top speed of 100.
-fn ship() -> Ship {
+pub(super) fn ship() -> Ship {
     Ship {
         id: 7,
         max_speed: 100.0,
@@ -55,7 +55,7 @@ fn ship() -> Ship {
     }
 }
 
-fn still(id: u64, x: f64, y: f64, reach: f64, structure: bool) -> Still {
+pub(super) fn still(id: u64, x: f64, y: f64, reach: f64, structure: bool) -> Still {
     Still { id, x, y, facing: [1.0, 0.0], extent: round(reach), layer: 1, structure }
 }
 
@@ -72,7 +72,7 @@ fn wall(radius: f64, count: u32) -> Vec<Still> {
     (0..count).map(|k| still(10 + u64::from(k), radius * cos(place(k)), radius * sin(place(k)), 60.0, true)).collect()
 }
 
-fn point(x: f64, y: f64, speed: f64, time: f64, heading: f64, close: f64) -> RoutePoint {
+pub(super) fn point(x: f64, y: f64, speed: f64, time: f64, heading: f64, close: f64) -> RoutePoint {
     RoutePoint { x, y, speed, time, heading, turn: false, close, arc: false }
 }
 
@@ -81,7 +81,7 @@ fn on_arc(x: f64, y: f64, speed: f64, time: f64, heading: f64) -> RoutePoint {
 }
 
 /// Compared as printed, so that a point's missing nearness (not a number) matches.
-fn assert_searched(searched: &Searched, found: Found, states: f64) {
+pub(super) fn assert_searched(searched: &Searched, found: Found, states: f64) {
     assert_eq!(format!("{searched:?}"), format!("{:?}", Searched { found, states }));
 }
 
@@ -90,6 +90,7 @@ fn kind(searched: &Searched) -> (&'static str, f64) {
         Found::Straight => "straight",
         Found::Route(_) => "route",
         Found::Nothing => "nothing",
+        Found::Detour { .. } => "detour",
     };
     (kind, searched.states)
 }
