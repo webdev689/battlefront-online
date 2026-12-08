@@ -4,7 +4,7 @@
 //! with libm's sine and cosine.
 
 use super::search::{assert_searched, game, point, ship, still};
-use crate::{Constants, Field, Found, PathCore, RoutePoint, Scene, Ship, Still};
+use crate::{Constants, Extent, Field, Found, PathCore, RoutePoint, Scene, Ship, Still, Track, TrackPoint};
 use core::f64::consts::{FRAC_PI_2, PI};
 use libm::{cos, sin};
 
@@ -66,6 +66,39 @@ fn a_facing_is_searched_for_on_the_last_leg_alone_and_that_leg_flown_straight_wh
     // The search for the facing spends its 61 states and finds nothing, but the leg is clear.
     let detour = Found::Detour { route: round_the_wall(), partial: false };
     assert_searched(&core.find(&ship(), [3000.0, 0.0], Some(FRAC_PI_2)), detour, 122.0);
+}
+
+#[test]
+fn a_leg_the_search_flies_is_flown_as_found_and_the_legs_after_it_timed_on_from_its_end() {
+    // A moving ship idles on the first leg: the detour does not see it, but the leg's search steers round it.
+    let points = vec![TrackPoint { time: 0.0, x: 600.0, y: 950.0 }, TrackPoint { time: 200.0, x: 610.0, y: 950.0 }];
+    let idling =
+        Track { id: 50, extent: Extent { long: 40.0, wide: 40.0, radius: 40.0 }, layer: 1, points, ..Track::default() };
+    let idling = Track { low: [560.0, 910.0], high: [650.0, 990.0], heading: [1.0, 0.0], ..idling };
+    let mut core = PathCore::new(Constants { max_expansions: 100.0, tries: 1.0, ..game() }, 50.0);
+    let still = line(1500.0, -2000.0, 2000.0);
+    core.set_scene(Scene { min: [-5000.0; 2], max: [5000.0; 2], still, tracks: vec![idling], ..Scene::default() });
+    let mut route =
+        vec![RoutePoint { turn: true, ..point(0.0, 0.0, 0.0, 0.17453292519943295, 0.17453292519943295, NAN) }];
+    route.extend(straight(&[
+        [492.403876506104, 86.82408883346517, 100.0, 10.174532925199433, 0.17453292519943295],
+        [517.3008849134809, 94.67408543102098, 100.0, 10.436332312998582, 0.43633231299858233],
+        [539.3178197080648, 108.70041982278816, 100.0, 10.698131700797731, 0.6981317007977317],
+        [556.95426316831, 127.94722049958135, 100.0, 10.95993108859688, 0.959931088596881],
+        [568.1350662052697, 148.79276485353307, 100.0, 11.197033561402563, 1.1970335614025633],
+        [1350.0, 2150.0, 100.0, 32.68224515612605, 1.198335729714076],
+        // Two legs clear of the wall, flown straight.
+        [1550.0, 2250.0, 100.0, 34.918313133625844, 0.4636476090008061],
+        [2950.0, 150.0, 100.0, 60.157172061873766, -0.982793723247329],
+        // The last, onto the facing, searched.
+        [2961.5215548839697, 126.57485864985418, 100.0, 60.41897144967292, -1.2445931110464785],
+        [2986.855255554858, 51.686918296831806, 100.0, 61.20954086471501, -1.2445931110464785],
+        [2999.3184334480197, 5.176690942526307, 100.0, 61.69105224067053, -1.3089808900852558],
+    ]));
+    route.push(point(2999.3184337565744, 5.176689791057925, 20.0, 61.69145092064007, -1.3089808900852558, 15.0));
+    route.push(point(3000.0, 0.0, 20.0, 61.953266297745074, -FRAC_PI_2, NAN));
+    let detour = Found::Detour { route, partial: false };
+    assert_searched(&core.find(&ship(), [3000.0, 0.0], Some(-FRAC_PI_2)), detour, 187.0);
 }
 
 #[test]
