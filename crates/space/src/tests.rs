@@ -1,5 +1,6 @@
 //! Each part through its public functions, on inputs built here; the expected values are the reference's own, but
 //! where the space crate's note lists a departure.
 
+mod fighter_decide;
 mod hit_grid;
 mod shots;
