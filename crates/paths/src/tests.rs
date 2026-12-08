@@ -3,3 +3,4 @@
 mod geometry;
 mod route;
 mod scene;
+mod search;

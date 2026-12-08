@@ -10,12 +10,13 @@ use libm::{atan2, cos, sin};
 /// Rings round a goal looked through for a free place, each a ring step further out.
 const SLOT_RINGS: u32 = 40;
 
-/// The search's core: its constants, how far apart the rings round a taken goal are, and the scene it looks through,
-/// its still ships filed by cell.
+/// The search's core: its constants, how far apart the rings round a taken goal are, the states a search may spend,
+/// and the scene it looks through, its still ships filed by cell.
 #[derive(Clone, Debug, Default)]
 pub struct PathCore {
     pub(crate) constants: Constants,
     pub(crate) ring_step: f64,
+    pub(crate) budget: f64,
     pub(crate) scene: Scene,
     pub(crate) cells: StillCells,
 }
@@ -33,7 +34,7 @@ pub(crate) fn sees(ship: &Ship, still: &Still) -> bool {
 
 impl PathCore {
     pub fn new(constants: Constants, ring_step: f64) -> Self {
-        Self { constants, ring_step, ..Self::default() }
+        Self { constants, ring_step, budget: f64::INFINITY, ..Self::default() }
     }
 
     /// Takes the battle as it now is, filing its still ships by cell (`pathworker.js`'s `world`).
