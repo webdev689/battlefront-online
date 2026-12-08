@@ -10,6 +10,7 @@ description = "Path search and routes, as the reference's path core finds them."
 [dependencies]
 js = { path = "../js" }
 libm.workspace = true
+xml = { path = "../xml" }
 
 [lints]
 workspace = true

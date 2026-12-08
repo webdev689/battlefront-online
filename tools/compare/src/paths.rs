@@ -2,6 +2,7 @@
 //! them.
 
 pub mod geometry;
+pub mod reading;
 pub mod scene;
 pub mod search;
 

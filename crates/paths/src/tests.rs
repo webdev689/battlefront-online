@@ -2,6 +2,7 @@
 
 mod detour;
 mod geometry;
+mod reading;
 mod route;
 mod scene;
 mod search;

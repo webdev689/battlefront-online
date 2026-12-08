@@ -43,6 +43,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: paths::geometry::compare,
     },
     Comparison {
+        name: "paths-reading",
+        script: "paths/reading.mjs",
+        quick: 4_000,
+        full: 40_000,
+        compare: paths::reading::compare,
+    },
+    Comparison {
         name: "paths-scene",
         script: "paths/scene.mjs",
         quick: 200,

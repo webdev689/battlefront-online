@@ -1,7 +1,7 @@
 # Paths
 
 Path search and routes: `crates/paths`. So far the space search of `pathcore.js`: the geometry it stands on, the
-scene it looks through, and the search itself, without its detours.
+scene it looks through, the search itself and its detours; and what `pathfind.js` reads of the game's data.
 
 ## The space search's geometry
 
@@ -131,6 +131,29 @@ states of the search and the detour together.
   search cannot fly is flown straight where it is clear; where it is not, the detour stops there, partial, as it does
   at a leg to be searched once the states are spent. None where no leg was flown.
 
+## What the search reads of the game's data
+
+From `pathfind.js`, and `pathcore.js`'s `ext`. `paths` reads the object database through `xml`.
+
+- `Constants::read` is `Pathfinder`'s constructor: each of the search's constants (`K`) from GameConstants, its
+  default where the game gives no finite number (`num`), and at least one try. The wait's distance is
+  WaitOperatorBaseFrameTime × WaitOperatorSpeedCoefficient, the speed it slows to the latter alone; the horizon is
+  SpaceObjectTrackingInterval / 30 × SpaceObjectTrackingTreeCount, in seconds; the facing that counts as met is
+  MatchFacingDeltaSpace, in radians. `ring_step`: DestinationSearchRadiusIncrementSpace, 50 by default, 10 at least.
+- `layer_mask` is `layerMask`: the layers a type's Space_Layer names (corvette 1, frigate 2, capital 4, super capital
+  8), in any case, between bars, commas and white space; all four (`ALL_LAYERS`) where it names none.
+  `ASTEROID_LAYERS` are those asteroids can harm: frigates, capital ships and super capital ships.
+- `path_scale`: an object's own scale, else its type's Scale_Factor, else 1, where 0 and not a number count as none,
+  as JavaScript's `||` reads them.
+- `obstacle_offset` is `offsetOf`: where a structure's obstacle stands off its centre, along and across its facing:
+  the first two numbers of its Space_Obstacle_Offset, scaled. Each part between runs of commas and white space is read
+  as `Number` reads it, and those not finite are left out. None where there are fewer than two, or both are 0.
+- `path_extent` is `ext`: how far a ship or structure reaches, scaled. A structure reaches as far every way: its
+  Custom_Soft_Footprint_Radius, else its Space_Obstacle_Radius, else the farthest side of its model's box, else its
+  radius or 40; 4 at least. A ship reaches its Custom_Hard_XExtent along and Custom_Hard_YExtent across, each where
+  above 0, else half its collision box (`extBox`), else half its model's box, else 0. What sizes it besides its type
+  comes as a `Body`.
+
 ## Found in the reference
 
 Kept as the reference has them, as the search's costs and routes are to be checked against the reference's.
@@ -162,6 +185,11 @@ Kept as the reference has them, as the search's costs and routes are to be check
   place is not one, makes the detour's way back to the start never end, as its count of cells is not a number either.
   Where the width or height is infinite, the search has already failed.
 
+- A Space_Obstacle_Offset that starts with a comma has an empty first part, which `Number` reads as 0: `,5,3`
+  stands off 0 along and 5 across. An offset whose first two numbers are 0 is none, whatever follows.
+- `ext` keeps the first extent it works out on the object (`pathExt`) and gives it ever after, though the object's
+  scale or model may change after.
+
 Claude's calls, for the owner to change:
 
 - A node is a record, where the reference keeps columns of numbers; its parent is its index, the start's unused.
@@ -190,6 +218,9 @@ Claude's calls, for the owner to change:
 - There is no detour where the map's width or height is not finite or the ship's place is not a number, where the
   reference's never ends or its search has already failed.
 - The coarse way's heap grows as cells are pushed, held to the reference's eight entries a cell.
+- `paths` reads the game's data through `xml`'s object database, as `tactical` does. What sizes a ship besides its
+  type comes as a `Body`, as the world that holds ships is not yet ported; its scale and radius are none where 0 or
+  not a number, as the reference's `||` reads them.
 
 ## Checked
 
@@ -249,3 +280,12 @@ were caught. One, a turn at the goal not wrapped, makes the port loop forever on
 meets as never ending and CI fails after 30 minutes. The three missed were missed before: a guard whose case the
 inputs already decide; the facing past a course's end where its last two points are less than 1 apart, which the
 crate's tests catch; and a leg shorter than 3 × 10^-5 but not 0.
+
+What the search reads of the game's data, kept as `paths-reading`: 40,000 random cases with each of seeds 1, 2 and 3
+through the reference's own `Pathfinder` constructor, `layerMask`, `offsetOf` and `ext`, on its own `ObjType`s with
+a GameConstants of random values, and the port on files holding the same texts. Constants given or not, as numbers,
+0, -0, infinities and texts that are not numbers or only start with one; tags given twice or written in other cases,
+and values given by the type the unit is a variant of; layer names in every case between every separator and others;
+offsets with leading and trailing separators and runs of them; ships and structures with and without model and
+collision boxes, of scales and radii 0, -0, not a number and infinite. 3,227,374 checks, no difference. Of 27 changes
+to the port, all were caught, by the check's 4,000 cases too; the crate's tests alone catch 20.
