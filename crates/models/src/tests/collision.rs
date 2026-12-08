@@ -1,4 +1,3 @@
-use crate::collision::rest_bones;
 use crate::{
     Bone, BrokenSkeleton, Geometry, Mesh, Model, SubMesh, Vertices, collision_box, collision_half_extents,
     collision_mesh, shape_mesh, visible_half_extents,
@@ -35,10 +34,17 @@ fn boxed(name: &str, collision: bool, bone: Option<u32>, bbox: [f32; 6]) -> Mesh
 
 #[test]
 fn bones_are_placed_by_their_parents() {
-    let model = Model { bones: vec![bone(-1, Some(MOVED)), bone(0, Some(TURNED)), bone(2, None)], ..Model::default() };
-    let poses = rest_bones(&model).unwrap();
-    assert_eq!(poses[1], [0.0, -1.0, 0.0, 10.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]);
-    assert_eq!(poses[2], [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]);
+    let one = || vec![sub("alD3dVertNU2", &TRIANGLE, &[0, 1, 2])];
+    let model = Model {
+        bones: vec![bone(-1, Some(MOVED)), bone(0, Some(TURNED)), bone(2, None)],
+        meshes: vec![mesh("Child", true, Some(1), one()), mesh("OwnParent", true, Some(2), one())],
+        ..Model::default()
+    };
+    let found = collision_mesh(&model).unwrap().unwrap();
+    assert_eq!(
+        found.triangles,
+        [10.0, 0.0, 0.0, 10.0, 1.0, 0.0, 9.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0]
+    );
 }
 
 #[test]

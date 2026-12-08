@@ -8,15 +8,16 @@ for the owner to change.
 
 Where each part of the port lives; the [[Port Map]] sends every file of the reference to one of these.
 
-- **Formats** (`crates/`): `js` text and numbers read as the reference's JavaScript reads them; `meg` archives; `gamefs` the game's file system (archive order, patches, loose files,
-  mods, languages); `xml` the game's XML and its object database with variant inheritance; `text` the MasterTextFile
-  strings and the unit name files; `models` ALO and ALA models and animations (skeletons, meshes, proxies, hardpoints, collision, bounds, posing); `maps` map
-  files (headers, markers, environments, terrain, passability, zones, objects).
+- **Formats** (`crates/`): `js` text and numbers read as the reference's JavaScript reads them; `meg` archives; `gamefs`
+  the game's file system (archive order, patches, loose files, mods, languages); `xml` the game's XML and its object
+  database with variant inheritance; `text` the MasterTextFile strings and the unit name files; `models` ALO and ALA
+  models and animations (skeletons, meshes, proxies, hardpoints, collision, bounds, posing); `maps` map files (headers,
+  markers, environments, terrain, passability, zones, objects).
 - **Scripts**: `lua` a Lua 5.0 machine in pure Rust; `scripts` the game's script API that Lua calls.
-- **Rules**: `game` what every rules crate stands on (each room's seeded random stream, game time in ticks, the
-  rule mode, the names dealt to units); `paths` path search and routes; `tactical` what both battle kinds share (objects, health, shields,
-  armour and damage, weapons and projectiles, fog of war, abilities' common parts, victory); `space`; `land`;
-  `galaxy`; `ai` the computer players; `saves` a room's state saved and loaded.
+- **Rules**: `game` what every rules crate stands on (each room's seeded random stream, game time in ticks, the rule
+  mode, the names dealt to units); `paths` path search and routes; `tactical` what both battle kinds share (objects,
+  health, shields, armour and damage, weapons and projectiles, fog of war, abilities' common parts, victory); `space`;
+  `land`; `galaxy`; `ai` the computer players; `saves` a room's state saved and loaded.
 - **Rooms**: `protocol` every message between a browser and a room; `room` a room (players, orders, ticks,
   snapshots for each player); `room-wasm` the room behind its WebAssembly door; `client-wasm` the client's door
   (formats for drawing, prediction of a craft flown); `bake` an install read into what rooms read.
