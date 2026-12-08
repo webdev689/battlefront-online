@@ -2,5 +2,6 @@
 //! where the space crate's note lists a departure.
 
 mod fighter_decide;
+mod fighter_flight;
 mod hit_grid;
 mod shots;
