@@ -69,9 +69,9 @@ pub fn finite(number: f64) -> Option<f64> {
     number.is_finite().then_some(number)
 }
 
-/// `parseInt(text, 10)`: the whole number its text starts with, after white space; `None` for NaN. A number past
-/// what 64 bits hold is held at their limit.
-pub fn parse_int(text: &str) -> Option<i64> {
+/// `parseInt(text, 10)`: the whole number its text starts with, after white space, as JavaScript's number: rounded
+/// to the nearest double, infinite past the largest, -0 for a sign and zeros; NaN for none.
+pub fn parse_int(text: &str) -> f64 {
     let text = text.trim_start_matches(is_space);
     let (negative, rest) = match text.as_bytes().first() {
         Some(b'-') => (true, &text[1..]),
@@ -79,12 +79,9 @@ pub fn parse_int(text: &str) -> Option<i64> {
         _ => (false, text),
     };
     let digits = &rest[..rest.bytes().take_while(u8::is_ascii_digit).count()];
-    if digits.is_empty() {
-        return None;
-    }
-    let size =
-        digits.bytes().fold(0_i64, |number, digit| number.saturating_mul(10).saturating_add(i64::from(digit - b'0')));
-    Some(if negative { -size } else { size })
+    // Digits alone always read, rounded as V8 rounds them.
+    let size: f64 = if digits.is_empty() { f64::NAN } else { digits.parse().unwrap_or(f64::NAN) };
+    if negative { -size } else { size }
 }
 
 /// `BigInt(text)`: a whole number, in decimal with a sign or in hexadecimal, octal or binary after `0x`, `0o` or `0b`;

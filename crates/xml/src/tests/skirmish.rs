@@ -22,14 +22,35 @@ const FACTIONS: (&str, &str) = (
 fn a_station_spawns_the_units_of_its_tech_level_or_the_nearest_below() {
     let db = units(STATIONS, &[]);
     let station = db.object_type("Empire_Station").unwrap();
-    let spawned = |tech: f64| -> Vec<(&str, i64, i64)> {
+    let spawned = |tech: f64| -> Vec<(&str, f64, f64)> {
         db.spawn_list(&station, tech).iter().map(|spawn| (spawn.object.name(), spawn.start, spawn.remaining)).collect()
     };
-    assert_eq!(spawned(0.0), [("Tie", 3, 3)]);
-    assert_eq!(spawned(1.9), [("Tie", 3, 7)]);
-    assert_eq!(spawned(2.0), [("Tie", 1, 5), ("Bomber", 1, -1)]);
+    assert_eq!(spawned(0.0), [("Tie", 3.0, 3.0)]);
+    assert_eq!(spawned(1.9), [("Tie", 3.0, 7.0)]);
+    assert_eq!(spawned(2.0), [("Tie", 1.0, 5.0), ("Bomber", 1.0, -1.0)]);
     assert_eq!(spawned(5.5), spawned(2.0));
     assert!(spawned(6.0).is_empty() && spawned(-1.0).is_empty() && spawned(f64::NAN).is_empty());
+}
+
+#[test]
+fn spawn_counts_are_parse_int_s_numbers() {
+    let nines = "9".repeat(400);
+    let db = units(
+        &format!(
+            r#"<Units>
+                <SpaceStation Name="Station">
+                  <Starting_Spawned_Units_Tech_0>Tie, 1e5, Bomber, {nines}, Ghost, 9007199254740993</Starting_Spawned_Units_Tech_0>
+                  <Reserve_Spawned_Units_Tech_0>Tie, 99999999999999999999, Bomber, -0, Ghost, {nines}</Reserve_Spawned_Units_Tech_0>
+                </SpaceStation>
+                <Unit Name="Tie"/><Unit Name="Bomber"/><Unit Name="Ghost"/>
+              </Units>"#
+        ),
+        &[],
+    );
+    let station = db.object_type("Station").unwrap();
+    let spawned: Vec<(f64, f64)> =
+        db.spawn_list(&station, 0.0).iter().map(|spawn| (spawn.start, spawn.remaining)).collect();
+    assert_eq!(spawned, [(1.0, 1e20 + 1.0), (1.0, 1.0), (9_007_199_254_740_992.0, 9_007_199_254_740_992.0)]);
 }
 
 #[test]

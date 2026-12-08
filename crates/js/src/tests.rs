@@ -76,11 +76,14 @@ fn a_number_past_a_double_s_bits_is_rounded_halves_to_even_in_every_radix() {
 
 #[test]
 fn a_whole_number_is_read_as_parse_int_reads_it() {
-    assert_eq!(parse_int(" 42abc"), Some(42));
-    assert_eq!(parse_int("-3.9"), Some(-3));
-    assert_eq!(parse_int("+0"), Some(0));
-    assert_eq!(parse_int("x1"), None);
-    assert_eq!(parse_int("99999999999999999999"), Some(i64::MAX));
+    assert_eq!(parse_int(" 42abc"), 42.0);
+    assert_eq!(parse_int("-3.9"), -3.0);
+    assert_eq!(parse_int("+0").to_bits(), 0.0_f64.to_bits());
+    assert_eq!(parse_int("-00").to_bits(), (-0.0_f64).to_bits());
+    assert!(parse_int("x1").is_nan() && parse_int("-").is_nan() && parse_int("").is_nan());
+    assert_eq!(parse_int("99999999999999999999"), 1e20);
+    assert_eq!(parse_int("9007199254740993"), 9_007_199_254_740_992.0);
+    assert_eq!(parse_int(&"9".repeat(309)), f64::INFINITY);
 }
 
 #[test]

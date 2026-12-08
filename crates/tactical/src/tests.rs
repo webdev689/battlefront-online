@@ -2,6 +2,7 @@
 
 mod battle_powers;
 mod beacons;
+mod bounty;
 mod build_costs;
 mod combat;
 mod flight;

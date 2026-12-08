@@ -3,17 +3,18 @@
 
 use crate::database::Database;
 use crate::object::Object;
-use js::{parse_int, trim};
+use js::{finite, parse_int, trim};
 
 /// The tech levels a station names spawned units for, 0 to 5.
 pub const SPAWN_TIERS: usize = 6;
 
-/// A unit a station starts with: how many at the start, and how many it can field in all (-1 without end).
+/// A unit a station starts with: how many at the start, and how many it can field in all (-1 without end), as the
+/// reference's numbers.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Spawn<'a> {
     pub object: Object<'a>,
-    pub start: i64,
-    pub remaining: i64,
+    pub start: f64,
+    pub remaining: f64,
 }
 
 impl Database {
@@ -23,11 +24,11 @@ impl Database {
         let mut spawns = Vec::new();
         for (name, count) in pairs(tier_rows(station, "Starting_Spawned_Units_Tech_", tech)) {
             let Some(object) = self.object_type(name) else { continue };
-            let start = count.unwrap_or(1);
+            let start = finite(count).unwrap_or(1.0);
             let wanted = name.to_uppercase();
             let reserve = reserves.iter().find(|(reserved, _)| reserved.to_uppercase() == wanted);
-            let reserve = reserve.and_then(|(_, count)| *count).unwrap_or(0);
-            spawns.push(Spawn { object, start, remaining: if reserve < 0 { -1 } else { reserve + start } });
+            let reserve = reserve.and_then(|&(_, count)| finite(count)).unwrap_or(0.0);
+            spawns.push(Spawn { object, start, remaining: if reserve < 0.0 { -1.0 } else { reserve + start } });
         }
         spawns
     }
@@ -82,7 +83,7 @@ fn tier_rows<'a>(station: &Object<'a>, prefix: &str, tech: f64) -> Vec<Vec<&'a s
         .unwrap_or_default()
 }
 
-/// Each row read as name and count pairs; a count that is no number is `None`.
-fn pairs(rows: Vec<Vec<&str>>) -> Vec<(&str, Option<i64>)> {
+/// Each row read as name and count pairs; a count is `parseInt`'s.
+fn pairs(rows: Vec<Vec<&str>>) -> Vec<(&str, f64)> {
     rows.iter().flat_map(|row| row.chunks_exact(2).map(|pair| (pair[0], parse_int(pair[1])))).collect()
 }

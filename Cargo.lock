@@ -10,6 +10,7 @@ dependencies = [
  "paths",
  "serde_json",
  "space",
+ "tactical",
  "xml",
 ]
 

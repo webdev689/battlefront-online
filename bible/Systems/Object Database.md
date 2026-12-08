@@ -52,7 +52,9 @@ An `Object` reads its own values first, then its parent's, and on up:
 
 The database adds the armour table (`damage_mod`, 1 by default), categories with every category sharing a bit
 (`categories`, `is_category_list`), types by the CRC-32 of their name (`type_by_crc`), and what a skirmish starts
-with (`spawn_list`, `skirmish_station`, `skirmish_factions`).
+with (`spawn_list`, `skirmish_station`, `skirmish_factions`). A spawn's counts are `parseInt`'s numbers, as the
+reference's: one too long for a double rounded as V8 rounds it, and one past the largest not finite, so starting 1
+and reserving none.
 
 ## Targeting priority sets
 
