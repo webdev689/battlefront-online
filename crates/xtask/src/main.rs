@@ -1,9 +1,11 @@
 //! The repository's own checks, run as `cargo xtask <command>`. `check` is the one command a change passes before it
-//! is done, and what CI runs: the repo checks, then format, lints, tests and the WebAssembly build, every step run to
-//! its end, and last a line with the verdict and the commit it covered.
+//! is done, and what CI runs: the repo checks, then format, lints, tests, the WebAssembly build and a quick run of the
+//! comparisons with the reference, every step run to its end, and last a line with the verdict and the commit it
+//! covered.
 #![allow(clippy::print_stdout, reason = "a command-line tool reports to the terminal")]
 
 mod comments;
+mod compare;
 mod files;
 mod portmap;
 mod size;
@@ -14,8 +16,10 @@ use std::process::{Command, ExitCode};
 const USAGE: &str = "usage: cargo xtask <command>
 
 commands:
-  check   everything CI runs: the repo checks, format, lints, tests and the WebAssembly build; its last line the verdict
-  repo    only the repo checks, in about a second";
+  check            everything CI runs: the repo checks, format, lints, tests, the WebAssembly build and a quick
+                   run of the comparisons with the reference; its last line the verdict
+  repo             only the repo checks, in about a second
+  compare [seed]   the comparisons with the reference in full, their cases made from the seed (1 if none)";
 
 /// Every crate a room or a page runs as WebAssembly, built for it in the check so that none comes to lean on what
 /// only a native build has.
@@ -26,6 +30,7 @@ fn main() -> ExitCode {
     let passed = match std::env::args().nth(1).as_deref() {
         Some("check") => check(),
         Some("repo") => repo_checks_pass(&repo_root()),
+        Some("compare") => compare_in_full(&repo_root(), std::env::args().nth(2).as_deref().unwrap_or("1")),
         _ => {
             println!("{USAGE}");
             return ExitCode::from(2);
@@ -50,6 +55,15 @@ fn check() -> bool {
             failed.push(name);
         }
     }
+    match compare::missing(&root) {
+        Some(why) => println!("== comparisons: not run, as {why}"),
+        None => {
+            println!("== comparisons: a quick run");
+            if !compare::run(&root, true, compare::CHECK_SEED) {
+                failed.push("comparisons");
+            }
+        }
+    }
     if failed.is_empty() {
         println!("passed: {checked}");
         true
@@ -70,6 +84,18 @@ fn steps() -> Vec<(&'static str, Vec<&'static str>)> {
         ("tests", vec!["test", "--locked", "--workspace"]),
         ("wasm", wasm),
     ]
+}
+
+fn compare_in_full(root: &Path, seed: &str) -> bool {
+    if seed.parse::<u32>().is_err() {
+        println!("the seed is to be a whole number below 2^32: {seed}");
+        return false;
+    }
+    if let Some(why) = compare::missing(root) {
+        println!("the comparisons cannot run, as {why}");
+        return false;
+    }
+    compare::run(root, false, seed)
 }
 
 fn repo_checks_pass(root: &Path) -> bool {

@@ -5,8 +5,10 @@ Where the port stands.
 ## Built
 
 - The workspace: the rules' lints (`clippy.toml`), `cargo xtask check` (repo checks of files' and comments' lengths
-  and the Port Map, format, lints, tests, the WebAssembly build) and CI running it on every pull request and on
-  `main`, with the reference checked out.
+  and the Port Map, format, lints, tests, the WebAssembly build, and a quick run of the comparisons with the
+  reference) and CI running it on every pull request and on `main`, with the reference checked out. The comparisons
+  themselves, in `tools/compare`, run in full from a seed by `cargo xtask compare` ([[Porting]], step 6): so far
+  those of `paths`.
 - `crates/meg`: an archive's index and its files, ported from `readMegIndex` in the reference's `tools/megfs.mjs`,
   with damaged archives refused rather than read past. Tested offline.
 - `crates/gamefs`: the game's files from its install and mods, in the browser's layer order, with languages, the
@@ -106,9 +108,9 @@ Where the port stands.
 
 ## Next
 
-The formats the rules read are ported, and the first rules crate begun. First, the comparisons with the reference
-move into the repository, run by `xtask` ([[Keeping the Port From Becoming a Mess Is Claude's Call]]), starting with
-the paths comparisons the next port builds on. Then:
+The formats the rules read are ported, and the first rules crate begun. The comparisons with the reference are kept
+in the repository ([[Keeping the Port From Becoming a Mess Is Claude's Call]]); each crate's is made again there when
+the crate next changes, and each new port brings its own.
 
 1. `crates/lua`, our own Lua 5.0 machine ([[Lua Machine]], [[The Lua Machine Is Claude's Call]]), in steps, each
    checked against the reference's Fengari path and, where they differ, Lua 5.0 itself: next, the bridge to the

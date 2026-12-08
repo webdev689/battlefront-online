@@ -1,0 +1,17 @@
+[package]
+name = "libm-wasm"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "libm's functions built as WebAssembly, for the comparisons to put in place of the platform's in the reference's JavaScript."
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+libm.workspace = true
+
+[lints]
+workspace = true

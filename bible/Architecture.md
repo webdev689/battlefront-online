@@ -24,7 +24,8 @@ Where each part of the port lives; the [[Port Map]] sends every file of the refe
 - **Client** (`client/src/`): `boot` the page and the main thread's share; `files` the player's own copy; `textures`
   DDS decoding; `render` WebGPU drawing, the D3D9 effects translated; `camera`; `interface`; `audio`; `video` Bink;
   `network` the room's connection, snapshots, interpolation, prediction and the lobby; `debug`.
-- **Elsewhere**: `server/` the Cloudflare Workers (the rooms' host, the lobby); `desktop/` the apps; `tools/`.
+- **Elsewhere**: `server/` the Cloudflare Workers (the rooms' host, the lobby); `desktop/` the apps; `tools/`:
+  `compare` the comparisons with the reference ([[Porting]], step 6), and `libm-wasm` the `libm` they give it.
 
 ## Rooms
 
