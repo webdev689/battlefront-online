@@ -3,7 +3,7 @@
 import { encode, encodeAll, loadChanged, useLibm } from '../common.mjs';
 
 // pathcore.js's two endless loops made to throw, so a comparison ends where the reference never would.
-const PATHCORE = [
+export const PATHCORE = [
   // A detour's way back from a start that is not a number.
   [
     'for (let index = end; index !== start; index = parent[index])',

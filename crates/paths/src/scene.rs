@@ -88,8 +88,8 @@ pub struct Place {
     pub facing: [f64; 2],
 }
 
-/// The ship a search is for, as the route thread is sent it: whether fields hurt it is already reckoned with its
-/// order's leave to fly through them.
+/// The ship a search is for: whether asteroids harm it and it has shields, and the kinds of field its order lets it
+/// fly through (`through`: 4 asteroids, 8 ion storms, 16 nebulae), as the battle thread reads them (`hazardous`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Ship {
     pub id: u64,
@@ -105,6 +105,7 @@ pub struct Ship {
     pub extent: Extent,
     pub asteroid_damage: bool,
     pub shielded: bool,
+    pub through: u32,
 }
 
 /// The battle as the search sees it: its time, the map's corners, the fields, the still ships and the moving ships.

@@ -51,6 +51,7 @@ pub(super) fn ship() -> Ship {
         extent: round(20.0),
         asteroid_damage: true,
         shielded: true,
+        through: 0,
         ..Ship::default()
     }
 }
