@@ -97,8 +97,10 @@ Where the port stands.
   search, which the game loads in the browser, parts from its JS only on its own two faults ([[Paths]], Found in the
   reference). And `find`, the search and where it finds nothing a detour, a coarse way round over a grid of the map
   flown leg by leg: the same on 10,000 random finds with 2,247 detours, and on 4,000 at the detour's edges, where on
-  the 135 the reference never ends the port finds nothing. All of `pathcore.js` but its bridge to the WebAssembly
-  search is ported. Tested offline.
+  the 135 the reference never ends the port finds nothing. And what `pathfind.js` reads of the game's data: the
+  search's constants, a type's layers, a structure's obstacle offset and how far a ship reaches (`ext`): the same on
+  120,000 random cases, 3,227,374 checks. All of `pathcore.js` is ported but its bridge to the WebAssembly search and
+  `hazardsFor` asking the world for a ship told to fly through fields. Tested offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
   run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
   12,200 programs with messages set aside, against 5,519 before, the rest Fengari's own ([[Lua]], Checked). The
@@ -126,10 +128,12 @@ the crate next changes, and each new port brings its own.
    abilities are read, `retreat.js`, `tacticalautoresolve.js`, `tacticalbattle.js`, `tacticalobjects.js`). Every
    `tactical` row that stands alone is ported. The objects' plan is [[Architecture]], The battle's objects: space
    first, the rows its world calls before it (`hitgrid.js`, `shots.js`, `fighterdecide.js` and `fighterflight.js`
-   ported, and `pathcore.js`; next `pathfind.js`'s `Pathfinder` into `paths`, without its route threads: the path
-   constants and ship layers it reads, and `next`, the waypoint and speed a ship steers for along its route, searching
-   again where the goal moves or the route goes stale and keeping the old where a new search finds nothing
-   (`stopAhead`, `ahead`, `holdOld`, `stillGood`); then `pathworker.js`'s searches), then the world in slices, each
+   ported, and `pathcore.js` and what `pathfind.js` reads; next `pathfind.js`'s `Pathfinder` into `paths`, without
+   its route threads, its searches in the step at a budget of states as `deterministic` runs them: the still ships
+   and tracks it files (`sync`, `tracking`), the fields a ship told to fly through them avoids, and `next`, the
+   waypoint and speed a ship steers for along its route, searching again where the goal moves or the route goes stale
+   and keeping the old where a new search finds nothing (`stopAhead`, `ahead`, `holdOld`, `stillGood`); then
+   `pathworker.js`'s searches), then the world in slices, each
    checked against the reference's headless battle thread run in Node. Mending what [[Paths]] found in the reference
    was measured: the loop at the goal changes no search seen, the short distance timed from rest 4% of them; both stay
    as the reference has them while the world is checked against it. `spacegunner.js`, `superweapon.js` and `orders.js`

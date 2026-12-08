@@ -10,6 +10,7 @@ description = "The port run on the cases the reference's own code answered, and 
 [dependencies]
 js = { path = "../../crates/js" }
 paths = { path = "../../crates/paths" }
+xml = { path = "../../crates/xml" }
 # The reference's numbers read back to the bit.
 serde_json = { version = "1", features = ["float_roundtrip"] }
 
