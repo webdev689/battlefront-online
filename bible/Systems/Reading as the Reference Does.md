@@ -12,6 +12,7 @@ differ at the edges, so `crates/js` holds JavaScript's:
 - `min`, `max`: `Math.min` and `Math.max`, NaN when either number is, and -0 below +0.
 - `hypot`: `Math.hypot` as V8 works it out: infinity where any number is, else NaN where any is, else the squares
   scaled by the largest, summed with Kahan's compensation.
+- `round`: `Math.round`: halves toward +infinity, where Rust's go away from zero, and -0 for -0.5 up to 0.
 - `sort_by`: `Array.prototype.sort` with a comparison, as V8 sorts: its TimSort step for step, gallops and all, so a
   comparison that is no order, as one against NaN is not, puts items where V8 puts them.
 
@@ -21,5 +22,6 @@ When written, each was run against the reference's own functions on random input
 `parseInt`, `BigInt`, `trim`, `TextDecoder`, `decodeNameFile`, `parseText`): 140,000 inputs over two seeds, no
 difference. `sort_by` against V8 12.4's `sort` on 9,000 random lists, 6,252 of them 64 items or more, with NaN,
 duplicates, runs that rise and fall, and a comparison answering by a hash of the pair: no difference. `hypot` against
-its `Math.hypot` on 2,000,000 random lists of up to five numbers: no difference. The runs used Node and a scratch
+its `Math.hypot` on 2,000,000 random lists of up to five numbers: no difference. `round` against its `Math.round`
+on 4,000,000 numbers, halves, edges and random bits: no difference. The runs used Node and a scratch
 harness, not kept in the repository; the crates' tests hold the cases that matter.

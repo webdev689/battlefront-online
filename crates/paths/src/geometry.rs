@@ -4,11 +4,13 @@
 use core::f64::consts::{PI, TAU};
 use libm::{acos, cos, sin};
 
-/// How far a ship reaches from its centre: along its heading and to its side (the reference's `ax` and `sd`).
+/// How far a ship reaches from its centre: along its heading, to its side, and at most (the reference's `ax`, `sd`
+/// and `r`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Extent {
     pub long: f64,
     pub wide: f64,
+    pub radius: f64,
 }
 
 /// A ship's outline over one step: its extent, the way it faces as a unit vector, and where its centre goes.

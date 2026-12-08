@@ -84,8 +84,10 @@ Where the port stands.
 - `crates/paths`, path search and routes ([[Paths]]), begun with the geometry the space search stands on, from
   `pathcore.js`: whether two ships' outlines meet along their steps, where a run meets the circle onto a final facing,
   the time to change speed, the states a search may spend, and the route read back from the search's nodes: the same
-  to the bit, with `libm`'s sine, cosine, arc tangent and arc cosine, on 400,000 random cases, 5,264,932 checks. Tested
-  offline.
+  to the bit, with `libm`'s sine, cosine, arc tangent and arc cosine, on 400,000 random cases, 5,264,932 checks. And
+  the scene it looks through, filed as `pathworker.js` files it: where moving ships are, the fields a ship steers
+  round, the free place nearest a goal, and what a step runs into, plainly and as `findOnce` gathers: the same on
+  6,300 random scenes, 422,100 checks. `js::round` is `Math.round`. Tested offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
   run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
   12,200 programs with messages set aside, against 5,519 before, the rest Fengari's own ([[Lua]], Checked). The
@@ -106,18 +108,18 @@ The formats the rules read are ported, and the first rules crate begun. Next:
    chosen. Unchecked: how deep source may nest in WebAssembly's stack, where the room runs; 200 levels fit a test
    thread's 2 MiB unoptimised. A table's keys are set in the reference's order: Fengari sets a source constructor's
    list last to first, 50 at a time.
-2. The rules crates, a row of the [[Port Map]] at a time, each once what it calls is ported ([[Porting]]): next
-   the objects the rules both battles share act on, which the rest of `tactical`'s rows wait for (`bounty.js` once
+2. The rules crates, a row of the [[Port Map]] at a time, each once what it calls is ported ([[Porting]]): next the
+   objects the rules both battles share act on, which the rest of `tactical`'s rows wait for (`bounty.js` once
    abilities are read, `retreat.js`, `tacticalautoresolve.js`, `tacticalbattle.js`, `tacticalobjects.js`). Every
    `tactical` row that stands alone is ported. The objects' plan is [[Architecture]], The battle's objects: space
    first, the rows its world calls before it (`hitgrid.js`, `shots.js`, `fighterdecide.js` and `fighterflight.js`
-   ported, and `pathcore.js`'s geometry; next its search into `paths`: the scene it reads of the world (extents, the
-   still ships' cells, the moving ships' tracks, asteroid fields) and its sweep, then the search itself, checked
-   against both the reference's JS and WebAssembly searches (`wasm/pathsearch.ts`), which its own test holds to the
-   same routes; there, whether mending what [[Paths]] found in the reference changes routes is measured), then the
-   world in slices, each checked against the reference's headless battle thread run in Node. `spacegunner.js`,
-   `superweapon.js` and `orders.js` act on the world's own objects (its firing arcs, time, players, units and
-   launches), so they come with the slices that make those.
+   ported, and `pathcore.js`'s geometry, scene and sweeps; next the search itself into `paths` (`findOnce`, `search`,
+   `faceJump`, `looseStartFreesMore`, `engineFind`, `find`), checked against both the reference's JS and WebAssembly
+   searches (`wasm/pathsearch.ts`), which its own test holds to the same routes; there, whether mending what [[Paths]]
+   found in the reference changes routes is measured; then its detours and `pathfind.js`), then the world in slices,
+   each checked against the reference's headless battle thread run in Node. `spacegunner.js`, `superweapon.js` and
+   `orders.js` act on the world's own objects (its firing arcs, time, players, units and launches), so they come with
+   the slices that make those.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
 memory. The first check against the operator's copy comes with the bake.

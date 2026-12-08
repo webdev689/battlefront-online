@@ -83,6 +83,21 @@ fn min_and_max_spread_nan_and_order_the_zeros_as_javascript_does() {
     assert_eq!((min(2.0, -3.0), max(2.0, -3.0)), (-3.0, 2.0));
 }
 
+#[test]
+fn round_takes_halves_up_and_keeps_negative_zero_as_javascript_does() {
+    let rounded = |value: f64| format!("{:?}", crate::round(value));
+    assert_eq!(rounded(2.5), "3.0");
+    assert_eq!(rounded(-2.5), "-2.0");
+    assert_eq!(rounded(-0.6), "-1.0");
+    assert_eq!(rounded(-0.5), "-0.0");
+    assert_eq!(rounded(-0.3), "-0.0");
+    assert_eq!(rounded(0.49999999999999994), "0.0");
+    assert_eq!(rounded(4503599627370495.5), "4503599627370496.0");
+    assert_eq!(rounded(-4503599627370495.5), "-4503599627370495.0");
+    assert_eq!(rounded(f64::NAN), "NaN");
+    assert_eq!(rounded(f64::NEG_INFINITY), "-inf");
+}
+
 /// Each as node gives it: V8's own sum, whose last bit C's `hypot` gives otherwise for these two.
 #[test]
 fn hypot_is_worked_out_as_v8_works_it_out() {
