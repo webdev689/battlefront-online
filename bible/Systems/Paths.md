@@ -239,3 +239,13 @@ across are at least 1). The rest need what no case gave: a distance exactly a re
 10^-5 but not 0; a ship in a hard cell yet beyond every reach, by a corner a diagonal step passes; more open cells than
 the grid has; a top speed below 1; a leg through the padding the search would not fly straight; a searched leg flown
 between two others; and a leg's search out of states before its last try.
+
+Kept since in `tools/compare` and run by `cargo xtask compare` ([[Porting]], step 6): the geometry, the scene, and the
+search with `find` in one comparison, half its cases each and three in ten of the `find` cases at the detour's edges.
+With seed 1 in full: 400,000 geometry cases, 5,304,338 checks; 1,000 scenes, 69,914 checks; 1,000 searches with 93
+detours, 26 partial, and 10 where the reference never ends, 47,919 checks; no difference. `cargo xtask check` runs
+40,000, 200 and 100 of them. Of 48 of the changes above put into the port again, about every fourth of each list, 44
+were caught. One, a turn at the goal not wrapped, makes the port loop forever on a heading of 10^300, which the check
+meets as never ending and CI fails after 30 minutes. The three missed were missed before: a guard whose case the
+inputs already decide; the facing past a course's end where its last two points are less than 1 apart, which the
+crate's tests catch; and a leg shorter than 3 × 10^-5 but not 0.
