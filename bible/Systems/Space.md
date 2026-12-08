@@ -220,9 +220,13 @@ nearest blocks, which visits the same blocks in the same order. The comparison i
 20,000 random databases and setups through the reference's own `World`, `Team`, `Player` and `spawn`, read by its
 `loadGameData`, with the steps of `spacebattleworker.js`'s `setUp` that need no model: hardpoint and unit files of
 ships, pads, stations under their tag in any case, projectiles, upgrades and squadrons; factions with and without a
-neutral one; constants whose multipliers are 0, 1 and a half; values not numbers, infinite and past the largest
-number; incomes, heals, weapon swaps, unit abilities and automatic laser defences; teams of factions the database
-lacks, players with adjustments, campaign tech levels and caps, map objects of types and owners there are not; then
-units killed and made after. Each unit, its hardpoints, weapons, income, heals, build list, garrison, capture point,
-abilities' states and bonus, each player and team, and the random stream: 14,227,207 checks, no difference.
-The comparison is kept in `tools/compare` (`space-world`).
+neutral one; constants whose multipliers are 0, 1 and a half; values not numbers, infinite and past the largest number;
+incomes, heals, weapon swaps, unit abilities and automatic laser defences; teams of factions the database lacks, players
+with adjustments, campaign tech levels and caps, map objects of types and owners there are not; then units killed and
+made after. Each unit, its hardpoints, weapons, income, heals, build list, garrison, capture point, abilities' states
+and bonus, each player and team, and the random stream: 14,227,207 checks, no difference. Of 78 changes to the port, 75
+were caught: 71 by the comparison (69 by its quick run), and four more by the crate's tests alone, as no random database
+reaches them: the craft scale, 1 in every battle until Space Battlefront; a build list naming a faction; a team's bit
+past 31; and a map object's height not a number. The three missed cannot change a result: trimming again two values the
+reader has already trimmed, and holding to 180° the half of a cone whose width is held to 360°. The comparison is kept
+in `tools/compare` (`space-world`).
