@@ -4,6 +4,7 @@
 #![allow(clippy::print_stdout, reason = "a command-line tool reports to the terminal")]
 
 mod cases;
+mod javascript;
 mod paths;
 
 use std::path::{Path, PathBuf};
@@ -27,6 +28,13 @@ struct Comparison {
 }
 
 const COMPARISONS: &[Comparison] = &[
+    Comparison {
+        name: "js-number",
+        script: "javascript/number.mjs",
+        quick: 20_000,
+        full: 400_000,
+        compare: javascript::number::compare,
+    },
     Comparison {
         name: "paths-geometry",
         script: "paths/geometry.mjs",

@@ -4,6 +4,10 @@ The reference reads its data with JavaScript, and the port must read every value
 differ at the edges, so `crates/js` holds JavaScript's:
 
 - `is_space`, `trim`: JavaScript's white space, which takes U+FEFF and leaves U+0085.
+- `number`: `Number` of a text, the whole of it one number once its white space is trimmed: empty text is 0, a
+  decimal number may have a sign, a fraction, an exponent or be `Infinity`, and a whole number after `0x`, `0o` or
+  `0b` has no sign and is rounded to the nearest double, halves to even, as V8 rounds it. Anything else is NaN, where
+  `parseFloat` reads what a text starts with.
 - `parse_float`: the number text starts with, NaN for none; `5.e3`, `.5` and `Infinity` as JavaScript takes them.
 - `parse_int`: base 10, the whole number text starts with.
 - `parse_big_int`: what `BigInt` takes (`0x`, `0o`, `0b`, a sign only in decimal, empty text as 0).
@@ -25,3 +29,9 @@ duplicates, runs that rise and fall, and a comparison answering by a hash of the
 its `Math.hypot` on 2,000,000 random lists of up to five numbers: no difference. `round` against its `Math.round`
 on 4,000,000 numbers, halves, edges and random bits: no difference. The runs used Node and a scratch
 harness, not kept in the repository; the crates' tests hold the cases that matter.
+
+`number` is kept in `tools/compare` (`js-number`), against V8 12.4's own `Number`: decimal numbers with every part,
+sign and exponent, up to 800 digits; the infinities and words almost them; whole numbers in every radix, often just
+past a double's 53 bits with the tails that decide their rounding, runs of ones among them; white space of every
+kind round them, and characters that are not; texts mangled by a character put in, dropped or doubled. 400,000 texts
+with seed 1, no difference. Of 11 changes to it, all 11 were caught.

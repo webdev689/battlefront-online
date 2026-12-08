@@ -8,7 +8,7 @@ Where the port stands.
   and the Port Map, format, lints, tests, the WebAssembly build, and a quick run of the comparisons with the
   reference) and CI running it on every pull request and on `main`, with the reference checked out. The comparisons
   themselves, in `tools/compare`, run in full from a seed by `cargo xtask compare` ([[Porting]], step 6): so far
-  those of `paths`.
+  those of `paths` and of `js::number`.
 - `crates/meg`: an archive's index and its files, ported from `readMegIndex` in the reference's `tools/megfs.mjs`,
   with damaged archives refused rather than read past. Tested offline.
 - `crates/gamefs`: the game's files from its install and mods, in the browser's layer order, with languages, the
@@ -17,9 +17,9 @@ Where the port stands.
 - `crates/xml`: the reference's lenient XML reader and its object database: types and variants, hardpoints, sound
   events, factions, music, constants, the armour table, categories, skirmish spawns and targeting priority sets
   ([[Object Database]]). Ported from `xml.js`, most of `gamedata.js` and `loadPrioritySets`.
-- `crates/js`: text and numbers read as the reference's JavaScript reads them, and its `Math.min`, `Math.max`,
-  `Math.hypot` and `sort`, V8's TimSort step for step ([[Reading as the Reference Does]]), checked against the
-  reference's own functions and V8's on random input, with no difference.
+- `crates/js`: text and numbers read as the reference's JavaScript reads them, `Number` among them, and its
+  `Math.min`, `Math.max`, `Math.hypot` and `sort`, V8's TimSort step for step ([[Reading as the Reference Does]]),
+  checked against the reference's own functions and V8's on random input, with no difference.
 - `crates/text`: the MasterTextFile strings in the nearest language the game has, and the unit name files ([[Text]]).
 - `crates/models`: ALO models and ALA animations, clip names and kinds, collision meshes, boxes and the ray test
   ([[Models]]), from `alo.js`, `ala.js`, `animkinds.js` and `collmesh.js`, checked against the reference's own
