@@ -51,6 +51,11 @@ impl Record {
         self.values.get(&key.to_lowercase()).map(Vec::as_slice)
     }
 
+    /// This record's own elements of a tag holding elements, without its parent's.
+    pub fn own_blocks(&self, key: &str) -> &[Node] {
+        self.blocks.get(&key.to_lowercase()).map_or(&[], Vec::as_slice)
+    }
+
     /// This record's own values, by tag in small letters, in the order first written.
     pub fn own_values(&self) -> impl Iterator<Item = (&str, &[String])> {
         self.values.iter().map(|(key, values)| (key.as_str(), values.as_slice()))

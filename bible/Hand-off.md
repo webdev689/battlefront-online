@@ -8,7 +8,7 @@ Where the port stands.
   and the Port Map, format, lints, tests, the WebAssembly build, and a quick run of the comparisons with the
   reference) and CI running it on every pull request and on `main`, with the reference checked out. The comparisons
   themselves, in `tools/compare`, run in full from a seed by `cargo xtask compare` ([[Porting]], step 6): so far
-  those of `paths` and of `js::number`.
+  those of `paths`, of `js::number` and of space abilities' reading.
 - `crates/meg`: an archive's index and its files, ported from `readMegIndex` in the reference's `tools/megfs.mjs`,
   with damaged archives refused rather than read past. Tested offline.
 - `crates/gamefs`: the game's files from its install and mods, in the browser's layer order, with languages, the
@@ -83,7 +83,8 @@ Where the port stands.
   4,000 grids of extreme input. Squadrons' steering decisions, from `fighterdecide.js`: the same to the bit, with
   `libm`'s sine and cosine, on 100,000 random squadrons, 2,845,780 checks. Fighters' flight round obstacles, from
   `fighterflight.js`: the same to the bit, with `libm`'s sine, cosine and arc tangent, on 100,000 random runs,
-  3,300,363 checks. Tested offline.
+  3,300,363 checks. Units' abilities as their types give them, from `abilities.js`'s `parseAbilities` and
+  `autoSpecials`: the same on 60,000 random databases read by its `loadGameData`, 6,191,411 checks. Tested offline.
 - `crates/paths`, path search and routes ([[Paths]]), begun with the geometry the space search stands on, from
   `pathcore.js`: whether two ships' outlines meet along their steps, where a run meets the circle onto a final facing,
   the time to change speed, the states a search may spend, and the route read back from the search's nodes: the same
@@ -127,11 +128,11 @@ the crate next changes, and each new port brings its own.
    thread's 2 MiB unoptimised. A table's keys are set in the reference's order: Fengari sets a source constructor's
    list last to first, 50 at a time.
 2. The rules crates, a row of the [[Port Map]] at a time, each once what it calls is ported ([[Porting]]): next the
-   objects the rules both battles share act on, which the rest of `tactical`'s rows wait for (`bounty.js` once abilities
-   are read, `retreat.js`, `tacticalautoresolve.js`, `tacticalbattle.js`, `tacticalobjects.js`). Every `tactical` row
-   that stands alone is ported. The objects' plan is [[Architecture]], The battle's objects: space first, the rows its
-   world calls before it (`hitgrid.js`, `shots.js`, `fighterdecide.js`, `fighterflight.js`, `pathcore.js` and
-   `pathfind.js` ported), then the world in slices, each checked against the reference's headless battle thread run in
+   objects the rules both battles share act on, which the rest of `tactical`'s rows wait for (`bounty.js`, `retreat.js`,
+   `tacticalautoresolve.js`, `tacticalbattle.js`, `tacticalobjects.js`). Every `tactical` row that stands alone is
+   ported. The objects' plan is [[Architecture]], The battle's objects: space first, the rows its world calls before it
+   (`hitgrid.js`, `shots.js`, `fighterdecide.js`, `fighterflight.js`, `pathcore.js`, `pathfind.js` and the reading of
+   `abilities.js` ported), then the world in slices, each checked against the reference's headless battle thread run in
    Node. The world calls the path finder as `sim.js` does: `sync` once a step, just after it rebuilds its list of solid
    objects, `next` as each ship moves (`updateShip`), and `trackOf` from `orders.js`; it keeps the ships in its own
    order, which the path finder reads through `Solids`, and lets a ship's route go (`forget`) when the ship leaves the

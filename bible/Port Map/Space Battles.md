@@ -4,7 +4,7 @@ Space battle rules and their presentation. Columns and values: [[Port Map]].
 
 | Reference file | What it does | Authority | Goes to | Status |
 |---|---|---|---|---|
-| `public/js/game/abilities.js` | Parses space unit special abilities, starts, ticks and ends them, applies their effects, and fires beams, sounds and particles. | split | parseAbilities/useAbility/tickAbilities -> crates/space; aiUseAbilities -> crates/ai; laser-defense and superlaser beam looks, sounds, owner particles -> client/src/render | to port |
+| `public/js/game/abilities.js` | Parses space unit special abilities, starts, ticks and ends them, applies their effects, and fires beams, sounds and particles. | split | parseAbilities/useAbility/tickAbilities -> crates/space; aiUseAbilities -> crates/ai; laser-defense and superlaser beam looks, sounds, owner particles -> client/src/render | porting |
 | `public/js/game/campaignbattle.js` | Places a galactic space battle's fleets at markers within caps, picks flagships, scores results, plays the hyperspace opening. | split | placeCampaignBattle/arrange/splitForCap/pickFlagship/sideBeaten/battleResult -> crates/space; campaignIntro/hyperspaceOpening/cameraSpline -> client/src/camera | to port |
 | `public/js/game/commands.js` | Applies a player's space battle commands (move, attack, abilities, build, reinforce, beacon, retreat) to the world. | rules | crates/space | to port |
 | `public/js/game/fighterdecide.js` | Packed per-squadron fighter steering decisions: where to fly, how fast, looping, and what to fire at. | rules | crates/space | ported |
