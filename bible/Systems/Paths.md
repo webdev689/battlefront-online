@@ -105,6 +105,32 @@ gives what it found (`Found`: straight, a route, or nothing) and the states it s
     (two-thirds of a step) and bearing was reached as cheaply.
   - It arrives in the goal's cell by a step to the goal, or, arriving on a facing, facing within `K.matchFace` of it.
 
+## The detour
+
+`find` is `find`: the search, and where it finds nothing, a detour (`detour`), the way round over a coarse grid of the
+map, flown leg by leg. It gives the detour's route, and whether it stops short of the goal (`Found::Detour`), with the
+states of the search and the detour together.
+
+- The goal moves to the free place nearest it, as for the search.
+- It keeps clear of (`detourObstacles`) the still ships the ship sees, by their reach and the ship's against still
+  ships, but those the ship or goal is within; and the fields that harm it, by their radius and the ship's reach, but
+  every field of a kind, asteroid or ion, the ship or goal touches one of.
+- The grid (`detourGrid`) is of square cells, 128 across the map's longer side and 100 at least. A cell whose centre is
+  within an obstacle's reach is hard; within that and a padding, padded. The padding is a cell, or 0.7 of the ship's
+  radius between 60 and 250, whichever is more.
+- The coarse way (`coarseWay`) is best first over the cells by their eight neighbours, estimated by the octile
+  distance, on a binary heap of at most eight entries a cell. It never enters a hard cell but the start's and the
+  goal's, nor cuts a hard corner, and a padded cell is four times as dear. Where it cannot reach the goal's cell it
+  ends in the cell found nearest it: the detour is partial, and its facing dropped. None where it ends where it
+  starts.
+- It is pulled straight (`pulledWay`): from each point on to the farthest it can see clear of the padding, or of the
+  reach alone where either end is inside the padding.
+- It is flown (`flyDetour`) leg by leg from where the last ended, within the states of a whole search (`searchBudget`)
+  and the budget. The first leg, a last leg onto a facing and any leg not clear of the reach are searched (`findOnce`)
+  within what is left; the rest are flown straight at the ship's top speed, 40 where it has none. A searched leg the
+  search cannot fly is flown straight where it is clear; where it is not, the detour stops there, partial, as it does
+  at a leg to be searched once the states are spent. None where no leg was flown.
+
 ## Found in the reference
 
 Kept as the reference has them, as the search's costs and routes are to be checked against the reference's.
@@ -129,6 +155,12 @@ Kept as the reference has them, as the search's costs and routes are to be check
   a table of two places, which a try can fill and then look through forever.
 - `findOnce` crosses fields from the first try where the ship or goal is in one it avoids, which can only be where its
   reach is not a number or below 0, as it avoids no field either is in.
+- A detour's legs are each searched as from the scene's time, so a later leg meets moving ships where they are
+  now, not where they will be when the ship gets there. A straight leg is timed at top speed throughout, the turn and
+  the speeding up to it not counted.
+- A map whose width or height is not a number (a side not a number, or both at the same infinity), or a ship whose
+  place is not one, makes the detour's way back to the start never end, as its count of cells is not a number either.
+  Where the width or height is infinite, the search has already failed.
 
 Claude's calls, for the owner to change:
 
@@ -143,7 +175,8 @@ Claude's calls, for the owner to change:
   for one not a number, but loops forever on one at infinity.
 - The moving ships' cells are kept whole beyond 32 bits, where the reference wraps them, and can loop forever on a
   place beyond about 1.7 × 10^12. No index is made of more than 16,777,216 cells, which the reference makes however
-  large, or of a horizon that gives no sample, on which it fails; the search then sees no moving ship.
+  large, or of a horizon that gives no sample or a map whose width or height is infinite, on which it fails; the search
+  then sees no moving ship.
 - A search is ended by its states alone, never by time: as the reference's lockstep mode ends it (`deterministic`),
   not its 6 milliseconds a search in single play.
 - The port follows the reference's JS search, not its WebAssembly, which parts from it only as found above.
@@ -152,6 +185,11 @@ Claude's calls, for the owner to change:
 - The states reached are kept in a map by their keys, where the reference keeps a table it looks through: the same
   answers. A key past 32 bits, which the reference keeps wrapped and compares whole, is never found again; the first
   entry for its wrapped value is kept.
+- A detour's route is given with whether it is partial (`Found::Detour`), where the reference marks both on its last
+  point.
+- There is no detour where the map's width or height is not finite or the ship's place is not a number, where the
+  reference's never ends or its search has already failed.
+- The coarse way's heap grows as cells are pushed, held to the reference's eight entries a cell.
 
 ## Checked
 
