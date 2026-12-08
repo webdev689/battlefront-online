@@ -1,4 +1,6 @@
-use crate::{finite, hypot, max, min, parse_big_int, parse_float, parse_int, sort_by, trim, utf8, utf16, windows_1252};
+use crate::{
+    finite, hypot, max, min, number, parse_big_int, parse_float, parse_int, sort_by, trim, utf8, utf16, windows_1252,
+};
 
 #[test]
 fn a_number_is_read_from_the_start_of_its_text_as_parse_float_reads_it() {
@@ -23,6 +25,53 @@ fn a_number_is_read_from_the_start_of_its_text_as_parse_float_reads_it() {
     }
     assert_eq!(parse_float("-0").to_bits(), (-0.0_f64).to_bits());
     assert_eq!(finite(parse_float("Infinity")), None);
+}
+
+#[test]
+fn a_whole_text_is_read_as_one_number_as_number_reads_it() {
+    let read = [
+        ("", 0.0),
+        (" \n\t ", 0.0),
+        ("  -3.5  ", -3.5),
+        ("+7", 7.0),
+        ("-0", -0.0),
+        (".5", 0.5),
+        ("5.", 5.0),
+        ("5.e3", 5000.0),
+        ("\u{a0}12\u{feff}", 12.0),
+        ("0x10", 16.0),
+        ("0X1f", 31.0),
+        ("0o17", 15.0),
+        ("0b101", 5.0),
+        ("-Infinity", f64::NEG_INFINITY),
+        ("+Infinity", f64::INFINITY),
+        ("1e400", f64::INFINITY),
+        ("1e-400", 0.0),
+    ];
+    for (text, size) in read {
+        assert_eq!(number(text).to_bits(), size.to_bits(), "{text:?}");
+    }
+    let not_numbers =
+        ["1e", "1e+", "1e+2x", "-0x10", "0x", "0b2", "00x1", "1_000", "infinity", "Infinityx", "+-1", "-"];
+    for text in not_numbers.into_iter().chain([".", "e5", "1,5", "\u{200b}12"]) {
+        assert!(number(text).is_nan(), "{text:?}");
+    }
+}
+
+#[test]
+fn a_number_past_a_double_s_bits_is_rounded_halves_to_even_in_every_radix() {
+    let read: [(&str, f64); 6] = [
+        ("9007199254740993", 9_007_199_254_740_992.0),
+        ("0x20000000000001", 9_007_199_254_740_992.0),
+        ("0x20000000000003", 9_007_199_254_740_996.0),
+        ("0x20000000000001000000001", 6.189_700_196_426_903e26),
+        ("0x1fffffffffffff8", 144_115_188_075_855_870.0),
+        ("0b111111111111111111111111111111111111111111111111111111", 18_014_398_509_481_984.0),
+    ];
+    for (text, size) in read {
+        assert_eq!(number(text).to_bits(), size.to_bits(), "{text}");
+    }
+    assert_eq!(number(&format!("0x{}", "f".repeat(256))), f64::INFINITY);
 }
 
 #[test]

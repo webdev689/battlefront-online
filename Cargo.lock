@@ -6,6 +6,7 @@ version = 4
 name = "compare"
 version = "0.0.0"
 dependencies = [
+ "js",
  "paths",
  "serde_json",
 ]
