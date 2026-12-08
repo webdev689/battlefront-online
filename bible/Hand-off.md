@@ -99,8 +99,11 @@ Where the port stands.
   flown leg by leg: the same on 10,000 random finds with 2,247 detours, and on 4,000 at the detour's edges, where on
   the 135 the reference never ends the port finds nothing. And what `pathfind.js` reads of the game's data: the
   search's constants, a type's layers, a structure's obstacle offset and how far a ship reaches (`ext`): the same on
-  120,000 random cases, 3,227,374 checks. All of `pathcore.js` is ported but its bridge to the WebAssembly search and
-  `hazardsFor` asking the world for a ship told to fly through fields. Tested offline.
+  120,000 random cases, 3,227,374 checks. And `pathfind.js`'s path finder as its lockstep mode runs it: the still
+  ships it files each step and the moving ships' courses, and where each ship steers along its route, kept, found
+  again within the step's searches, or held where a search finds no way: the same on 800 random battles, 872,561
+  ships asking their way, 17,259,865 checks. All of `pathcore.js` and `pathfind.js` is ported but the WebAssembly
+  search and the route threads, which a room does not need. Tested offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
   run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
   12,200 programs with messages set aside, against 5,519 before, the rest Fengari's own ([[Lua]], Checked). The
@@ -124,21 +127,18 @@ the crate next changes, and each new port brings its own.
    thread's 2 MiB unoptimised. A table's keys are set in the reference's order: Fengari sets a source constructor's
    list last to first, 50 at a time.
 2. The rules crates, a row of the [[Port Map]] at a time, each once what it calls is ported ([[Porting]]): next the
-   objects the rules both battles share act on, which the rest of `tactical`'s rows wait for (`bounty.js` once
-   abilities are read, `retreat.js`, `tacticalautoresolve.js`, `tacticalbattle.js`, `tacticalobjects.js`). Every
-   `tactical` row that stands alone is ported. The objects' plan is [[Architecture]], The battle's objects: space
-   first, the rows its world calls before it (`hitgrid.js`, `shots.js`, `fighterdecide.js` and `fighterflight.js`
-   ported, and `pathcore.js` and what `pathfind.js` reads; next `pathfind.js`'s `Pathfinder` into `paths`, without
-   its route threads, its searches in the step at a budget of states as `deterministic` runs them: the still ships
-   and tracks it files (`sync`, `tracking`), the fields a ship told to fly through them avoids, and `next`, the
-   waypoint and speed a ship steers for along its route, searching again where the goal moves or the route goes stale
-   and keeping the old where a new search finds nothing (`stopAhead`, `ahead`, `holdOld`, `stillGood`); then
-   `pathworker.js`'s searches), then the world in slices, each
-   checked against the reference's headless battle thread run in Node. Mending what [[Paths]] found in the reference
-   was measured: the loop at the goal changes no search seen, the short distance timed from rest 4% of them; both stay
-   as the reference has them while the world is checked against it. `spacegunner.js`, `superweapon.js` and `orders.js`
-   act on the world's own objects (its firing arcs, time, players, units and launches), so they come with the slices
-   that make those.
+   objects the rules both battles share act on, which the rest of `tactical`'s rows wait for (`bounty.js` once abilities
+   are read, `retreat.js`, `tacticalautoresolve.js`, `tacticalbattle.js`, `tacticalobjects.js`). Every `tactical` row
+   that stands alone is ported. The objects' plan is [[Architecture]], The battle's objects: space first, the rows its
+   world calls before it (`hitgrid.js`, `shots.js`, `fighterdecide.js`, `fighterflight.js`, `pathcore.js` and
+   `pathfind.js` ported), then the world in slices, each checked against the reference's headless battle thread run in
+   Node. The world calls the path finder as `sim.js` does: `sync` once a step, just after it rebuilds its list of solid
+   objects, `next` as each ship moves (`updateShip`), and `trackOf` from `orders.js`; it keeps the ships in its own
+   order, which the path finder reads through `Solids`, and lets a ship's route go (`forget`) when the ship leaves the
+   battle. Mending what [[Paths]] found in the reference was measured: the loop at the goal changes no search seen, the
+   short distance timed from rest 4% of them; both stay as the reference has them while the world is checked against it.
+   `spacegunner.js`, `superweapon.js` and `orders.js` act on the world's own objects (its firing arcs, time, players,
+   units and launches), so they come with the slices that make those.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
 memory. The first check against the operator's copy comes with the bake.

@@ -26,6 +26,15 @@ fn kinds(field: &Field) -> u8 {
     u8::from(field.asteroid) | u8::from(field.ion) << 1 | u8::from(field.nebula) << 2
 }
 
+/// Whether an order to fly through fields of the kinds `through` names lets a ship through a field, any of whose
+/// kinds it names (`fieldPassed` in `orders.js`).
+fn passed(field: &Field, through: u32) -> bool {
+    through != 0
+        && ((field.asteroid && through & 4 != 0)
+            || (field.ion && through & 8 != 0)
+            || (field.nebula && through & 16 != 0))
+}
+
 /// Whether a ship steers round a still one: never itself; a structure always; another ship only where it is in every
 /// layer the ship is in (`sees`).
 pub(crate) fn sees(ship: &Ship, still: &Still) -> bool {
@@ -63,13 +72,11 @@ impl PathCore {
     }
 
     /// The fields that harm a ship, in the scene's order: asteroid fields where asteroids damage it, ion fields where
-    /// it has shields (`hazardsFor`).
+    /// it has shields, but those of a kind its order lets it fly through (`hazardsFor`, the world's `hazardous`).
     pub fn hazards_for(&self, ship: &Ship) -> Vec<usize> {
         let fields = self.scene.fields.iter().enumerate();
-        fields
-            .filter(|(_, field)| (field.asteroid && ship.asteroid_damage) || (field.ion && ship.shielded))
-            .map(|(index, _)| index)
-            .collect()
+        let harms = |field: &Field| (field.asteroid && ship.asteroid_damage) || (field.ion && ship.shielded);
+        fields.filter(|(_, field)| harms(field) && !passed(field, ship.through)).map(|(index, _)| index).collect()
     }
 
     /// The fields a ship steers round on the way to a goal: its hazards, but those of any kind it or the goal is

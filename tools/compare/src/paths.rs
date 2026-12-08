@@ -2,6 +2,7 @@
 //! them.
 
 pub mod geometry;
+pub mod pathfinder;
 pub mod reading;
 pub mod scene;
 pub mod search;
@@ -36,6 +37,7 @@ pub fn ship(value: &Value) -> Ship {
         extent: extent(&values[10..13]),
         asteroid_damage: values[13] != 0.0,
         shielded: values[14] != 0.0,
+        through: 0,
     }
 }
 

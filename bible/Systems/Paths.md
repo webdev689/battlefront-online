@@ -1,7 +1,8 @@
 # Paths
 
-Path search and routes: `crates/paths`. So far the space search of `pathcore.js`: the geometry it stands on, the
-scene it looks through, the search itself and its detours; and what `pathfind.js` reads of the game's data.
+Path search and routes: `crates/paths`. The space search of `pathcore.js`: the geometry it stands on, the scene it
+looks through, the search itself and its detours; what `pathfind.js` reads of the game's data, and its path finder,
+which files the battle each step and steers each ship along its route.
 
 ## The space search's geometry
 
@@ -39,14 +40,16 @@ reached it, `Step`), each point timed from now (`RoutePoint`).
 `world`): the time, the map's corners, the fields, the still ships (`Still`: place, facing, extent, layers, whether a
 structure) and the moving ones' courses (`Track`: timed points, the box they keep within widened by the ship's reach,
 the way it heads). `PathCore` holds it with the search's constants (`Constants`, `pathfind.js`'s `K`) and the step
-between the rings round a taken goal. A ship (`Ship`) comes as the snapshot sends it, its asteroid damage and shields
-already cleared by an order to fly through them.
+between the rings round a taken goal. A ship (`Ship`) comes as the battle thread reads it: whether asteroids harm it
+and whether it has shields (a squadron's first fighter's), and the kinds of field its order lets it fly through
+(`through`: 4 asteroids, 8 ion storms, 16 nebulae).
 
 - `Track::place_at` is `at`: where a moving ship is at a time, along the stretch it is on, or at its first or last
   point outside them, facing along the stretch where that is longer than 1, else the way it heads.
 - A ship sees a still one (`sees`) that is a structure or is in every layer the ship is in, never itself; a moving
   one in every layer the ship is in, never its own.
-- `hazards_for` is `hazardsFor`: asteroid fields where asteroids damage the ship, ion fields where it has shields.
+- `hazards_for` is `hazardsFor`, through the world's `hazardous`: asteroid fields where asteroids damage the ship, ion
+  fields where it has shields, but those any of whose kinds its order flies through (`fieldPassed`).
 - `fields_avoided_on` is `fieldsAvoidedOn`: its hazards, but none of any kind (asteroid, ion, nebula) of one it or the
   goal is already in, reach and all, as it could not keep out of them.
 - `slot` is `slot`: none where the goal is free; else the first free place on 40 rings round it, a ring step apart,
@@ -154,6 +157,37 @@ From `pathfind.js`, and `pathcore.js`'s `ext`. `paths` reads the object database
   above 0, else half its collision box (`extBox`), else half its model's box, else 0. What sizes it besides its type
   comes as a `Body`.
 
+## The path finder
+
+`Pathfinder` is `pathfind.js`'s `Pathfinder` as the battle thread runs it in lockstep where there is no route thread
+(`deterministic`): its searches inside the step, each held to `search_budget`'s states and ended by them alone. The
+battle comes as a `Battle`: its time, corners and fields, and its solid objects (`Solid`), read as they are when asked
+(`Solids`), in the world's order.
+
+- `sync` is `sync`: the structures, and the ships under a speed of 2, filed as still ships, a structure at its
+  obstacle offset turned with its heading; the dead and those in hyperspace left out. A change of the structures, by
+  a hash of their ids, counts one more `version`.
+- `track_of` is `trackOf` through `tracking`: each moving ship's course from where it is, at its speed or at half its
+  top speed (of 40 where it has none) where that is more: through the rest of its route's points, each 0.01 after the
+  one before at least; without points, straight to its route's goal, else its order's, else ahead over the horizon.
+  The courses are kept a third of a second, so a search may see ships where they were that long before; a time
+  before they were worked out has them worked out again.
+- `next` is `next`, with `stopAhead`, `ahead`, `holdOld` and `stillGood`. Told to stop (`park`), a ship stops at the
+  goal's `slot`, looked for again each second or so (later by a twentieth for its id's remainder by 7), on a new
+  goal, or where the clock stands more than 2 seconds before that; where the goal is free, it flies at the goal.
+- The route is looked at again where there is none, the structures have changed, it is due (`check`), or once `again`
+  is up where the goal has moved more than 150 (or the chasing distance) or the facing changed. It is kept where none
+  of those changed and its way from where the ship is still runs clear of still ships (`stillGood`); else it is
+  found again (`find`), with the courses worked out first where they are stale.
+- A step makes six searches at most, and none once their states reach the budget: a ship with a route looks again a
+  twentieth of a second on; one without flies at its goal.
+- Where a search finds no way, a ship keeps its route if it has points and the ship is under the order it was found
+  for or one that moves a group (`holdOld`), looking again in 2 seconds; else its route has no points, and it stops.
+- A route is followed past each point the ship has come within 60 of (or 0.7 of its radius, to 250), or within the
+  point's own nearness, or passed by; a turn or arc point once the ship heads within 0.09 of it. A turn steers ahead
+  at speed 0, an arc at its point's speed. At the end of a detour that stops short, the ship stops and looks again in
+  2 seconds.
+
 ## Found in the reference
 
 Kept as the reference has them, as the search's costs and routes are to be checked against the reference's.
@@ -189,6 +223,11 @@ Kept as the reference has them, as the search's costs and routes are to be check
   stands off 0 along and 5 across. An offset whose first two numbers are 0 is none, whatever follows.
 - `ext` keeps the first extent it works out on the object (`pathExt`) and gives it ever after, though the object's
   scale or model may change after.
+- The two threads read an order to fly through fields apart. The battle thread leaves out a field any of whose kinds
+  the order names, so an order through nebulae or ion storms flies through one that holds asteroids too. The route
+  thread clears the ship's asteroid damage on an order through asteroids alone, and so steers round it. The port
+  follows the battle thread.
+- `sync` leaves out the dead and those in hyperspace, but the world it reads holds neither, rebuilt just before.
 
 Claude's calls, for the owner to change:
 
@@ -218,6 +257,11 @@ Claude's calls, for the owner to change:
 - There is no detour where the map's width or height is not finite or the ship's place is not a number, where the
   reference's never ends or its search has already failed.
 - The coarse way's heap grows as cells are pushed, held to the reference's eight entries a cell.
+- The path finder keeps each ship's route and where it stops by the ship's id, where the reference keeps them on the
+  ship (`route`, `slotAt`), and lets them go when told (`forget`). It does not keep where a route was steered to stop
+  (`end`), which nothing reads, and gives each waypoint anew, where the reference reuses one.
+- Only the battle thread's lockstep mode is ported: the route threads, their batching, the WebAssembly search and
+  searches budgeted by time are not needed in a room.
 - `paths` reads the game's data through `xml`'s object database, as `tactical` does. What sizes a ship besides its
   type comes as a `Body`, as the world that holds ships is not yet ported; its scale and radius are none where 0 or
   not a number, as the reference's `||` reads them.
@@ -289,3 +333,21 @@ and values given by the type the unit is a variant of; layer names in every case
 offsets with leading and trailing separators and runs of them; ships and structures with and without model and
 collision boxes, of scales and radii 0, -0, not a number and infinite. 3,227,374 checks, no difference. Of 27 changes
 to the port, all were caught, by the check's 4,000 cases too; the crate's tests alone catch 20.
+
+The path finder, kept as `paths-pathfinder`: random battles through the reference's own `Pathfinder`, run as
+`deterministic` runs it, with `libm`'s sine and cosine, each battle's events replayed on the port: each step's filing
+and `version`, every waypoint, route (goal, facing, points, the last in full, the next, version, times and order) and
+place to stop, and every course looked up, compared to the bit. Up to 24 ships, 6 structures and 8 standing ships on
+maps 3,000 to 12,000 across, among fields of every kind, more added as they go; constants about the game's, and
+budgets down to a few states; obstacle offsets on structures and ships; ships pressed against others, at a top speed
+of exactly 2, and still ones with no heading; orders to places beside and past structures, close by on a facing, to
+stop there, after another ship at a chasing distance, shared by groups and through fields of each kind, changed as
+they go, to another facing or none; slow ships walled in once they have a route, given new orders and let out again;
+structures lost, ships dying and jumping, and the clock set back. With seeds 1 to 4, 200 battles each: 872,561 ships
+asking their way, 36,190 searches, 130 routes kept where a search found no way, 17,259,865 checks, no difference.
+`cargo xtask check` runs 10 battles. Of 47 changes to the port, 44 were caught, 43 by the comparison (40 by the
+check's battles) and 1 more by the crate's tests: the dead and those in hyperspace filed, which the comparison cannot
+see, as the world never gives them to the path finder. The crate's tests alone catch 17. The three missed cannot
+change a result but at its edges: the structures' hash without its added 1, which parts only where two sets of
+structures hash alike; a stop's check not a number, which needs a clock not a number; and the speed `stillGood` times
+its legs at, as it asks only of still ships, which times do not move.
