@@ -12,10 +12,13 @@ How a piece of the reference becomes the port's ([[A True Port, the Reference It
 5. **Test the behaviour** through the crate's public functions. Where the reference has a test (`tools/test-*.mjs`),
    its cases come over with the code.
 6. **Measure against the reference.** Each piece, as it is ported, runs beside the reference's own functions on
-   random and edge input, with V8's sine, cosine and arc tangent swapped for `libm`'s, and the two must agree to the
-   bit. Changes made to the port on purpose measure the comparison: each must be caught, or shown unable to change a
-   result. The system's note records the runs under Checked. The harnesses are scratch, not kept in the repository;
-   the crate's tests keep the cases that matter. Whole seeded battles are compared once the room runs them.
+   random and edge input, with V8's sine, cosine, arc tangent and arc cosine swapped for `libm`'s, and the two must
+   agree to the bit. The comparisons are kept in `tools/compare`: the reference's side run in Node, writing its cases
+   and answers, and the port's side reading them. `cargo xtask compare` runs them in full, from a seed; `cargo xtask
+   check` runs a few cases of each. Changes made to the port on purpose measure a comparison: each must be caught, or
+   shown unable to change a result. The system's note records the runs under Checked. The comparisons of the crates
+   before `paths` were scratch, not kept; each is made again here when its crate next changes. Whole seeded battles
+   are compared once the room runs them.
 7. **Fill the gaps.** Where the reference's `progression.md` marks a feature partial or missing, or the reference
    departs from the original, the original's behaviour is worked out from its data and its play, and the map's row
    says what was filled and how.
