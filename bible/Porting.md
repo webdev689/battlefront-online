@@ -11,9 +11,11 @@ How a piece of the reference becomes the port's ([[A True Port, the Reference It
    become several modules each, split by what they do, none over 600 lines ([[Rules]]).
 5. **Test the behaviour** through the crate's public functions. Where the reference has a test (`tools/test-*.mjs`),
    its cases come over with the code.
-6. **Measure against the reference.** The same seeded battle runs in the reference and in the room, and their
-   outcomes are compared within a tolerance: the reference uses the platform's maths, the port does not. The harness
-   is built with the first rules crate.
+6. **Measure against the reference.** Each piece, as it is ported, runs beside the reference's own functions on
+   random and edge input, with V8's sine, cosine and arc tangent swapped for `libm`'s, and the two must agree to the
+   bit. Changes made to the port on purpose measure the comparison: each must be caught, or shown unable to change a
+   result. The system's note records the runs under Checked. The harnesses are scratch, not kept in the repository;
+   the crate's tests keep the cases that matter. Whole seeded battles are compared once the room runs them.
 7. **Fill the gaps.** Where the reference's `progression.md` marks a feature partial or missing, or the reference
    departs from the original, the original's behaviour is worked out from its data and its play, and the map's row
    says what was filled and how.

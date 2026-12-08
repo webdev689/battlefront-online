@@ -8,11 +8,9 @@ const NO_REGISTER: usize = 255;
 /// constant, upvalue and function there, every jump within the code, and each test followed by its jump. Gives the
 /// registers the function runs with: its own count, or as many as its code uses.
 ///
-/// Claude's calls:
-/// - A function using more registers than it counts runs with those it uses, where 5.0 refuses it. 5.0.0's compiler
-///   counts one too few for a `local function` inside a function, and the reference, which checks no code, runs it.
-/// - Refused, where 5.0 lets it through and would then read outside the function: no code, an operation past the
-///   35, parameters past the 250 registers, and the start of a `for ... in` jumping out of the code.
+/// Claude's calls, in the Lua note: a function using more registers than it counts runs with those it uses, as
+/// 5.0.0's compiler counts one too few for a `local function` inside a function; and code that 5.0 lets through but
+/// that would then read outside the function is refused.
 pub fn check_code(proto: &Proto) -> Option<usize> {
     symbolic_execution(proto, proto.code.len(), NO_REGISTER).map(|(_, registers)| registers)
 }

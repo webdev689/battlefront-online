@@ -146,4 +146,8 @@ session builds them again.
 
 ## Open questions
 
-None.
+- Three Lua tests (two in `coroutines.rs`, one in `library.rs`) show the program their code was compiled from in 9
+  to 13 lines, past the eight a comment may hold ([[Rules]]). The code's line numbers are the listing's, so it cannot
+  be shortened without changing the test. For the owner: allow a listing past eight lines, or split those tests.
+- The comparisons with the reference run in scratch harnesses, lost with each session ([[Porting]], step 6). For the
+  owner: keep them in the repository, run by a command of `xtask`, or go on as now.

@@ -49,13 +49,13 @@ An object whose table names no type that exists draws nothing.
 
 ## Combat modifiers
 
-`CombatMods` is `combatmods.js`'s class: a unit's bonuses to defense, damage, health, shield, energy, speed, fire
-rate, sight, range, ability recharge and build time, each from a source in a stacking category (a number; either
-zero is one). In each category only the highest counts; the categories add in the order of their numbers, and the
-sum is held to its kind's limits: defense at most 0.75; damage, shield and energy at least -1; health, speed, fire
-rate, recharge and build time at least -0.99; defense, sight and range with no floor. A unit's side may hold modifiers too: for each category the higher
-of the unit's and the side's counts, but never for speed, recharge or build time. What a kind multiplies by is one
-more than its sum (`factor`). Setting a source's value to the one it holds (0 to -0 alike) changes nothing.
+`CombatMods` is `combatmods.js`'s class: a unit's bonuses to defense, damage, health, shield, energy, speed, fire rate,
+sight, range, ability recharge and build time, each from a source in a stacking category (a number; either zero is one).
+In each category only the highest counts; the categories add in the order of their numbers, and the sum is held to its
+kind's limits: defense at most 0.75; damage, shield and energy at least -1; health, speed, fire rate, recharge and build
+time at least -0.99; defense, sight and range with no floor. A unit's side may hold modifiers too: for each category the
+higher of the unit's and the side's counts, but never for speed, recharge or build time. What a kind multiplies by is
+one more than its sum (`factor`). Setting a source's value to the one it holds (0 to -0 alike) changes nothing.
 
 The reference makes each land side's modifiers and reads them, but nothing gives to them yet.
 

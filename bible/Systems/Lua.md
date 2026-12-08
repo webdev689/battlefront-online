@@ -60,8 +60,8 @@ Where the reference departs from 5.0, the machine follows 5.0:
 
 - A chunk written big-endian is read, where the reference refuses it.
 - Bytes after the chunk are left unread, where the reference refuses the chunk.
-- Refused, where the reference reads on unchecked: sizes in the header other than 5.0's, a test number in the header
-  not 5.0's, a count below 0, upvalue names not one for each upvalue, and code 5.0 refuses: a register past 250, a constant,
+- Refused, where the reference reads on unchecked: sizes in the header other than 5.0's, a test number in the header not
+  5.0's, a count below 0, upvalue names not one for each upvalue, and code 5.0 refuses: a register past 250, a constant,
   upvalue or function the function lacks, a jump out of its code, a test not followed by its jump.
 
 Claude's calls, for the owner to change:
@@ -236,14 +236,14 @@ Claude's calls, for the owner to change:
 
 ## Libraries
 
-The base library is 5.0.2's (`lbaselib.c`, with `lauxlib.c` for its checks and errors), the coroutine library within
-it: every function but `require`, which the engine will give (below), and `loadfile` and `dofile`, which the
-reference's sandbox takes away. `loadstring` compiles its string (above), or reads it as a compiled chunk where it
-begins with a chunk's escape byte, refused in 5.0's words, naming it as `luaU_undump` does; the chunk finds its
-globals in the running thread's table, as `lua_load` gives it, not its caller's. `print` writes to the machine's output, which the host takes
-(`take_output`), as `fputs` writes: a piece at a time, each as far as its first NUL. `xpcall`'s handler is called
-where the error was raised, and one that fails is called again on its own error until 5.0's count of calls of C runs
-out ("error in error handling"). A thread that failed is dead, as 5.0.2 has it.
+The base library is 5.0.2's (`lbaselib.c`, with `lauxlib.c` for its checks and errors), the coroutine library within it:
+every function but `require`, which the engine will give (below), and `loadfile` and `dofile`, which the reference's
+sandbox takes away. `loadstring` compiles its string (above), or reads it as a compiled chunk where it begins with a
+chunk's escape byte, refused in 5.0's words, naming it as `luaU_undump` does; the chunk finds its globals in the running
+thread's table, as `lua_load` gives it, not its caller's. `print` writes to the machine's output, which the host takes
+(`take_output`), as `fputs` writes: a piece at a time, each as far as its first NUL. `xpcall`'s handler is called where
+the error was raised, and one that fails is called again on its own error until 5.0's count of calls of C runs out
+("error in error handling"). A thread that failed is dead, as 5.0.2 has it.
 
 The table library is 5.0.2's (`ltablib.c`). A list's length is its field `n` if that is a number not below 0, else
 the one `table.setn` gave it, else its values counted to the first nil (`luaL_getn`); every function reads and
