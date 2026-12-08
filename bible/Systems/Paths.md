@@ -1,8 +1,7 @@
 # Paths
 
-Path search and routes: `crates/paths`. So far the geometry the space search stands on and the scene it looks
-through, from `pathcore.js`, ported ahead of the search itself (`pathcore.js` with `wasm/pathsearch.ts`, which the
-reference holds to the same routes).
+Path search and routes: `crates/paths`. So far the space search of `pathcore.js`: the geometry it stands on, the
+scene it looks through, and the search itself, without its detours.
 
 ## The space search's geometry
 
@@ -71,10 +70,44 @@ the static obstacle bonus (`stillQ`).
   at the moving ships filed in its buckets and cells, each between its samples either side of the step's times. A
   search's own gathering serves only its own ship; another is swept plainly.
 
+## The search
+
+`engine_find` is `engineFind`: a ship's search for a way to a goal, and for a facing to arrive on if given one. It
+gives what it found (`Found`: straight, a route, or nothing) and the states it spent (`Searched`).
+
+- `find_once` is `findOnce`. The goal moves to the free place nearest it (`slot`); the ship flies at its top speed,
+  40 where it has none, 1 at least; a facing counts only 40 or more from the goal. With no facing and the straight
+  way clear of what the ship steers round, it flies straight, unsearched. Else up to `K.tries` tries, each a search,
+  until one finds a route:
+  - each try may push its states and one over: `K.maxExp` for the first two, then each try the last's times
+    `K.expGrow`, rounded down, with fewer rotations and longer steps by their increments;
+  - from the fourth, a state that has travelled less than a cutoff has its estimate weighted, by `1 / K.coef`
+    compounding each try; the cutoff grows by `K.cutK` of the distance each try, and is at least as far as any try
+    got;
+  - from the fifth, fields are crossed at a cost rather than refused, and from the sixth the speed halves each try;
+  - a facing is sought by the first two alone;
+  - each try spends at most what is left of the budget (`set_budget`, `expBudget`), and none starts once it is
+    spent.
+- Finding nothing, it searches again with the still ships about the start left out, 600 beyond their reach
+  (`LOOSE_START`), if one it sees stands from the edge of its reach to 600 beyond (`loose_start_frees_more`,
+  `looseStartFreesMore`). The states of both are counted.
+- A try is `search` with `faceJump`: best first through time, each state a place, heading, speed and time, costed
+  by the time its steps take and estimated by the time left (`est`), on the reference's binary heap, ties and all.
+  - From the start, turns in place to the first heading each side, 10° apart, clear for the run to stop, and speeding
+    up to full. At full speed: ahead a step, the longer of a frame's run and `K.xy` (half the way, 50 at least, where
+    the goal is nearer than two), or to the goal where it is nearer; arcs a rotation (a `K.rots`th of a turn) left and
+    right; a turn onto the goal where it lies within a rotation, then straight to it; slowing to `K.slowK` of full and
+    waiting there. Arriving on a facing, toward the
+    tangent points of the circles beside the goal, onto them and round.
+  - A step costs more off the map (`K.offMap`) and through what the ship steers round (`K.minObs / K.coef`). It is
+    refused through what it must not cross further from the start than `K.occR` times the ship's reach and a turn's
+    radius, off the map beyond the room to stop when the ship and goal are on it, and where a state in the same cell
+    (two-thirds of a step) and bearing was reached as cheaply.
+  - It arrives in the goal's cell by a step to the goal, or, arriving on a facing, facing within `K.matchFace` of it.
+
 ## Found in the reference
 
-Kept as the reference has them, as the search's costs and routes are to be checked against the reference's; whether
-mending them changes routes is measured once the search is ported.
+Kept as the reference has them, as the search's costs and routes are to be checked against the reference's.
 
 - A ship already on the goal's facing line meets the arrival circle at the goal, and the angle left to turn comes
   out 0 or a whole turn by the last bits of rounding, so that its arc would loop once round.
@@ -84,6 +117,18 @@ mending them changes routes is measured once the search is ported.
   port follows the battle thread, which the world's slices are checked against.
 - A nebula counts as a kind of field, so a ship in a field that is both asteroids and nebula steers round no ion
   field that is a nebula too.
+- Mending the first two, measured once the search was ported: the loop at the goal changes none of 10,200 searches,
+  and timing a short distance from the speed the ship starts at changes 127 of 3,000 with the game's constants.
+- The WebAssembly search (`wasm/pathsearch.ts`), which the game loads in the browser, parts from the JS in two ways.
+  It sizes its store for the last try (`maxExp × expGrow^(tries − 1)`), so where the growth is below 1 or the tries
+  not whole, an earlier, larger try is cut short. And a still ship whose place or reach is not a number makes the
+  length of its memory's layout not a number, and its arrays then all start at 0, over each other. With the game's
+  constants and numbers that are numbers, the two agree.
+- A try given more than 2^30 − 80 states sizes the JS search's store by a 32-bit shift that wraps: it fails up to
+  2^31, and above keeps a store of 1, 2, 4 or more states, by how far past. Given infinite states it keeps one, with
+  a table of two places, which a try can fill and then look through forever.
+- `findOnce` crosses fields from the first try where the ship or goal is in one it avoids, which can only be where its
+  reach is not a number or below 0, as it avoids no field either is in.
 
 Claude's calls, for the owner to change:
 
@@ -99,6 +144,14 @@ Claude's calls, for the owner to change:
 - The moving ships' cells are kept whole beyond 32 bits, where the reference wraps them, and can loop forever on a
   place beyond about 1.7 × 10^12. No index is made of more than 16,777,216 cells, which the reference makes however
   large, or of a horizon that gives no sample, on which it fails; the search then sees no moving ship.
+- A search is ended by its states alone, never by time: as the reference's lockstep mode ends it (`deterministic`),
+  not its 6 milliseconds a search in single play.
+- The port follows the reference's JS search, not its WebAssembly, which parts from it only as found above.
+- A try given more than 2^30 − 80 states, or states not a number, keeps no state but its start: as the reference
+  does for not a number, and for infinity and from 2^31 to 2^32 where it does not loop.
+- The states reached are kept in a map by their keys, where the reference keeps a table it looks through: the same
+  answers. A key past 32 bits, which the reference keeps wrapped and compares whole, is never found again; the first
+  entry for its wrapped value is kept.
 
 ## Checked
 
@@ -117,7 +170,20 @@ and 25 moving ones of every layer, extent and facing; courses of none to 6 point
 ships asking from their own place; horizons and static bonuses of every sign; numbers not a number, 0 and -0. Their
 hazards, the fields avoided, slots, and 289,800 sweeps, plainly and as `findOnce` gathers (its start copied into the
 harness, as it is not yet ported): 422,100 checks, no difference. Of 64 changes to the port, 55 were caught by the
-comparison and 4 more by the crate's tests, which alone catch 50; the five missed cannot change an answer (a round field's facing, which
-moves its reach by no more than rounding, and four shortcuts that only spare work: the cells a still ship or a step
-is filed over, a box tested before the exact test, and a mark against testing a moving ship twice). `js::round`
-against V8's `Math.round` on 4,000,000 numbers, halves, edges and random bits: no difference.
+comparison and 4 more by the crate's tests, which alone catch 50; the five missed cannot change an answer (a round
+field's facing, which moves its reach by no more than rounding, and four shortcuts that only spare work: the cells a
+still ship or a step is filed over, a box tested before the exact test, and a mark against testing a moving ship
+twice). `js::round` against V8's `Math.round` on 4,000,000 numbers, halves, edges and random bits: no difference.
+
+The search: 10,000 random searches over 40 seeds through the reference's own `engineFind`, its JS and its WebAssembly,
+on scenes filed as `pathworker.js` files them, with `libm`'s sine, cosine, arc tangent and arc cosine: constants about
+the game's and far from them; budgets infinite, the game's and random; things on the way, moving ships crossing it,
+fields; facings and none; numbers not a number, 0 and -0. 124,992,659 states, every route point, state count and kind
+the same as the JS. The WebAssembly parts from it on 275, every one traced to the two causes above: with the store
+sized for the largest try, only those with a number not a number part. And 6,000 more random searches; with the game's
+constants, 3,000; budgets not a number, infinite, negative, 0 and 3 × 10^9 and states not a number, 1,000; far goals
+in tiny steps, 200; and searches worked round a structure past the 32-bit keys, 200: no difference. Of 87 changes to
+the port, 81 were caught, 77 by the comparison and 4 more by the crate's tests, which alone catch 61. The six missed:
+three cannot change a result (the turns at the start never pass half a turn, a state at full speed has the try's own,
+and which entry a wrapped key keeps matters only 16,384 cells away); two only where a ship's reach is not a number
+(fields crossed from the first try); and one where a state at full speed is within 1 of the goal yet has not arrived.

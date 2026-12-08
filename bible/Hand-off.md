@@ -87,7 +87,12 @@ Where the port stands.
   to the bit, with `libm`'s sine, cosine, arc tangent and arc cosine, on 400,000 random cases, 5,264,932 checks. And
   the scene it looks through, filed as `pathworker.js` files it: where moving ships are, the fields a ship steers
   round, the free place nearest a goal, and what a step runs into, plainly and as `findOnce` gathers: the same on
-  6,300 random scenes, 422,100 checks. `js::round` is `Math.round`. Tested offline.
+  6,300 random scenes, 422,100 checks. `js::round` is `Math.round`. And the search itself, `engineFind` without its
+  detours: its tries, budgets and second search with the start loose, and each try's best-first search through
+  time: every route, state count and kind the same as the reference's JS on 10,000 random searches of 125,000,000
+  states, and on 10,400 more: random, at the game's constants, at budgets the game never gives, and past 32-bit keys.
+  The reference's WebAssembly search, which the game loads in the browser, parts from its JS only on its own two
+  faults ([[Paths]], Found in the reference). Tested offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
   run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
   12,200 programs with messages set aside, against 5,519 before, the rest Fengari's own ([[Lua]], Checked). The
@@ -113,13 +118,14 @@ The formats the rules read are ported, and the first rules crate begun. Next:
    abilities are read, `retreat.js`, `tacticalautoresolve.js`, `tacticalbattle.js`, `tacticalobjects.js`). Every
    `tactical` row that stands alone is ported. The objects' plan is [[Architecture]], The battle's objects: space
    first, the rows its world calls before it (`hitgrid.js`, `shots.js`, `fighterdecide.js` and `fighterflight.js`
-   ported, and `pathcore.js`'s geometry, scene and sweeps; next the search itself into `paths` (`findOnce`, `search`,
-   `faceJump`, `looseStartFreesMore`, `engineFind`, `find`), checked against both the reference's JS and WebAssembly
-   searches (`wasm/pathsearch.ts`), which its own test holds to the same routes; there, whether mending what [[Paths]]
-   found in the reference changes routes is measured; then its detours and `pathfind.js`), then the world in slices,
-   each checked against the reference's headless battle thread run in Node. `spacegunner.js`, `superweapon.js` and
-   `orders.js` act on the world's own objects (its firing arcs, time, players, units and launches), so they come with
-   the slices that make those.
+   ported, and `pathcore.js`'s geometry, scene, sweeps and search; next its detours into `paths` (`detour`,
+   `detourObstacles`, `detourGrid`, `coarseWay`, `detourClear`, `pulledWay`, `flyDetour`) and `find`, which flies one
+   where the search finds nothing; then `pathfind.js` and `pathworker.js`'s searches), then the world in slices, each
+   checked against the reference's headless battle thread run in Node. Mending what [[Paths]] found in the reference
+   was measured: the loop at the goal changes no search seen, the short distance timed from rest 4% of them; both stay
+   as the reference has them while the world is checked against it. `spacegunner.js`, `superweapon.js` and `orders.js`
+   act on the world's own objects (its firing arcs, time, players, units and launches), so they come with the slices
+   that make those.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
 memory. The first check against the operator's copy comes with the bake.
