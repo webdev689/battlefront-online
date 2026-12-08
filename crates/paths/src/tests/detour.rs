@@ -68,16 +68,22 @@ fn a_facing_is_searched_for_on_the_last_leg_alone_and_that_leg_flown_straight_wh
     assert_searched(&core.find(&ship(), [3000.0, 0.0], Some(FRAC_PI_2)), detour, 122.0);
 }
 
-#[test]
-fn a_leg_the_search_flies_is_flown_as_found_and_the_legs_after_it_timed_on_from_its_end() {
-    // A moving ship idles on the first leg: the detour does not see it, but the leg's search steers round it.
+/// The long wall, with a moving ship idling on the detour's first leg, and a search of one try of 100 states. The
+/// detour does not see the moving ship, but its first leg's search steers round it.
+fn idling_core() -> PathCore {
     let points = vec![TrackPoint { time: 0.0, x: 600.0, y: 950.0 }, TrackPoint { time: 200.0, x: 610.0, y: 950.0 }];
+    let extent = Extent { long: 40.0, wide: 40.0, radius: 40.0 };
     let idling =
-        Track { id: 50, extent: Extent { long: 40.0, wide: 40.0, radius: 40.0 }, layer: 1, points, ..Track::default() };
-    let idling = Track { low: [560.0, 910.0], high: [650.0, 990.0], heading: [1.0, 0.0], ..idling };
+        Track { id: 50, extent, layer: 1, points, low: [560.0, 910.0], high: [650.0, 990.0], heading: [1.0, 0.0] };
     let mut core = PathCore::new(Constants { max_expansions: 100.0, tries: 1.0, ..game() }, 50.0);
     let still = line(1500.0, -2000.0, 2000.0);
     core.set_scene(Scene { min: [-5000.0; 2], max: [5000.0; 2], still, tracks: vec![idling], ..Scene::default() });
+    core
+}
+
+#[test]
+fn a_leg_the_search_flies_is_flown_as_found_and_the_legs_after_it_timed_on_from_its_end() {
+    let core = idling_core();
     let mut route =
         vec![RoutePoint { turn: true, ..point(0.0, 0.0, 0.0, 0.17453292519943295, 0.17453292519943295, NAN) }];
     route.extend(straight(&[
@@ -99,6 +105,15 @@ fn a_leg_the_search_flies_is_flown_as_found_and_the_legs_after_it_timed_on_from_
     route.push(point(3000.0, 0.0, 20.0, 61.953266297745074, -FRAC_PI_2, NAN));
     let detour = Found::Detour { route, partial: false };
     assert_searched(&core.find(&ship(), [3000.0, 0.0], Some(-FRAC_PI_2)), detour, 187.0);
+}
+
+#[test]
+fn a_detour_whose_states_run_out_before_a_leg_to_search_stops_short_there() {
+    let mut core = idling_core();
+    // The first leg's search spends the budget and finds nothing, but the leg is clear; the last is not reached.
+    core.set_budget(10.0);
+    let route = round_the_wall().into_iter().take(3).collect();
+    assert_searched(&core.find(&ship(), [3000.0, 0.0], Some(-FRAC_PI_2)), Found::Detour { route, partial: true }, 22.0);
 }
 
 #[test]

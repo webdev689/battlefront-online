@@ -225,3 +225,17 @@ the port, 81 were caught, 77 by the comparison and 4 more by the crate's tests, 
 three cannot change a result (the turns at the start never pass half a turn, a state at full speed has the try's own,
 and which entry a wrapped key keeps matters only 16,384 cells away); two only where a ship's reach is not a number
 (fields crossed from the first try); and one where a state at full speed is within 1 of the goal yet has not arrived.
+
+The detour: 10,000 random finds over 40 seeds through the reference's own `find`, on scenes as for the search: 2,247
+detours, 635 of them partial; 175,436,204 states; every route point, state count, kind and detour flag the same as the
+JS. And 4,000 at the detour's edges: maps tiny, inside out, 5 × 10^5 and 2 × 10^6 across (the larger with no moving
+ships, as the port indexes none there) and not a number; still ships of reach 0, not a number and up to 5,000; fields of
+radius infinite, not a number and up to 10,000; ships of radius not a number, 0 and below; a ship or goal not a number,
+and goals far off the map; facings not a number, infinite and 0; few states and small budgets. 382 detours, 61 partial,
+and 135 where the reference never ends, on which the port finds nothing: no difference. Of 73 changes to the port, 61
+were caught, 60 by the comparison and 1 more by the crate's tests, which alone catch 33. Two of the twelve missed cannot
+change a result (the padding's floor of 60, as a cell is at least 100, and the map's width of at least 1, as its cells
+across are at least 1). The rest need what no case gave: a distance exactly a reach (three); a leg shorter than 3 ×
+10^-5 but not 0; a ship in a hard cell yet beyond every reach, by a corner a diagonal step passes; more open cells than
+the grid has; a top speed below 1; a leg through the padding the search would not fly straight; a searched leg flown
+between two others; and a leg's search out of states before its last try.
