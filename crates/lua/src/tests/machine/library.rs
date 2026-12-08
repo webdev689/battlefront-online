@@ -268,30 +268,70 @@ fn xpcall_gives_what_its_handler_makes_of_an_error() {
 }
 
 /// Levels are counted as 5.0 counts them, a call lost to `return f()` among them. Compiled from:
-/// local getfenv, setfenv, pcall = getfenv, setfenv, pcall
+/// local getfenv, pcall = getfenv, pcall
 /// local function inner() return getfenv(2) end
 /// local function outer() return inner() end
 /// local _, lost = pcall(outer)
+/// return lost
+#[test]
+fn a_level_lost_to_a_tail_call_is_counted() {
+    let inner = Build::new(2).upvalues(1).constants(&[Constant::Number(2.0)]).code(&[
+        (2, abc(GetUpvalue, 0, 0, 0)),
+        (2, abx(LoadConstant, 1, 0)),
+        (2, abc(TailCall, 0, 2, 0)),
+        (2, abc(Return, 0, 0, 0)),
+        (2, abc(Return, 0, 1, 0)),
+    ]);
+    let outer = Build::new(2).upvalues(1).code(&[
+        (3, abc(GetUpvalue, 0, 0, 0)),
+        (3, abc(TailCall, 0, 1, 0)),
+        (3, abc(Return, 0, 0, 0)),
+        (3, abc(Return, 0, 1, 0)),
+    ]);
+    let program = Build::new(6)
+        .constants(&[text("getfenv"), text("pcall")])
+        .locals(&[
+            ("getfenv", 2, 10),
+            ("pcall", 2, 10),
+            ("inner", 2, 10),
+            ("outer", 4, 10),
+            ("_", 9, 10),
+            ("lost", 9, 10),
+        ])
+        .function(inner)
+        .function(outer)
+        .code(&[
+            (1, abx(GetGlobal, 0, 0)),
+            (1, abx(GetGlobal, 1, 1)),
+            (2, abx(Closure, 2, 0)),
+            (2, abc(Move, 0, 0, 0)),
+            (3, abx(Closure, 3, 1)),
+            (3, abc(Move, 0, 2, 0)),
+            (4, abc(Move, 4, 1, 0)),
+            (4, abc(Move, 5, 3, 0)),
+            (4, abc(Call, 4, 2, 3)),
+            (5, abc(Return, 5, 2, 0)),
+            (5, abc(Return, 0, 1, 0)),
+        ]);
+    assert_eq!(returned(program), ["\"story:2: no function environment for tail call at level 2\""]);
+}
+
+/// `setfenv` sets a function's globals and a level's, but not a native's. Compiled from:
+/// local getfenv, setfenv, pcall = getfenv, setfenv, pcall
 /// local _, native = pcall(setfenv, print, {})
 /// local function f() return x end
 /// setfenv(f, { x = "f's own" })
 /// local env = { x = "the chunk's" }
 /// setfenv(1, env)
-/// return lost, native, f(), x, getfenv(1) == env, getfenv(0) == env
+/// return native, f(), x, getfenv(1) == env, getfenv(0) == env
 #[test]
-fn getfenv_and_setfenv_reach_functions_and_the_calls_at_levels() {
-    let compare = |register, upvalue| {
-        [
-            (10, abc(Move, register, 0, 0)),
-            (10, abx(LoadConstant, register + 1, upvalue)),
-            (10, abc(Call, register, 2, 2)),
-            (10, abc(Equal, 1, register, 10)),
-            (10, asbx(Jump, 0, 1)),
-            (10, abc(LoadBoolean, register, 0, 1)),
-            (10, abc(LoadBoolean, register, 1, 0)),
-        ]
-    };
-    let program = Build::new(18)
+fn getfenv_and_setfenv_reach_functions_and_levels_but_not_natives() {
+    let own = Build::new(2).constants(&[text("x")]).code(&[
+        (3, abx(GetGlobal, 0, 0)),
+        (3, abc(Return, 0, 2, 0)),
+        (3, abc(Return, 0, 1, 0)),
+    ]);
+    let program = Build::new(13)
         .constants(&[
             text("getfenv"),
             text("setfenv"),
@@ -304,87 +344,65 @@ fn getfenv_and_setfenv_reach_functions_and_the_calls_at_levels() {
             Constant::Number(0.0),
         ])
         .locals(&[
-            ("getfenv", 3, 47),
-            ("setfenv", 3, 47),
-            ("pcall", 3, 47),
-            ("inner", 3, 47),
-            ("outer", 5, 47),
-            ("_", 10, 47),
-            ("lost", 10, 47),
-            ("_", 15, 47),
-            ("native", 15, 47),
-            ("f", 15, 47),
-            ("env", 23, 47),
+            ("getfenv", 3, 39),
+            ("setfenv", 3, 39),
+            ("pcall", 3, 39),
+            ("_", 8, 39),
+            ("native", 8, 39),
+            ("f", 8, 39),
+            ("env", 16, 39),
         ])
-        .function(Build::new(2).upvalues(1).constants(&[Constant::Number(2.0)]).code(&[
-            (2, abc(GetUpvalue, 0, 0, 0)),
-            (2, abx(LoadConstant, 1, 0)),
-            (2, abc(TailCall, 0, 2, 0)),
-            (2, abc(Return, 0, 0, 0)),
-            (2, abc(Return, 0, 1, 0)),
-        ]))
-        .function(Build::new(2).upvalues(1).code(&[
-            (3, abc(GetUpvalue, 0, 0, 0)),
-            (3, abc(TailCall, 0, 1, 0)),
-            (3, abc(Return, 0, 0, 0)),
-            (3, abc(Return, 0, 1, 0)),
-        ]))
-        .function(Build::new(2).constants(&[text("x")]).code(&[
-            (6, abx(GetGlobal, 0, 0)),
-            (6, abc(Return, 0, 2, 0)),
-            (6, abc(Return, 0, 1, 0)),
-        ]))
-        .code(
-            &[
-                &[
-                    (1, abx(GetGlobal, 0, 0)),
-                    (1, abx(GetGlobal, 1, 1)),
-                    (1, abx(GetGlobal, 2, 2)),
-                    (2, abx(Closure, 3, 0)),
-                    (2, abc(Move, 0, 0, 0)),
-                    (3, abx(Closure, 4, 1)),
-                    (3, abc(Move, 0, 3, 0)),
-                    (4, abc(Move, 5, 2, 0)),
-                    (4, abc(Move, 6, 4, 0)),
-                    (4, abc(Call, 5, 2, 3)),
-                    (5, abc(Move, 7, 2, 0)),
-                    (5, abc(Move, 8, 1, 0)),
-                    (5, abx(GetGlobal, 9, 3)),
-                    (5, abc(NewTable, 10, 0, 0)),
-                    (5, abc(Call, 7, 4, 3)),
-                    (6, abx(Closure, 9, 2)),
-                    (7, abc(Move, 10, 1, 0)),
-                    (7, abc(Move, 11, 9, 0)),
-                    (7, abc(NewTable, 12, 0, 1)),
-                    (7, abc(SetTable, 12, 254, 255)),
-                    (7, abc(Call, 10, 3, 1)),
-                    (8, abc(NewTable, 10, 0, 1)),
-                    (8, abc(SetTable, 10, 254, 256)),
-                    (9, abc(Move, 11, 1, 0)),
-                    (9, abx(LoadConstant, 12, 7)),
-                    (9, abc(Move, 13, 10, 0)),
-                    (9, abc(Call, 11, 3, 1)),
-                    (10, abc(Move, 11, 6, 0)),
-                    (10, abc(Move, 12, 8, 0)),
-                    (10, abc(Move, 13, 9, 0)),
-                    (10, abc(Call, 13, 1, 2)),
-                    (10, abx(GetGlobal, 14, 4)),
-                ][..],
-                &compare(15, 7),
-                &compare(16, 8),
-                &[(10, abc(Return, 11, 7, 0)), (10, abc(Return, 0, 1, 0))],
-            ]
-            .concat(),
-        );
+        .function(own)
+        .code(&[
+            (1, abx(GetGlobal, 0, 0)),
+            (1, abx(GetGlobal, 1, 1)),
+            (1, abx(GetGlobal, 2, 2)),
+            (2, abc(Move, 3, 2, 0)),
+            (2, abc(Move, 4, 1, 0)),
+            (2, abx(GetGlobal, 5, 3)),
+            (2, abc(NewTable, 6, 0, 0)),
+            (2, abc(Call, 3, 4, 3)),
+            (3, abx(Closure, 5, 0)),
+            (4, abc(Move, 6, 1, 0)),
+            (4, abc(Move, 7, 5, 0)),
+            (4, abc(NewTable, 8, 0, 1)),
+            (4, abc(SetTable, 8, 254, 255)),
+            (4, abc(Call, 6, 3, 1)),
+            (5, abc(NewTable, 6, 0, 1)),
+            (5, abc(SetTable, 6, 254, 256)),
+            (6, abc(Move, 7, 1, 0)),
+            (6, abx(LoadConstant, 8, 7)),
+            (6, abc(Move, 9, 6, 0)),
+            (6, abc(Call, 7, 3, 1)),
+            (7, abc(Move, 7, 4, 0)),
+            (7, abc(Move, 8, 5, 0)),
+            (7, abc(Call, 8, 1, 2)),
+            (7, abx(GetGlobal, 9, 4)),
+            (7, abc(Move, 10, 0, 0)),
+            (7, abx(LoadConstant, 11, 7)),
+            (7, abc(Call, 10, 2, 2)),
+            (7, abc(Equal, 1, 10, 6)),
+            (7, asbx(Jump, 0, 1)),
+            (7, abc(LoadBoolean, 10, 0, 1)),
+            (7, abc(LoadBoolean, 10, 1, 0)),
+            (7, abc(Move, 11, 0, 0)),
+            (7, abx(LoadConstant, 12, 8)),
+            (7, abc(Call, 11, 2, 2)),
+            (7, abc(Equal, 1, 11, 6)),
+            (7, asbx(Jump, 0, 1)),
+            (7, abc(LoadBoolean, 11, 0, 1)),
+            (7, abc(LoadBoolean, 11, 1, 0)),
+            (7, abc(Return, 7, 6, 0)),
+            (7, abc(Return, 0, 1, 0)),
+        ]);
     assert_eq!(
         returned(program),
         [
-            "\"story:2: no function environment for tail call at level 2\"",
-            "\"`setfenv' cannot change environment of given function\"",
-            "\"f's own\"",
-            "\"the chunk's\"",
+            "\"`setfenv\' cannot change environment of given function\"",
+            "\"f\'s own\"",
+            "\"the chunk\'s\"",
             "true",
-            "false",
+            "false"
         ]
     );
 }
