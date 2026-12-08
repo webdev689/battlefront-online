@@ -13,7 +13,7 @@ agreement.
 | No Game Data in Git | No file of the game, and nothing made from one, is committed; tests build the bytes they need | review |
 | Small Files | A source file holds 600 lines at most, a test file 800 | the size check |
 | Names Say What They Are | Names are spelled out | clippy |
-| Comments Say Why | Eight lines at most, and no history: history goes in the pull request | review |
+| Comments Say Why | Eight lines at most, and no history: history goes in the pull request | the comment check, review |
 | Notes Say How It Works Now | Each system has a note, updated in the same change | review |
 | Tests Check Behaviour | Tests go through public functions on inputs a reader can follow, and never pin a line or a layout | review |
 | Short Branches, Green Main | A pull request for each small change, merged within days; `main` always passes the check | CI |

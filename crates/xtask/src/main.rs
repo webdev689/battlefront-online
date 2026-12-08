@@ -3,6 +3,8 @@
 //! its end, and last a line with the verdict and the commit it covered.
 #![allow(clippy::print_stdout, reason = "a command-line tool reports to the terminal")]
 
+mod comments;
+mod files;
 mod portmap;
 mod size;
 
@@ -71,7 +73,10 @@ fn steps() -> Vec<(&'static str, Vec<&'static str>)> {
 }
 
 fn repo_checks_pass(root: &Path) -> bool {
-    let mut problems = size::problems(root);
+    let mut problems = Vec::new();
+    let files = files::rust_files(root, &mut problems);
+    problems.extend(size::problems(&files));
+    problems.extend(comments::problems(&files));
     match portmap::problems(root) {
         Some(found) => problems.extend(found),
         None => println!("repo checks: the Port Map was not checked, as reference/ is not checked out"),
