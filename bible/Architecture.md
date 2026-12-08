@@ -72,9 +72,10 @@ land's `LandUnit`, `LandSquad` and `LandWorld` (`land.js`).
   `Team` and `Player`. Space's go to `space`, land's to `land`; what both call (`bounty.js`, `tacticalobjects.js` and
   the parts already ported) is `tactical`'s.
 - **Space first**, as the first room is a space battle.
-- **Leaves first.** Each row the world calls is ported before it: `hitgrid.js`, `shots.js`, `spacegunner.js`,
-  `fighterdecide.js`, `fighterflight.js`, `superweapon.js`, `bounty.js`, `tacticalobjects.js` and `orders.js`; then
-  `pathcore.js` with `wasm/pathsearch.ts` into `paths`, and the reading of `abilities.js`.
+- **Leaves first.** Each row the world calls is ported before it: `hitgrid.js`, `shots.js`, `fighterdecide.js`,
+  `fighterflight.js`, `superweapon.js`, `bounty.js`, `tacticalobjects.js` and `orders.js`; then `pathcore.js` with
+  `wasm/pathsearch.ts` into `paths`, and the reading of `abilities.js`. `spacegunner.js` reads the world's firing
+  arcs, so it comes with the weapons slice.
 - **Then the world in slices**, a pull request each: teams, players and spawning; damage and kills; bonuses; building
   and reinforcing; sight; targets; ships' movement; weapons and shots; squads and fighters; the step that runs them.
 - **Checked as the reference runs it headless.** Its battle thread (`spacebattleworker.js`) builds the world with

@@ -1,7 +1,7 @@
 # Space
 
-Space battles' rules: `crates/space`. So far two parts the world's projectile step stands on ([[Architecture]], The
-battle's objects).
+Space battles' rules: `crates/space`. So far what the world's projectile step stands on, and its squadrons' steering
+decisions ([[Architecture]], The battle's objects).
 
 ## The hit grid
 
@@ -35,6 +35,29 @@ is general).
 The shot's other fields, as `World.launch` makes them (its type, target, owner, path and the rest), come with the
 world.
 
+## Fighter decisions
+
+`decide_squadron` is `fighterdecide.js`'s `decideSquad`: each step a squadron that is not dogfighting decides, for its
+leader and then each wingman in order, where each flies, how fast, whether it may loop and what it fires at
+(`Decision`). The world gives it the squadron (`Squadron`) and its fighters (`Fighter`) as they are, and how far a
+squadron on a route may stray (`SideErrors`: the game's FormationMinimumSideError and FormationMaximumSideError, 0.1
+and 30 where it has none).
+
+- Attacking a live target, a squadron closing on it flies at its aim, out of formation. Otherwise its leader runs in
+  at the aim or goes on as it heads, and its wingmen keep their slots at the aim's height, and their slots' rise where
+  the formation is stacked.
+- Moving, the leader flies at the squadron's cruising speed times its order's pace, to its goal or along its route.
+  Off the route by more than the least stray, it steers back, and slows where it could not brake onto it in time.
+- Idle, the leader circles the point the squadron keeps about (its own place where it has none) at its least speed,
+  on the tightest circle it can turn, and from far off heads back to it. Its wingmen fly ahead of it, three quarters
+  out in their slots. An idle squadron with no target may not loop.
+- In formation, a wingman flies ahead of its slot at the speed its leader set, faster to catch up and slower to drop
+  back once its formation is out by more than it may be, and may turn harder than its type in proportion.
+- A player flying the squadron sets its turn and throttle and whether it fires. Otherwise a fighter firing on no
+  target fires on its squadron's, if that is alive; under orders to idle, only a fighter that fires while idle.
+- A fighter with a least speed never wants less. Hit, it wants that, or half its top speed where it guards a target
+  and that is less.
+
 Claude's calls, for the owner to change:
 
 - A unit whose centre or reach is not a number is filed nowhere. The reference counts it nowhere, then files it in
@@ -52,6 +75,8 @@ Claude's calls, for the owner to change:
 - A shot ends once: ending it again, or ending a row not in use, does nothing. In the reference each end frees the row
   again, and two shots are then given it.
 - A row's team is whatever the room names teams by.
+- A squadron and its fighters are records, given and decided, where the reference packs them into columns of numbers
+  to share with its job threads; a room has none.
 
 ## Checked
 
@@ -65,3 +90,8 @@ checks, no difference. 4,000 random grids of extreme input (centres, reaches and
 10^300), against what the grid finds by its definition: 4,415,219 lookups, no difference and no failure. Each of 17
 changes to the port was caught; four that cannot change a result (the block a column wider, no block, every unit kept
 by its reach, none) changed none.
+
+100,000 random squadrons through the reference's own `fighterdecide.js`, with its sine and cosine taken from `libm`:
+every mode, with and without a route, a player or a target, closing and not; fighters on and about their points and
+routes, numbers not a number, infinite, 0 and -0, strays of 0 and below. 2,845,780 checks, no difference. Each of 22
+changes to the port was caught; one that cannot change a result (a pitch of -0 kept, not made 0) changed none.

@@ -77,7 +77,8 @@ Where the port stands.
 - `crates/space`, space battles' rules ([[Space]]), begun with what the world's projectile step stands on: the units
   a shot can hit filed by map cell, from `hitgrid.js`, and the rows of shots in flight, from `shots.js`'s store: the
   same as the reference on 20,300 random grids and 20,300 random runs of shots, 26,113,850 checks, and no failure on
-  4,000 grids of extreme input. Tested offline.
+  4,000 grids of extreme input. Squadrons' steering decisions, from `fighterdecide.js`: the same to the bit, with
+  `libm`'s sine and cosine, on 100,000 random squadrons, 2,845,780 checks. Tested offline.
 - `reference/`: our fork of Empire at War: Browser Edition, pinned at `d708a3a`, where its `lua50.js` is mended to
   run compiled scripts as 5.0 does ([[The Reference's Lua Translation Is Mended]]): the same as 5.0 on 10,999 of the
   12,200 programs with messages set aside, against 5,519 before, the rest Fengari's own ([[Lua]], Checked). The
@@ -102,8 +103,10 @@ The formats the rules read are ported, and the first rules crate begun. Next:
    the objects the rules both battles share act on, which the rest of `tactical`'s rows wait for (`bounty.js` once
    abilities are read, `retreat.js`, `tacticalautoresolve.js`, `tacticalbattle.js`, `tacticalobjects.js`). Every
    `tactical` row that stands alone is ported. The objects' plan is [[Architecture]], The battle's objects: space
-   first, the rows its world calls before it (`hitgrid.js` and `shots.js` ported; next `spacegunner.js`, which
-   stands alone), then the world in slices, each checked against the reference's headless battle thread run in Node.
+   first, the rows its world calls before it (`hitgrid.js`, `shots.js` and `fighterdecide.js` ported; next
+   `fighterflight.js`, which calls only `models`' collision meshes), then the world in slices, each checked against
+   the reference's headless battle thread run in Node. `spacegunner.js` comes with the weapons slice: it reads the
+   world's firing arcs, and only Space Battlefront (`spaceshooter.js`) seats gunners.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
 memory. The first check against the operator's copy comes with the bake.
