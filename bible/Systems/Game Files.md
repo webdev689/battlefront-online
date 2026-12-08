@@ -61,6 +61,9 @@ The reference has three: the browser's `mods.js`, `tools/megfs.mjs`, and the des
 differ, the browser's is followed, as the game the players play:
 
 - An archive listed twice in one folder is mounted once, at its first place.
+- A MegaFiles.xml is read as UTF-8, as the browser reads it (`File.text()`), where `megfs.mjs` and `vfs.rs` read it
+  as Latin-1: a name outside ASCII differs. Its names are found as the browser's pattern finds them, white space as
+  JavaScript's `\s`: the same on 50,004 random lists, 3,849 names.
 - The typefaces lie over the game's loose files, under the mods, and replace a `Data\Fonts` file of the same name
   (`megfs.mjs` keeps the loose one).
 - The typeface search tries every byte of the program.

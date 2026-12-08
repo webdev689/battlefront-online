@@ -8,6 +8,7 @@ publish.workspace = true
 description = "The game's file system: the install's archives in the game's order, its patches, loose files, the expansion, the mods over it all, and the language's speech."
 
 [dependencies]
+js = { path = "../js" }
 meg = { path = "../meg" }
 
 [lints]

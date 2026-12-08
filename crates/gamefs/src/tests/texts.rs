@@ -18,8 +18,15 @@ fn megafiles_skips_an_element_holding_another() {
 }
 
 #[test]
-fn megafiles_reads_its_bytes_as_latin1() {
-    assert_eq!(listed(b"<File>Data\\\xe9t\xe9.meg</File>"), ["Data/été.meg"]);
+fn megafiles_reads_its_bytes_as_utf8_and_trims_javascript_s_white_space() {
+    assert_eq!(listed("\u{feff}<File>Data\\été.meg</File>".as_bytes()), ["Data/été.meg"]);
+    assert_eq!(listed(b"<File>Data\\\xe9t\xe9.meg</File>"), ["Data/\u{fffd}t\u{fffd}.meg"]);
+    assert_eq!(listed("<File>\u{a0}A.meg\u{feff}</File><File>\u{85}B.meg</File>".as_bytes()), ["A.meg", "\u{85}B.meg"]);
+}
+
+#[test]
+fn megafiles_names_white_space_alone_by_its_last_character() {
+    assert_eq!(listed(b"<File> \t</File><File> </File>"), ["\t", " "]);
 }
 
 #[test]
