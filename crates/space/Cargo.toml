@@ -8,9 +8,13 @@ publish.workspace = true
 description = "Space battles' rules, as the reference's game files give them."
 
 [dependencies]
+game = { path = "../game" }
+indexmap.workspace = true
 js = { path = "../js" }
 libm.workspace = true
 models = { path = "../models" }
+paths = { path = "../paths" }
+tactical = { path = "../tactical" }
 xml = { path = "../xml" }
 
 [lints]

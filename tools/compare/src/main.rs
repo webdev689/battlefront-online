@@ -80,6 +80,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: space::abilities::compare,
     },
     Comparison {
+        name: "space-world",
+        script: "space/world.mjs",
+        quick: 100,
+        full: 5_000,
+        compare: space::world::compare,
+    },
+    Comparison {
         name: "tactical-bounty",
         script: "tactical/bounty.mjs",
         quick: 300,

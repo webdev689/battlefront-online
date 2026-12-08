@@ -1,7 +1,8 @@
 # Space
 
 Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
-decisions and flight, and units' abilities as their types give them ([[Architecture]], The battle's objects).
+decisions and flight, units' abilities as their types give them, and the world's first slice: its sides and the units
+made from their types ([[Architecture]], The battle's objects).
 
 ## The hit grid
 
@@ -109,6 +110,39 @@ is its `autoSpecials`: the laser defences a type runs of itself.
   a Unit_Ability naming none passes over every one with no Name. It lasts its Defense_Duration_In_Secs (30 where
   none), and is always on.
 
+## The world: sides and units
+
+`World` is `sim.js`'s `World`, so far its sides and its units. It counts what it makes from 1 (`nextId`), draws from
+its own seeded stream ([[Game]]), and holds its rule mode, whether it is a skirmish or a campaign, and the names it
+deals ([[Game]]), where the reference keeps these for the page.
+
+- **Sides.** A `Team` is numbered by its place; a `Player` joins a team and takes its faction. The neutral side is a
+  player numbered -1 on a team of its own, of the database's neutral faction. A player's tech level is what their
+  campaign gives, else their team's main station's Base_Level while it lives, else 1, and 1 more for each upgrade
+  their team holds that raises it (`techLevel`).
+- **Making a unit** (`spawn`, the `Unit` constructor and `setup`): what it is (fighter, mobile, pad, station,
+  structure), its layers, speeds and turns (times 30 steps and the space speed multiplier), armour, hull and shields,
+  energy where powered, reach, population and size class, as its type gives them. Then its hardpoints (`Hardpoint`),
+  each drawing its first wait to fire, each with the first of its collision mesh as its route; then, where its type
+  names projectiles and no hardpoint fires, its own weapons, each drawing its first wait in whole steps, the one in use
+  the first swap ability's that is on and not held back. Then its income, its heals, whether it modifies its side's
+  income, and for a player's unit what it builds and the units it keeps at its player's tech level; its capture point;
+  its abilities' states, firing by themselves for a bot, or for a human where they or the battle say; and its
+  player's adjustment to health and shields. It draws its scan timer first, then its hardpoints', then its weapons'.
+- A station made for a team whose main station is gone or dead takes its place. Each making counts population again
+  (`recountPop`): a player's limit is the setup's fixed one where above 0, else their faction's where above 0, else
+  the room their units give (a station's to every player of its team); outside a campaign the reinforcements waiting
+  count too.
+- **Setting up** (`set_up`, `spacebattleworker.js`'s `setUp`): the teams, then the players with what the setup gives
+  them, then each object the map places for its owner (one of an unknown type or owner left out), then each team's
+  main station by the map object the setup names, whosever it is.
+
+Squadrons and companies come with the squads and fighters slice: until then making one makes nothing. A unit's model's
+shape (its radius, hit and collision shapes, hardpoints' and muzzles' places) comes with the slice that first reads it;
+until then it is as the reference makes a unit without a model. The bonus sources a type offers and takes come with
+bonuses, the income modifiers' effects with building, and map markers, fields, superweapons, saved battles and units
+jumping in with their slices.
+
 Claude's calls, for the owner to change:
 
 - A unit whose centre or reach is not a number is filed nowhere. The reference counts it nowhere, then files it in
@@ -133,6 +167,21 @@ Claude's calls, for the owner to change:
 - The probe grid keys a cell by both its coordinates, where the reference keys it `x * 65536 + y`, so that cells
   65,536 apart share a key; the two agree for cells within 33 million units of 0. A cell not finite holds nothing:
   the reference finds none, and filing one never ends.
+- The world holds plain data: a unit holds its type by its place among the database's types, and what reads its type
+  is given the database. Units are found by their number, players by theirs and teams by theirs.
+- Two players of one number are refused: the reference adds both but finds only the first by it, so the second's units
+  would be the first's.
+- Making a unit for a player the world lacks makes nothing, where the reference would make one owned by nobody; its
+  setup never asks for one.
+- A setup naming a faction the database lacks for a player, or a database with no neutral faction, is refused, where
+  the reference fails.
+- The black market's say is the world's: for each faction, the abilities it still holds back, worked out by the
+  campaign, none outside one. The reference asks its page-wide list of items and what the faction bought.
+- A player's colour is the client's, as are a heal's look and sound and an income stream's source.
+- Fighters and bombers are made at their size (`craftScale` 1); the world keeps the scale for Space Battlefront.
+- A unit's pitch and its spawn delay start as 0 and none, where the reference leaves them unset and reads unset as 0;
+  a player's population room starts at 0, where the reference leaves it unset until counted, as it never counts the
+  neutral side's.
 
 ## Checked
 
@@ -167,3 +216,13 @@ tags set off and shot; automatic laser defences in every style. 6,191,411 checks
 the port was caught, by the quick run too, but one that cannot change a result: looking for a spec in each parent's
 nearest blocks, which visits the same blocks in the same order. The comparison is kept in `tools/compare`
 (`space-abilities`).
+
+20,000 random databases and setups through the reference's own `World`, `Team`, `Player` and `spawn`, read by its
+`loadGameData`, with the steps of `spacebattleworker.js`'s `setUp` that need no model: hardpoint and unit files of
+ships, pads, stations under their tag in any case, projectiles, upgrades and squadrons; factions with and without a
+neutral one; constants whose multipliers are 0, 1 and a half; values not numbers, infinite and past the largest
+number; incomes, heals, weapon swaps, unit abilities and automatic laser defences; teams of factions the database
+lacks, players with adjustments, campaign tech levels and caps, map objects of types and owners there are not; then
+units killed and made after. Each unit, its hardpoints, weapons, income, heals, build list, garrison, capture point,
+abilities' states and bonus, each player and team, and the random stream: 14,227,207 checks, no difference.
+The comparison is kept in `tools/compare` (`space-world`).
