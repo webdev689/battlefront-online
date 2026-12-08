@@ -11,6 +11,7 @@ description = "Space battles' rules, as the reference's game files give them."
 js = { path = "../js" }
 libm.workspace = true
 models = { path = "../models" }
+xml = { path = "../xml" }
 
 [lints]
 workspace = true

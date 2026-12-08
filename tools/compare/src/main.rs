@@ -6,6 +6,7 @@
 mod cases;
 mod javascript;
 mod paths;
+mod space;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -69,6 +70,13 @@ const COMPARISONS: &[Comparison] = &[
         quick: 100,
         full: 1_000,
         compare: paths::search::compare,
+    },
+    Comparison {
+        name: "space-abilities",
+        script: "space/abilities.mjs",
+        quick: 200,
+        full: 20_000,
+        compare: space::abilities::compare,
     },
 ];
 

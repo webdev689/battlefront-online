@@ -46,6 +46,7 @@ An `Object` reads its own values first, then its parent's, and on up:
 - `str`: the last value, `num`: the number it starts with, `bool`: `yes`, `true` or `1`.
 - `list`: every word, split at white space, commas and bars. `tuples`: each value split at commas. `vec`: numbers.
 - `sub`: blocks. `behaviors`, `own_categories`, `has_property`.
+- Its record's `own` values and `own_blocks` are its alone, without its parent's.
 - `num` of the two required base levels gives them as the game reads them (`base_levels`): a unit for sale that is
   no hero and no ground structure needs a ground base of 1 when it names no level.
 

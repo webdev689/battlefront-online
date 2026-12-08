@@ -1,7 +1,7 @@
 # Space
 
-Space battles' rules: `crates/space`. So far what the world's projectile step stands on, and its fighters' steering
-decisions and flight ([[Architecture]], The battle's objects).
+Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
+decisions and flight, and units' abilities as their types give them ([[Architecture]], The battle's objects).
 
 ## The hit grid
 
@@ -80,6 +80,35 @@ and 30 where it has none).
   factor. With lift it climbs toward the goal's height, easing as it nears, by at most its lift; without, its height
   eases to the goal's. Its goal and its place are kept within the map.
 
+## Abilities
+
+`abilities` is `abilities.js`'s `parseAbilities`: a type's abilities (`Ability`), from the Unit_Ability elements of
+its Unit_Abilities_Data, or its parent's where it has none, one of each kind, the first written. `automatic_abilities`
+is its `autoSpecials`: the laser defences a type runs of itself.
+
+- An ability's kind is its Type in capitals. It is kept where it multiplies a modifier, is aimed at a point or a unit,
+  acts on its owner, or sets off a projectile; any other is passed over. Each Mod_Multiplier names a modifier and its
+  number, split at a comma; one named twice keeps its first place and its later number, and one not finite is none.
+- Its spec is the element of the type's Abilities, its own or a parent's on up, whose Name is its
+  GUI_Activated_Ability_Name, trimmed and in any case. Some kinds take their duration and reach from it, and it can
+  make the ability one to buy on the black market.
+- A kind aimed at nothing with no handler of its own sets off its Spawned_Object_Type on its owner, where that is a
+  projectile; of the kinds that act on their owner, HARMONIC_BOMB alone does.
+- It lasts its Expiration_Seconds, but where its kind says other: BLAST its spec's Charge_Up_Seconds and 3 more,
+  LASER_DEFENSE and LEECH_SHIELDS their spec's own (30 and 25 where none), TRACTOR_BEAM 20, FULL_SALVO 7 and
+  SELF_DESTRUCT 3.5 where it gives none, CORRUPT_SYSTEMS, LUCKY_SHOT and DEPLOY_SQUAD none, and SUPER_LASER its
+  spec's Fire_Frame in seconds and its own (2 where none).
+- Its reach is its spec's Activation_Max_Range, else its Effective_Radius, else 700 for ION_CANNON_SHOT and
+  BUZZ_DROIDS, else for LUCKY_SHOT nine tenths of how far its Projectile_Types_Override flies (1,800 where none).
+- One that multiplies a modifier for no time, aimed at nothing and setting nothing off, is switched on and off, as
+  are HUNT, SPOILER_LOCK, INTERDICT, LURE, MISSILE_SHIELD and SWAP_WEAPONS.
+- A Mod_Flag of ALLOW_TARGET_DIMINISHING_FIREPOWER, with or without _FLAG, not set yes, true or 1, turns diminishing
+  firepower off for what it hits.
+- An automatic laser defence is a Laser_Defense_Ability in a global, combat, space or skirmish automatic style, not
+  switched off at the start, and not named by a Unit_Ability's GUI_Activated_Ability_Name; as the reference has it,
+  a Unit_Ability naming none passes over every one with no Name. It lasts its Defense_Duration_In_Secs (30 where
+  none), and is always on.
+
 Claude's calls, for the owner to change:
 
 - A unit whose centre or reach is not a number is filed nowhere. The reference counts it nowhere, then files it in
@@ -99,6 +128,8 @@ Claude's calls, for the owner to change:
 - A row's team is whatever the room names teams by.
 - A squadron and its fighters, and a fighter in flight and its obstacles, are records, where the reference packs
   them into columns of numbers to share with its job threads; a room has none.
+- An ability's icon, sounds and owner particle, and its name and description (`abilitytext.js`), are the client's,
+  read from the element and spec the ability keeps: a room runs rules alone ([[Architecture]], Cost per tick).
 - The probe grid keys a cell by both its coordinates, where the reference keys it `x * 65536 + y`, so that cells
   65,536 apart share a key; the two agree for cells within 33 million units of 0. A cell not finite holds nothing:
   the reference finds none, and filing one never ends.
@@ -126,3 +157,13 @@ changes to the port was caught; one that cannot change a result (a pitch of -0 k
 the map's edges, and up to six obstacles posed and scaled, with look boxes (some on a look's very edge), meshes and
 neither, filed in the cells of the fighters near them. 3,300,363 checks, no difference. Of 44 changes to the port,
 43 were caught; the one missed changes a result only where a look grazes a box's edge within 10^-9.
+
+60,000 random databases through the reference's own `abilities.js`, read by its `loadGameData`: unit files of up to
+four units, some variants of others and in loops, with Unit_Abilities_Data and Abilities blocks, empty ones and
+others' elements among them; abilities of every kind and none, in any case and with letters past plain capitals (ß,
+ÿ, µ, é); modifiers and flags written every way, numbers not numbers and infinite, values given twice; specs named in
+any case and spacing, by a type or a parent, with no Name and with a small `name`; projectiles and types of other
+tags set off and shot; automatic laser defences in every style. 6,191,411 checks, no difference. Each of 52 changes to
+the port was caught, by the quick run too, but one that cannot change a result: looking for a spec in each parent's
+nearest blocks, which visits the same blocks in the same order. The comparison is kept in `tools/compare`
+(`space-abilities`).

@@ -224,3 +224,25 @@ fn a_unit_for_sale_needs_a_ground_base_unless_it_names_a_level() {
     assert_eq!(levels("Structure"), (None, None));
     assert_eq!(levels("Free"), (None, None));
 }
+
+#[test]
+fn own_blocks_leave_out_the_parents() {
+    let db = units(
+        r#"<Units>
+            <SpaceUnit Name="Base"><Abilities><Blast_Ability Name="Cannon"/></Abilities></SpaceUnit>
+            <SpaceUnit Name="Plain"><Variant_Of_Existing_Type>Base</Variant_Of_Existing_Type></SpaceUnit>
+            <SpaceUnit Name="Own"><Variant_Of_Existing_Type>Base</Variant_Of_Existing_Type>
+              <ABILITIES><Laser_Defense_Ability Name="Defence"/></ABILITIES>
+              <abilities><Stealth_Ability Name="Cloak"/></abilities>
+            </SpaceUnit>
+          </Units>"#,
+        &[],
+    );
+    let plain = db.object_type("Plain").unwrap();
+    assert!(plain.record().own_blocks("Abilities").is_empty());
+    assert_eq!(plain.sub("Abilities").len(), 1);
+    let own = db.object_type("Own").unwrap();
+    let names: Vec<&str> =
+        own.record().own_blocks("abilities").iter().map(|block| block.children[0].tag.as_str()).collect();
+    assert_eq!(names, ["Laser_Defense_Ability", "Stealth_Ability"]);
+}

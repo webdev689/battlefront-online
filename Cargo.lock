@@ -9,6 +9,7 @@ dependencies = [
  "js",
  "paths",
  "serde_json",
+ "space",
  "xml",
 ]
 
@@ -186,6 +187,7 @@ dependencies = [
  "js",
  "libm",
  "models",
+ "xml",
 ]
 
 [[package]]
