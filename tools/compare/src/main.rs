@@ -7,6 +7,7 @@ mod cases;
 mod javascript;
 mod paths;
 mod space;
+mod tactical;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -77,6 +78,13 @@ const COMPARISONS: &[Comparison] = &[
         quick: 200,
         full: 20_000,
         compare: space::abilities::compare,
+    },
+    Comparison {
+        name: "tactical-bounty",
+        script: "tactical/bounty.mjs",
+        quick: 300,
+        full: 20_000,
+        compare: tactical::bounty::compare,
     },
 ];
 

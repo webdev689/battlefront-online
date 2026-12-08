@@ -4,12 +4,13 @@
 //! ([`bonus_sources`]), how projectiles fly ([`intercept`], [`rocket_path`], [`sweep`] and the rest), the mods their
 //! hits put on units ([`ProjectileMods`]), targeting priorities ([`priority_of`]), the bonus paid to teams behind
 //! ([`losing_side_bonus`]), what building costs by a battle's rules ([`tactical_cost`]), map beacons
-//! ([`Beacons`]), the powers stories switch in battle ([`BattlePowers`]), and victory
-//! ([`TacticalVictory`]).
+//! ([`Beacons`]), the powers stories switch in battle ([`BattlePowers`]), victory ([`TacticalVictory`]), and bounties
+//! for kills ([`BountyBook`]).
 
 mod battle_powers;
 mod beacons;
 mod bonus_sources;
+mod bounty;
 mod build_costs;
 mod combat_mods;
 mod diminishing;
@@ -29,6 +30,7 @@ mod weapon_swap;
 pub use battle_powers::BattlePowers;
 pub use beacons::{Beacon, Beacons, beacon_type};
 pub use bonus_sources::{BonusSource, CombatBonus, LAND, SPACE, bonus_sources, combat_bonus};
+pub use bounty::{BountyBook, bounty_value, round_away};
 pub use build_costs::{build_list_tag, pad_cost, tactical_cost};
 pub use combat_mods::{CombatMods, Mod};
 pub use diminishing::{DiminishingFirepower, normal_damage};

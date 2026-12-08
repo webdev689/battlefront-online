@@ -1,6 +1,7 @@
-// Random texts through V8's own `Number`: decimal numbers with every part and sign, the infinities, whole numbers in
-// hexadecimal, octal and binary, long ones rounded by their last digits, JavaScript's white space round them, and
-// texts that are almost numbers.
+// Random texts through V8's own `Number`, `parseFloat` and `parseInt`: decimal numbers with every part and sign, the
+// infinities, whole numbers in hexadecimal, octal and binary, long ones rounded by their last digits, whole numbers
+// behind long runs of zeros and about 309 digits long, JavaScript's white space round them, and texts that are almost
+// numbers.
 import { Random, encode, options, write } from '../common.mjs';
 
 const given = options();
@@ -41,6 +42,12 @@ function radixed() {
   return random.pick(['', '', '-', '+']) + prefix + chunks.join('');
 }
 
+// A whole number behind a run of zeros, or of about the digits past which a double is infinite.
+const padded = () => {
+  const signed = sign() + '0'.repeat(random.pick([0, random.whole(1, 400)]));
+  return signed + digits(random.pick([random.whole(1, 30), random.whole(300, 320)]));
+};
+
 const infinite = () => random.pick(['Infinity', '+Infinity', '-Infinity', 'infinity', 'INFINITY', 'Infinit', 'inf', 'NaN']);
 
 // Halfway between two doubles, or as near as decimal digits put it: 2^53 and up, written out.
@@ -63,7 +70,7 @@ const spaces = () => Array.from({ length: random.pick([0, 0, 0, 1, random.whole(
 const cases = [];
 const tally = { numbers: 0, notNumbers: 0, infinite: 0, zeros: 0 };
 for (let made = 0; made < Number(given.count); made++) {
-  let text = random.pick([decimal, decimal, decimal, radixed, radixed, infinite, halfway])();
+  let text = random.pick([decimal, decimal, decimal, radixed, radixed, infinite, halfway, padded])();
   if (random.chance(0.15)) text = mangled(text);
   text = spaces() + text + spaces();
   if (random.chance(0.02)) text = random.pick(['', spaces(), random.pick(STRANGERS)]);
@@ -72,7 +79,7 @@ for (let made = 0; made < Number(given.count); made++) {
   else if (!Number.isFinite(read)) tally.infinite++;
   else if (read === 0) tally.zeros++;
   else tally.numbers++;
-  cases.push({ text, out: encode(read) });
+  cases.push({ text, out: encode(read), float: encode(parseFloat(text)), whole: encode(parseInt(text, 10)) });
 }
 
 write(given, cases, tally);

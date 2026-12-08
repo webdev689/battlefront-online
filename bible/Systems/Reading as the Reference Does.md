@@ -9,7 +9,8 @@ differ at the edges, so `crates/js` holds JavaScript's:
   `0b` has no sign and is rounded to the nearest double, halves to even, as V8 rounds it. Anything else is NaN, where
   `parseFloat` reads what a text starts with.
 - `parse_float`: the number text starts with, NaN for none; `5.e3`, `.5` and `Infinity` as JavaScript takes them.
-- `parse_int`: base 10, the whole number text starts with.
+- `parse_int`: base 10, the whole number text starts with, as JavaScript's number: rounded to the nearest double as
+  V8 rounds it, infinite past the largest, -0 for a minus sign and zeros, and NaN for none.
 - `parse_big_int`: what `BigInt` takes (`0x`, `0o`, `0b`, a sign only in decimal, empty text as 0).
 - `windows_1252`, `utf16`, `utf8`: bytes as `TextDecoder` decodes them, its byte order mark dropped and broken
   sequences as U+FFFD.
@@ -33,5 +34,7 @@ harness, not kept in the repository; the crates' tests hold the cases that matte
 `number` is kept in `tools/compare` (`js-number`), against V8 12.4's own `Number`: decimal numbers with every part,
 sign and exponent, up to 800 digits; the infinities and words almost them; whole numbers in every radix, often just
 past a double's 53 bits with the tails that decide their rounding, runs of ones among them; white space of every
-kind round them, and characters that are not; texts mangled by a character put in, dropped or doubled. 400,000 texts
-with seed 1, no difference. Of 11 changes to it, all 11 were caught.
+kind round them, and characters that are not; texts mangled by a character put in, dropped or doubled; and whole
+numbers after a sign and zeros, of up to 30 digits and of 300 to 320. On each, `parse_float` and `parse_int` against
+its `parseFloat` and `parseInt` too: 400,000 texts with seed 1, 1,200,000 checks, no difference. Of 11 changes to
+`number`, all 11 were caught, and of 5 to `parse_int`, all 5.

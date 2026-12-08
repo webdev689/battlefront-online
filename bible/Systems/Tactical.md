@@ -166,6 +166,29 @@ test may find a winner; then the winner's frames count down to 0. A win the play
 and offers the retry once; any other ends the battle when its frames are out and victory is not held back, giving the
 win. The sounds, music and text announcing it (`tacticalAnnouncement`) are the client's.
 
+## Bounties
+
+`bounty.js`, in `bounty.rs`:
+
+- `bounty_value` (`bountyValue`): what killing a type is worth, in single player or multiplayer. Its own
+  Override_Bounty_SP or Override_Bounty_MP where 0 or above (-0 kept); else the most any of its categories is worth by
+  GameConstants.xml's Default_Bounty_By_Category_SP or _MP rows, each a category in capitals and a number, those not
+  finite dropped and a category given twice worth its later number; never below 0.
+- `round_away` (`roundAway`): halves away from zero, as the whole part of the number plus or minus a half, so
+  0.49999999999999994 is 1 and -0 is 0.
+- `BountyBook` (`BountyBook`), a battle's bounties. `add`: an owner's Bounty_On_Faction_Ability from a source, its
+  Bounty_Percentage_Amount (none below 0, and 0 where not given) against each faction its Target_Faction_Names names
+  (split at white space and commas, in small letters), in its Stacking_Category (`parseInt`'s, NaN and either zero
+  being 0), for the owner, or for each ally given where Apply_To_All_Allies is yes, true or 1 in any case. A source
+  given again in a category takes its own earlier share's place. `percent`: a player's share against a faction, trimmed
+  and in small letters, the largest of each category summed in the order the categories came. `payouts`: while
+  bounties are on, a kill with a killer and worth above 0 pays each player allied with the killer with a share above
+  0 that share of its worth, rounded, at least 1.
+
+Who holds bounty abilities, who is allied and what a payout buys are the worlds': space's and land's add an upgrade's
+bounty abilities for its holder's team (`applyUpgrade`), and a kill pays by the victim's worth, times each player's
+credit adjustment (`collectBounty`).
+
 Claude's calls, for the owner to change:
 
 - The sine, cosine and arc tangent are `libm`'s ([[Rules]]), where the reference's are the browser's: the same
@@ -196,6 +219,8 @@ Claude's calls, for the owner to change:
 - The curve is built once by its caller from the room's constants, where the reference keeps one for the page and
   builds it again when the constants change.
 - An ability is given to the fire modes as whether it is on and its kind (`ModeAbility`), all they read of it.
+- The bounty book keeps players by whatever the room names them by, where the reference keeps them by object, and
+  is handed the bounty ability's element; its order of players, factions, categories and sources is the reference's.
 
 ## Checked
 
@@ -269,3 +294,17 @@ caught.
 who may or may not retry, requests held back and not, of four types, with frames of 210, few, 0, below 0, -0,
 fractional and not a number, quiet or not; victory held back and let go at random, and tests finding a winner;
 6,000,000 checks, no difference. Each of 16 changes to the port was caught.
+
+60,000 random databases through the reference's own `bounty.js`, read by its `loadGameData`, 20,000 from each of
+seeds 1 to 3: units with categories sharing bits, written in hexadecimal and not numbers, overrides of every kind (0,
+-0, below 0, infinite and not numbers), and variants; worth tables with rows of one part and of three, with no
+category, in any case and given twice, and numbers of every kind; bounty abilities in upgrades and their variants,
+with shares and stacking categories written every way (fractions, signs, padding, past 2^53 and 320 digits), factions
+split by commas, spaces, tabs and bars, allies in any word, and runs of several against one faction. Books replayed
+with owners, allies given or not, sources given again and in other cases; each player's share against factions asked
+in any case and spacing; kills by killers of any team or none, worth 0, -0, below 0, infinite and not a number, with
+bounties switched off and on; and numbers rounded away from zero. 3,964,300 checks, no difference, 311,614 kills
+paying 36,021 players. Of 40 changes to the port, 39 were caught, each by the tests too; the one left cannot change a
+result (a share's sum begun at -0, as every share is +0 or more). Summing the categories last first was caught by
+half the runs of 2,000 only, as few kills meet three categories against one faction; the tests hold such a case. The
+comparison is kept in `tools/compare` (`tactical-bounty`).
