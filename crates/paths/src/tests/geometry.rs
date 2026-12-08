@@ -6,7 +6,7 @@ use core::f64::consts::{FRAC_PI_2, PI, TAU};
 
 /// A round outline of `reach` facing along x, moving from `from` to `to`.
 fn round(reach: f64, from: [f64; 2], to: [f64; 2]) -> Sweep {
-    Sweep { extent: Extent { long: reach, wide: reach }, facing: [1.0, 0.0], from, to }
+    Sweep { extent: Extent { long: reach, wide: reach, radius: reach }, facing: [1.0, 0.0], from, to }
 }
 
 /// An outline of `reach` standing still at the origin.
@@ -38,8 +38,12 @@ fn outlines_that_graze_midway_touch() {
 
 #[test]
 fn a_ship_reaches_its_length_ahead_and_its_width_beside() {
-    let long =
-        |facing: [f64; 2]| Sweep { extent: Extent { long: 100.0, wide: 10.0 }, facing, from: [0.0; 2], to: [0.0; 2] };
+    let long = |facing: [f64; 2]| Sweep {
+        extent: Extent { long: 100.0, wide: 10.0, radius: 100.0 },
+        facing,
+        from: [0.0; 2],
+        to: [0.0; 2],
+    };
     let point = |x: f64, y: f64| round(0.0, [x, y], [x, y]);
     assert!(touch(&long([1.0, 0.0]), &point(90.0, 0.0)));
     assert!(!touch(&long([1.0, 0.0]), &point(0.0, 90.0)));
@@ -49,8 +53,12 @@ fn a_ship_reaches_its_length_ahead_and_its_width_beside() {
 
 #[test]
 fn a_long_ship_running_on_touches_what_is_ahead_and_misses_what_is_beside() {
-    let running =
-        Sweep { extent: Extent { long: 100.0, wide: 10.0 }, facing: [1.0, 0.0], from: [-300.0, 0.0], to: [0.0; 2] };
+    let running = Sweep {
+        extent: Extent { long: 100.0, wide: 10.0, radius: 100.0 },
+        facing: [1.0, 0.0],
+        from: [-300.0, 0.0],
+        to: [0.0; 2],
+    };
     assert!(touch(&running, &round(0.0, [50.0, 0.0], [50.0, 0.0])));
     assert!(!touch(&running, &round(0.0, [0.0, 50.0], [0.0, 50.0])));
 }

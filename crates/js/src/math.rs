@@ -1,4 +1,4 @@
-//! JavaScript's `Math.min`, `Math.max` and `Math.hypot`, as V8 runs them.
+//! JavaScript's `Math.min`, `Math.max`, `Math.hypot` and `Math.round`, as V8 runs them.
 
 /// `Math.min` of two numbers: NaN when either is, and -0 below +0.
 pub fn min(a: f64, b: f64) -> f64 {
@@ -50,4 +50,17 @@ pub fn hypot(values: &[f64]) -> f64 {
         sum = preliminary;
     }
     sum.sqrt() * largest
+}
+
+/// `Math.round`: the nearest whole number, halves toward +infinity, keeping -0 for -0.5 up to 0; Rust's `round` takes
+/// halves away from zero. NaN, the infinities and the zeros are themselves.
+pub fn round(value: f64) -> f64 {
+    if !value.is_finite() || value == 0.0 {
+        return value;
+    }
+    if (-0.5..0.0).contains(&value) {
+        return -0.0;
+    }
+    let whole = value.floor();
+    if value - whole >= 0.5 { whole + 1.0 } else { whole }
 }
