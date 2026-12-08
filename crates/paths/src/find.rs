@@ -12,8 +12,8 @@ use crate::sweep::{Leg, Scope};
 /// How much wider the start is taken in a second search, where still ships beside the ship hemmed the first in
 /// (`LOOSE_START`).
 pub const LOOSE_START: f64 = 600.0;
-/// The try from which fields no longer stop a step, and after which each try runs at half the speed
-/// (`SOFT_HAZARD_TRY`).
+/// The try, counted from 0, from which fields no longer stop a step, and after which each try runs at half the
+/// speed (`SOFT_HAZARD_TRY`).
 const SOFT_HAZARD_TRY: f64 = 4.0;
 
 /// What a search for a path came to.
@@ -65,10 +65,10 @@ impl PathCore {
     }
 
     /// One search: the goal moved to the nearest free place; straight there if nothing is in the way and no facing
-    /// is asked; else tries of the search until one finds a route, the tries run out or the budget is spent. Each try
-    /// after the second turns and steps more coarsely; from the third, it weights its estimate further while it
-    /// is not yet past where earlier tries reached; from the fourth, fields no longer stop it; from the fifth, it
-    /// runs at half the speed of the last (`findOnce`).
+    /// is asked; else tries of the search until one finds a route, the tries run out or the budget is spent. From
+    /// the third try, each pushes more states and turns and steps more coarsely; from the fourth, it weights its
+    /// estimate further while it is not yet past where earlier tries reached; from the fifth, fields no longer stop
+    /// it; from the sixth, each runs at half the speed of the last (`findOnce`).
     pub fn find_once(&self, ship: &Ship, goal: [f64; 2], loose: f64, face: Option<f64>) -> Searched {
         let goal = self.slot(ship, goal).unwrap_or(goal);
         let avoided = self.fields_avoided_on(ship, goal);
