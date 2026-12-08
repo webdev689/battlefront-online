@@ -1,0 +1,15 @@
+[package]
+name = "paths"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Path search and routes, as the reference's path core finds them."
+
+[dependencies]
+js = { path = "../js" }
+libm.workspace = true
+
+[lints]
+workspace = true
