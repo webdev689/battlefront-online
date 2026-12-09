@@ -197,3 +197,22 @@ fn a_guard_follows_within_half_its_attack_distance_else_its_weapons_reach_else_8
     assert_eq!(follows("Gunship", 0.0, 300.0), (true, None));
     assert_eq!(follows("Gunship", 1600.0, 720.0), (true, None));
 }
+
+#[test]
+fn a_structures_obstacle_stands_off_its_centre_by_its_offset() {
+    let database = database_with("");
+    let route_past = |name: &str| {
+        let mut world = world(&database);
+        let cruiser = unit(&mut world, &database, "Cruiser", 1, [0.0; 3]);
+        unit(&mut world, &database, name, -1, [1500.0, 900.0, 0.0]);
+        world.set_order(cruiser, moving_to(3000.0, 0.0), false);
+        steps(&mut world, &database, cruiser, 1);
+        let route = world.paths.route(u64::from(world.units[cruiser].id)).unwrap();
+        let points = route.points.as_ref().map(|points| (points.len(), [points[5].x, points[5].y]));
+        steps(&mut world, &database, cruiser, 100);
+        (points, state(&world, cruiser))
+    };
+    let round = [565.063_556_493_004_2, -142.001_659_482_170_9, -0.514_329_868_622_240_7, 60.0, 0.0];
+    assert_eq!(route_past("Ledge"), (Some((12, [858.263_132_027_204_4, -307.676_178_925_121])), round));
+    assert_eq!(route_past("Rock"), (None, [598.8, 0.0, 0.0, 60.0, 0.0]));
+}

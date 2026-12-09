@@ -42,6 +42,8 @@ const UNITS: &str = r#"<Units>
 <SpaceUnit Name="Base"><Behavior>SPACE_OBSTACLE</Behavior><Tactical_Health>100</Tactical_Health></SpaceUnit>
 <SpaceUnit Name="Rock"><Behavior>SPACE_OBSTACLE</Behavior><Tactical_Health>100</Tactical_Health>
 <Space_Obstacle_Radius>300</Space_Obstacle_Radius></SpaceUnit>
+<SpaceUnit Name="Ledge"><Behavior>SPACE_OBSTACLE</Behavior><Tactical_Health>100</Tactical_Health>
+<Space_Obstacle_Radius>300</Space_Obstacle_Radius><Space_Obstacle_Offset>0, -900</Space_Obstacle_Offset></SpaceUnit>
 <Projectile Name="Bolt"><AI_Combat_Power>10</AI_Combat_Power></Projectile>
 <Projectile Name="Flare"><AI_Combat_Power>30</AI_Combat_Power><Projectile_Does_Hitpoint_Damage>No</Projectile_Does_Hitpoint_Damage></Projectile>
 </Units>"#;
