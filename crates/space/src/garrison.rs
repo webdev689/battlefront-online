@@ -38,7 +38,7 @@ fn flies(kind: &Object<'_>) -> bool {
 
 impl World {
     /// Whether a unit stands in the way of a box about a point: live, no fighter, in no squadron and not of the
-    /// fields' layer, its own box on the plane touching it.
+    /// supercapital layer alone, its own box on the plane touching it.
     fn stands_in(&self, database: &Database, other: &Unit, at: [f64; 2], half: [f64; 2]) -> bool {
         if other.dead || other.is_fighter || other.wing.is_some() || other.layer == 8 {
             return false;
@@ -48,8 +48,8 @@ impl World {
     }
 
     /// A clear place for a type near a point (`freeSpot`): none where the point is clear, or where the type is a
-    /// squadron, of the fields' layer, of no layer, an obstacle, or has no extents; else the first clear point out
-    /// from it on rings its size and a fifth apart, each from a bearing round, out to 2,500.
+    /// squadron, of the supercapital layer alone, names no layer, is an obstacle, or has no extents; else the first
+    /// clear point out from it on rings its size and a fifth apart, each from a bearing round, out to 2,500.
     fn free_spot(&self, database: &Database, kind: &Object<'_>, at: [f64; 2], start: f64) -> Option<[f64; 2]> {
         let layer = paths::layer_mask(kind);
         let obstacle = kind.behaviors().iter().any(|behavior| behavior == "SPACE_OBSTACLE");

@@ -2,10 +2,12 @@
 //! the abilities that say most, a lone fighter and a team's leader flying as squadrons, a company's units and the
 //! bonuses its last carries, a squadron dying with its last fighter, and units setting down what they keep, launching
 //! squadrons and ships from their bays, waiting their delay, and launching by hand. Every value expected is the
-//! reference's own: its `World`'s `spawn`, `kill`, `updateGarrison`, `deploySquad` and `useAbility` on the same units.
+//! reference's own: its `World`'s `spawn`, `kill`, `updateGarrison`, `deploySquad` and `useAbility` on the same units,
+//! and its unit names dealt from the same lists.
 
 use std::collections::BTreeMap;
 
+use game::UnitNames;
 use xml::Database;
 
 use super::moving::world;
@@ -56,6 +58,10 @@ const UNITS: &str = r#"<Units>
 <Starting_Spawned_Units_Tech_1>Tie_Squadron, 1</Starting_Spawned_Units_Tech_1>
 <Unit_Abilities_Data SubObjectList="Yes"><Unit_Ability><Type>DEPLOY_SQUAD</Type></Unit_Ability>
 </Unit_Abilities_Data></SpaceUnit>
+<SpaceUnit Name="Solo"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Create_Team_Type>Solo</Create_Team_Type></SpaceUnit>
+<SpaceUnit Name="Big"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Space_Layer>SuperCapital</Space_Layer>
+<Custom_Hard_XExtent>50</Custom_Hard_XExtent><Custom_Hard_YExtent>50</Custom_Hard_YExtent></SpaceUnit>
+<Squadron Name="Frigate_Wing"><Squadron_Units>Frigate</Squadron_Units></Squadron>
 </Units>"#;
 
 const HARDPOINTS: &str = r#"<HardPoints>
@@ -170,6 +176,31 @@ fn a_lone_fighter_flies_as_a_squadron_of_itself_and_a_team_leader_as_its_team() 
     assert_eq!((squad.fighters.as_slice(), squad.pop), (&[4, 5][..], 0.0));
     assert_eq!(squad.members, ["Tie", "Ace"]);
     assert_eq!(squad.scan_timer, 0.309_139_275_224_879_4);
+}
+
+#[test]
+fn a_squadron_is_named_from_its_type_s_list_before_its_fighters_and_a_team_of_itself_is_none() {
+    let database = database();
+    let mut world = world(&database);
+    let lists = [vec!["Tie_Squadron", "Names.txt", "Tie", "Fighters.txt"]];
+    world.names = Some(UnitNames::new(&lists, |file| match file {
+        "Names.txt" => vec!["Red".to_owned()],
+        "Fighters.txt" => vec!["Blue".to_owned()],
+        _ => Vec::new(),
+    }));
+    let named = |world: &World, id: u32| {
+        let squad = world.squad(id).unwrap();
+        let fighters = squad.fighters.iter().map(|&fighter| world.unit(fighter).unwrap().unit_name.clone());
+        (squad.unit_name.clone(), fighters.collect::<Vec<_>>())
+    };
+    let first = spawn(&mut world, &database, "Tie_Squadron", 1, [0.0, 0.0, 0.0]);
+    let second = spawn(&mut world, &database, "Tie_Squadron", 1, [500.0, 0.0, 0.0]);
+    let name = |text: &str| Some(text.to_owned());
+    assert_eq!(named(&world, first), (name("Red"), vec![name("Blue"), None, name("Blue I")]));
+    assert_eq!(named(&world, second), (name("Red I"), vec![name("Blue II"), None, name("Blue III")]));
+    let solo = spawn(&mut world, &database, "Solo", 2, [0.0, 0.0, 0.0]);
+    let squad = world.squad(solo).unwrap();
+    assert_eq!((solo, squad.team_type, squad.team_of, squad.unit_name.clone()), (9, None, None, None));
 }
 
 #[test]
@@ -325,6 +356,32 @@ fn a_dock_sets_down_its_ships_round_it_and_launches_one_lost_where_its_bay_finds
     let launched = world.unit(5).unwrap();
     let launched = (launched.x, launched.y, launched.heading, launched.carrier);
     assert_eq!(launched, (382.134_595_650_242_4, 118.208_082_664_535_82, 0.3, Some(1)));
+}
+
+#[test]
+fn a_dock_sets_its_ships_down_over_a_squadron_s_ships_and_a_supercapital() {
+    let database = database();
+    let mut world = world(&database);
+    let big = spawn(&mut world, &database, "Big", 2, [106.138_710_226_025_71, -55.987_268_120_133_75, 0.0]);
+    let wing = spawn(&mut world, &database, "Frigate_Wing", 2, [92.343_017_033_512_41, 76.633_982_052_014_22, 0.0]);
+    assert_eq!(
+        (big, world.unit(big).unwrap().layer, wing, world.squad(wing).unwrap().fighters.as_slice()),
+        (1, 8, 2, &[3][..])
+    );
+    assert!(!world.unit(3).unwrap().is_fighter);
+    let dock = spawn(&mut world, &database, "Dock", 1, [0.0, 0.0, 0.3]);
+    let dock = world.place_of(dock).unwrap();
+    launch_step(&mut world, &database, dock, 0.01);
+    let placed = world.units.iter().filter(|unit| unit.carrier == Some(4));
+    let placed: Vec<_> = placed.map(|unit| (unit.id, unit.x, unit.y, unit.heading)).collect();
+    assert_eq!(
+        placed,
+        [
+            (5, 106.138_710_226_025_71, -55.987_268_120_133_75, 0.3),
+            (6, 92.343_017_033_512_41, 76.633_982_052_014_22, 0.3),
+            (7, -35.462_424_799_360_75, 114.640_378_695_072_71, 0.3),
+        ]
+    );
 }
 
 #[test]
