@@ -493,6 +493,19 @@ fn a_capture_point_goes_to_the_one_team_in_reach_and_back_to_nobody_when_contest
 }
 
 #[test]
+fn a_capture_point_goes_to_the_first_player_found_of_the_team_in_reach() {
+    let database = database();
+    let mut world = world(&database);
+    let point = spawn(&mut world, &database, "Point", -1, 0.0);
+    spawn(&mut world, &database, "Frigate", 3, 100.0);
+    spawn(&mut world, &database, "Frigate", 1, 100.0);
+    turn(&mut world, &database, 1.0, 4);
+    let unit = &world.units[point];
+    assert_eq!((unit.player, unit.pad_owner, unit.capture.unwrap().by), (3, Some(3), Some(3)));
+    assert_eq!(world.events, [Event::Captured { pad: world.units[point].id, player: 3 }]);
+}
+
+#[test]
 fn a_capture_point_loses_its_progress_while_contested_and_ignores_units_beyond_its_reach() {
     let database = database();
     let mut world = world(&database);
