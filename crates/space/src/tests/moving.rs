@@ -34,6 +34,11 @@ const UNITS: &str = r#"<Units>
 <Max_Speed>2</Max_Speed><OverrideAcceleration>0.2</OverrideAcceleration><HardPoints>HP_Engine</HardPoints></SpaceUnit>
 <SpaceUnit Name="Barge"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
 <Max_Speed>2</Max_Speed><Max_Rate_Of_Turn>2</Max_Rate_Of_Turn><OverrideAcceleration>0.01</OverrideAcceleration></SpaceUnit>
+<SpaceUnit Name="Spinner"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
+<Max_Speed>2</Max_Speed><Max_Rate_Of_Turn>2</Max_Rate_Of_Turn><Bank_Turn_Angle>20</Bank_Turn_Angle>
+<Max_Rate_Of_Roll>30</Max_Rate_Of_Roll><Space_Layer>Frigate</Space_Layer></SpaceUnit>
+<SpaceUnit Name="Snail"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
+<Max_Speed>0.02</Max_Speed><Max_Rate_Of_Turn>2</Max_Rate_Of_Turn></SpaceUnit>
 <SpaceUnit Name="Base"><Behavior>SPACE_OBSTACLE</Behavior><Tactical_Health>100</Tactical_Health></SpaceUnit>
 <SpaceUnit Name="Rock"><Behavior>SPACE_OBSTACLE</Behavior><Tactical_Health>100</Tactical_Health>
 <Space_Obstacle_Radius>300</Space_Obstacle_Radius></SpaceUnit>

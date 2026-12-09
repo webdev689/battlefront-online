@@ -126,3 +126,74 @@ fn a_guard_as_far_as_its_reach_from_a_moving_charge_follows_it() {
     assert_eq!((world.units[cruiser].guard_follow, state(&world, cruiser)), (Some(world.units[charge].id), after));
     assert_eq!(world.units[cruiser].cruise, 20.0);
 }
+
+#[test]
+fn a_ship_turning_where_it_stands_faster_than_on_the_move_leans_no_further_than_at_its_full_rate() {
+    let database = database_with("<TurnInPlaceSlowdownFrigate>0.5</TurnInPlaceSlowdownFrigate>");
+    let mut world = world(&database);
+    let spinner = unit(&mut world, &database, "Spinner", 1, [0.0; 3]);
+    world.set_order(spinner, Order { face: Some(3.0), ..Order::of(OrderKind::Idle) }, false);
+    steps(&mut world, &database, spinner, 1);
+    let ship = &world.units[spinner];
+    assert_eq!((ship.bank_angle, ship.roll_rate), (0.349_065_850_398_865_9, 15.707_963_267_948_966));
+    assert_eq!(state(&world, spinner), [0.0, 0.0, 0.209_439_510_239_319_53, 0.0, 0.349_065_850_398_865_9]);
+}
+
+#[test]
+fn an_attack_move_goes_on_past_a_dead_target_and_a_guard_keeps_to_twice_its_charges_speed() {
+    let database = database_with("");
+    let mut world = world(&database);
+    let cruiser = unit(&mut world, &database, "Cruiser", 1, [0.0; 3]);
+    let target = unit(&mut world, &database, "Cruiser", 2, [100.0, 0.0, 0.0]);
+    world.units[target].dead = true;
+    world.units[cruiser].target = Some(world.units[target].id);
+    world.set_order(cruiser, Order { point: Some([1000.0, 0.0]), ..Order::of(OrderKind::AttackMove) }, false);
+    steps(&mut world, &database, cruiser, 1);
+    assert_eq!(state(&world, cruiser), [1.8, 0.0, 0.0, 18.0, 0.0]);
+    assert!(world.units[cruiser].going);
+    let mut world = self::world(&database);
+    let cruiser = unit(&mut world, &database, "Cruiser", 1, [1900.0, 0.0, 0.0]);
+    let charge = unit(&mut world, &database, "Cruiser", 3, [2000.0, 0.0, 0.0]);
+    world.set_order(charge, moving_to(2000.0, 3000.0), false);
+    world.units[charge].speed = 25.0;
+    world.set_order(cruiser, Order { target: Some(world.units[charge].id), ..Order::of(OrderKind::Guard) }, false);
+    steps(&mut world, &database, cruiser, 4);
+    let after =
+        [1_905.755_907_205_059_7, 1.542_290_687_304_240_6, 0.418_879_020_478_639_06, 15.0, 0.209_439_510_239_319_53];
+    assert_eq!((state(&world, cruiser), world.units[cruiser].cruise), (after, 50.0));
+}
+
+#[test]
+fn a_ship_slower_than_1_slows_onto_its_facing_by_the_route_s_share_of_1() {
+    let database = database_with("");
+    let mut world = world(&database);
+    let snail = unit(&mut world, &database, "Snail", 1, [0.0; 3]);
+    assert_eq!(world.units[snail].max_speed, 0.6);
+    world.set_order(snail, Order { face: Some(1.0), ..moving_to(0.0, 40.0) }, false);
+    let mut count = 0;
+    while world.units[snail].order.kind == OrderKind::Move && count < 3000 {
+        steps(&mut world, &database, snail, 1);
+        count += 1;
+    }
+    let after = [11.747_227_418_368_997, 18.207_919_878_883_68, 0.999_999_999_999_999_9, 0.0, 0.0];
+    assert_eq!((count, state(&world, snail)), (1808, after));
+}
+
+#[test]
+fn a_guard_follows_within_half_its_attack_distance_else_its_weapons_reach_else_800_and_no_more_than_750() {
+    let database = database_with("");
+    let follows = |name: &str, max_range: f64, off: f64| {
+        let mut world = world(&database);
+        let ship = unit(&mut world, &database, name, 1, [2000.0 - off, 0.0, 0.0]);
+        let charge = unit(&mut world, &database, "Cruiser", 3, [2000.0, 0.0, 0.0]);
+        world.units[ship].max_range = max_range;
+        world.set_order(charge, moving_to(2000.0, 3000.0), false);
+        world.set_order(ship, Order { target: Some(world.units[charge].id), ..Order::of(OrderKind::Guard) }, false);
+        steps(&mut world, &database, ship, 1);
+        (world.units[ship].guard_follow.is_some(), world.units[ship].guard_at)
+    };
+    assert_eq!(follows("Cruiser", 1000.0, 300.0), (false, Some([2000.0, 0.0])));
+    assert_eq!(follows("Gunship", 500.0, 300.0), (false, Some([2000.0, 0.0])));
+    assert_eq!(follows("Gunship", 0.0, 300.0), (true, None));
+    assert_eq!(follows("Gunship", 1600.0, 720.0), (true, None));
+}
