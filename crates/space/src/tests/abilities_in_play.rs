@@ -78,10 +78,13 @@ const UNITS: &str = r#"
   </Unit_Abilities_Data>
   <Abilities SubObjectList="Yes">
     <Tractor_Beam_Ability Name="Tractor_Spec"><Activation_Max_Range>500</Activation_Max_Range>
-      <Target_Speed_Decrease_Percent>0.4</Target_Speed_Decrease_Percent></Tractor_Beam_Ability>
+      <Target_Speed_Decrease_Percent>0.4</Target_Speed_Decrease_Percent>
+      <Applicable_Unit_Categories>Frigate</Applicable_Unit_Categories>
+      <Applicable_Unit_Types>Carrier</Applicable_Unit_Types></Tractor_Beam_Ability>
     <Leech_Shields_Ability Name="Leech_Spec"><Activation_Max_Range>600</Activation_Max_Range>
       <Duration_In_Secs>3</Duration_In_Secs>
-      <Shield_Damage_Per_Second>40</Shield_Damage_Per_Second></Leech_Shields_Ability>
+      <Shield_Damage_Per_Second>40</Shield_Damage_Per_Second>
+      <Applicable_Unit_Categories>Corvette | All</Applicable_Unit_Categories></Leech_Shields_Ability>
   </Abilities>
 </SpaceUnit>
 <SpaceUnit Name="Blaster">
@@ -411,6 +414,25 @@ fn a_focus_of_fire_marks_one_enemy_it_may_target_and_a_ping_shows_a_point_to_the
 }
 
 #[test]
+fn reach_counts_both_hit_radii_and_its_very_edge() {
+    let database = database();
+    let mut world = world(&database);
+    let weakener = spawn(&mut world, &database, "Weakener", 1, 0.0);
+    let edge = spawn(&mut world, &database, "Carrier", 2, 840.0);
+    let past = spawn(&mut world, &database, "Carrier", 2, 841.0);
+    let beyond = using(&mut world, &database, weakener, "CONCENTRATE_FIRE", true, at(past));
+    assert_eq!(beyond.as_deref(), Some("Out of range"));
+    assert_eq!(using(&mut world, &database, weakener, "CONCENTRATE_FIRE", true, at(edge)), None);
+    assert_eq!(unit(&world, edge).statuses.len(), 1);
+    let mut world = self::world(&database);
+    let weakener = spawn(&mut world, &database, "Weakener", 1, 0.0);
+    let edge = spawn(&mut world, &database, "Frigate", 2, 920.0);
+    let past = spawn(&mut world, &database, "Frigate", 2, 921.0);
+    assert_eq!(using(&mut world, &database, weakener, "WEAKEN_ENEMY", true, point(600.0)), None);
+    assert_eq!((unit(&world, edge).statuses.len(), unit(&world, past).statuses.len()), (1, 0));
+}
+
+#[test]
 fn a_corruption_drains_shields_until_its_source_dies_and_ends_a_stealth() {
     let database = database();
     let mut world = world(&database);
@@ -509,6 +531,24 @@ fn a_tractor_beam_slows_its_target_takes_a_new_one_and_lets_go_out_of_reach() {
     assert_eq!(unit(&world, tractor).abilities[0], state(false, 18.0, 8.0, Some(8.0), None));
     assert!(unit(&world, second).statuses.is_empty());
     assert_eq!(unit(&world, first).statuses, vec![held(1000.0)]);
+}
+
+#[test]
+fn a_spec_allows_the_categories_and_types_it_names_or_all() {
+    let database = database();
+    let mut world = world(&database);
+    let tractor = spawn(&mut world, &database, "Tractor", 1, 0.0);
+    let frigate = spawn(&mut world, &database, "Frigate", 2, 300.0);
+    let cruiser = spawn(&mut world, &database, "Cruiser", 2, 300.0);
+    let carrier = spawn(&mut world, &database, "Carrier", 2, 300.0);
+    let refused = using(&mut world, &database, tractor, "TRACTOR_BEAM", true, at(cruiser));
+    assert_eq!(refused.as_deref(), Some("Cannot be used on that target"));
+    assert_eq!(using(&mut world, &database, tractor, "TRACTOR_BEAM", true, at(frigate)), None);
+    assert_eq!(using(&mut world, &database, tractor, "TRACTOR_BEAM", true, at(carrier)), None);
+    assert_eq!(unit(&world, tractor).abilities[0], state(true, 20.0, 0.0, None, data(at(carrier), 0.0, false)));
+    assert_eq!(using(&mut world, &database, tractor, "LEECH_SHIELDS", true, at(frigate)), None);
+    assert_eq!(unit(&world, tractor).abilities[1], state(true, 3.0, 0.0, None, data(at(frigate), 0.0, false)));
+    assert_eq!(unit(&world, tractor).target, Some(frigate));
 }
 
 #[test]
