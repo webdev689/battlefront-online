@@ -103,7 +103,8 @@ Where the port stands.
   points, fly-bys and upgrades, turns taken among the other steps, 21,932,576 checks. And the fifth, abilities in play
   (`useAbility`, `tickAbilities`, `addStatus`, `refreshMods`, and what hits and fallen hardpoints switch off): the same
   on 25,000 random databases and setups whose units use abilities of every kind ported, on and off, at enemies, units
-  and points, among turns and the other steps, CHECKS checks. Tested offline.
+  and points, among turns and the other steps, their statuses compared after each step, 24,273,308 checks. Tested
+  offline.
 - `crates/paths`, path search and routes ([[Paths]]), begun with the geometry the space search stands on, from
   `pathcore.js`: whether two ships' outlines meet along their steps, where a run meets the circle onto a final facing,
   the time to change speed, the states a search may spend, and the route read back from the search's nodes: the same

@@ -492,3 +492,24 @@ an upgrade that raises the station and an upgrade's bounties. The four missed ca
 share where none stands, which sums none; a heal reading a unit's name with no types or exclusions to find it in;
 trimming again a name the reader has already trimmed; and the largest of a category taken past a NaN, which a modifier's
 value, finite as read, never is.
+
+25,000 random databases and setups through the reference's own `useAbility`, `tickAbilities`, `addStatus` and
+`refreshMods` (`abilities.js`), through its `World`'s `updateSome`, `damage` and `kill`, made as the fourth slice's are
+with abilities of every kind on the types, their specs, mods and flags; then up to 20 steps among which, in the three
+cases in five whose abilities are all of kinds ported, the units take turns and use their abilities, on and off, most by
+their places among the units that have them, at enemies, units and points: switches, boosts and defences, weakenings, a
+focus of fire, pings, corruptions, buzz droids, tractor beams, leeches, blasts, self-destructions, jamming, lures,
+interdictions and swaps. What each use answered; after each step every unit with statuses, with them and the mods they
+set; and at the end each unit's abilities, statuses and mods, its cloak, what it is set on and when it was jammed, the
+places shown, the units interdicting, the world's events and the random stream: 24,273,308 checks, no difference. Of 151
+changes to the port, 147 were caught: 110 by the comparison (50 by its quick run), and 37 more by the crate's tests
+alone, as few random cases reach them or none: reach and jamming at their very edge, a weakening reaching past its
+targets' edges and its default reach, the types a spec names, a gravity well fallen, the black market and story powers,
+a barrage's reach, a beam's owner set on a new target, a lure's count, a stealth ended by aiming another ability and two
+statuses of a kind from two sources; buzz droids passing over what cannot be targeted, ties and a swarm sent instead;
+statuses ending the very moment, drains held at none, the damage buzz droids do, past shields and for their owner, and
+their sparks' rate and draws; a blast firing once; a tractor beam's and a leech's reach and the dead they let go, and a
+leech's default drain; engines stopped by a drain, for how long and only where it drains; and boosts and interdictions
+switched off by the hardpoints they need, a boost only once no engine stands. The four missed cannot change a result: a
+status's weapon delay and shield regeneration, which no status sets; a status put on a dead unit, which nothing does;
+and a tractor beam's turn going on once it let go, as letting go has already ended it.

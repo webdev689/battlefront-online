@@ -1,16 +1,19 @@
 //! Abilities in play on a space world built here; every value expected is the reference's own `useAbility`,
 //! `tickAbilities` and `addStatus` (`abilities.js`), through its `World`'s `updateSome`, `damage` and `bonusSource`,
 //! set up as the battle thread's `setUp` does, on the same files and steps. A campaign's black market holds an
-//! ability back by the list the world keeps for each faction, which the reference reads from its market.
+//! ability back by the list the world keeps for each faction, which the reference reads from its market. Those that act
+//! on other units are in [`on_others`].
 
 use std::collections::BTreeMap;
 
 use xml::Database;
 
 use crate::{
-    AbilityData, AbilityState, AbilityTarget, Event, Hit, Interdictor, Mods, PlayerEntry, Refusal, Reveal, Setup,
-    Status, StatusSource, TeamSetup, Unit, World,
+    AbilityData, AbilityState, AbilityTarget, Event, Hit, Interdictor, Mods, PlayerEntry, Refusal, Setup, Status,
+    StatusSource, TeamSetup, Unit, World,
 };
+
+mod on_others;
 
 const UNITS: &str = r#"
 <SpaceUnit Name="Booster">
@@ -30,6 +33,13 @@ const UNITS: &str = r#"
       <Mod_Flag>ALLOW_TARGET_DIMINISHING_FIREPOWER, No</Mod_Flag>
       <Disable_Movement>Yes</Disable_Movement></Unit_Ability>
   </Unit_Abilities_Data>
+</SpaceUnit>
+<SpaceUnit Name="Racer">
+  <Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>500</Tactical_Health>
+  <HardPoints>HP_Engine, HP_Engine_B</HardPoints>
+  <Should_Be_Destroyed_When_All_Hardpoints_Destroyed>No</Should_Be_Destroyed_When_All_Hardpoints_Destroyed>
+  <Unit_Abilities_Data SubObjectList="Yes"><Unit_Ability><Type>TURBO</Type>
+    <Mod_Multiplier>SPEED_MULTIPLIER, 2</Mod_Multiplier></Unit_Ability></Unit_Abilities_Data>
 </SpaceUnit>
 <SpaceUnit Name="Weakener">
   <Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>500</Tactical_Health>
@@ -88,7 +98,7 @@ const UNITS: &str = r#"
   </Abilities>
 </SpaceUnit>
 <SpaceUnit Name="Blaster">
-  <Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>500</Tactical_Health>
+  <Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>500</Tactical_Health><HardPoints>HP_Gun</HardPoints>
   <Unit_Abilities_Data SubObjectList="Yes">
     <Unit_Ability><Type>BLAST</Type><Recharge_Seconds>15</Recharge_Seconds>
       <GUI_Activated_Ability_Name>Blast_Spec</GUI_Activated_Ability_Name></Unit_Ability>
@@ -120,7 +130,13 @@ const UNITS: &str = r#"
   <Targeting_Max_Attack_Distance>1000</Targeting_Max_Attack_Distance>
   <Unit_Abilities_Data SubObjectList="Yes">
     <Unit_Ability><Type>BARRAGE</Type><Expiration_Seconds>5</Expiration_Seconds></Unit_Ability>
+    <Unit_Ability><Type>WEAKEN_ENEMY</Type><Effective_Radius>1000</Effective_Radius></Unit_Ability>
+    <Unit_Ability><Type>LEECH_SHIELDS</Type><Effective_Radius>600</Effective_Radius></Unit_Ability>
+    <Unit_Ability><Type>BUZZ_DROIDS</Type>
+      <GUI_Activated_Ability_Name>Swarm_Spec</GUI_Activated_Ability_Name></Unit_Ability>
   </Unit_Abilities_Data>
+  <Abilities SubObjectList="Yes">
+    <Unit_Ability_Spec Name="Swarm_Spec"><Object_Type>Frigate</Object_Type></Unit_Ability_Spec></Abilities>
 </SpaceUnit>
 <SpaceUnit Name="Cruiser">
   <Behavior>STARSHIP_LOCOMOTOR, POWERED</Behavior><Tactical_Health>1000</Tactical_Health>
@@ -144,6 +160,8 @@ const UNITS: &str = r#"
 <Projectile Name="Ping"><Space_FOW_Reveal_Range>800</Space_FOW_Reveal_Range></Projectile>
 <Projectile Name="Shot_A"><Projectile_Damage>10</Projectile_Damage></Projectile>
 <Projectile Name="Shot_B"><Projectile_Damage>20</Projectile_Damage></Projectile>
+<Projectile Name="Weak_Drain"><Projectile_Does_Energy_Damage>Yes</Projectile_Does_Energy_Damage>
+  <Projectile_Disables_Engines_When_Power_Drained>Yes</Projectile_Disables_Engines_When_Power_Drained></Projectile>
 <Projectile Name="Drain_Shot"><Projectile_Does_Energy_Damage>Yes</Projectile_Does_Energy_Damage>
   <Projectile_Disables_Engines_When_Power_Drained>Yes</Projectile_Disables_Engines_When_Power_Drained>
   <Projectile_Disable_Engines_Duration>3</Projectile_Disable_Engines_Duration>
@@ -156,16 +174,24 @@ const UNITS: &str = r#"
 </UpgradeObject>
 "#;
 
+/// A damage that turns a hit on shields around, the drain it does giving power back.
+const CONSTANTS: &str = "<Damage_To_Armor_Mod>Damage_Drain, Shield_Default, -1</Damage_To_Armor_Mod>";
+
 const HARDPOINTS: &str = r#"
 <HardPoint Name="HP_Engine"><Type>HARD_POINT_ENGINE</Type><Health>50</Health><Is_Destroyable>Yes</Is_Destroyable>
   <Collision_Mesh>Engine_Mesh</Collision_Mesh></HardPoint>
+<HardPoint Name="HP_Engine_B"><Type>HARD_POINT_ENGINE</Type><Health>50</Health>
+  <Is_Destroyable>Yes</Is_Destroyable>
+  <Collision_Mesh>Engine_B_Mesh</Collision_Mesh></HardPoint>
+<HardPoint Name="HP_Gun"><Type>HARD_POINT_WEAPON_LASER</Type>
+  <Fire_Projectile_Type>Shot_A</Fire_Projectile_Type></HardPoint>
 <HardPoint Name="HP_Well"><Type>HARD_POINT_GRAVITY_WELL</Type><Health>50</Health><Is_Destroyable>Yes</Is_Destroyable>
   <Collision_Mesh>Well_Mesh</Collision_Mesh></HardPoint>
 "#;
 
 fn database() -> Database {
     let files: BTreeMap<String, Vec<u8>> = [
-        ("GameConstants.xml", "<GameConstants></GameConstants>".to_owned()),
+        ("GameConstants.xml", format!("<GameConstants>{CONSTANTS}</GameConstants>")),
         (
             "Factions.xml",
             r#"<Factions><Faction Name="Empire"/><Faction Name="Rebel"/><Faction Name="Neutral"/></Factions>"#
@@ -327,6 +353,21 @@ fn an_engine_falling_switches_off_the_boost_and_a_bonus_quickens_every_recharge(
 }
 
 #[test]
+fn a_boost_holds_while_any_engine_stands() {
+    let database = database();
+    let mut world = world(&database);
+    let racer = spawn(&mut world, &database, "Racer", 1, 0.0);
+    assert_eq!(using(&mut world, &database, racer, "TURBO", true, None), None);
+    turn(&mut world, &database, 1.0, 1);
+    world.damage(&database, racer, 60.0, &Hit { hardpoint: Some((racer, 0)), ..normal(false) });
+    turn(&mut world, &database, 1.0, 1);
+    assert!(unit(&world, racer).abilities[0].active);
+    world.damage(&database, racer, 60.0, &Hit { hardpoint: Some((racer, 1)), ..normal(false) });
+    turn(&mut world, &database, 1.0, 1);
+    assert_eq!(unit(&world, racer).abilities[0], state(false, 0.0, 0.0, Some(0.0), None));
+}
+
+#[test]
 fn an_ability_a_story_switched_off_or_the_market_holds_back_or_a_type_lacks_is_refused() {
     let database = database();
     let mut world = world(&database);
@@ -350,237 +391,7 @@ fn an_ability_a_story_switched_off_or_the_market_holds_back_or_a_type_lacks_is_r
 }
 
 #[test]
-fn a_weakening_marks_the_enemies_about_its_point_and_an_allys_takes_its_place() {
-    let database = database();
-    let mut world = world(&database);
-    let weakener = spawn(&mut world, &database, "Weakener", 1, 0.0);
-    let near = spawn(&mut world, &database, "Frigate", 2, 500.0);
-    let edge = spawn(&mut world, &database, "Frigate", 2, 900.0);
-    let ally = spawn(&mut world, &database, "Frigate", 3, 550.0);
-    let far = spawn(&mut world, &database, "Frigate", 2, 2000.0);
-    let second = spawn(&mut world, &database, "Weakener", 3, 100.0);
-    assert_eq!(
-        using(&mut world, &database, weakener, "WEAKEN_ENEMY", true, None).as_deref(),
-        Some("Select a location")
-    );
-    let out = using(&mut world, &database, weakener, "WEAKEN_ENEMY", true, point(5000.0));
-    assert_eq!(out.as_deref(), Some("Out of range"));
-    assert_eq!(using(&mut world, &database, weakener, "WEAKEN_ENEMY", true, point(600.0)), None);
-    let again = using(&mut world, &database, weakener, "WEAKEN_ENEMY", true, point(600.0));
-    assert_eq!(again.as_deref(), Some("Recharging (30s)"));
-    let weakened =
-        |until| Status { damage_taken: 1.5, damage_dealt: 0.8, ..status("WEAKEN", StatusSource::Team(0), 5.0, until) };
-    for id in [near, edge] {
-        assert_eq!(unit(&world, id).statuses, vec![weakened(5.0)]);
-        assert_eq!(unit(&world, id).mods, Mods { damage_taken: 1.5, damage_dealt: 0.8, ..Mods::default() });
-    }
-    assert!(unit(&world, ally).statuses.is_empty() && unit(&world, far).statuses.is_empty());
-    turn(&mut world, &database, 1.0, 2);
-    assert_eq!(using(&mut world, &database, second, "WEAKEN_ENEMY", true, point(700.0)), None);
-    assert_eq!(unit(&world, near).statuses, vec![weakened(7.0)]);
-    assert_eq!(unit(&world, edge).statuses, vec![weakened(7.0)]);
-    turn(&mut world, &database, 1.0, 5);
-    assert!(unit(&world, near).statuses.is_empty() && unit(&world, edge).statuses.is_empty());
-    assert_eq!(unit(&world, near).mods, Mods::default());
-    let target = point(600.0);
-    assert_eq!(unit(&world, weakener).abilities[0], state(false, 0.0, 23.0, Some(30.0), data(target, 0.0, false)));
-    assert_eq!(unit(&world, second).abilities[0].cooldown, 25.0);
-}
-
-#[test]
-fn a_focus_of_fire_marks_one_enemy_it_may_target_and_a_ping_shows_a_point_to_the_team() {
-    let database = database();
-    let mut world = world(&database);
-    let weakener = spawn(&mut world, &database, "Weakener", 1, 0.0);
-    let frigate = spawn(&mut world, &database, "Frigate", 2, 300.0);
-    let ally = spawn(&mut world, &database, "Cruiser", 3, 300.0);
-    let far = spawn(&mut world, &database, "Carrier", 2, 2000.0);
-    let carrier = spawn(&mut world, &database, "Carrier", 2, 300.0);
-    let answers: Vec<Option<String>> = [None, at(frigate), at(ally), at(far), at(carrier), at(carrier)]
-        .into_iter()
-        .map(|target| using(&mut world, &database, weakener, "CONCENTRATE_FIRE", true, target))
-        .collect();
-    let refused = ["Select an enemy target", "Cannot be used on that target", "Select an enemy target", "Out of range"];
-    let expected: Vec<Option<String>> = refused
-        .iter()
-        .map(|text| Some((*text).to_owned()))
-        .chain([None, Some("Recharging (13s)".to_owned())])
-        .collect();
-    assert_eq!(answers, expected);
-    assert_eq!(using(&mut world, &database, weakener, "FOW_REVEAL_PING", true, point(5000.0)), None);
-    let marked = Status { damage_taken: 1.25, mark: true, ..status("CONCENTRATE", StatusSource::Team(0), 6.0, 6.0) };
-    assert_eq!(unit(&world, carrier).statuses, vec![marked]);
-    assert_eq!(unit(&world, carrier).mods, Mods { damage_taken: 1.25, ..Mods::default() });
-    let focus = state(false, 6.0, 12.5, Some(12.5), data(at(carrier), 0.0, false));
-    assert_eq!(unit(&world, weakener).abilities[1], focus);
-    assert_eq!(world.reveals, vec![Reveal { team: 0, x: 5000.0, y: 0.0, reach: 800.0, until: 15.0 }]);
-    assert_eq!(unit(&world, weakener).abilities[2].cooldown, 5.0);
-    turn(&mut world, &database, 1.0, 7);
-    assert!(unit(&world, carrier).statuses.is_empty());
-    assert_eq!(unit(&world, weakener).abilities[1].cooldown, 5.5);
-}
-
-#[test]
-fn reach_counts_both_hit_radii_and_its_very_edge_and_a_barrage_reaches_past_its_guns() {
-    let database = database();
-    let mut world = world(&database);
-    let weakener = spawn(&mut world, &database, "Weakener", 1, 0.0);
-    let edge = spawn(&mut world, &database, "Carrier", 2, 840.0);
-    let past = spawn(&mut world, &database, "Carrier", 2, 841.0);
-    let beyond = using(&mut world, &database, weakener, "CONCENTRATE_FIRE", true, at(past));
-    assert_eq!(beyond.as_deref(), Some("Out of range"));
-    assert_eq!(using(&mut world, &database, weakener, "CONCENTRATE_FIRE", true, at(edge)), None);
-    assert_eq!(unit(&world, edge).statuses.len(), 1);
-    let mut world = self::world(&database);
-    let weakener = spawn(&mut world, &database, "Weakener", 1, 0.0);
-    let edge = spawn(&mut world, &database, "Frigate", 2, 920.0);
-    let past = spawn(&mut world, &database, "Frigate", 2, 921.0);
-    assert_eq!(using(&mut world, &database, weakener, "WEAKEN_ENEMY", true, point(600.0)), None);
-    assert_eq!((unit(&world, edge).statuses.len(), unit(&world, past).statuses.len()), (1, 0));
-    let mut world = self::world(&database);
-    let barrager = spawn(&mut world, &database, "Barrager", 1, 0.0);
-    let beyond = using(&mut world, &database, barrager, "BARRAGE", true, point(1151.0));
-    assert_eq!(beyond.as_deref(), Some("Out of range"));
-    assert_eq!(using(&mut world, &database, barrager, "BARRAGE", true, point(1150.0)), None);
-    assert_eq!(unit(&world, barrager).abilities[0], state(true, 5.0, 0.0, None, data(point(1150.0), 0.0, false)));
-}
-
-#[test]
-fn a_corruption_drains_shields_until_its_source_dies_and_ends_a_stealth() {
-    let database = database();
-    let mut world = world(&database);
-    let corrupter = spawn(&mut world, &database, "Corrupter", 1, 0.0);
-    let carrier = spawn(&mut world, &database, "Carrier", 2, 300.0);
-    let frigate = spawn(&mut world, &database, "Frigate", 2, 300.0);
-    assert_eq!(using(&mut world, &database, corrupter, "STEALTH", true, None), None);
-    turn(&mut world, &database, 1.0, 1);
-    assert!(unit(&world, corrupter).cloaked);
-    let excluded = using(&mut world, &database, corrupter, "CORRUPT_SYSTEMS", true, at(frigate));
-    assert_eq!(excluded.as_deref(), Some("Cannot be used on that target"));
-    assert_eq!(using(&mut world, &database, corrupter, "CORRUPT_SYSTEMS", true, at(carrier)), None);
-    assert!(!unit(&world, corrupter).cloaked);
-    assert_eq!(unit(&world, corrupter).abilities[0], state(false, 19.0, 3.0, Some(3.0), None));
-    let source = StatusSource::Unit(corrupter);
-    let corrupted = Status { shield_drain: 50.0, damage_dealt: 0.6, ..status("CORRUPT", source, 4.0, 5.0) };
-    assert_eq!(unit(&world, carrier).statuses, vec![corrupted]);
-    turn(&mut world, &database, 1.0, 2);
-    assert_eq!(unit(&world, carrier).shield, 200.0);
-    unit_mut(&mut world, corrupter).dead = true;
-    turn(&mut world, &database, 1.0, 1);
-    assert!(unit(&world, carrier).statuses.is_empty());
-    assert_eq!((unit(&world, carrier).shield, unit(&world, carrier).mods), (200.0, Mods::default()));
-}
-
-#[test]
-fn corruptions_from_two_units_drain_together_and_each_ends_with_its_own_source() {
-    let database = database();
-    let mut world = world(&database);
-    let first = spawn(&mut world, &database, "Corrupter", 1, 0.0);
-    let second = spawn(&mut world, &database, "Corrupter", 3, 100.0);
-    let carrier = spawn(&mut world, &database, "Carrier", 2, 300.0);
-    for corrupter in [first, second] {
-        assert_eq!(using(&mut world, &database, corrupter, "CORRUPT_SYSTEMS", true, at(carrier)), None);
-    }
-    turn(&mut world, &database, 1.0, 1);
-    let corrupted = |source| Status {
-        shield_drain: 50.0,
-        damage_dealt: 0.6,
-        ..status("CORRUPT", StatusSource::Unit(source), 4.0, 4.0)
-    };
-    assert_eq!(unit(&world, carrier).statuses, vec![corrupted(first), corrupted(second)]);
-    assert_eq!(unit(&world, carrier).shield, 200.0);
-    assert_eq!(unit(&world, carrier).mods.damage_dealt, 0.36);
-    unit_mut(&mut world, first).dead = true;
-    turn(&mut world, &database, 1.0, 1);
-    assert_eq!(unit(&world, carrier).statuses, vec![corrupted(second)]);
-    assert_eq!((unit(&world, carrier).shield, unit(&world, carrier).mods.damage_dealt), (150.0, 0.6));
-}
-
-#[test]
-fn buzz_droids_go_to_the_nearest_enemy_about_their_point_and_hurt_it_throwing_sparks() {
-    let database = database();
-    let mut world = world(&database);
-    let corrupter = spawn(&mut world, &database, "Corrupter", 1, 0.0);
-    let first = spawn(&mut world, &database, "Frigate", 2, 400.0);
-    let nearest = spawn(&mut world, &database, "Frigate", 2, 450.0);
-    let far = using(&mut world, &database, corrupter, "BUZZ_DROIDS", true, point(800.0));
-    assert_eq!(far.as_deref(), Some("Out of range"));
-    assert_eq!(using(&mut world, &database, corrupter, "BUZZ_DROIDS", true, point(440.0)), None);
-    let buzzing = Status {
-        damage_per_second: 12.0,
-        sparks: true,
-        owner: Some(1),
-        ..status("BUZZ", StatusSource::Unit(corrupter), 20.0, 20.0)
-    };
-    assert_eq!(unit(&world, nearest).statuses, vec![buzzing]);
-    assert!(unit(&world, first).statuses.is_empty());
-    assert_eq!(world.random.draws(), 3);
-    turn(&mut world, &database, 0.5, 4);
-    assert_eq!(unit(&world, nearest).health, 376.0);
-    assert_eq!(world.random.draws(), 15);
-}
-
-#[test]
-fn a_tractor_beam_slows_its_target_takes_a_new_one_and_lets_go_out_of_reach() {
-    let database = database();
-    let mut world = world(&database);
-    let tractor = spawn(&mut world, &database, "Tractor", 1, 0.0);
-    let first = spawn(&mut world, &database, "Carrier", 2, 400.0);
-    let second = spawn(&mut world, &database, "Carrier", 2, 450.0);
-    assert_eq!(using(&mut world, &database, tractor, "TRACTOR_BEAM", true, at(first)), None);
-    turn(&mut world, &database, 1.0, 1);
-    let held = |until| Status { speed: 0.6, ..status("TRACTOR", StatusSource::Unit(tractor), 999.0, until) };
-    assert_eq!(unit(&world, first).statuses, vec![held(1000.0)]);
-    assert_eq!(unit(&world, first).mods, Mods { speed: 0.6, ..Mods::default() });
-    assert_eq!(unit(&world, tractor).abilities[0], state(true, 19.0, 0.0, None, data(at(first), 1.0, false)));
-    assert_eq!(using(&mut world, &database, tractor, "TRACTOR_BEAM", true, at(second)), None);
-    assert_eq!(unit(&world, tractor).abilities[0].data, data(at(second), 1.0, false));
-    assert_eq!(unit(&world, tractor).target, Some(second));
-    turn(&mut world, &database, 1.0, 1);
-    assert_eq!(unit(&world, second).statuses, vec![held(1001.0)]);
-    assert_eq!(unit(&world, first).statuses, vec![held(1000.0)]);
-    unit_mut(&mut world, second).x = 1000.0;
-    turn(&mut world, &database, 1.0, 1);
-    assert_eq!(unit(&world, tractor).abilities[0], state(false, 18.0, 8.0, Some(8.0), None));
-    assert!(unit(&world, second).statuses.is_empty());
-    assert_eq!(unit(&world, first).statuses, vec![held(1000.0)]);
-}
-
-#[test]
-fn a_spec_allows_the_categories_and_types_it_names_or_all() {
-    let database = database();
-    let mut world = world(&database);
-    let tractor = spawn(&mut world, &database, "Tractor", 1, 0.0);
-    let frigate = spawn(&mut world, &database, "Frigate", 2, 300.0);
-    let cruiser = spawn(&mut world, &database, "Cruiser", 2, 300.0);
-    let carrier = spawn(&mut world, &database, "Carrier", 2, 300.0);
-    let refused = using(&mut world, &database, tractor, "TRACTOR_BEAM", true, at(cruiser));
-    assert_eq!(refused.as_deref(), Some("Cannot be used on that target"));
-    assert_eq!(using(&mut world, &database, tractor, "TRACTOR_BEAM", true, at(frigate)), None);
-    assert_eq!(using(&mut world, &database, tractor, "TRACTOR_BEAM", true, at(carrier)), None);
-    assert_eq!(unit(&world, tractor).abilities[0], state(true, 20.0, 0.0, None, data(at(carrier), 0.0, false)));
-    assert_eq!(using(&mut world, &database, tractor, "LEECH_SHIELDS", true, at(frigate)), None);
-    assert_eq!(unit(&world, tractor).abilities[1], state(true, 3.0, 0.0, None, data(at(frigate), 0.0, false)));
-    assert_eq!(unit(&world, tractor).target, Some(frigate));
-}
-
-#[test]
-fn a_leech_takes_shields_up_to_its_owners_most_and_ends_on_time() {
-    let database = database();
-    let mut world = world(&database);
-    let tractor = spawn(&mut world, &database, "Tractor", 1, 0.0);
-    let carrier = spawn(&mut world, &database, "Carrier", 2, 400.0);
-    unit_mut(&mut world, tractor).shield = 20.0;
-    unit_mut(&mut world, carrier).shield = 50.0;
-    assert_eq!(using(&mut world, &database, tractor, "LEECH_SHIELDS", true, at(carrier)), None);
-    turn(&mut world, &database, 1.0, 4);
-    assert_eq!((unit(&world, tractor).shield, unit(&world, carrier).shield), (70.0, 0.0));
-    assert_eq!(unit(&world, tractor).abilities[1], state(false, 0.0, 8.0, Some(9.0), None));
-    assert_eq!(unit(&world, tractor).target, Some(carrier));
-}
-
-#[test]
-fn a_blast_charges_then_multiplies_its_damage_and_a_passive_defense_comes_into_play() {
+fn a_blast_charges_then_multiplies_its_damage_once_and_a_passive_defense_comes_into_play() {
     let database = database();
     let mut world = world(&database);
     let blaster = spawn(&mut world, &database, "Blaster", 1, 0.0);
@@ -596,6 +407,14 @@ fn a_blast_charges_then_multiplies_its_damage_and_a_passive_defense_comes_into_p
     turn(&mut world, &database, 1.0, 3);
     assert_eq!(unit(&world, blaster).abilities[0], state(false, 0.0, 15.0, Some(15.0), None));
     assert_eq!(unit(&world, blaster).mods, Mods::default());
+    let mut world = self::world(&database);
+    let blaster = spawn(&mut world, &database, "Blaster", 1, 0.0);
+    assert_eq!(using(&mut world, &database, blaster, "BLAST", true, None), None);
+    turn(&mut world, &database, 0.5, 4);
+    assert_eq!(unit(&world, blaster).hardpoints[0].cooldown, 0.0);
+    unit_mut(&mut world, blaster).hardpoints[0].cooldown = 2.0;
+    turn(&mut world, &database, 0.5, 1);
+    assert_eq!(unit(&world, blaster).hardpoints[0].cooldown, 2.0);
 }
 
 #[test]
@@ -621,14 +440,16 @@ fn jamming_marks_the_moving_enemies_in_reach_and_a_lure_on_by_default_starts_its
     let far = spawn(&mut world, &database, "Frigate", 2, 700.0);
     let platform = spawn(&mut world, &database, "Platform", 2, 100.0);
     let ally = spawn(&mut world, &database, "Frigate", 3, 100.0);
+    let edge = spawn(&mut world, &database, "Frigate", 2, 500.0);
+    let past = spawn(&mut world, &database, "Frigate", 2, 501.0);
     assert_eq!(using(&mut world, &database, jammer, "SENSOR_JAMMING", true, None), None);
     turn(&mut world, &database, 1.0, 1);
-    let jammed = |world: &World| [near, far, platform, ally].map(|id| unit(world, id).jammed_at);
-    assert_eq!(jammed(&world), [1.0, -1.0, -1.0, -1.0]);
+    let jammed = |world: &World| [near, far, platform, ally, edge, past].map(|id| unit(world, id).jammed_at);
+    assert_eq!(jammed(&world), [1.0, -1.0, -1.0, -1.0, 1.0, -1.0]);
     let lure = AbilityState { accumulated: 1.0, ..state(true, 0.0, 0.0, None, data(None, 1.0, false)) };
     assert_eq!(unit(&world, jammer).abilities[2], lure);
     turn(&mut world, &database, 1.0, 3);
-    assert_eq!(jammed(&world), [3.0, -1.0, -1.0, -1.0]);
+    assert_eq!(jammed(&world), [3.0, -1.0, -1.0, -1.0, 3.0, -1.0]);
     assert_eq!(unit(&world, jammer).abilities[0], state(false, 0.0, 5.0, Some(6.0), None));
     assert_eq!(unit(&world, jammer).abilities[2].accumulated, 4.0);
 }
@@ -676,22 +497,4 @@ fn a_swap_turns_to_the_other_weapon_and_back() {
     assert_eq!(unit(&world, jammer).weapon_index, 0);
     assert_eq!(unit(&world, jammer).abilities[3], state(false, 0.0, 0.0, Some(0.0), None));
     assert_eq!(world.random.draws(), 4);
-}
-
-#[test]
-fn draining_a_units_power_stops_its_engines_for_a_while() {
-    let database = database();
-    let mut world = world(&database);
-    let cruiser = spawn(&mut world, &database, "Cruiser", 1, 0.0);
-    let projectile = database.object_type("Drain_Shot").map(|kind| kind.place());
-    world.damage(&database, cruiser, 50.0, &Hit { attacker: Some(2), projectile, ..normal(true) });
-    assert_eq!(unit(&world, cruiser).energy.unwrap().value, 350.0);
-    let stopped = Status { speed: 0.0, ..status("ENGINES_OFF", StatusSource::None, 3.0, 3.0) };
-    assert_eq!(unit(&world, cruiser).statuses, vec![stopped]);
-    assert_eq!(unit(&world, cruiser).mods, Mods { speed: 0.0, ..Mods::default() });
-    turn(&mut world, &database, 1.0, 2);
-    assert_eq!(unit(&world, cruiser).statuses, vec![stopped]);
-    turn(&mut world, &database, 1.0, 1);
-    assert!(unit(&world, cruiser).statuses.is_empty());
-    assert_eq!(unit(&world, cruiser).mods, Mods::default());
 }
