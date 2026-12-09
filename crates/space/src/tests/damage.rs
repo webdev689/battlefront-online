@@ -292,3 +292,18 @@ fn a_main_station_falls_with_its_hardpoints_and_its_side_is_beaten() {
     assert_eq!(world.map_gone.iter().copied().collect::<Vec<_>>(), [0]);
     assert_eq!(world.random.draws(), 11);
 }
+
+#[test]
+fn who_hurt_a_unit_is_forgotten_once_more_than_12_are_kept() {
+    let database = database();
+    let mut world = world(&database, Vec::new(), None);
+    let frigate = spawn(&mut world, &database, "Frigate", 1);
+    let pods: Vec<u32> = (0..14).map(|_| spawn(&mut world, &database, "Pod", 2)).collect();
+    let hurt = |world: &World| -> Vec<u32> { world.units[0].hurt_by.iter().map(|hurt| hurt.from).collect() };
+    for &pod in &pods[..13] {
+        world.damage(&database, frigate, 1.0, &Hit { from: Some(pod), ..ion() });
+    }
+    assert_eq!(hurt(&world), (2..15).collect::<Vec<u32>>());
+    world.damage(&database, frigate, 1.0, &Hit { from: Some(pods[13]), ..ion() });
+    assert_eq!((hurt(&world), world.units[0].health, world.random.draws()), (vec![15], 386.0, 15));
+}
