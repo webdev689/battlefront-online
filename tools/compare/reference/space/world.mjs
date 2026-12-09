@@ -3,11 +3,12 @@
 // (`spacebattleworker.js`) does, its steps that need no model, map or save copied here: teams, then players, then the
 // map's objects, then each team's main station. Then steps: units hit, killed and made, time passing, the map's
 // objects coming back, bounties bought, bonus sources offered, the step's turn for bonuses, story powers switched,
-// upgrades taking effect, projectiles' mods running out and, where the case is quiet, the units' own turns (its
-// `updateSome`); and every unit with its combat modifiers, player and team written with the world's events, the
-// holders of bonuses and the random stream's draws. No type is a squadron or company, which come with their slices;
-// in a unit's turn, the scan, moving, firing and the units a station keeps do nothing, as they come with theirs. The
-// world's effects and sounds go nowhere.
+// upgrades taking effect, projectiles' mods running out and, where units play abilities, their own turns (its
+// `updateSome`, interdictors cleared before as `updateBegin` clears them) and their abilities used; and every unit
+// with its combat modifiers, abilities and statuses, player and team written with the world's events, what abilities
+// left on the world, the holders of bonuses and the random stream's draws. No type is a squadron or company, which
+// come with their slices; the scan, moving, firing, the units a station keeps, and the projectiles, blasts and swarms
+// abilities set off do nothing, as they come with theirs. The world's effects and sounds go nowhere.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, write } from '../common.mjs';
@@ -45,8 +46,9 @@ function setUp(m) {
   const events = [];
   w.onEvent = (name, e) => events.push({ name, unit: id(e.unit ?? e.entity ?? e.pad), killer: id(e.killer),
     team: id(e.team), winner: id(e.winner), level: e.level === undefined ? null : encode(e.level),
-    player: id(e.player), by: id(e.by) });
+    player: id(e.player), by: id(e.by), on: e.on ?? null });
   w.scan = w.updateShip = w.updateWeapons = w.updateTurret = w.updateGarrison = () => {};
+  w.launch = w.launchPoint = w.detonate = w.spawnSwarm = () => {};
   w.fog = !!m.fog;
   w.autofire = m.autofire;
   w.skirmish = !!m.skirmish;
@@ -89,13 +91,14 @@ function setUp(m) {
   });
   w.recountPop();
   events.length = 0;
-  const made = [];
-  for (const step of m.afterwards) made.push(...take(w, step, byId));
-  return { w, made, events };
+  const made = [],
+    uses = [];
+  for (const step of m.afterwards) made.push(...take(w, step, byId, uses));
+  return { w, made, events, uses };
 }
 
-// A step once the world is set up: the number of a unit it made, if it makes one.
-function take(w, step, byId) {
+// A step once the world is set up: the number of a unit it made, if it makes one. What a use answers is kept.
+function take(w, step, byId, uses) {
   const at = index => (index === undefined ? null : w.units[index] ?? null);
   if (step.kill !== undefined) {
     if (w.units[step.kill]) w.units[step.kill].dead = true;
@@ -128,8 +131,20 @@ function take(w, step, byId) {
       w.time += step.turn;
       w.stepDt = step.turn;
       w.stepAt = 0;
+      w.interdictors.length = 0;
       w.updateSome(Infinity);
     }
+  } else if (step.use !== undefined) {
+    const t = step.target,
+      u = at(step.use),
+      kind = step.kind ?? u?.abilities[step.which]?.def.kind ?? 'NOPE';
+    const enemies = () => w.units.filter(o => !o.dead && o.player.id >= 0 && o.player.team !== u.player.team);
+    const aimed = u?.abilities.find(a => a.def.kind === kind)?.def.target;
+    const fit = () => (aimed === 'unit' ? enemies()[t.fit] ?? null : aimed === 'point'
+      ? enemies()[t.fit] ?? { x: t.x, y: t.y } : null);
+    const target = !t || !u ? null : t.fit !== undefined ? fit() : t.enemy !== undefined ? enemies()[t.enemy] ?? null
+      : t.unit !== undefined ? at(t.unit) : { x: t.x, y: t.y };
+    if (u) uses.push(w.useAbility(u, kind, step.on, target) ?? null);
   } else if (step.expire) w.projectileMods.tick(w.time, (u, pm) => {
     if (u.cmods && u.cmods.drop(pm)) u.applyBonuses();
   });
@@ -164,7 +179,15 @@ const weapon = g => g && {
   numbers: encoded([g.pulses, g.pulseDelay, g.recharge, g.energy, g.cooldown, g.pulsesLeft, g.pulseTimer, g.range,
     g.damage, g.muzzleIndex])
 };
-const ability = a => ({ flags: [a.active, a.auto, a.pend], numbers: encoded([a.timer, a.cooldown, a.acc]) });
+// What an ability is set on: a unit by its number, or a point.
+const aim = t => (!t ? null : t.type ? { unit: t.id } : encoded([t.x, t.y]));
+const ability = a => ({ flags: [a.active, a.auto, a.pend],
+  numbers: encoded([a.timer, a.cooldown, a.acc, a.span ?? NaN]),
+  data: a.data && { target: aim(a.data.target), fired: !!a.data.fired, t: encode(a.data.t ?? NaN) } });
+const status = s => ({ kind: s.kind, source: !s.source ? null : s.source instanceof sim.Team ? { team: s.source.id }
+  : { unit: s.source.id }, owner: id(s.owner), flags: [!!s.sparks, !!s.mark],
+  numbers: encoded([s.dur, s.until, s.speed ?? 1, s.damageTaken ?? 1, s.damageDealt ?? 1, s.weaponDelay ?? 1,
+    s.shieldRegen ?? 1, s.shieldDps ?? 0, s.dps ?? 0]) });
 const heal = h => ({
   single: h.single, categories: h.cats, types: h.types, excluded: h.excluded,
   numbers: encoded([h.range, h.percent, h.amount, h.interval, h.timer])
@@ -197,6 +220,9 @@ const unit = u => ({
   padOwner: id(u.padOwner),
   turn: encoded([u.shieldTick, u.flyTimer ?? NaN]),
   abilities: u.abilities.map(ability), passives: (u.passives || []).map(ability), bonus: numbers(u.bonus),
+  statuses: u.statuses.map(status), cloaked: u.cloaked, target: id(u.target), jammedAt: encode(u.jammedAt),
+  abilityMods: [u.mods.diminish, ...encoded([u.mods.weaponDelay, u.mods.shieldRegen, u.mods.shieldInterval,
+    u.mods.energyRegen, u.mods.energyInterval, u.mods.speed, u.mods.damageTaken, u.mods.damageDealt])],
   mods: [u.cmods ? u.cmods.size : 0, ...Object.values(MOD).map(kind => encode(u.cmods ? u.cmods.sum(kind) : 0))],
   scripted: [!!u.invulnerable, !!u.limbo, !!u.cannotDie],
   // What hits left, unset until a hit sets them; a loss rate unset is read as none.
@@ -233,14 +259,15 @@ const kept = value =>
 
 const cases = [];
 const tally = { units: 0, hardpoints: 0, weapons: 0, garrisons: 0, heals: 0, stations: 0, refused: 0, spawnedAfter: 0,
-  events: 0, respawns: 0, dead: 0, hurt: 0, bounties: 0, holders: 0, groups: 0, given: 0, modded: 0, quiet: 0,
-  turns: 0, healed: 0, captured: 0, neutralised: 0, earning: 0, teamIncomeMods: 0, flying: 0 };
+  events: 0, respawns: 0, dead: 0, hurt: 0, bounties: 0, holders: 0, groups: 0, given: 0, modded: 0, played: 0,
+  turns: 0, healed: 0, captured: 0, neutralised: 0, earning: 0, teamIncomeMods: 0, flying: 0, uses: 0, used: 0,
+  statuses: 0, inPlay: 0, reveals: 0, interdictors: 0, interdicts: 0, jammed: 0 };
 const id = entity => (entity ? entity.id : null);
 for (let made = 0; made < Number(given.count); made++) {
-  const quiet = random.chance(0.4);
+  const played = random.chance(0.6);
   const projectiles = Array.from({ length: random.whole(0, 3) }, (_, index) => `Shot${index}`);
   const hardpoints = hardpointFile(projectiles);
-  const units = unitFile(projectiles, hardpoints.names, quiet);
+  const units = unitFile(projectiles, hardpoints.names, played);
   const texts = {
     'Data/XML/GameObjectFiles.xml': '<Files><File>Units.xml</File></Files>',
     'Data/XML/HardPointDataFiles.xml': '<Files><File>HardPoints.xml</File></Files>',
@@ -255,17 +282,19 @@ for (let made = 0; made < Number(given.count); made++) {
   for (const table of [db.types, db.typesByCrc, db.hardpoints, db.factions, db.armorMod, db.sfx, db.music])
     table.clear();
   await loadGameData();
-  const setup = setupOf(units.ships, units.upgrades, projectiles, quiet);
+  const setup = setupOf(units.ships, units.upgrades, projectiles, played);
   let answer;
   try {
-    const { w, made: after, events } = setUp(setup);
+    const { w, made: after, events, uses } = setUp(setup);
     const respawns = w.respawns.map(r => ({ type: r.type.name, owner: r.owner.id, old: r.old.id, mapIndex: r.mapIndex,
       numbers: encoded([r.at, r.x, r.y, r.z, r.heading]) }));
     answer = { refused: false, made: after, units: w.units.map(unit), players: w.players.map(player),
       neutral: player(w.neutral), teams: w.teams.map(team), incomeModUnits: (w.incomeModUnits || []).map(u => u.id),
       events, respawns, mapGone: [...w.mapGone], winner: id(w.winner), time: encode(w.time),
       baseAlerts: [...(w.lastBaseAlert || [])].map(([t, time]) => [t.id, encode(time)]),
-      holders: w.bonusHolders.map(holder),
+      holders: w.bonusHolders.map(holder), uses,
+      reveals: w.reveals.map(r => ({ team: r.team.id, numbers: encoded([r.x, r.y, r.r, r.until]) })),
+      interdictors: w.interdictors.map(i => ({ team: i.team.id, numbers: encoded([i.x, i.y]) })),
       draws: simRandomDraws(), state: simRandomState() };
     tally.events += events.length;
     tally.respawns += respawns.length;
@@ -276,7 +305,15 @@ for (let made = 0; made < Number(given.count); made++) {
     tally.groups += w.bonusHolders.filter(h => h.hosts && h.hosts.size > 1).length;
     tally.given += w.bonusHolders.reduce((sum, h) => sum + (h.hit ? new Set(h.hit).size : 0), 0);
     tally.modded += w.units.filter(u => u.cmods && u.cmods.size).length;
-    tally.quiet += quiet ? 1 : 0;
+    tally.played += played ? 1 : 0;
+    tally.uses += uses.length;
+    tally.used += uses.filter(answer => answer === null).length;
+    tally.statuses += w.units.reduce((sum, u) => sum + u.statuses.length, 0);
+    tally.inPlay += w.units.reduce((sum, u) => sum + u.abilities.filter(a => a.active).length, 0);
+    tally.reveals += w.reveals.length;
+    tally.interdictors += w.interdictors.length;
+    tally.interdicts += events.filter(e => e.name === 'interdict').length;
+    tally.jammed += w.units.filter(u => u.jammedAt >= 0).length;
     tally.turns += setup.afterwards.filter(step => step.turn !== undefined).length;
     for (const name of ['healed', 'captured', 'neutralised']) tally[name] += events.filter(e => e.name === name).length;
     tally.earning += w.units.filter(u => u.income && u.income.rate).length;

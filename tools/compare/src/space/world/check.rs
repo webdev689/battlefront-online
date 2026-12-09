@@ -2,11 +2,11 @@
 //! on it, each player and team, and the world's events, respawns and the rest.
 
 use serde_json::Value;
-use space::{AbilityState, BonusHolder, Event, Hardpoint, Player, Team, Unit, Weapon, World};
+use space::{BonusHolder, Event, Hardpoint, Player, Team, Unit, Weapon, World};
 use tactical::Mod;
 use xml::Database;
 
-use super::text;
+use super::{play, text};
 use crate::cases::{Tally, flag, list, number, numbers};
 
 pub struct Check<'t> {
@@ -36,7 +36,7 @@ impl Check<'_> {
         self.tally.text(self.case, what, port, &reference);
     }
 
-    fn flags(&mut self, what: &str, port: &[bool], reference: &Value) {
+    pub fn flags(&mut self, what: &str, port: &[bool], reference: &Value) {
         let reference: Vec<bool> = list(reference).iter().map(flag).collect();
         self.tally.text(self.case, what, &format!("{port:?}"), &format!("{reference:?}"));
     }
@@ -142,15 +142,6 @@ fn weapon(check: &mut Check<'_>, database: &Database, port: Option<&Weapon>, ref
         port.muzzle_index as f64,
     ];
     check.numbers("weapon numbers", &numbers, &reference["numbers"]);
-}
-
-fn abilities(check: &mut Check<'_>, what: &str, port: &[AbilityState], reference: &Value) {
-    let reference = list(reference);
-    check.number(&format!("{what} count"), port.len() as f64, &Value::from(reference.len()));
-    for (port, reference) in port.iter().zip(reference) {
-        check.flags(what, &[port.active, port.auto, port.pending], &reference["flags"]);
-        check.numbers(what, &[port.timer, port.cooldown, port.accumulated], &reference["numbers"]);
-    }
 }
 
 pub fn unit(check: &mut Check<'_>, database: &Database, port: &Unit, reference: &Value) {
@@ -289,8 +280,9 @@ pub fn unit(check: &mut Check<'_>, database: &Database, port: &Unit, reference: 
     check.text("pad owner", &optional(port.pad_owner), &reference["padOwner"]);
     let turn = [port.shield_tick, port.fly_timer.unwrap_or(f64::NAN)];
     check.numbers("unit turn", &turn, &reference["turn"]);
-    abilities(check, "abilities", &port.abilities, &reference["abilities"]);
-    abilities(check, "passives", &port.passives, &reference["passives"]);
+    play::abilities(check, "abilities", &port.abilities, &reference["abilities"]);
+    play::abilities(check, "passives", &port.passives, &reference["passives"]);
+    play::in_play(check, port, reference);
     let bonus = port.bonus;
     let named = [
         ("damage", bonus.damage),
@@ -330,11 +322,13 @@ pub fn unit(check: &mut Check<'_>, database: &Database, port: &Unit, reference: 
 /// What an event names, as the reference writes them.
 const EVENT_KEYS: [&str; 7] = ["unit", "killer", "team", "winner", "level", "player", "by"];
 
-/// An event as the reference names it, with the numbers of what it names, by [`EVENT_KEYS`].
-fn event(port: &Event) -> (&'static str, [Option<f64>; 7]) {
+/// An event as the reference names it, with the numbers of what it names, by [`EVENT_KEYS`]; and whether it says
+/// something was switched on, where it does.
+fn event(port: &Event) -> (&'static str, [Option<f64>; 7], Option<bool>) {
     let id = |id: u32| Some(f64::from(id));
     let player = |id: i32| Some(f64::from(id));
-    match *port {
+    let (name, numbers) = match *port {
+        Event::Interdict { unit, on } => return ("interdict", [id(unit), None, None, None, None, None, None], Some(on)),
         Event::BaseAttacked { unit } => ("baseAttacked", [id(unit), None, None, None, None, None, None]),
         Event::StationLevelLost { unit, level } => {
             ("stationLevelLost", [id(unit), None, None, None, Some(level), None, None])
@@ -350,7 +344,8 @@ fn event(port: &Event) -> (&'static str, [Option<f64>; 7]) {
         Event::Neutralised { pad, player: holder } => {
             ("neutralised", [id(pad), None, None, None, None, player(holder), None])
         }
-    }
+    };
+    (name, numbers, None)
 }
 
 /// The world's events, the map's objects waiting to come back and gone, the winner, the time and the base alerts.
@@ -358,8 +353,9 @@ pub fn world(check: &mut Check<'_>, database: &Database, world: &World, referenc
     let events = list(&reference["events"]);
     check.number("events", world.events.len() as f64, &Value::from(events.len()));
     for (port, reference) in world.events.iter().zip(events) {
-        let (name, numbers) = event(port);
+        let (name, numbers, on) = event(port);
         check.text("event", name, &reference["name"]);
+        check.text("event on", &optional(on), &reference["on"]);
         for (number, key) in numbers.iter().zip(EVENT_KEYS) {
             match (number, &reference[key]) {
                 (None, Value::Null) => {}
@@ -385,6 +381,7 @@ pub fn world(check: &mut Check<'_>, database: &Database, world: &World, referenc
     let reference_alerts: Vec<Value> =
         list(&reference["baseAlerts"]).iter().flat_map(|row| list(row).iter().cloned()).collect();
     check.numbers("base alerts", &alerts, &Value::from(reference_alerts));
+    play::world(check, world, reference);
     let holders = list(&reference["holders"]);
     check.number("holders", world.bonus_holders.len() as f64, &Value::from(holders.len()));
     for (port, reference) in world.bonus_holders.iter().zip(holders) {
