@@ -39,6 +39,8 @@ const { MOD } = await load('game/combatmods.js');
 const { setBattlePower } = await load('game/battlepowers.js');
 const { ScanAhead } = await load('game/scanjobs.js');
 const { loadPrioritySets } = await load('game/priorities.js');
+const { pathAt } = await load('game/projflight.js');
+const { SHOT_PLAIN } = await load('game/shots.js');
 const THREE = await load('../vendor/three/build/three.module.js');
 // Effects and sounds: whatever is asked of them, they do nothing.
 const nowhere = new Proxy({}, { get: () => () => undefined });
@@ -56,9 +58,9 @@ async function setUp(m) {
   w.onEvent = (name, e) => events.push({ name, unit: id(e.unit ?? e.entity ?? e.pad), killer: id(e.killer),
     team: id(e.team), winner: id(e.winner), level: e.level === undefined ? null : encode(e.level),
     player: id(e.player), by: id(e.by), on: e.on ?? null });
-  w.updateWeapons = w.updateTurret = w.updateGarrison = () => {};
+  w.updateGarrison = () => {};
   await w.paths.deterministic();
-  w.launch = w.launchPoint = w.detonate = w.spawnSwarm = () => {};
+  w.launchPoint = w.detonate = w.spawnSwarm = () => {};
   w.fog = !!m.fog;
   w.fogLifted = m.fogLifted;
   w.autofire = m.autofire;
@@ -106,15 +108,17 @@ async function setUp(m) {
     uses = [],
     held = [],
     looks = [],
-    scans = [];
+    scans = [],
+    fires = [];
   m.afterwards.forEach((step, index) => {
     made.push(...take(w, step, byId, uses, looks));
     for (const u of w.units)
       if (u.statuses.length)
         held.push({ step: index, unit: u.id, statuses: u.statuses.map(status), abilityMods: abilityMods(u) });
     if (step.turn !== undefined || step.sight || step.scan !== undefined) scans.push({ step: index, units: w.units.map(scanned) });
+    if (step.turn !== undefined) fires.push({ step: index, units: w.units.map(firing), shots: w.projectiles.length });
   });
-  return { w, made, events, uses, held, looks, scans };
+  return { w, made, events, uses, held, looks, scans, fires };
 }
 
 // Whether ships pass through a unit (`sim.js`'s `flownThrough`, copied): a field, or a structure that is no obstacle.
@@ -234,6 +238,8 @@ function take(w, step, byId, uses, looks) {
     if (u && step.queue) u.queue = step.queue.map(made);
   } else if (step.opportunity !== undefined) {
     if (at(step.opportunity)) at(step.opportunity).noOpportunity = step.held;
+  } else if (step.holdFire !== undefined) {
+    if (at(step.holdFire)) at(step.holdFire).holdFire = step.held;
   } else if (step.calm !== undefined) {
     const t = w.teams[step.calm];
     w.calmTeams ||= new Set();
@@ -349,8 +355,43 @@ const unit = u => ({
     spotted: (u.spotted || []).map(s => [s.team.id, ...encoded([s.cx, s.cy, s.n, s.until])]) },
   scan: { order: u.order.kind === 'attack' ? id(u.order.target) : null, enemies: u.enemies.map(id),
     pickAt: encode(u.pickAt ?? NaN), held: !!u.noOpportunity },
-  moving: moving(u)
+  moving: moving(u),
+  fire: fire(u)
 });
+// A hardpoint of a unit, by the unit's number and its place.
+const hpOf = h => (h ? [h.unit.id, h.unit.hardpoints.indexOf(h)] : null);
+// How a unit fires: where it stood as the last two steps began, its own weapon's aim, whether it holds its fire, the
+// hardpoint its attack aims at, and each hardpoint's target, the hardpoint of it, its rules, when it next looks for a
+// target and the unit a player set it on, and where it sits.
+const fire = u => ({
+  history: u.l1x === undefined ? null : encoded([u.l1x, u.l1y, u.l1z, u.l2x ?? NaN, u.l2y ?? NaN, u.l2z ?? NaN]),
+  aim: encode(u.aim ?? NaN), holdFire: !!u.holdFire, orderHp: hpOf(u.orderHp),
+  hardpoints: u.hardpoints.map(h => ({ target: id(h.target), targetHp: hpOf(h.targetHp),
+    rules: h.rules ? [h.rules.manual, h.rules.idle, h.rules.busy] : null, lookAt: encode(h.lookAt ?? NaN),
+    manual: id(h.manual), local: encoded([h.local.x, h.local.y, h.local.z]) }))
+});
+// Each hardpoint's target and wait, and its own weapon's, after a turn.
+const firing = u => [u.id, u.hardpoints.map(h => [id(h.target), ...encoded([h.cooldown, h.pulsesLeft, h.pulseTimer])]),
+  u.weapon ? encoded([u.weapon.cooldown, u.weapon.pulsesLeft, u.weapon.pulseTimer]) : null];
+// A shot, its number counted from the world's first, as the port counts them: what its row in the store holds, what
+// it was fired with, and its path where it has one, as its length and the points a third and two thirds along it.
+const shotOf = (w, first) => p => {
+  const s = w.shots,
+    r = p.row,
+    along = d => {
+      const at = pathAt({ x: 0, y: 0, z: 0 }, p.path, d);
+      return [at.x, at.y, at.z];
+    };
+  return { id: s.id[r] - first, def: p.def.name, cat: p.cat, target: id(p.target), targetHp: hpOf(p.targetHp),
+    team: id(p.team), owner: id(p.owner), from: id(p.from), damageType: p.damageType,
+    row: { kind: s.kind[r] === SHOT_PLAIN ? 'plain' : 'general', team: id(s.team[r]), flags: [!!s.dead[r], !!s.hidden[r],
+      !!s.homingFlag[r]], numbers: encoded([s.x[r], s.y[r], s.z[r], s.vx[r], s.vy[r], s.vz[r], s.age[r], s.flown[r],
+      s.speed[r], s.reach[r], s.life[r]]) },
+    flags: [!!p.shields, !!p.hull, !!p.homing],
+    numbers: encoded([p.ox, p.oy, p.oz, p.sx, p.sy, p.sz, p.aim.x, p.aim.y, p.aim.z, p.fall, p.damage, p.mult,
+      p.blastRange, p.blastDamage, p.turn, p.scan]),
+    path: p.path ? encoded([p.path.total, ...along(p.path.total / 3), ...along((p.path.total * 2) / 3)]) : null };
+};
 // A unit's sight and scan after a turn or a look about.
 const scanned = u => [u.id, u.seenBy, id(u.target), u.enemies.map(id), encode(u.pickAt ?? NaN),
   encoded([u.x, u.y, u.heading, u.speed])];
@@ -402,7 +443,8 @@ const tally = { units: 0, hardpoints: 0, weapons: 0, garrisons: 0, heals: 0, sta
   turns: 0, healed: 0, captured: 0, neutralised: 0, earning: 0, teamIncomeMods: 0, flying: 0, uses: 0, used: 0,
   statuses: 0, held: 0, inPlay: 0, reveals: 0, interdictors: 0, interdicts: 0, jammed: 0,
   listing: 0, targeting: 0, seenByEnemies: 0, remembered: 0, spotted: 0, looks: 0, nearest: 0, sought: 0, ordered: 0,
-  queued: 0, guarding: 0, hunting: 0, moved: 0, going: 0, routed: 0, facing: 0 };
+  queued: 0, guarding: 0, hunting: 0, moved: 0, going: 0, routed: 0, facing: 0, shots: 0, homing: 0, rockets: 0,
+  aimedAtHardpoints: 0, aiming: 0, pulsing: 0 };
 const id = entity => (entity ? entity.id : null);
 for (let made = 0; made < Number(given.count); made++) {
   const played = random.chance(0.6);
@@ -429,14 +471,15 @@ for (let made = 0; made < Number(given.count); made++) {
   const setup = setupOf(units.ships, units.upgrades, projectiles, played);
   let answer;
   try {
-    const { w, made: after, events, uses, held, looks, scans } = await setUp(setup);
+    const { w, made: after, events, uses, held, looks, scans, fires } = await setUp(setup);
+    const first = w.projectiles.length ? w.shots.id[w.projectiles[0].row] - 1 : 0;
     const respawns = w.respawns.map(r => ({ type: r.type.name, owner: r.owner.id, old: r.old.id, mapIndex: r.mapIndex,
       numbers: encoded([r.at, r.x, r.y, r.z, r.heading]) }));
     answer = { refused: false, made: after, units: w.units.map(unit), players: w.players.map(player),
       neutral: player(w.neutral), teams: w.teams.map(team), incomeModUnits: (w.incomeModUnits || []).map(u => u.id),
       events, respawns, mapGone: [...w.mapGone], winner: id(w.winner), time: encode(w.time),
       baseAlerts: [...(w.lastBaseAlert || [])].map(([t, time]) => [t.id, encode(time)]),
-      holders: w.bonusHolders.map(holder), uses, held, looks, scans,
+      holders: w.bonusHolders.map(holder), uses, held, looks, scans, fires, shots: w.projectiles.map(shotOf(w, first)),
       sight: { timer: encode(w.fogTimer), lifted: w.fogLifted, calm: [...(w.calmTeams || [])].map(id) },
       grid: w.unitGrid ? encoded([w.unitGridN, w.unitGridHitReach, w.unitGridCells.minX, w.unitGridCells.maxX,
         w.unitGridCells.minY, w.unitGridCells.maxY]) : null,
@@ -484,6 +527,14 @@ for (let made = 0; made < Number(given.count); made++) {
     }
     for (const record of scans) tally.moved += record.units.filter(row => row[5][3] !== 0).length;
     tally.turns += setup.afterwards.filter(step => step.turn !== undefined).length;
+    tally.shots += w.projectiles.length;
+    tally.homing += w.projectiles.filter(p => p.homing).length;
+    tally.rockets += w.projectiles.filter(p => p.path).length;
+    tally.aimedAtHardpoints += w.projectiles.filter(p => p.targetHp).length;
+    for (const u of w.units) {
+      tally.aiming += u.hardpoints.filter(h => h.target).length;
+      tally.pulsing += u.hardpoints.filter(h => h.pulsesLeft > 0).length + (u.weapon && u.weapon.pulsesLeft > 0 ? 1 : 0);
+    }
     for (const name of ['healed', 'captured', 'neutralised']) tally[name] += events.filter(e => e.name === name).length;
     tally.earning += w.units.filter(u => u.income && u.income.rate).length;
     tally.teamIncomeMods += w.teams.reduce((sum, t) => sum + t.incomeMods.length, 0);

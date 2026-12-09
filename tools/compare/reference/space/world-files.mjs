@@ -42,19 +42,30 @@ const SPEC_NUMBERS = ['Activation_Max_Range', 'Damage_Multiplier', 'Charge_Up_Se
 const WEAKEN_NUMBERS = ['Projectile_Weaken_Enemy_Radius', 'Projectile_Weaken_Enemy_Duration_Seconds',
   'Projectile_Weaken_Enemy_Take_Damage_Increase_Percent', 'Projectile_Weaken_Enemy_Cause_Damage_Reduction_Percent'];
 const TAGS = ['SpaceUnit', 'StarBase', 'starbase', 'SpaceStructure', 'UniqueUnit'];
-const HARDPOINT_NUMBERS = ['Health', 'Fire_Range_Distance', 'Fire_Min_Range_Distance', 'Fire_Cone_Width',
-  'Fire_Cone_Height', 'Turret_Rotate_Extent_Degrees', 'Fire_Min_Recharge_Seconds', 'Fire_Max_Recharge_Seconds',
-  'Fire_Pulse_Count', 'Fire_Pulse_Delay_Seconds', 'Projectile_Damage', 'Fire_Weapon_Delay_Normal'];
+const HARDPOINT_NUMBERS = ['Health', 'Projectile_Damage', 'Fire_Weapon_Delay_Normal'];
+// How hardpoints and weapons fire: numbers that let them fire in a few seconds of turns more often than not, and now
+// and then odd ones.
+const FIRING = [['Fire_Range_Distance', ['400', '800', '1500', '3000']], ['Fire_Min_Range_Distance', ['0', '100', '300']],
+  ['Fire_Cone_Width', ['30', '90', '180', '360', '0']], ['Fire_Cone_Height', ['20', '90', '180', '0']],
+  ['Turret_Rotate_Extent_Degrees', ['30', '90', '180']], ['Fire_Min_Recharge_Seconds', ['0.5', '1', '2', '0']],
+  ['Fire_Max_Recharge_Seconds', ['1', '2', '4']], ['Fire_Pulse_Count', ['1', '2', '3']],
+  ['Fire_Pulse_Delay_Seconds', ['0', '0.1', '0.3']]];
+const WEAPON_FIRING = [['Projectile_Fire_Recharge_Seconds', ['0.5', '1', '2']], ['Projectile_Fire_Pulse_Count',
+  ['1', '2', '3']], ['Projectile_Fire_Pulse_Delay_Seconds', ['0', '0.1', '0.3']], ['Projectile_Energy_Per_Shot',
+  ['0', '5', '20']], ['Projectile_Max_Flight_Distance', ['500', '2000', '6000']]];
+const usual = values => () => (random.chance(0.85) ? random.pick(values) : numberText());
 // The names of the special abilities hardpoints enable and units' income modifiers are named by.
 const SPECIALS = ['Mod', 'mod', ' Mod', 'Other'];
 const HARDPOINT_FLAGS = ['Is_Targetable', 'Is_Destroyable', 'Is_Turret', 'Fires_Forward',
-  'Randomize_Between_Fire_Bones', 'Fire_When_In_Normal_Attack_Mode', 'Fire_When_In_Power_To_Weapons_Mode'];
+  'Randomize_Between_Fire_Bones', 'Fire_When_In_Normal_Attack_Mode', 'Fire_When_In_Power_To_Weapons_Mode',
+  'Requires_Manual_Target_Assignment', 'Allow_Opportunity_Fire_When_Idle', 'Allow_Opportunity_Fire_When_Targeting'];
 const UNIT_NUMBERS = ['Layer_Z_Adjust', 'Min_Speed', 'Shield_Points', 'Shield_Refresh_Rate',
   'Energy_Capacity', 'Energy_Refresh_Rate', 'Population_Value',
   'Space_Override_Population_Value', 'Additional_Population_Capacity', 'Space_FOW_Reveal_Range', 'Select_Box_Scale',
   'Select_Box_Z_Adjust', 'Tactical_Health', 'Spawned_Squadron_Delay_Seconds', 'Capture_Point_Radius',
   'Capture_Point_Transition_Time_Seconds', 'Base_Level', 'Projectile_Damage', 'SFXEvent_Ambient_Moving_Min_Delay_Seconds',
-  'SFXEvent_Ambient_Moving_Max_Delay_Seconds', 'Targeting_Stickiness_Time_Threshold', 'AI_Combat_Power'];
+  'SFXEvent_Ambient_Moving_Max_Delay_Seconds', 'Targeting_Stickiness_Time_Threshold', 'AI_Combat_Power',
+  'Targeting_Fire_Inaccuracy_Fixed_Radius'];
 // How ships move and close on targets: numbers that take them somewhere more often than not, and now and then odd
 // ones, never enormous for speed, turning and acceleration: the reference's path finder takes ages over a ship that
 // crosses the map in a blink.
@@ -72,13 +83,18 @@ const scale = () => random.pick(['0', '0.5', '1', '2', '-1', 'x', '']);
 const offset = () => random.pick(['0', '30', '-50', '120', 'x', '']);
 const UNIT_FLAGS = ['Disregard_Space_Layer_For_Guard_Attack_Move', 'Collidable_By_Projectile_Living',
   'Is_Valid_Target', 'Should_Be_Destroyed_When_All_Hardpoints_Destroyed', 'Tactical_Buildable_Constructed',
-  'Influences_Capture_Point'];
+  'Influences_Capture_Point', 'Fires_Forward'];
 const MODS = ['COMBAT_MOD_DEFENSE', 'Combat_Mod_Damage', 'COMBAT_MOD_HEALTH', 'COMBAT_MOD_SHIELD', 'COMBAT_MOD_ENERGY',
   'COMBAT_MOD_SPEED', 'COMBAT_MOD_FIRE_RATE', 'COMBAT_MOD_SIGHT', 'COMBAT_MOD_FIRE_RANGE', 'COMBAT_MOD_NONE'];
 const ARMORS = ['Armor_Frigate', 'Armor_Capital', 'Armor_Default', 'Shield_Frigate', 'Shield_Default'];
-const PROJECTILE_NUMBERS = ['Projectile_Max_Flight_Distance', 'Projectile_Energy_Per_Shot',
-  'Projectile_Fire_Recharge_Seconds', 'Projectile_Fire_Pulse_Count', 'Projectile_Fire_Pulse_Delay_Seconds',
-  'AI_Combat_Power'];
+const PROJECTILE_NUMBERS = ['AI_Combat_Power', 'Projectile_Damage', 'Projectile_Blast_Area_Range', 'Projectile_Blast_Area_Damage',
+  'Max_Rate_Of_Turn', 'Projectile_Max_Scan_Range', 'Projectile_Max_Lifetime', 'Projectile_Rocket_Straight_Distance',
+  'Projectile_Rocket_Curve_Distance', 'Projectile_Rocket_Curve_Offset'];
+// How shots fly: their categories, some padded or of no category, and their speeds, now and then none.
+const PROJECTILE_CATEGORIES = ['Missile', 'MISSILE', ' missile ', 'Bomb', 'Rocket', 'Mptl_Rocket', 'Laser', 'Laser',
+  'Cluster_Bomb', 'Grenade', 'Default', 'Static_Bomb', 'Light_Saber', 'Other', ''];
+const PROJECTILE_FLAGS = ['Explode_When_Reached_Target_Radius', 'Projectile_Does_Shield_Damage',
+  'Projectile_Does_Hitpoint_Damage'];
 const BONUS_FIELDS = ['Health_Bonus_Percentage', 'Damage_Bonus_Percentage', 'Energy_Pool_Bonus_Percentage',
   'Shield_Bonus_Percentage', 'Movement_Speed_Bonus_Percentage', 'Defense_Bonus_Percentage',
   'Ability_Recharge_Bonus_Percentage', 'Fire_Range_Bonus_Percentage', 'Tactical_Build_Time_Bonus_Percentage'];
@@ -115,8 +131,9 @@ export function hardpointFile(projectiles) {
     let inner = some(0.9, 'Type', () => random.pick(KINDS));
     if (random.chance(0.2)) inner += field('Variant_Of_Existing_Type', () => random.pick(names));
     for (const tag of HARDPOINT_NUMBERS) inner += some(0.4, tag, positive);
+    for (const [tag, values] of FIRING) inner += some(0.7, tag, usual(values));
     inner += some(0.6, 'Collision_Mesh', () => random.pick(MESHES));
-    inner += some(0.6, 'Fire_Projectile_Type', () => cased(random.pick([...projectiles, 'Missing', ''])));
+    inner += some(0.8, 'Fire_Projectile_Type', () => cased(random.pick([...projectiles, 'Missing', ''])));
     inner += some(0.3, 'Special_Ability_Name', () => random.pick(SPECIALS));
     for (const tag of HARDPOINT_FLAGS) inner += some(0.3, tag, () => random.pick(WORDS));
     inner += some(0.4, 'Damage_Type', () => random.pick(DAMAGE));
@@ -258,7 +275,8 @@ function unitAbilities(ships, projectiles, played) {
     ability += some(0.5, 'Effective_Radius', () => random.pick(['500', '1500', '3000', '0', numberText()]));
     ability += some(0.3, 'Spawned_Object_Type', () => cased(random.pick([...ships, ...projectiles, 'Missing'])));
     ability += some(0.2, 'Disable_Movement', () => random.pick(WORDS));
-    ability += some(0.1, 'Projectile_Types_Override', () => random.pick([...projectiles, 'Missing']));
+    ability += some(0.25, 'Projectile_Types_Override', () => random.pick([...projectiles, 'Missing']));
+    ability += some(0.15, 'Targeting_Fire_Inaccuracy_Fixed_Radius_Override', () => random.pick(['0', '30', '-5', 'x']));
     inner += `<Unit_Ability>${ability}</Unit_Ability>`;
   }
   return inner ? `<Unit_Abilities_Data SubObjectList="Yes">${inner}</Unit_Abilities_Data>` : '';
@@ -336,13 +354,16 @@ export function unitFile(projectileNames, hardpoints, played) {
   for (const name of projectileNames) {
     let inner = '';
     for (const tag of PROJECTILE_NUMBERS) inner += some(0.4, tag, numberText);
+    for (const [tag, values] of WEAPON_FIRING) inner += some(0.6, tag, usual(values));
+    inner += some(0.7, 'Projectile_Category', () => random.pick(PROJECTILE_CATEGORIES));
+    inner += some(0.6, 'Max_Speed', () => random.pick(['20', '40', '5', '12.5', '0', '-1', 'x']));
+    for (const tag of PROJECTILE_FLAGS) inner += some(0.2, tag, () => random.pick(WORDS));
     inner += some(0.4, 'Damage_Type', () => random.pick(DAMAGE));
     inner += some(0.3, 'Targeting_Fire_Inaccuracy', () => `${cased(random.pick(CATEGORIES))}, ${numberText()}`);
     const internal = ['Damage_Normal', 'DAMAGE_ION', 'Laser', '', 'dAmage_'];
     inner += some(0.4, 'Internal_Damage_Type', () => random.pick(internal));
     inner += some(0.3, 'Projectile_Does_Energy_Damage', () => random.pick(WORDS));
     inner += some(0.3, 'Projectile_Disables_Engines_When_Power_Drained', () => random.pick(WORDS));
-    inner += some(0.3, 'Projectile_Does_Hitpoint_Damage', () => random.pick(WORDS));
     inner += some(0.3, 'Projectile_Disable_Engines_Duration', positive);
     if (random.chance(0.4)) {
       inner += field('Projectile_Combat_Mod', () => random.pick(MODS));
@@ -380,6 +401,8 @@ export function priorityFile(ships) {
     inner += some(0.2, 'Unit_Exclusions', () => list(ships, 0, 2));
     inner += some(0.2, 'Category_Exclusions', () => list(CATEGORIES, 0, 2));
     inner += some(0.2, 'Property_Exclusions', () => list(PROPERTIES, 0, 2));
+    inner += some(0.3, 'Hard_Point_Priorities', () => list(KINDS.filter(Boolean), 1, 3));
+    inner += some(0.2, 'Hard_Point_Exclusions', () => list(KINDS.filter(Boolean), 1, 2));
     text += `<Priority_Set Name="${cased(name)}">${inner}</Priority_Set>`;
   }
   return `<Priority_Sets>${text}</Priority_Sets>`;
@@ -413,6 +436,7 @@ export function constantsFile() {
   inner += some(0.3, 'SpaceFOWRegrowTime', () => random.pick(['6', '0', '1', '30', 'x']));
   inner += some(0.3, 'Health_Low_Percent_Threshold', share);
   inner += some(0.3, 'Sensor_Jamming_Time', () => random.pick(['0.5', '0', '3', 'x']));
+  inner += some(0.3, 'Hardpoint_Recharge_Cutoff_For_Opportunity_Fire', () => random.pick(['3', '0', '1', '10', 'x']));
   inner += some(0.3, 'Auto_Rotate_For_Space_Targeting', () => random.pick(WORDS));
   for (const tag of ['Engines_Disabled_Speed_Modifier', 'TurnInPlaceSlowdownCorvette', 'TurnInPlaceSlowdownFrigate',
     'TurnInPlaceSlowdownCapital', 'Space_Guard_Range'])
@@ -507,6 +531,7 @@ const sight = places => random.pick([
   () => ordered(places),
   () => ordered(places),
   () => ({ opportunity: unitAt(), held: random.chance(0.6) }),
+  () => ({ holdFire: unitAt(), held: random.chance(0.6) }),
   () => ({ calm: random.whole(0, 2), held: random.chance(0.6) }),
   () => ({ sight: true }),
   () => ({ fired: unitAt(), target: unitAt() }),
