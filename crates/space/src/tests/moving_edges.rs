@@ -1,0 +1,83 @@
+//! Ships' orders and movement at their edges, on the database of `moving.rs`; every value expected is the reference's
+//! own `World`'s, its `setOrder` and `updateShip` run on the same units, with `updateBegin`'s filing for the path finder
+//! before each.
+
+use std::f64::consts::FRAC_PI_2;
+
+use super::moving::{attack, database_with, moving_to, route_goal, state, steps, unit, world};
+use crate::{Order, OrderKind};
+
+#[test]
+fn a_formation_leads_a_target_by_its_course_else_by_its_top_speed_at_its_pace_once_it_goes_faster_than_1() {
+    let database = database_with("");
+    let lead = |set: &dyn Fn(&mut crate::World, usize)| {
+        let mut world = world(&database);
+        let cruiser = unit(&mut world, &database, "Cruiser", 1, [0.0; 3]);
+        let target = unit(&mut world, &database, "Cruiser", 2, [1000.0, 0.0, FRAC_PI_2]);
+        set(&mut world, target);
+        let order = Order { offset: Some([-200.0, 0.0]), meet_at: Some(2.0), ..attack(world.units[target].id) };
+        world.set_order(cruiser, order, false);
+        steps(&mut world, &database, cruiser, 1);
+        (route_goal(&world, cruiser), state(&world, cruiser))
+    };
+    let crawling = lead(&|world, target| world.units[target].speed = 0.5);
+    assert_eq!(crawling, (Some([800.0, 0.0]), [1.8, 0.0, 0.0, 18.0, 0.0]));
+    let topless = lead(&|world, target| (world.units[target].speed, world.units[target].max_speed) = (1.5, 0.0));
+    let after = [
+        1.799_988_577_843_097_3,
+        0.006_412_459_308_566_033_5,
+        0.003_562_484_929_069_840_5,
+        18.0,
+        0.011_874_949_763_566_135,
+    ];
+    assert_eq!(topless, (Some([800.0, 2.849_999_999_999_999_6]), after));
+    let paced = lead(&|world, target| {
+        world.units[target].speed = 1.5;
+        world.set_order(target, Order { pace: Some(0.5), ..moving_to(1000.0, 5000.0) }, false);
+    });
+    let after =
+        [1.795_448_416_236_818_3, 0.127_925_699_656_873_3, 0.071_129_797_557_880_15, 18.0, 0.052_359_877_559_829_88];
+    assert_eq!(paced, (Some([800.0, 57.0]), after));
+    // Going 2 and more it has a course, to its order's point where it has no route.
+    let aside = lead(&|world, target| {
+        world.units[target].speed = 40.0;
+        world.set_order(target, moving_to(2000.0, 0.0), false);
+    });
+    assert_eq!(aside, (Some([876.0, 0.0]), [1.8, 0.0, 0.0, 18.0, 0.0]));
+}
+
+#[test]
+fn a_hunter_takes_the_first_of_two_as_near_and_searches_on_short_of_400_or_100_nearer_in_5_seconds() {
+    let database = database_with("");
+    let mut world = world(&database);
+    let hunter = unit(&mut world, &database, "Hunter", 1, [0.0; 3]);
+    let first = unit(&mut world, &database, "Cruiser", 2, [500.0, 0.0, 0.0]);
+    let second = unit(&mut world, &database, "Cruiser", 2, [-500.0, 0.0, 0.0]);
+    world.units[first].seen_by = 1;
+    world.units[second].seen_by = 1;
+    world.use_ability(&database, world.units[hunter].id, "HUNT", true, None).unwrap();
+    steps(&mut world, &database, hunter, 1);
+    let order = world.units[hunter].order;
+    assert_eq!((order.kind, order.target), (OrderKind::Attack, Some(world.units[first].id)));
+    let mut world = self::world(&database);
+    let hunter = unit(&mut world, &database, "Hunter", 1, [0.0; 3]);
+    world.use_ability(&database, world.units[hunter].id, "HUNT", true, None).unwrap();
+    steps(&mut world, &database, hunter, 1);
+    let [x, y] = world.units[hunter].order.point.unwrap();
+    let ship = &mut world.units[hunter];
+    (ship.x, ship.y, ship.speed, ship.hunt_timer) = (x - 400.0, y, 0.0, 0.05);
+    steps(&mut world, &database, hunter, 1);
+    let order = world.units[hunter].order;
+    assert_eq!((order.point, order.check.map(|check| check[2])), (Some([x, y]), Some(0.1)));
+    assert_eq!(world.units[hunter].hunt_timer, 1.0);
+    let time = world.time;
+    let ship = &mut world.units[hunter];
+    ship.order.check = Some([x - 600.0, y, time - 5.0]);
+    (ship.x, ship.y, ship.speed, ship.hunt_timer) = (x - 500.0, y, 0.0, 0.05);
+    steps(&mut world, &database, hunter, 1);
+    let order = world.units[hunter].order;
+    assert_eq!(order.point, Some([x, y]));
+    assert_eq!(order.check, Some([11_348.276_347_387_582, -6_489.264_642_354_101, 0.300_000_000_000_000_04]));
+    assert_eq!(world.time, 0.300_000_000_000_000_04);
+    assert_eq!(state(&world, hunter), [11_348.636_347_387_583, -6_489.264_642_354_101, 0.0, 3.6, 0.0]);
+}

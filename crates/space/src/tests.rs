@@ -9,6 +9,7 @@ mod fighter_decide;
 mod fighter_flight;
 mod hit_grid;
 mod moving;
+mod moving_edges;
 mod scan;
 mod shots;
 mod sight;

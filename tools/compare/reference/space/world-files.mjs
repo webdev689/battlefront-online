@@ -13,8 +13,8 @@ const ODD = ['0', '-0', '1e3', '.5', '5.', '+7', '1e400', '-1e400', '1e306', '-1
   '0x1A', '1,5', ' '];
 const BEHAVIORS = ['SELECTABLE', 'REVEAL', 'SIMPLE_SPACE_LOCOMOTOR', 'STARSHIP_LOCOMOTOR', 'BUZZ_DROIDS', 'POWERED',
   'ASTEROID_FIELD_DAMAGE', 'TACTICAL_UNDER_CONSTRUCTION', 'CAPTURE_POINT', 'TACTICAL_BUILD_OBJECTS', 'selectable',
-  'Starship_Locomotor', 'HUNT', 'AMBIENT_SFX', 'AMBIENT_SFX', 'CAPTURE_POINT', 'UNIT_AI', 'SPACE_OBSTACLE', 'STARSHIP_LOCOMOTOR',
-  'STARSHIP_LOCOMOTOR'];
+  'Starship_Locomotor', 'HUNT', 'AMBIENT_SFX', 'AMBIENT_SFX', 'CAPTURE_POINT', 'UNIT_AI', 'SPACE_OBSTACLE',
+  'STARSHIP_LOCOMOTOR', 'STARSHIP_LOCOMOTOR'];
 const LAYERS = ['Fighter', 'Frigate', 'Capital', 'SuperCapital', 'frigate | capital', 'Other', '', ' '];
 const CATEGORIES = ['Fighter', 'Bomber', 'Transport', 'Corvette', 'Frigate', 'Capital', 'Super', 'Structure',
   'Other', 'corvette | Capital'];
@@ -50,15 +50,16 @@ const SPECIALS = ['Mod', 'mod', ' Mod', 'Other'];
 const HARDPOINT_FLAGS = ['Is_Targetable', 'Is_Destroyable', 'Is_Turret', 'Fires_Forward',
   'Randomize_Between_Fire_Bones', 'Fire_When_In_Normal_Attack_Mode', 'Fire_When_In_Power_To_Weapons_Mode'];
 const UNIT_NUMBERS = ['Layer_Z_Adjust', 'Min_Speed', 'Shield_Points', 'Shield_Refresh_Rate',
-  'Energy_Capacity', 'Energy_Refresh_Rate', 'Targeting_Max_Attack_Distance', 'Population_Value',
+  'Energy_Capacity', 'Energy_Refresh_Rate', 'Population_Value',
   'Space_Override_Population_Value', 'Additional_Population_Capacity', 'Space_FOW_Reveal_Range', 'Select_Box_Scale',
   'Select_Box_Z_Adjust', 'Tactical_Health', 'Spawned_Squadron_Delay_Seconds', 'Capture_Point_Radius',
   'Capture_Point_Transition_Time_Seconds', 'Base_Level', 'Projectile_Damage', 'SFXEvent_Ambient_Moving_Min_Delay_Seconds',
-  'SFXEvent_Ambient_Moving_Max_Delay_Seconds', 'Targeting_Stickiness_Time_Threshold', 'Targeting_Min_Attack_Distance',
-  'Idle_Chase_Range', 'Autonomous_Move_Extension_Vs_Attacker', 'AI_Combat_Power'];
-// How ships move: numbers that take them somewhere more often than not.
+  'SFXEvent_Ambient_Moving_Max_Delay_Seconds', 'Targeting_Stickiness_Time_Threshold', 'AI_Combat_Power'];
+// How ships move and close on targets: numbers that take them somewhere more often than not.
 const MOVING = [['Max_Speed', ['1', '2.5', '4', '8']], ['Max_Rate_Of_Turn', ['0.5', '1', '2', '4']],
-  ['OverrideAcceleration', ['0.05', '0.2', '1']], ['Bank_Turn_Angle', ['10', '30']], ['Max_Rate_Of_Roll', ['1', '3']]];
+  ['OverrideAcceleration', ['0.05', '0.2', '1']], ['Bank_Turn_Angle', ['10', '30']], ['Max_Rate_Of_Roll', ['1', '3']],
+  ['Targeting_Min_Attack_Distance', ['0', '100', '300']], ['Idle_Chase_Range', ['0', '200', '600', '1500']],
+  ['Autonomous_Move_Extension_Vs_Attacker', ['0', '300']], ['Targeting_Max_Attack_Distance', ['200', '600', '1200']]];
 // How big units are and where an obstacle stands off a structure, never far: the reference's path finder files what
 // stands in ships' way cell by cell, and would take ages over a huge one, or never end where it is far off.
 const SIZES = ['Custom_Hard_XExtent', 'Custom_Hard_YExtent', 'Custom_Soft_Footprint_Radius', 'Space_Obstacle_Radius'];
@@ -452,12 +453,15 @@ const kinds = [
   [0.04, (ships, projectiles, owners, upgrades) => ({ upgrade: random.pick(upgrades), player: random.pick(owners) })],
   [0.03, () => ({ expire: true })]
 ];
-// Where units play abilities: their turns, each of a step's length, and a unit's ability used, on or off, the unit by
-// its place among those with abilities and the ability by its place among the unit's, each counted round, or now and
-// then by their places among all with neither counted round; the ability now and then by a kind's name; at what it is aimed at (one of the unit's live enemies by their place among them, where it
-// has that one, else the point), at one of those enemies, at a unit, at a point (often by one of the map's objects) or
-// at nothing.
-const turn = () => ({ turn: random.pick([1 / 30, 0.25, 0.5, 1, 3]), times: random.whole(1, 12) });
+// Where units play abilities: their turns, each of a step's length, now and then a long run of short ones; and a unit's
+// ability used, on or off, the unit by its place among those with abilities and the ability by its place among the
+// unit's, each counted round, or now and then by their places among all with neither counted round; the ability now and
+// then by a kind's name; at what it is aimed at (one of the unit's live enemies by their place among them, where it has
+// that one, else the point), at one of those enemies, at a unit, at a point (often by one of the map's objects) or at
+// nothing.
+const turn = () => random.chance(0.25)
+  ? { turn: random.pick([0.1, 1 / 30]), times: random.whole(20, 80) }
+  : { turn: random.pick([1 / 30, 0.25, 0.5, 1, 3]), times: random.whole(1, 12) };
 const near = places => {
   if (!places.length || random.chance(0.3)) return { x: random.number(-1500, 1500), y: random.number(-1500, 1500) };
   const place = random.pick(places);
@@ -483,7 +487,7 @@ const orderOf = places => {
 };
 const ordered = places => ({ order: random.whole(0, Math.max(places.length, 2)), ...orderOf(places),
   keep: random.chance(0.2),
-  startAt: maybe(0.15, () => random.pick([0.5, 2, 10])), reach: maybe(0.2, () => random.pick([100, 400, 0])),
+  startAt: maybe(0.15, () => random.pick([0.5, 2, 10])), reach: maybe(0.2, () => random.pick([100, 400, 0, 900])),
   offset: maybe(0.2, () => ({ x: random.number(-300, 300), y: random.number(-300, 300) })),
   meetAt: maybe(0.3, () => random.pick([1, 5, 20])), hunt: maybe(0.15, () => random.chance()),
   through: maybe(0.1, () => random.whole(0, 15)), group: maybe(0.2, () => random.pick([1, 2, 3])),

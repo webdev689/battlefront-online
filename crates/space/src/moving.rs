@@ -221,18 +221,19 @@ impl World {
         }
     }
 
-    /// A guard's turn: it ends where the unit it guards is dead; else the ship keeps near its spot
+    /// A guard's turn: it ends where the unit it guards is dead or gone; else the ship keeps near its spot
     /// ([`World::guard_spot`]), within 120 past the two's radii (60 for a radius of none), or 30 of a point, and
     /// there faces its target, where it turns to targets by itself.
     fn plan_guard(&mut self, database: &Database, place: usize, order: Order, faced: Option<usize>, plan: &mut Plan) {
-        let guarded = order.target.and_then(|id| self.place_of(id));
-        if guarded.is_some_and(|other| self.units[other].dead) {
+        // A unit gone from the battle is dead: the reference keeps the unit itself, which says so.
+        let guarded = order.target.map(|id| self.place_of(id));
+        if guarded.is_some_and(|other| other.is_none_or(|other| self.units[other].dead)) {
             self.set_order(place, Order::of(OrderKind::Idle), false);
             return;
         }
         let spot = self.guard_spot(database, place).unwrap_or([f64::NAN; 2]);
         let unit = &self.units[place];
-        let keep = guarded.map_or(30.0, |other| {
+        let keep = guarded.flatten().map_or(30.0, |other| {
             let radius = or_zero(self.units[other].radius);
             (if radius == 0.0 { 60.0 } else { radius }) + unit.radius + 120.0
         });
