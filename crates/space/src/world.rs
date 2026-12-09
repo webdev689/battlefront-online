@@ -9,7 +9,7 @@ use tactical::{BattlePowers, BountyBook, DiminishingFirepower, ProjectileMods, S
 use xml::{Database, Object};
 
 use crate::bonuses::BonusHolder;
-use crate::events::{Event, Respawn};
+use crate::events::{Event, Interdictor, Respawn, Reveal};
 use crate::sides::{Player, PlayerSetup, Team};
 use crate::unit::{Making, Unit};
 use crate::unit_type::{created_team, is_company_type, is_squadron_type, space_pop};
@@ -72,6 +72,9 @@ pub struct World {
     /// story powers switched in the battle (`powerOverrides`).
     pub bonus_holders: Vec<BonusHolder>,
     pub powers: BattlePowers,
+    /// The places abilities show teams (`reveals`), and where units interdicted this step (`interdictors`).
+    pub reveals: Vec<Reveal>,
+    pub interdictors: Vec<Interdictor>,
     /// The team that won, once one has.
     pub winner: Option<i32>,
     /// What has happened, in order, for the room to take.
@@ -111,6 +114,8 @@ impl World {
             map_gone: IndexSet::new(),
             bonus_holders: Vec::new(),
             powers: BattlePowers::new(),
+            reveals: Vec::new(),
+            interdictors: Vec::new(),
             winner: None,
             events: Vec::new(),
         })

@@ -12,6 +12,7 @@ use crate::hardpoint::Hardpoint;
 use crate::income::IncomeModAbility;
 use crate::numbers::{STEPS_PER_SECOND, truthy};
 use crate::sides::{Adjust, Player};
+use crate::status::Status;
 use crate::unit_parts::{
     AbilityState, Bonus, Capture, Energy, Garrison, Heal, Hurt, Income, ModSource, Mods, Weapon, attach_abilities,
     weapons,
@@ -135,6 +136,13 @@ pub struct Unit {
     /// What its abilities and statuses scale, and the combat modifiers it holds.
     pub mods: Mods,
     pub combat_mods: CombatMods<ModSource>,
+    /// The timed changes put on it, in the order put on, and whether a stealth of its own hides it.
+    pub statuses: Vec<Status>,
+    pub cloaked: bool,
+    /// The unit an ability of its own is set on (`target`), by number.
+    pub target: Option<u32>,
+    /// When an enemy's sensor jamming last reached it, -1 before any did (`jammedAt`).
+    pub jammed_at: f64,
     /// Its place among the map's objects, where the map placed it.
     pub map_index: Option<usize>,
     /// Seconds until its shields come back after falling, 0 while they are up, and the time gathered towards their
@@ -276,6 +284,10 @@ impl Unit {
             bonus: Bonus::default(),
             mods: Mods::default(),
             combat_mods: CombatMods::new(),
+            statuses: Vec::new(),
+            cloaked: false,
+            target: None,
+            jammed_at: -1.0,
             map_index: None,
             shield_down_timer: 0.0,
             shield_tick: 0.0,

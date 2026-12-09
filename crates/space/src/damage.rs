@@ -1,15 +1,16 @@
 //! Damage to a space unit (`sim.js`'s `applyDamage` and `destroyHardpoint`): what diminishes or scales a hit, the
 //! mods a projectile's hit puts on, then the shields, a powered unit's energy and the hull or the hardpoint struck,
-//! killing what falls. The reference's effects, sounds and voices are the client's. A unit's cover while it jumps
-//! or retreats, the defense a reinforcement lacks as it arrives, an ion storm's hold on shields, the abilities a hit
-//! turns off, a status a hit puts on, Space Battlefront's hook on hits and the parts a model shows damaged come with
-//! their slices.
+//! killing what falls, and the abilities and statuses that go with them. The reference's effects, sounds and voices
+//! are the client's. A unit's cover while it jumps or retreats, the defense a reinforcement lacks as it arrives, an
+//! ion storm's hold on shields, Space Battlefront's hook on hits and the parts a model shows damaged come with their
+//! slices.
 
 use tactical::{Struck, normal_damage};
 use xml::Database;
 
 use crate::events::Event;
 use crate::numbers::{STEPS_PER_SECOND, truthy};
+use crate::status::{Status, StatusSource};
 use crate::unit::Unit;
 use crate::unit_parts::{Hurt, ModSource};
 use crate::unit_type::number_or;
@@ -62,6 +63,15 @@ pub(crate) fn shield_generators(unit: &Unit) -> f64 {
         (count + 1.0, if hardpoint.alive || !hardpoint.destroyable { up + 1.0 } else { up })
     });
     if count > 0.0 { up / count } else { 1.0 }
+}
+
+impl Unit {
+    /// Whether its engines run (`engineAlive`): any engine hardpoint standing, or none at all.
+    #[must_use]
+    pub fn engine_alive(&self) -> bool {
+        let engines = || self.hardpoints.iter().filter(|hardpoint| hardpoint.kind == "HARD_POINT_ENGINE");
+        engines().next().is_none() || engines().any(|hardpoint| hardpoint.alive)
+    }
 }
 
 /// A station's level as its hardpoints leave it (`stationLevel`): its base level, less a share for each that can
@@ -222,6 +232,7 @@ impl World {
         if unit.shield <= 0.0 {
             unit.shield = 0.0;
             unit.shield_down_timer = disable;
+            self.switch_off(database, place, &["DEFEND"]);
         }
         if factor.is_nan() || factor <= 0.0 || dealt <= taken {
             return None;
@@ -244,6 +255,14 @@ impl World {
         let dealt = amount * factor;
         let drained = js::min(energy.value, dealt);
         energy.value -= drained;
+        let id = unit.id;
+        let stops = projectile.filter(|projectile| {
+            drained > 0.0 && projectile.bool("Projectile_Disables_Engines_When_Power_Drained") == Some(true)
+        });
+        let seconds = stops.map_or(0.0, |projectile| number_or(&projectile, "Projectile_Disable_Engines_Duration", 0.0));
+        if seconds > 0.0 {
+            self.add_status(database, id, Status { speed: 0.0, ..Status::new("ENGINES_OFF", StatusSource::None, seconds) });
+        }
         if dealt <= drained {
             return None;
         }
@@ -280,8 +299,9 @@ impl World {
         }
     }
 
-    /// A hardpoint falls (`destroyHardpoint`): a unit whose last shield generator falls loses its shields, held down,
-    /// and a station whose level falls with it says so.
+    /// A hardpoint falls (`destroyHardpoint`): a unit whose last engine falls stops its boosts and spoilers, one whose
+    /// gravity well falls stops interdicting, one whose last shield generator falls loses its shields, held down, and a
+    /// station whose level falls with it says so.
     pub(crate) fn destroy_hardpoint(&mut self, database: &Database, place: usize, hardpoint: usize) {
         let disable = number_or(&database.constants(), "Depleted_Shield_Disable_Time", 5.0);
         let base = database.types.at(self.units[place].kind).map_or(0.0, |kind| number_or(&kind, "Base_Level", 0.0));
@@ -289,7 +309,15 @@ impl World {
         let fallen = &mut unit.hardpoints[hardpoint];
         fallen.alive = false;
         fallen.health = 0.0;
-        if fallen.kind == "HARD_POINT_SHIELD_GENERATOR" && shield_generators(unit) == 0.0 {
+        let kind = fallen.kind.clone();
+        if kind == "HARD_POINT_ENGINE" && !unit.engine_alive() {
+            self.switch_off(database, place, &["TURBO", "SPOILER_LOCK"]);
+        }
+        if kind == "HARD_POINT_GRAVITY_WELL" {
+            self.switch_off(database, place, &["INTERDICT"]);
+        }
+        let unit = &mut self.units[place];
+        if kind == "HARD_POINT_SHIELD_GENERATOR" && shield_generators(unit) == 0.0 {
             unit.shield = 0.0;
             if unit.shield_down_timer.is_nan() || unit.shield_down_timer <= 0.0 {
                 unit.shield_down_timer = disable;
