@@ -53,7 +53,7 @@ impl World {
     /// may next be heard; one of a player that fires counts down to its next scan, which draws the scan after, and
     /// scans ([`World::scan`]); a ship of a player moves ([`World::update_ship`]); and one of a player, a fighter
     /// aside, fires ([`World::update_weapons`], [`World::update_turret`]). Swarms, building, the units a station keeps,
-    /// fields, ion storms and stuns, fighters' flight and firing and scripts' holding units still come with their
+    /// fields, ion storms, fighters' flight and firing and scripts' holding units still come with their
     /// slices.
     pub fn update_unit(&mut self, database: &Database, place: usize, dt: f64) {
         let unit = &self.units[place];
@@ -112,9 +112,11 @@ impl World {
     }
 
     /// A unit's energy refills and its shields recharge, each by its interval, its shields only up to a cap while
-    /// held down, by their share of shield generators standing, and not at all where the energy they cost is lacking.
+    /// held down, by their share of shield generators standing, and not at all while ions stun it or where the energy
+    /// they cost is lacking.
     fn recharge(&mut self, database: &Database, place: usize, dt: f64) {
         let constants = database.constants();
+        let now = self.time;
         let unit = &mut self.units[place];
         let mods = unit.mods;
         if let Some(energy) = &mut unit.energy {
@@ -139,6 +141,9 @@ impl World {
             return;
         }
         unit.shield_tick -= every;
+        if unit.ion_until > now {
+            return;
+        }
         let gained = unit.shield + unit.shield_rate * base * mods.shield_regen * shield_generators(unit);
         let mut next = js::max(0.0, js::min(unit.max_shield, gained));
         if unit.shield_down_timer > 0.0 {

@@ -20,7 +20,7 @@ pub enum StatusSource {
 /// A timed change on a unit (`statuses`' rows).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Status {
-    /// Its kind, as the reference names it: `WEAKEN`, `CONCENTRATE`, `CORRUPT`, `BUZZ`, `TRACTOR` or `ENGINES_OFF`.
+    /// Its kind, as the reference names it: `WEAKEN`, `CONCENTRATE`, `CORRUPT`, `BUZZ`, `TRACTOR`, `ENGINES_OFF` or `ION`.
     pub kind: &'static str,
     pub source: StatusSource,
     /// How long it lasts, and when it ends.

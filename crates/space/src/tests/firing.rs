@@ -198,7 +198,7 @@ fn run(world: &mut World, database: &Database, place: usize, count: usize, own: 
         } else {
             world.update_weapons(database, place, 0.1);
         }
-        fired.extend(world.projectiles[before..].iter().map(|shot| (turn, shot.target)));
+        fired.extend(world.projectiles[before..].iter().map(|shot| (turn, shot.target.unwrap_or(u32::MAX))));
     }
     fired
 }
@@ -413,20 +413,23 @@ fn shots_set_off_as_their_category_and_their_hardpoint_say() {
     let world = first_shots(&database, "Bomber", 1.0, 0.0);
     let (shot, row) = (&world.projectiles[0], &world.shots[world.projectiles[0].row]);
     // A bomb sets off along its shooter's heading, doing its blast's damage where it does none of its own.
-    assert_eq!((shot.category, shot.homing, row.kind), (Category::Bomb, false, ShotKind::General));
+    assert_eq!((shot.category, shot.homing, row.kind), (Some(Category::Bomb), false, ShotKind::General));
     assert_eq!([row.vx, row.vy, row.vz], [81.045_345_880_220_96, 126.220_647_721_184_48, 0.0]);
     assert_eq!((shot.start, shot.aim, shot.damage, row.reach), ([0.0; 3], [300.0, 0.0, 0.0], 40.0, 620.0));
     // One fired straight ahead goes the way its unit heads.
     let world = first_shots(&database, "Nose", 0.5, 0.0);
     let (shot, row) = (&world.projectiles[0], &world.shots[world.projectiles[0].row]);
-    assert_eq!((shot.category, shot.homing, row.kind, shot.damage), (Category::Laser, false, ShotKind::Plain, 10.0));
+    assert_eq!(
+        (shot.category, shot.homing, row.kind, shot.damage),
+        (Some(Category::Laser), false, ShotKind::Plain, 10.0)
+    );
     assert_eq!([row.vx, row.vy, row.vz], [526.549_537_134_223_7, 287.655_323_162_521_8, 0.0]);
     // A missile homes on a point off its target's centre in the target's own frame, as far as its shooter scatters.
     let world = first_shots(&database, "Launcher", 0.0, 1.0);
     let (shot, row) = (&world.projectiles[0], &world.shots[world.projectiles[0].row]);
     assert_eq!(
         (shot.category, shot.homing, row.kind, row.homing()),
-        (Category::Missile, true, ShotKind::General, true)
+        (Some(Category::Missile), true, ShotKind::General, true)
     );
     assert_eq!([row.vx, row.vy, row.vz], [300.0, 0.0, 0.0]);
     assert_eq!(shot.offset, [-12.992_885_858_072_269, 0.473_912_446_123_323_5, 14.829_349_955_543_876]);
@@ -436,7 +439,7 @@ fn shots_set_off_as_their_category_and_their_hardpoint_say() {
     let (shot, row) = (&world.projectiles[0], &world.shots[world.projectiles[0].row]);
     assert_eq!(
         (shot.category, row.kind, shot.path.as_ref().map(tactical::Path::total)),
-        (Category::Rocket, ShotKind::General, Some(300.0))
+        (Some(Category::Rocket), ShotKind::General, Some(300.0))
     );
     assert_eq!([row.vx, row.vy, row.vz], [450.0, 0.0, 0.0]);
     // One of no speed launches nothing, but its hardpoint counts it fired.
@@ -500,10 +503,12 @@ fn an_attack_picks_its_hardpoint_again_once_it_falls_or_for_another_target_and_n
     // A volley under way keeps its target through the new order.
     assert_eq!(attacking(&mut world, &database, burst, second, 40), [1, 3, 18, 20, 22]);
     assert_eq!(attacking(&mut world, &database, burst, hulk, 20), [0, 2, 4, 16, 18]);
-    let aimed: Vec<(u32, Option<usize>)> =
+    let aimed: Vec<(Option<u32>, Option<usize>)> =
         world.projectiles.iter().map(|shot| (shot.target, shot.target_hardpoint)).collect();
-    let mut expected = vec![(first, Some(0)); 3];
-    expected.extend([(first, Some(1)); 6].into_iter().chain([(second, Some(0)); 3]).chain([(hulk, None); 5]));
+    let mut expected = vec![(Some(first), Some(0)); 3];
+    expected.extend(
+        [(Some(first), Some(1)); 6].into_iter().chain([(Some(second), Some(0)); 3]).chain([(Some(hulk), None); 5]),
+    );
     assert_eq!(aimed, expected);
     let unit = &world.units[burst];
     assert_eq!((unit.hardpoints[0].target_hardpoint, unit.order_hardpoint), (None, Some((second, 0))));

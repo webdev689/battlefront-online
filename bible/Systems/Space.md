@@ -317,12 +317,12 @@ reinforcement's as it arrives (`bonusArrival`) come with their slices, the upgra
 A player's upgrade (`applyUpgrade`) is held by their team by name, offers its bonus sources as an alias (The world:
 bonuses), and gives the team its income modifiers and bounties ([[Tactical]], bounties).
 
-A unit's turn starts with its abilities and statuses (The world: abilities in play). Swarms, building and build queues,
-a pad with a building on it, fields, ion storms and stuns, moving and firing come with their slices, and the units a
-unit keeps and launches (`updateGarrison`) with squadrons; so does a unit in hyperspace or retreating, which the turn
-passes over. A capture point looks through the unit grid (The world: sight and the scan). A heal's look and sound, the
-shields' flash and bar, an income's floating text, a capture's and a pad's sounds and a fly-by's sound are the
-client's.
+A unit's turn starts with its abilities and statuses (The world: abilities in play); while ions stun it its shields hold
+(The world: shots in flight and blasts). Swarms, building and build queues, a pad with a building on it, fields and ion
+storms come with their slices, and the units a unit keeps and launches (`updateGarrison`) with squadrons; so does a unit
+in hyperspace or retreating, which the turn passes over. A capture point looks through the unit grid (The world: sight
+and the scan). A heal's look and sound, the shields' flash and bar, an income's floating text, a capture's and a pad's
+sounds and a fly-by's sound are the client's.
 
 Claude's calls, for the owner to change:
 
@@ -376,13 +376,13 @@ Claude's calls, for the owner to change:
   a gravity well falling, the interdiction. A projectile that drains power and disables engines stops them
   (ENGINES_OFF) for its Projectile_Disable_Engines_Duration.
 
-What abilities set off comes with projectiles: a barrage's, an energy weapon's and a super laser's fire, cluster bombs,
-ion cannon and lucky shots, a laser defence's shots, the blasts abilities set off and a self-destruction's; so do buzz
-droids that swarm from a spec's Object_Type. With squadrons come a squadron's members using one together, a lure's pull
-and deploying; with orders, closing on a target out of reach (`approach`, `checkPending`); with fields and ion storms,
-a nebula's lock and what holds shields down; with hyperspace, a unit in a jump, whose abilities wait; with the battle's
-step, clearing the interdictors (`updateBegin`); with scripts, telling them an ability ended; and with the AI, its use
-of them (`aiUseAbilities`). Beams, flashes, particles and sounds are the client's.
+What abilities fire and set off is in The world: shots in flight and blasts; an energy weapon's and a super laser's fire
+come with models, and buzz droids that swarm from a spec's Object_Type with squadrons. With squadrons come a squadron's
+members using one together, a lure's pull and deploying; with orders, closing on a target out of reach (`approach`,
+`checkPending`); with fields and ion storms, a nebula's lock and what holds shields down; with hyperspace, a unit in a
+jump, whose abilities wait; with the battle's step, clearing the interdictors (`updateBegin`); with scripts, telling
+them an ability ended; and with the AI, its use of them (`aiUseAbilities`). Beams, flashes, particles and sounds are the
+client's.
 
 Claude's calls, for the owner to change:
 
@@ -391,9 +391,9 @@ Claude's calls, for the owner to change:
 - A unit's abilities are read from its type each time they act, as the unit keeps their states but not them; reading
   them once for each type can come with the work on speed.
 - The comparison takes turns and uses abilities only in the three cases in five whose abilities are all of kinds
-  ported; the others hold the kinds whose play comes with projectiles and squadrons. No self-destruction in its
-  databases is on by default, as a type whose survivors are its own kind would multiply without end, in the reference
-  as in the port.
+  ported; the others hold the kinds whose play comes with models and squadrons (an energy weapon, a super laser and
+  deploying). No self-destruction in its databases is on by default, as a type whose survivors are its own kind would
+  multiply without end, in the reference as in the port.
 
 ## The world: sight and the scan
 
@@ -571,8 +571,7 @@ shots of `abilities.js` launch through `launch`.
   point off its target's centre, held in the target's own frame; a rocket flies its path. A unit that shows itself
   firing is shown to its target's team.
 
-What comes with later slices: the shots' flight and hits (`updateProjectiles`), and the shots abilities fire at points
-and the blasts they set off (`launchPoint`, `detonate`), until then none; with models, where hardpoints sit, their fire
+What comes with later slices: with models, where hardpoints sit, their fire
 bones, turrets that turn and units' muzzles (until then a hardpoint sits and fires at its unit's centre, and a unit's
 own weapon from half its height up); with commands, a hardpoint a player sets (`assignManual`, and the player's wait
 before setting another) and the hardpoint of a target a player aims at; gunners, pilots, direct control and a
@@ -587,6 +586,79 @@ Claude's calls, for the owner to change:
 - A fighter's place before last is held as not a number until fighters' moves shift it, where the reference leaves it
   unset: shots lead by it alike.
 - The ion options a launch may take are not ported: no launch in space sets them.
+
+## The world: shots in flight and blasts
+
+`update_projectiles` is `sim.js`'s `updateProjectiles`, with `shotFliesOn` and `shotEnded`; `make_hit_grid`,
+`shot_strike` and `shot_struck` are its `makeHitGrid` (with `fileEveryHitter` and `fileHitters`), `shotStrike` and
+`shotStruck`; `area_damage` is its `areaDamage`, with `blastSurface`, `blastTier` and `blastHit`; `detonate`,
+`instant_heal`, `restore` (`mend`), `delay` (`delayed`), `ion_hit`, `ion_stun` and `launch_point` (`launchPoint`) are
+its own. A barrage, cluster bombs, the projectiles abilities set off, a laser defence's shots and a self-destruction's
+blast are `abilities.js`'s.
+
+- **The step.** As a step ends the shots in flight fly, in the order fired (`end_turns`); as the next begins, what
+  waits and is due happens, in the order set (`begin_turns`). A shot a defence shot down leaves at once.
+- **What shots strike.** The live targets projectiles collide with (Collidable_By_Projectile_Living), of a player or of
+  the map's and coming back once destroyed, are filed by cell (256 across) as the step's shots set off: with one to
+  seven teams among them, once for each team, as what its shots may strike; with more, or for a shot of a team with
+  none filed, once whole. A shot looks in the cells its step passes, at those within their reach and its step of where
+  it ends, and strikes the first it meets along its step, live and not of its team, of equals the first filed.
+- **Flying.** A plain bolt flies straight. A shot waiting counts down. One fired at a point goes off there once within
+  its step and 4 of it, flying straight till then and striking nothing; past its reach it ends. A homing shot whose
+  target is dead looks for another within its scan (`seek_target`), and turns, by its turn a second, toward its target
+  where that is not jammed (at the hardpoint it was aimed at while that stands, off its centre in its frame where aimed
+  off on every axis), or straight away from the first enemy whose missile shield it is within: a type's passive one,
+  else the radius of its first missile shield where on, else of its first jammer where on. A rocket flies its path; a
+  bomb falls, faster each second by its fall rate; any other flies straight.
+- **Striking.** A shot that strikes a unit hits it where its step met it, as its owner's, with its damage, at the
+  hardpoint it was aimed at where the unit is its target; stuns with ions where its projectile does so on detonation;
+  and blasts what is about that point but the unit, or but the hardpoint struck where the unit's hardpoints can fall.
+  It ends.
+- **Ending.** A shot ends once it has flown its reach, or, with none, lived its life; one of the default category that
+  explodes on reaching its target's radius, once as far from where it set off as the point it was aimed at. One that
+  ends having hit nothing sets off its blast where it is. Each that ends, but at a point, leaves its projectile's
+  survivors for its owner where it is, facing the way it flew.
+- **Blasts.** A blast hits each live target projectiles collide with whose edge it reaches on the plane, of a player
+  not on its owner's team; or, where its projectile names a faction immune to it, of any other faction. Where its
+  projectile's blast falls off, each takes the share of its tier (5 tiers where none) by its distance from the edge;
+  where its damage comes late (Max_Secs_For_AE_Delayed_Damage), it comes that share of the time later, as the
+  projectile's internal damage type (Damage_Normal), if the unit then lives. A unit whose hardpoints can fall takes it
+  on those that stand within reach in three dimensions, shared among all within reach. No more are hit than its
+  projectile allows (5,000).
+- **Set off.** A projectile set off at a point blasts there with its reach (150) and blast damage, else its damage
+  (100). One that heals as it goes off mends its owner's team's units within its heal's radius (100), of the categories
+  it names, by its increase: the hull and every standing hardpoint by the same share, the hull held below whole by the
+  hardpoints lost where the unit dies with them.
+- **Ion stuns.** A unit ions stun (ION_STUN_EFFECT), hit by a projectile's ions, is stunned for its duration, on from
+  the stun it is under where stuns stack: slowed and firing slower by the shares its projectile takes (none below 0, at
+  most 99%), its shields held; a defence it has on goes off, and is refused while it lasts ("Disabled by an ion stun").
+  A projectile that stuns about it stuns instead its owner's enemies within its stun radius, where its stun lasts
+  some frames.
+- **Abilities.** A shot at a point flies at its projectile's speed, 60 a second at least, 50 past the point, with its
+  unit's damage bonus. A cluster bomb drops its spec's bombs (12) from 10 above its unit, each 0.08 seconds after the
+  last, at points within 170 of its target. A barrage fires at points within its radius (320) of its target, 1.5 a
+  second for each standing gun of its unit and 2 at least, each from one picked at random, its override's projectile
+  else the gun's. A laser defence, each Recharge_Time_In_Secs (0.5), shoots down the first enemy shot within its
+  protection radius (500) in three dimensions, of the categories it targets, else a missile, that has flown past its
+  least distance. An ability that sets off a projectile on its unit does so there, a harmonic bomb after its countdown
+  (1.5 seconds) where the unit stood; a self-destruction kills its unit, then sets off its Spawned_Object_Type there.
+
+What comes with later slices: with models, the hit boxes, collision meshes and spheres units are struck as, the
+hardpoint a mesh tells was struck, the edge a blast meets on a mesh and a hardpoint's own share of a hull (until then a
+unit is a sphere of its hit radius, and what falls on a hardpoint falls on its hull), beams and an energy weapon's and
+a super laser's fire; with hyperspace, units in a jump, which nothing strikes, blasts or stuns; with squadrons, the
+shots of fighters and a squadron's leader alone setting off its blast; with the rest of the step's end
+(`updateEnd`), its squadrons, superweapons, the losing team's bonus, overrun and dropping the dead. What draws, sounds
+or hides a shot, a blast, a stun or a heal is the client's.
+
+Claude's calls, for the owner to change:
+
+- A shot fired at a point has no category, where the reference gives it -1, nor a target; where it set off and its aim
+  are not numbers, where the reference has none.
+- The step's end runs the shots' flight and sight (`end_turns`); the bonuses' turn and projectiles' mods running out,
+  which the reference runs before the shots fly, run apart until the rest of the step's end comes.
+- The comparison's projectiles leave as survivors an unarmed wreck of its own, as shots of armed survivors leave more
+  without end, in the reference as in the port.
 
 ## Checked
 

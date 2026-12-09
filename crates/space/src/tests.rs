@@ -3,11 +3,13 @@
 
 mod abilities;
 mod abilities_in_play;
+mod blasts;
 mod bonuses;
 mod damage;
 mod fighter_decide;
 mod fighter_flight;
 mod firing;
+mod flight;
 mod hit_grid;
 mod moving;
 mod moving_edges;
