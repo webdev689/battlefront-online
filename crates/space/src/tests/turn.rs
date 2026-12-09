@@ -168,8 +168,12 @@ fn database() -> Database {
 
 /// The Empire's players 1 and 3, allies, player 3 earning twice the credits, and the Rebels' player 2.
 fn world_with(database: &Database, campaign: bool) -> World {
+    world_of(database, campaign, Adjust { health: 1.0, shield: 1.0, damage: 1.0, credit: 2.0, build_space: 1.0 })
+}
+
+/// The Empire's players 1 and 3, allies, player 3 adjusted, and the Rebels' player 2.
+fn world_of(database: &Database, campaign: bool, doubled: Adjust) -> World {
     let player = |id, team| PlayerEntry { id, team, ..PlayerEntry::default() };
-    let doubled = Adjust { health: 1.0, shield: 1.0, damage: 1.0, credit: 2.0, build_space: 1.0 };
     let setup = Setup {
         seed: 7,
         min: [-4000.0; 2],
@@ -502,11 +506,21 @@ fn who_hurt_a_unit_fades_every_five_seconds_until_forgotten() {
     let cruiser = spawn(&mut world, &database, "Cruiser", 1, 0.0);
     let frigate = spawn(&mut world, &database, "Frigate", 2, 0.0);
     let (target, from) = (world.units[cruiser].id, world.units[frigate].id);
-    world.damage(&database, target, 120.0, &Hit { from: Some(from), ..hit });
+    world.damage(&database, target, 120.0, &Hit { from: Some(from), ..hit.clone() });
     world.time += 1.0 / 30.0;
     turn(&mut world, &database, 0.0, 1);
     let unit = &world.units[cruiser];
     assert_eq!((unit.hurt_by[0].tracked, unit.hurt_by_next), (55.0, Some(1.0 / 30.0 + 5.0)));
+    // One faded to none exactly is forgotten.
+    let mut world = self::world(&database);
+    let cruiser = spawn(&mut world, &database, "Cruiser", 1, 0.0);
+    let frigate = spawn(&mut world, &database, "Frigate", 2, 0.0);
+    let (target, from) = (world.units[cruiser].id, world.units[frigate].id);
+    world.damage(&database, target, 65.0, &Hit { from: Some(from), ..hit });
+    world.time += 5.0;
+    turn(&mut world, &database, 0.5, 1);
+    assert!(world.units[cruiser].hurt_by.is_empty());
+    assert_eq!(world.units[cruiser].hurt_by_next, None);
 }
 
 #[test]
@@ -525,6 +539,25 @@ fn a_projectiles_mod_ends_once_its_time_is_up() {
     world.time += 1.0;
     world.expire_projectile_mods(&database);
     assert_eq!((world.units[frigate].bonus.damage, world.units[frigate].combat_mods.len()), (1.0, 0));
+    // Its unit's player's adjustment holds as it works its bonuses out again; a dead unit's mod is left.
+    let adjust = Adjust { health: 2.0, shield: 1.5, damage: 1.0, credit: 2.0, build_space: 1.0 };
+    let mut world = world_of(&database, false, adjust);
+    let adjusted = spawn(&mut world, &database, "Frigate", 3, 0.0);
+    let dead = spawn(&mut world, &database, "Frigate", 1, 0.0);
+    let gunboat = spawn(&mut world, &database, "Gunboat", 2, 0.0);
+    let hit = Hit { from: Some(world.units[gunboat].id), ..hit };
+    world.damage(&database, world.units[adjusted].id, 10.0, &hit);
+    world.damage(&database, world.units[dead].id, 10.0, &hit);
+    world.units[dead].dead = true;
+    world.time += 3.0;
+    world.expire_projectile_mods(&database);
+    let unit = &world.units[adjusted];
+    assert_eq!(
+        (unit.health, unit.max_health, unit.bonus.health_adjust, unit.combat_mods.len()),
+        (790.0, 800.0, 2.0, 0)
+    );
+    let unit = &world.units[dead];
+    assert_eq!((unit.bonus.damage, unit.combat_mods.len()), (0.5, 1));
 }
 
 #[test]
