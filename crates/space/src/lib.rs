@@ -48,8 +48,8 @@ pub use sides::{Adjust, Player, PlayerSetup, Stats, Team};
 pub use status::{Status, StatusSource};
 pub use unit::{Making, Unit, craft_scale_for};
 pub use unit_parts::{
-    AbilityData, AbilityState, AbilityTarget, Bonus, Capture, Energy, Garrison, Heal, Hurt, Income, ModSource, Mods, Weapon, attach_abilities,
-    weapons,
+    AbilityData, AbilityState, AbilityTarget, Bonus, Capture, Energy, Garrison, Heal, Hurt, Income, ModSource, Mods,
+    Weapon, attach_abilities, weapons,
 };
 pub use unit_type::{
     SIZE_CLASSES, build_list_for, created_team, inaccuracy, is_build_pad_type, is_company_type, is_squadron_type,

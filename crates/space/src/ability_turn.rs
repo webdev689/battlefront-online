@@ -194,7 +194,8 @@ impl World {
                     self.stop(database, place, index, ticked);
                     return false;
                 };
-                let taken = js::min(self.units[held].shield, spec_number(definition, "Shield_Damage_Per_Second", 100.0) * dt);
+                let taken =
+                    js::min(self.units[held].shield, spec_number(definition, "Shield_Damage_Per_Second", 100.0) * dt);
                 self.units[held].shield -= taken;
                 let unit = &mut self.units[place];
                 unit.shield = js::min(unit.max_shield, unit.shield + taken);
@@ -216,7 +217,9 @@ impl World {
                 let team = self.team_of(unit);
                 let jams = |other: &Unit| {
                     let (dx, dy, dz) = (other.x - x, other.y - y, or_zero(other.z) - z);
-                    !other.dead && other.is_mobile && self.team_of(other) != team
+                    !other.dead
+                        && other.is_mobile
+                        && self.team_of(other) != team
                         && dx * dx + dy * dy + dz * dz <= reach * reach
                 };
                 let units = self.units.iter().enumerate();

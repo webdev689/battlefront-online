@@ -259,9 +259,14 @@ impl World {
         let stops = projectile.filter(|projectile| {
             drained > 0.0 && projectile.bool("Projectile_Disables_Engines_When_Power_Drained") == Some(true)
         });
-        let seconds = stops.map_or(0.0, |projectile| number_or(&projectile, "Projectile_Disable_Engines_Duration", 0.0));
+        let seconds =
+            stops.map_or(0.0, |projectile| number_or(&projectile, "Projectile_Disable_Engines_Duration", 0.0));
         if seconds > 0.0 {
-            self.add_status(database, id, Status { speed: 0.0, ..Status::new("ENGINES_OFF", StatusSource::None, seconds) });
+            self.add_status(
+                database,
+                id,
+                Status { speed: 0.0, ..Status::new("ENGINES_OFF", StatusSource::None, seconds) },
+            );
         }
         if dealt <= drained {
             return None;

@@ -344,10 +344,14 @@ impl World {
             "WEAKEN_ENEMY" => {
                 let Some((x, y)) = point else { return };
                 let object = spawned();
-                let number = |tag: &str, default: f64| object.map_or(default, |object| number_or(&object, tag, default));
+                let number =
+                    |tag: &str, default: f64| object.map_or(default, |object| number_or(&object, tag, default));
                 let reach = number("Projectile_Weaken_Enemy_Radius", 300.0);
-                let mut status =
-                    Status::new("WEAKEN", StatusSource::Team(team), number("Projectile_Weaken_Enemy_Duration_Seconds", 15.0));
+                let mut status = Status::new(
+                    "WEAKEN",
+                    StatusSource::Team(team),
+                    number("Projectile_Weaken_Enemy_Duration_Seconds", 15.0),
+                );
                 status.damage_taken = 1.0 + number("Projectile_Weaken_Enemy_Take_Damage_Increase_Percent", 0.0);
                 status.damage_dealt = 1.0 - number("Projectile_Weaken_Enemy_Cause_Damage_Reduction_Percent", 0.2);
                 let unit = &self.units[place];
@@ -382,7 +386,8 @@ impl World {
                 }
             }
             "BUZZ_DROIDS" => {
-                let swarm = definition.spec.and_then(|spec| database.object_type(spec.val("Object_Type").unwrap_or("")));
+                let swarm =
+                    definition.spec.and_then(|spec| database.object_type(spec.val("Object_Type").unwrap_or("")));
                 let Some((x, y)) = point.filter(|_| swarm.is_none()) else { return };
                 let unit = &self.units[place];
                 let mut victim = None;
