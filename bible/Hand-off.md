@@ -8,7 +8,8 @@ Where the port stands.
   and the Port Map, format, lints, tests, the WebAssembly build, and a quick run of the comparisons with the
   reference) and CI running it on every pull request and on `main`, with the reference checked out. The comparisons
   themselves, in `tools/compare`, run in full from a seed by `cargo xtask compare` ([[Porting]], step 6): so far
-  those of `paths`, of `js::number`, of space abilities' reading, of bounties and of the space world's first slice.
+  those of `paths`, of `js::number`, of space abilities' reading, of bounties and of the space world's first two
+  slices.
 - `crates/meg`: an archive's index and its files, ported from `readMegIndex` in the reference's `tools/megfs.mjs`,
   with damaged archives refused rather than read past. Tested offline.
 - `crates/gamefs`: the game's files from its install and mods, in the browser's layer order, with languages, the
@@ -90,7 +91,10 @@ Where the port stands.
   first slice, its sides and the units made from their types (`World`, `Team`, `Player`, `Hardpoint`, the `Unit`
   constructor and `setup`, `spawn`, `recountPop` and `techLevel` in `sim.js`, and `setUp`'s sides and placed units in
   `spacebattleworker.js`): the same as the reference's own world on 20,000 random databases and setups, 14,227,207
-  checks, its random stream drawn the same. Tested offline.
+  checks, its random stream drawn the same. And the second, damage and kills (`damage`, `applyDamage`,
+  `destroyHardpoint`, `kill`, `collectBounty`, `respawnLater`, `respawnDue` and `checkVictory`): the same on 25,000
+  random databases and setups with hits, deaths, time passing, map objects coming back and bounties bought after them,
+  18,791,364 checks. Tested offline.
 - `crates/paths`, path search and routes ([[Paths]]), begun with the geometry the space search stands on, from
   `pathcore.js`: whether two ships' outlines meet along their steps, where a run meets the circle onto a final facing,
   the time to change speed, the states a search may spend, and the route read back from the search's nodes: the same
@@ -139,17 +143,17 @@ the crate next changes, and each new port brings its own.
    ported, and `bounty.js`. The objects' plan is [[Architecture]], The battle's objects: space first, the rows its world
    calls before it (`hitgrid.js`, `shots.js`, `fighterdecide.js`, `fighterflight.js`, `pathcore.js`, `pathfind.js`,
    `bounty.js` and the reading of `abilities.js`, all ported), then the world in slices, each checked against the
-   reference's headless battle thread run in Node (`space-world` in `tools/compare`). The first, teams, players and
-   spawning, is done ([[Space]], The world); next is damage and kills (`sim.js`'s `damage`, `kill`, `removeUnit` and
-   their bounties), then bonuses, which bring the bonus sources a type offers. Squadrons and companies, and the shape a
-   unit takes from its model, come with the slices that first need them ([[Space]], The world). The world calls the path
-   finder as `sim.js` does: `sync` once a step, just after it rebuilds its list of solid objects, `next` as each ship
-   moves (`updateShip`), and `trackOf` from `orders.js`; it keeps the ships in its own order, which the path finder
-   reads through `Solids`, and lets a ship's route go (`forget`) when the ship leaves the battle. Mending what [[Paths]]
-   found in the reference was measured: the loop at the goal changes no search seen, the short distance timed from rest
-   4% of them; both stay as the reference has them while the world is checked against it. `spacegunner.js`,
-   `superweapon.js`, `orders.js` and `tacticalobjects.js` act on the world's own objects (its firing arcs, time,
-   players, units, launches and the map's placed objects), so they come with the slices that make those.
+   reference's headless battle thread run in Node (`space-world` in `tools/compare`). The first two, teams, players and
+   spawning, then damage and kills, are done ([[Space]], The world); next is bonuses, which bring the bonus sources a
+   type offers. Squadrons and companies, the shape a unit takes from its model, and what [[Space]] lists as coming with
+   later slices (a retreat's and a jump's cover, statuses, abilities in play) come with the slices that first need them.
+   The world calls the path finder as `sim.js` does: `sync` once a step, just after it rebuilds its list of solid
+   objects, `next` as each ship moves (`updateShip`), and `trackOf` from `orders.js`; it keeps the ships in its own
+   order, which the path finder reads through `Solids`, and lets a ship's route go (`forget`) when the ship leaves the
+   battle. Mending what [[Paths]] found in the reference was measured: the loop at the goal changes no search seen, the
+   short distance timed from rest 4% of them; both stay as the reference has them while the world is checked against it.
+   `spacegunner.js`, `superweapon.js`, `orders.js` and `tacticalobjects.js` act on the world's own objects (its firing
+   arcs, time, players, units, launches and the map's placed objects), so they come with the slices that make those.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
 memory. The first check against the operator's copy comes with the bake.

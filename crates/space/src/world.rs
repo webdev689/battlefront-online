@@ -1,11 +1,14 @@
 //! A space battle's world (`sim.js`'s `World`), so far its sides and its units: teams and players, the neutral side,
-//! units made from their types (`spawn`), each side's main station, tech level and population (`recountPop`). The
-//! reference holds its entities' numbers for the page; each world counts its own, from 1.
+//! units made from their types (`spawn`), each side's main station, tech level and population (`recountPop`); damage
+//! and kills are in `damage` and `kill`. The reference holds its entities' numbers for the page; each world counts its
+//! own, from 1.
 
 use game::{Random, RuleMode, UnitNames};
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
+use tactical::{BountyBook, DiminishingFirepower, ProjectileMods};
 use xml::{Database, Object};
 
+use crate::events::{Event, Respawn};
 use crate::sides::{Player, PlayerSetup, Team};
 use crate::unit::{Making, Unit};
 use crate::unit_type::{created_team, is_company_type, is_squadron_type, space_pop};
@@ -54,6 +57,20 @@ pub struct World {
     pub names: Option<UnitNames>,
     /// The units that modify their side's income, by number (`incomeModUnits`).
     pub income_mod_units: Vec<u32>,
+    /// What kills pay (`bounty`), the mods projectiles' hits put on units, and how a target's repeated normal hits
+    /// diminish.
+    pub bounty: BountyBook<i32>,
+    pub projectile_mods: ProjectileMods<u32>,
+    pub diminishing: DiminishingFirepower,
+    /// When each team was last told its base is under attack, by team number (`lastBaseAlert`).
+    pub base_alerts: Vec<(i32, f64)>,
+    /// The map's objects waiting to come back, and the places of those gone (`respawns`, `mapGone`).
+    pub respawns: Vec<Respawn>,
+    pub map_gone: IndexSet<usize>,
+    /// The team that won, once one has.
+    pub winner: Option<i32>,
+    /// What has happened, in order, for the room to take.
+    pub events: Vec<Event>,
 }
 
 impl World {
@@ -81,6 +98,14 @@ impl World {
             held_back: IndexMap::new(),
             names: None,
             income_mod_units: Vec::new(),
+            bounty: BountyBook::new(),
+            projectile_mods: ProjectileMods::new(),
+            diminishing: DiminishingFirepower::new(&database.constants()),
+            base_alerts: Vec::new(),
+            respawns: Vec::new(),
+            map_gone: IndexSet::new(),
+            winner: None,
+            events: Vec::new(),
         })
     }
 
@@ -130,6 +155,12 @@ impl World {
     #[must_use]
     pub fn unit(&self, id: u32) -> Option<&Unit> {
         self.units.iter().find(|unit| unit.id == id)
+    }
+
+    /// A unit's place among the world's units, by its number.
+    #[must_use]
+    pub fn place_of(&self, id: u32) -> Option<usize> {
+        self.units.iter().position(|unit| unit.id == id)
     }
 
     /// A player's tech level (`techLevel`): what their campaign gives, else their team's live station's base level,

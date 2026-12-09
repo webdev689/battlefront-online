@@ -14,13 +14,15 @@ export function options() {
   return given;
 }
 
-// JavaScript's sine, cosine, arc tangent and arc cosine replaced by libm's, which the port uses, so the two round alike.
+// JavaScript's sine, cosine, arc tangent, arc cosine and exponential replaced by libm's, which the port uses, so the
+// two round alike.
 export function useLibm(path) {
   const libm = new WebAssembly.Instance(new WebAssembly.Module(readFileSync(path))).exports;
   Math.sin = libm.sin;
   Math.cos = libm.cos;
   Math.atan2 = libm.atan2;
   Math.acos = libm.acos;
+  Math.exp = libm.exp;
 }
 
 // Reference files copied into one folder, each with its changes, then each imported; files importing each other share

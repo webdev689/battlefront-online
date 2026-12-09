@@ -240,3 +240,51 @@ impl Default for Bonus {
         }
     }
 }
+
+/// What a unit's abilities and statuses scale (`mods`): all 1, and its normal hits diminishing, until they say
+/// otherwise.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Mods {
+    pub weapon_delay: f64,
+    pub shield_regen: f64,
+    pub shield_interval: f64,
+    pub energy_regen: f64,
+    pub energy_interval: f64,
+    pub speed: f64,
+    pub damage_taken: f64,
+    pub damage_dealt: f64,
+    pub diminish: bool,
+}
+
+impl Default for Mods {
+    fn default() -> Self {
+        Self {
+            weapon_delay: 1.0,
+            shield_regen: 1.0,
+            shield_interval: 1.0,
+            energy_regen: 1.0,
+            energy_interval: 1.0,
+            speed: 1.0,
+            damage_taken: 1.0,
+            damage_dealt: 1.0,
+            diminish: true,
+        }
+    }
+}
+
+/// Who gives a unit a combat modifier.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModSource {
+    /// A projectile's hit, by the projectile type's place: each kind of projectile has one mod at most.
+    Projectile(usize),
+}
+
+/// How much one unit has hurt another (`hurtBy`'s records): the damage, fading by a factor of e every 6 seconds from
+/// when last hurt, and what the step's threat decay has yet to take away.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Hurt {
+    pub from: u32,
+    pub value: f64,
+    pub at: f64,
+    pub tracked: f64,
+}

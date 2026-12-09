@@ -154,4 +154,11 @@ impl Player {
     pub fn allied(&self, other: &Self) -> bool {
         other.team == self.team
     }
+
+    /// Gives them credits, or takes them, held between 0 and their limit (`addCredits`): what changed.
+    pub fn add_credits(&mut self, amount: f64) -> f64 {
+        let was = self.credits;
+        self.credits = js::max(0.0, js::min(self.credit_cap, was + amount));
+        self.credits - was
+    }
 }
