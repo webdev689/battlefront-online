@@ -293,4 +293,12 @@ diminish, drain energy and put on combat mods, held off the shields or the hull,
 the neutral side and nobody; units invulnerable, out of the battle and that cannot die; time passing, map objects
 coming back, bounties bought and turned off. Each unit with what hits left on it, each player's credits, bounty and
 counts, the world's events, the map objects waiting and gone, the winner, the alerts and the random stream:
-18,791,364 checks, no difference.
+18,791,364 checks, no difference. Of 98 changes to the port, 92 were caught: 76 by the comparison (51 by its quick
+run), and 16 more by the crate's tests alone, as few random cases reach them or none: a script's hit through
+invulnerability, the shields' wait at its edges, drains by armour, hits on hardpoints that cannot fall or have fallen,
+a station's level at its edges, more than 12 that hurt one unit, the fading's and the alert's edges, a map object due
+the moment it is asked for, and a heading not a number. The six missed cannot change a result: the two mods only
+abilities in play set (hits that do not diminish, the damage a unit takes); a shield generator that cannot fall
+counted as standing only while alive, which it always is; the world's own check that bounties are on, which the
+bounty book makes again; a neutral killer's bounties, which pay no one, as no player is of the neutral side's team;
+and combat mods' factor asked of none, which is 1.
