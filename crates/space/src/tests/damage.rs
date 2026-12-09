@@ -307,3 +307,29 @@ fn who_hurt_a_unit_is_forgotten_once_more_than_12_are_kept() {
     world.damage(&database, frigate, 1.0, &Hit { from: Some(pods[13]), ..ion() });
     assert_eq!((hurt(&world), world.units[0].health, world.random.draws()), (vec![15], 386.0, 15));
 }
+
+#[test]
+fn who_hurt_a_unit_next_fades_after_now() {
+    // Unit 1 fades at 1/30 of a second past each 5: hit at that moment, it next fades 5 seconds on.
+    let database = database();
+    let mut world = world(&database, Vec::new(), None);
+    let frigate = spawn(&mut world, &database, "Frigate", 1);
+    let gunboat = spawn(&mut world, &database, "Gunboat", 2);
+    world.time += 1.0 / 30.0;
+    world.damage(&database, frigate, 10.0, &Hit { from: Some(gunboat), ..ion() });
+    assert_eq!((world.units[0].hurt_by_next, world.units[0].health), (Some(5.033_333_333_333_333), 390.0));
+}
+
+#[test]
+fn a_team_hears_of_an_attack_on_its_station_once_in_30_seconds() {
+    let database = database();
+    let mut world = world(&database, vec![object("Station", 1, 0)], Some(0));
+    world.damage(&database, 1, 10.0, &ion());
+    world.time += 30.0;
+    world.damage(&database, 1, 10.0, &ion());
+    assert_eq!((world.events.len(), world.base_alerts.as_slice()), (1, &[(0, 0.0)][..]));
+    world.time += 0.5;
+    world.damage(&database, 1, 10.0, &ion());
+    assert_eq!(world.events, [Event::BaseAttacked { unit: 1 }, Event::BaseAttacked { unit: 1 }]);
+    assert_eq!((world.base_alerts.as_slice(), world.units[0].health), (&[(0, 30.5)][..], 970.0));
+}
