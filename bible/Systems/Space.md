@@ -479,15 +479,16 @@ does.
   reach (as ordered, else 0.9 of its weapons' reach past the target's hit radius, no nearer than its least attack
   distance), chasing a target that moves half its weapons' reach. There it faces its target and has reached it while it
   stays between its least attack distance and its weapons' reach past the hit radius. A guard ends where the unit it
-  guards is dead, else keeps within 120 past the two's radii (60 for a radius of none), or 30 of a point, of its spot:
-  where that unit moves and it is within reach, the unit's own point, followed at no more than twice its speed and 20 at
-  least; else where it found that unit, found again once that unit is out of reach of it (half the type's longest attack
-  distance, or its weapons' reach, or 800, and no more than Space_Guard_Range, 750). An idle ship keeps the place its
-  order found it as its home: armed, no structure and with a target, it chases a target beyond 0.8 of its reach and
-  within its reach past the type's idle chase range of home (stretched where the target is after it) to within 0.7 of
-  its reach, where its type stops for targets on a move; with no target and no goal, it goes home once it strays 150
-  from it. A guard at its spot, an attack move halted and an idle ship not chasing face their target only where the ship
-  turns to targets by itself: it has no hardpoints, or Auto_Rotate_For_Space_Targeting says every ship does.
+  guards is dead or gone from the battle, else keeps within 120 past the two's radii (60 for a radius of none), or 30 of
+  a point, of its spot: where that unit moves and it is within reach, the unit's own point, followed at no more than
+  twice its speed and 20 at least; else where it found that unit, found again once that unit is out of reach of it (half
+  the type's longest attack distance, or its weapons' reach, or 800, and no more than Space_Guard_Range, 750). An idle
+  ship keeps the place its order found it as its home: armed, no structure and with a target, it chases a target beyond
+  0.8 of its reach and within its reach past the type's idle chase range of home (stretched where the target is after
+  it) to within 0.7 of its reach, where its type stops for targets on a move; with no target and no goal, it goes home
+  once it strays 150 from it. A guard at its spot, an attack move halted and an idle ship not chasing face their target
+  only where the ship turns to targets by itself: it has no hardpoints, or Auto_Rotate_For_Space_Targeting says every
+  ship does.
 - **Steering.** Its speed is its type's, by its bonuses and mods, Engines_Disabled_Speed_Modifier with no engine
   standing and its order's pace. It steers by the path finder's next point, at that leg's speed; where it gives none, or
   one outside the map, straight for its goal, but where it gives none past the last point of a route onto a move's

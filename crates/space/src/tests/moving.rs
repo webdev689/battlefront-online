@@ -16,6 +16,12 @@ const UNITS: &str = r#"<Units>
 <Targeting_Max_Attack_Distance>400</Targeting_Max_Attack_Distance><Idle_Chase_Range>300</Idle_Chase_Range></SpaceUnit>
 <SpaceUnit Name="Chaser"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
 <Max_Speed>2</Max_Speed><Targeting_Max_Attack_Distance>400</Targeting_Max_Attack_Distance><Idle_Chase_Range>300</Idle_Chase_Range></SpaceUnit>
+<SpaceUnit Name="Sniper"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
+<Max_Speed>2</Max_Speed><Targeting_Max_Attack_Distance>400</Targeting_Max_Attack_Distance>
+<Targeting_Min_Attack_Distance>500</Targeting_Min_Attack_Distance></SpaceUnit>
+<SpaceUnit Name="Stalker"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
+<Max_Speed>2</Max_Speed><Targeting_Max_Attack_Distance>400</Targeting_Max_Attack_Distance>
+<Idle_Chase_Range>300</Idle_Chase_Range><Autonomous_Move_Extension_Vs_Attacker>500</Autonomous_Move_Extension_Vs_Attacker></SpaceUnit>
 <SpaceUnit Name="Hunter"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
 <Max_Speed>2</Max_Speed><Unit_Abilities_Data SubObjectList="Yes"><Unit_Ability><Type>HUNT</Type>
 <Active_By_Default>Yes</Active_By_Default></Unit_Ability></Unit_Abilities_Data></SpaceUnit>

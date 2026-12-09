@@ -1,6 +1,6 @@
 //! Ships' orders and movement at their edges, on the database of `moving.rs`; every value expected is the reference's
-//! own `World`'s, its `setOrder` and `updateShip` run on the same units, with `updateBegin`'s filing for the path finder
-//! before each.
+//! own `World`'s, its `setOrder` and `updateShip` run on the same units, with `updateBegin`'s filing for the path
+//! finder before each.
 
 use std::f64::consts::FRAC_PI_2;
 
@@ -215,4 +215,107 @@ fn a_structures_obstacle_stands_off_its_centre_by_its_offset() {
     let round = [565.063_556_493_004_2, -142.001_659_482_170_9, -0.514_329_868_622_240_7, 60.0, 0.0];
     assert_eq!(route_past("Ledge"), (Some((12, [858.263_132_027_204_4, -307.676_178_925_121])), round));
     assert_eq!(route_past("Rock"), (None, [598.8, 0.0, 0.0, 60.0, 0.0]));
+}
+
+#[test]
+fn an_attack_closes_no_nearer_than_its_least_attack_distance_past_the_targets_hit_radius() {
+    let database = database_with("");
+    let mut world = world(&database);
+    let sniper = unit(&mut world, &database, "Sniper", 1, [0.0; 3]);
+    let target = unit(&mut world, &database, "Cruiser", 2, [2000.0, 0.0, 0.0]);
+    world.set_order(sniper, attack(world.units[target].id), false);
+    steps(&mut world, &database, sniper, 400);
+    assert_eq!((world.units[target].hit_radius, world.units[sniper].engage_range), (20.0, 400.0));
+    assert_eq!(state(&world, sniper), [1_482.249_564_102_819_5, 0.0, 0.0, 0.0, 0.0]);
+}
+
+#[test]
+fn a_chase_looks_for_a_new_way_once_its_target_has_moved_half_its_reach_and_150_at_least() {
+    let database = database_with("");
+    let mut world = world(&database);
+    let cruiser = unit(&mut world, &database, "Cruiser", 1, [0.0; 3]);
+    let target = unit(&mut world, &database, "Cruiser", 2, [3000.0, 0.0, 0.0]);
+    world.units[cruiser].engage_range = 1000.0;
+    world.set_order(cruiser, attack(world.units[target].id), false);
+    steps(&mut world, &database, cruiser, 6);
+    world.units[target].y = 300.0;
+    steps(&mut world, &database, cruiser, 1);
+    let route = world.paths.route(u64::from(world.units[cruiser].id)).unwrap();
+    assert_eq!((world.time, route.goal, route.check, route.again), (0.7, [3000.0, 0.0], 1.150_000_000_000_000_1, 0.6));
+    world.units[target].y = 700.0;
+    steps(&mut world, &database, cruiser, 1);
+    assert_eq!((world.time, route_goal(&world, cruiser)), (0.799_999_999_999_999_9, Some([3000.0, 700.0])));
+    let after = [
+        40.563_057_383_277_62,
+        1.812_666_030_275_436,
+        0.205_348_023_469_802_16,
+        59.485_882_452_109_06,
+        0.104_719_755_119_659_77,
+    ];
+    assert_eq!(state(&world, cruiser), after);
+}
+
+#[test]
+fn a_guard_at_its_spot_faces_its_target_where_it_turns_to_targets_by_itself() {
+    let database = database_with("");
+    let mut world = world(&database);
+    let cruiser = unit(&mut world, &database, "Cruiser", 1, [0.0; 3]);
+    let charge = unit(&mut world, &database, "Cruiser", 3, [100.0, 0.0, 0.0]);
+    let enemy = unit(&mut world, &database, "Cruiser", 2, [0.0, 500.0, 0.0]);
+    world.set_order(cruiser, Order { target: Some(world.units[charge].id), ..Order::of(OrderKind::Guard) }, false);
+    world.units[cruiser].target = Some(world.units[enemy].id);
+    steps(&mut world, &database, cruiser, 5);
+    let turned = [0.0, 0.0, 0.174_532_925_199_432_95, 0.0, 0.116_355_283_466_288_65];
+    assert_eq!((state(&world, cruiser), world.units[cruiser].guard_at), (turned, Some([100.0, 0.0])));
+}
+
+#[test]
+fn an_idle_ship_chases_a_target_after_it_out_to_its_types_stretch_past_its_chase_range() {
+    let database = database_with("");
+    let mut world = world(&database);
+    let stalker = unit(&mut world, &database, "Stalker", 1, [0.0; 3]);
+    let target = unit(&mut world, &database, "Cruiser", 2, [1000.0, 0.0, 0.0]);
+    world.units[stalker].has_weapons = true;
+    world.units[stalker].target = Some(world.units[target].id);
+    world.units[target].target = Some(world.units[stalker].id);
+    steps(&mut world, &database, stalker, 1);
+    let chasing = [0.360_000_000_000_000_04, 0.0, 0.0, 3.6, 0.0];
+    assert_eq!((state(&world, stalker), route_goal(&world, stalker)), (chasing, Some([1000.0, 0.0])));
+    assert!(world.units[stalker].going);
+    world.units[target].target = None;
+    steps(&mut world, &database, stalker, 1);
+    assert_eq!(state(&world, stalker), [0.360_000_000_000_000_04, 0.0, 0.0, 0.0, 0.0]);
+    assert!(!world.units[stalker].going);
+}
+
+#[test]
+fn a_ship_past_a_routes_last_point_heads_on_along_its_facing_without_braking_for_it() {
+    let database = database_with("");
+    let mut world = world(&database);
+    let barge = unit(&mut world, &database, "Barge", 1, [0.0; 3]);
+    world.set_order(barge, Order { face: Some(FRAC_PI_2), ..moving_to(2000.0, 0.0) }, false);
+    let mut count = 0;
+    while world.units[barge].order.kind == OrderKind::Move && count < 6000 {
+        steps(&mut world, &database, barge, 1);
+        count += 1;
+    }
+    let after = [1_984.837_165_001_367_8, 1.678_117_131_158_848, 1.564_389_297_097_721_8, 10.65, 0.0];
+    assert_eq!((count, state(&world, barge)), (392, after));
+}
+
+#[test]
+fn a_hunts_search_is_over_within_400_of_its_point() {
+    let database = database_with("");
+    let mut world = world(&database);
+    let hunter = unit(&mut world, &database, "Hunter", 1, [0.0; 3]);
+    world.use_ability(&database, world.units[hunter].id, "HUNT", true, None).unwrap();
+    steps(&mut world, &database, hunter, 1);
+    let [x, y] = world.units[hunter].order.point.unwrap();
+    assert_eq!([x, y], [11_848.276_347_387_582, -6_489.264_642_354_101]);
+    let ship = &mut world.units[hunter];
+    (ship.x, ship.y, ship.speed, ship.hunt_timer) = (x - 350.0, y, 0.0, 0.05);
+    steps(&mut world, &database, hunter, 1);
+    let order = world.units[hunter].order;
+    assert_eq!(order.point, Some([-6_306.039_297_487_587, -9_075.518_400_408_328]));
+    assert_eq!(order.check, Some([11_498.276_347_387_582, -6_489.264_642_354_101, 0.2]));
 }
