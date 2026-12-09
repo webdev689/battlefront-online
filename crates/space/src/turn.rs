@@ -33,6 +33,13 @@ impl World {
                 if unit.hurt_by_next.is_some_and(|next| self.time >= next) {
                     self.decay_attackers(database, place);
                 }
+                // `shiftHistory`: a fighter's moves shift its own, in their slice.
+                let unit = &mut self.units[place];
+                let now = [unit.x, unit.y, unit.z];
+                let [last, _] = *unit.history.get_or_insert([now, [f64::NAN; 3]]);
+                if !unit.is_fighter {
+                    unit.history = Some([now, last]);
+                }
                 self.update_unit(database, place, dt);
             }
             place += 1;
@@ -90,8 +97,15 @@ impl World {
             }
         }
         let unit = &self.units[place];
-        if unit.is_mobile && !unit.is_fighter {
+        if unit.is_fighter {
+            return;
+        }
+        if unit.is_mobile {
             self.update_ship(database, place, dt);
+        }
+        self.update_weapons(database, place, dt);
+        if self.units[place].weapon.is_some() {
+            self.update_turret(database, place, dt);
         }
     }
 

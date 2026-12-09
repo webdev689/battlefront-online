@@ -10,7 +10,9 @@ use xml::{Database, Object, PrioritySets};
 
 use crate::bonuses::BonusHolder;
 use crate::events::{Event, Interdictor, Respawn, Reveal};
+use crate::launch::Shot;
 use crate::scan::ScanAhead;
+use crate::shots::ShotStore;
 use crate::sides::{Player, PlayerSetup, Team};
 use crate::unit::{Making, Unit};
 use crate::unit_grid::UnitGrid;
@@ -94,6 +96,11 @@ pub struct World {
     pub next_order: u64,
     pub paths: paths::Pathfinder,
     pub solid: Vec<usize>,
+    /// The shots in flight, in the order fired (`projectiles`), the rows of the store that holds where each is
+    /// (`shots`), and the number the next takes, from 1 in each world (the reference counts across worlds).
+    pub projectiles: Vec<Shot>,
+    pub shots: ShotStore<i32>,
+    pub next_shot: u64,
     /// The team that won, once one has.
     pub winner: Option<i32>,
     /// What has happened, in order, for the room to take.
@@ -144,6 +151,9 @@ impl World {
             next_order: 0,
             paths: paths::Pathfinder::read(&database.constants()),
             solid: Vec::new(),
+            projectiles: Vec::new(),
+            shots: ShotStore::new(),
+            next_shot: 1,
             winner: None,
             events: Vec::new(),
         })

@@ -409,6 +409,8 @@ fn a_blast_charges_then_multiplies_its_damage_once_and_a_passive_defense_comes_i
     assert_eq!(unit(&world, blaster).mods, Mods::default());
     let mut world = self::world(&database);
     let blaster = spawn(&mut world, &database, "Blaster", 1, 0.0);
+    // Held fire keeps its gun from counting down and looking for targets of its own.
+    unit_mut(&mut world, blaster).hold_fire = true;
     assert_eq!(using(&mut world, &database, blaster, "BLAST", true, None), None);
     turn(&mut world, &database, 0.5, 4);
     assert_eq!(unit(&world, blaster).hardpoints[0].cooldown, 0.0);
