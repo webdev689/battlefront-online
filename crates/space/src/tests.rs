@@ -7,6 +7,7 @@ mod bonuses;
 mod damage;
 mod fighter_decide;
 mod fighter_flight;
+mod firing;
 mod hit_grid;
 mod moving;
 mod moving_edges;

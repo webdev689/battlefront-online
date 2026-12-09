@@ -526,6 +526,68 @@ Claude's calls, for the owner to change:
 - A ship's turn slowdown is read from the database each time, where the reference keeps it on the unit once read: the
   same, as a battle's database does not change.
 
+## The world: weapons and the shots they launch
+
+`update_weapons` and `update_turret` are the world's `updateWeapons` and `updateTurret` in `sim.js`, with
+`hardpointTarget`, `aimHardpoint`, `orderHp`, `pickHardpoint`, `nearestHp`, `canBear`, `bearsFrom`, `arcOf`, `inArc`,
+`restricted`, `placeOnUnit`, `canShoot` and `spendShot`; `launch`, `fire_hardpoint` and `fire_point` are its `launch`,
+`fireHardpoint` and `firePoint`, with `leadOf`, `velocityOf`, `fixedScatter` and `shotDamage`. The ion cannon and lucky
+shots of `abilities.js` launch through `launch`.
+
+- **A unit's turn** (`updateSome`, `updateUnit`): as it begins, every unit but a fighter keeps where it was at its last
+  two turns (`shiftHistory`), which shots lead by; after its movement, a unit of a player, a fighter aside, fires its
+  hardpoints, then its own weapon where it has one. None fires while it is cloaked or holds its fire.
+- **Arcs.** A hardpoint bears on a unit it is not kept from (its size class or one of its type's categories among
+  Fire_Category_Restrictions) that is within its reach to the unit's edge and not within its least reach, with the
+  unit, or a live hardpoint of it, in its arc: a turret's, as far as it turns either way; else half its cone across and
+  half its height up, from the unit's pose, its pitch then its bank undone.
+- **Targets.** A hardpoint fired only where a player sets it (Requires_Manual_Target_Assignment) fires at the unit set
+  while that lives and it bears on it. Otherwise it fires at its unit's attack's target, where that is the unit's target
+  and it bears on it; else, where the unit may open fire and the hardpoint may now, the unit it held while it still
+  bears on it and ranks first or it is not yet time to look again; else, once each half second, the enemy its unit
+  lists of the best rank, the nearest among them, within its reach to the enemy's edge, that it bears on. Whether it may
+  now is as its rules say, while idle and while attacking (Allow_Opportunity_Fire_When_Idle, _When_Targeting), for a
+  player's hardpoint and one that recharges beyond Hardpoint_Recharge_Cutoff_For_Opportunity_Fire (3 seconds); an
+  AI's quicker one may whatever they say. An attack on a unit whose hardpoints carry its health aims at the hardpoint of
+  it its priority set picks, of those that may fall: of the kinds it names first by its order, else the nearest on the
+  plane; let go of past the hardpoint's reach and 40. Shots at such a unit otherwise aim at its nearest targetable one.
+- **Volleys.** Between volleys a hardpoint recharges, between its least and most recharge, by its unit's weapon delay
+  and its abilities' recharge delays, over its fire rate; finding no target, it looks again in a quarter to half a
+  second. Its pulses fire a delay apart, by its abilities' delays: each at its target while that lives and it bears on
+  it, else at another it would pick now; one that fires at neither waits for the next turn. A volley over lets go of
+  the target a player set.
+- **A unit's own weapon** fires at its target while that is within its reach to its edge, else, where it may open fire,
+  at the nearest enemy it lists so, and aims there. Recharged, with a target and the energy for a shot, it fires its
+  pulses a delay apart, each paying its energy where launched; a pulse that finds the energy short waits.
+- **Launching.** A shot is aimed at the hardpoint given, else, where the target's hardpoints carry its health, the one
+  the shooter's priority set picks. It leads its target where they would meet within the projectile's flight and the
+  target's size: round the circle of the target's last two places where it has them, else straight on as it moves; one
+  that must stay in its hardpoint's arc is not fired where its aim falls out of it. It strays as its gun's inaccuracy
+  for the target's categories says, scaled by its distance over the shooter's reach, or as the shooter's fixed scatter
+  says, where its category strays (all but missiles, bombs, static and cluster bombs and light sabers). A bomb sets off
+  along its shooter's heading, and one fired ahead along that way, straying none. It flies its range, else its
+  projectile's, past the target's size and the height between them; its damage is the hardpoint's, else the
+  projectile's, else its blast's, by the shooter's damage bonus and mods and the multiplier given. A missile homes on a
+  point off its target's centre, held in the target's own frame; a rocket flies its path. A unit that shows itself
+  firing is shown to its target's team.
+
+What comes with later slices: the shots' flight and hits (`updateProjectiles`), and the shots abilities fire at points
+and the blasts they set off (`launchPoint`, `detonate`), until then none; with models, where hardpoints sit, their fire
+bones, turrets that turn and units' muzzles (until then a hardpoint sits and fires at its unit's centre, and a unit's
+own weapon from half its height up); with commands, a hardpoint a player sets (`assignManual`, and the player's wait
+before setting another) and the hardpoint of a target a player aims at; gunners, pilots, direct control and a
+captained ship firing over its deck; the priority sets the AI's plans give; and fighters' firing, their own places'
+shift and the squadron leader that alone fires a squadron's lucky shot. What only draws or sounds a shot, and hiding it
+under a viewer's fog, are the client's.
+
+Claude's calls, for the owner to change:
+
+- Shots are numbered from 1 in each world, where the reference counts on across every world it runs; the comparison
+  compares them from the first of each case.
+- A fighter's place before last is held as not a number until fighters' moves shift it, where the reference leaves it
+  unset: shots lead by it alike.
+- The ion options a launch may take are not ported: no launch in space sets them.
+
 ## Checked
 
 20,300 random grids through the reference's own `hitgrid.js`: play areas of every size, a cell wide, none and

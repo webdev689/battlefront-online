@@ -243,9 +243,9 @@ impl World {
 
     /// The unit a hardpoint fires at (`hardpointTarget`), by its place. One fired only where a player sets it bears on
     /// the unit set, while that lives. Otherwise the unit's attack's target, where it is the unit's target and the
-    /// hardpoint bears on it; else, where the unit may open fire and the hardpoint may now (as its rules say, or an AI's
-    /// that recharges within the cutoff), the unit it held while that bears on it and ranks first or it is not yet
-    /// time to look again; else, once each half second, the best of the enemies the unit lists that it bears on.
+    /// hardpoint bears on it; else, where the unit may open fire and the hardpoint may now (as its rules say, or an
+    /// AI's that recharges within the cutoff), the unit it held while that bears on it and ranks first or it is not
+    /// yet time to look again; else, once each half second, the best of the enemies the unit lists that it bears on.
     pub(crate) fn hardpoint_target(&mut self, database: &Database, place: usize, which: usize) -> Option<usize> {
         let live =
             |world: &Self, id: Option<u32>| id.and_then(|id| world.place_of(id)).filter(|&at| !world.units[at].dead);
@@ -257,7 +257,8 @@ impl World {
         if hardpoint.rules.is_some_and(|rules| rules.manual) {
             let manual = live(self, hardpoint.manual);
             if manual.is_none() && hardpoint.manual.is_some() {
-                self.units[place].hardpoints[which].manual = None;
+                let hardpoint = &mut self.units[place].hardpoints[which];
+                (hardpoint.manual, hardpoint.manual_by) = (None, None);
             }
             return manual.filter(|&manual| bears(self, manual));
         }

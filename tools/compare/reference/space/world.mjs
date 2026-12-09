@@ -7,14 +7,15 @@
 // abilities used, units ordered (`setOrder`, with orders queued after), held from fire and calmed, sight worked out,
 // units shown by their firing and the unit grid looked through; after each step every unit with statuses written with
 // them and the mods they set, and after each turn and look about every unit's sight, scan and place; and every unit
-// with its combat modifiers, abilities, statuses, sight, scan and movement, player and team written with the world's
-// events, what abilities left on the world, the holders of bonuses, what the grid found and the random stream's
-// draws. A turn is `updateSome` with what `updateBegin` and `updateEnd` do about it that is ported: interdictors
-// cleared, the unit grid filed (its lines copied here), the scans due gathered (`ScanAhead`), the reveals ended
-// dropped, the units in ships' way filed for the path finder, run as its lockstep mode runs it (`deterministic`),
-// and sight worked out every quarter second. No type is a squadron or company, which come with their slices; firing,
-// the units a station keeps, and the projectiles, blasts and swarms abilities set off do nothing, as they come with
-// theirs. The world's effects and sounds go nowhere.
+// with its combat modifiers, abilities, statuses, sight, scan, movement and firing, player and team written with the
+// world's events, what abilities left on the world, the holders of bonuses, what the grid found, the shots launched
+// and the random stream's draws; after each turn, what each unit's hardpoints and weapon fired. A turn is `updateSome`
+// with what `updateBegin` and `updateEnd` do about it that is ported: interdictors cleared, the unit grid filed (its
+// lines copied here), the scans due gathered (`ScanAhead`), the reveals ended dropped, the units in ships' way filed
+// for the path finder, run as its lockstep mode runs it (`deterministic`), and sight worked out every quarter second.
+// No type is a squadron or company, which come with their slices; the units a station keeps, and the shots abilities
+// fire at points, the blasts they set off and their swarms, do nothing, as they come with theirs, and shots launched
+// stay where they set off, their flight coming with its slice. The world's effects and sounds go nowhere.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, write } from '../common.mjs';
@@ -384,9 +385,9 @@ const shotOf = (w, first) => p => {
     };
   return { id: s.id[r] - first, def: p.def.name, cat: p.cat, target: id(p.target), targetHp: hpOf(p.targetHp),
     team: id(p.team), owner: id(p.owner), from: id(p.from), damageType: p.damageType,
-    row: { kind: s.kind[r] === SHOT_PLAIN ? 'plain' : 'general', team: id(s.team[r]), flags: [!!s.dead[r], !!s.hidden[r],
-      !!s.homingFlag[r]], numbers: encoded([s.x[r], s.y[r], s.z[r], s.vx[r], s.vy[r], s.vz[r], s.age[r], s.flown[r],
-      s.speed[r], s.reach[r], s.life[r]]) },
+    row: { kind: s.kind[r] === SHOT_PLAIN ? 'plain' : 'general', team: id(s.team[r]),
+      flags: [!!s.dead[r], !!s.hidden[r], !!s.homingFlag[r]], numbers: encoded([s.x[r], s.y[r], s.z[r], s.vx[r],
+      s.vy[r], s.vz[r], s.age[r], s.flown[r], s.speed[r], s.reach[r], s.life[r]]) },
     flags: [!!p.shields, !!p.hull, !!p.homing],
     numbers: encoded([p.ox, p.oy, p.oz, p.sx, p.sy, p.sz, p.aim.x, p.aim.y, p.aim.z, p.fall, p.damage, p.mult,
       p.blastRange, p.blastDamage, p.turn, p.scan]),
@@ -533,7 +534,8 @@ for (let made = 0; made < Number(given.count); made++) {
     tally.aimedAtHardpoints += w.projectiles.filter(p => p.targetHp).length;
     for (const u of w.units) {
       tally.aiming += u.hardpoints.filter(h => h.target).length;
-      tally.pulsing += u.hardpoints.filter(h => h.pulsesLeft > 0).length + (u.weapon && u.weapon.pulsesLeft > 0 ? 1 : 0);
+      tally.pulsing += u.hardpoints.filter(h => h.pulsesLeft > 0).length;
+      tally.pulsing += u.weapon && u.weapon.pulsesLeft > 0 ? 1 : 0;
     }
     for (const name of ['healed', 'captured', 'neutralised']) tally[name] += events.filter(e => e.name === name).length;
     tally.earning += w.units.filter(u => u.income && u.income.rate).length;

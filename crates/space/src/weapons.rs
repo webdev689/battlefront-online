@@ -29,7 +29,8 @@ impl World {
     /// fires, in the modes its unit's abilities allow, fires its pulses a delay apart; between volleys it recharges,
     /// then picks a target ([`World::hardpoint_target`]), waiting a quarter to half a second where it finds none, and
     /// aims at it. A pulse fires at its target where that lives and it bears on it, else at the target it would pick
-    /// now where that is another; a pulse that fires at neither waits for the next turn.
+    /// now where that is another; a pulse that fires at neither waits for the next turn. A volley over lets go of the
+    /// target a player set the hardpoint on.
     pub fn update_weapons(&mut self, database: &Database, place: usize, dt: f64) {
         let unit = &self.units[place];
         if unit.cloaked || unit.hold_fire {
@@ -91,7 +92,9 @@ impl World {
                 let recharge = rand(&mut self.random, hardpoint.recharge_min, hardpoint.recharge_max);
                 let delay = recharge_delay(hardpoint.delays.as_ref(), &modes);
                 hardpoint.cooldown = recharge * mods.weapon_delay * delay / bonus.fire_rate;
-                hardpoint.manual = None;
+                if hardpoint.manual_by.take().is_some() {
+                    hardpoint.manual = None;
+                }
             }
         }
     }

@@ -45,7 +45,8 @@ const TAGS = ['SpaceUnit', 'StarBase', 'starbase', 'SpaceStructure', 'UniqueUnit
 const HARDPOINT_NUMBERS = ['Health', 'Projectile_Damage', 'Fire_Weapon_Delay_Normal'];
 // How hardpoints and weapons fire: numbers that let them fire in a few seconds of turns more often than not, and now
 // and then odd ones.
-const FIRING = [['Fire_Range_Distance', ['400', '800', '1500', '3000']], ['Fire_Min_Range_Distance', ['0', '100', '300']],
+const FIRING = [['Fire_Range_Distance', ['400', '800', '1500', '3000']],
+  ['Fire_Min_Range_Distance', ['0', '100', '300']],
   ['Fire_Cone_Width', ['30', '90', '180', '360', '0']], ['Fire_Cone_Height', ['20', '90', '180', '0']],
   ['Turret_Rotate_Extent_Degrees', ['30', '90', '180']], ['Fire_Min_Recharge_Seconds', ['0.5', '1', '2', '0']],
   ['Fire_Max_Recharge_Seconds', ['1', '2', '4']], ['Fire_Pulse_Count', ['1', '2', '3']],
@@ -87,9 +88,9 @@ const UNIT_FLAGS = ['Disregard_Space_Layer_For_Guard_Attack_Move', 'Collidable_B
 const MODS = ['COMBAT_MOD_DEFENSE', 'Combat_Mod_Damage', 'COMBAT_MOD_HEALTH', 'COMBAT_MOD_SHIELD', 'COMBAT_MOD_ENERGY',
   'COMBAT_MOD_SPEED', 'COMBAT_MOD_FIRE_RATE', 'COMBAT_MOD_SIGHT', 'COMBAT_MOD_FIRE_RANGE', 'COMBAT_MOD_NONE'];
 const ARMORS = ['Armor_Frigate', 'Armor_Capital', 'Armor_Default', 'Shield_Frigate', 'Shield_Default'];
-const PROJECTILE_NUMBERS = ['AI_Combat_Power', 'Projectile_Damage', 'Projectile_Blast_Area_Range', 'Projectile_Blast_Area_Damage',
-  'Max_Rate_Of_Turn', 'Projectile_Max_Scan_Range', 'Projectile_Max_Lifetime', 'Projectile_Rocket_Straight_Distance',
-  'Projectile_Rocket_Curve_Distance', 'Projectile_Rocket_Curve_Offset'];
+const PROJECTILE_NUMBERS = ['AI_Combat_Power', 'Projectile_Damage', 'Projectile_Blast_Area_Range',
+  'Projectile_Blast_Area_Damage', 'Max_Rate_Of_Turn', 'Projectile_Max_Scan_Range', 'Projectile_Max_Lifetime',
+  'Projectile_Rocket_Straight_Distance', 'Projectile_Rocket_Curve_Distance', 'Projectile_Rocket_Curve_Offset'];
 // How shots fly: their categories, some padded or of no category, and their speeds, now and then none.
 const PROJECTILE_CATEGORIES = ['Missile', 'MISSILE', ' missile ', 'Bomb', 'Rocket', 'Mptl_Rocket', 'Laser', 'Laser',
   'Cluster_Bomb', 'Grenade', 'Default', 'Static_Bomb', 'Light_Saber', 'Other', ''];

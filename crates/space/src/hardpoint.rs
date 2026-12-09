@@ -64,8 +64,10 @@ pub struct Hardpoint {
     /// The unit it aims at, and the hardpoint of that unit, by number and place (`target`, `targetHp`).
     pub target: Option<u32>,
     pub target_hardpoint: Option<(u32, usize)>,
-    /// The unit a player set it on, where it fires only where set (`manual`): commands come with their slice.
+    /// The unit it fires at only, where it fires only where set (`manual`), and the player who set it there
+    /// (`manualBy`), by number: commands, and a player's wait to set another, come with their slice.
     pub manual: Option<u32>,
+    pub manual_by: Option<i32>,
     /// When it fires at will, as first needed (`rules`), and when it next looks for a target of its own (`lookAt`).
     pub rules: Option<FireRules>,
     pub look_at: Option<f64>,
@@ -160,6 +162,7 @@ impl Hardpoint {
             target: None,
             target_hardpoint: None,
             manual: None,
+            manual_by: None,
             rules: None,
             look_at: None,
         }
