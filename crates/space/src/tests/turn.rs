@@ -30,6 +30,17 @@ const UNITS: &str = r#"
       <Applicable_Unit_Categories>All</Applicable_Unit_Categories></Force_Healing_Ability>
   </Abilities>
 </SpaceUnit>
+<SpaceUnit Name="Hastener">
+  <Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
+  <Abilities SubObjectList="Yes">
+    <Income_Stream_Mod_Ability Name="Quick"><Interval_Multiplier>0.5</Interval_Multiplier>
+      <Stacking_Category>D</Stacking_Category><Target_Stream_Source>Mine</Target_Stream_Source>
+      <Initially_Enabled>Yes</Initially_Enabled></Income_Stream_Mod_Ability>
+    <Income_Stream_Mod_Ability Name="Plain"><Stacking_Category>D</Stacking_Category>
+      <Target_Stream_Source>Mine</Target_Stream_Source><Initially_Enabled>Yes</Initially_Enabled>
+    </Income_Stream_Mod_Ability>
+  </Abilities>
+</SpaceUnit>
 <SpaceUnit Name="Carrier">
   <Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>1000</Tactical_Health>
   <Shield_Points>300</Shield_Points><Shield_Refresh_Rate>30</Shield_Refresh_Rate>
@@ -426,6 +437,12 @@ fn income_takes_its_teams_upgrades_and_the_largest_of_each_category_its_side_giv
     assert_eq!(world.units[mine].income.unwrap().rate, Some(-39.0));
     let credits: Vec<f64> = world.players.iter().map(|player| player.stats.earned).collect();
     assert_eq!((credits, world.units[booster].health), (vec![-39.0, 0.0, -78.0], 20.0));
+    // A modifier that does not stretch the interval leaves its category's shortening as it is.
+    let mut world = self::world(&database);
+    let mine = spawn(&mut world, &database, "Mine", 1, 0.0);
+    spawn(&mut world, &database, "Hastener", 1, 0.0);
+    turn(&mut world, &database, 1.0, 1);
+    assert_eq!((world.units[mine].income.unwrap().rate, world.players[0].stats.earned), (Some(20.0), 20.0));
     // An enemy's modifiers, even those for all its allies, give nothing.
     let mut world = self::world(&database);
     let mine = spawn(&mut world, &database, "Mine", 1, 0.0);
