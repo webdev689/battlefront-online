@@ -53,6 +53,7 @@ const UNITS: &str = r#"<Units>
 <SpaceUnit Name="Ion"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Unit_Abilities_Data SubObjectList="Yes"><Unit_Ability>
 <Type>ION_CANNON_SHOT</Type><Projectile_Types_Override>Bolt</Projectile_Types_Override></Unit_Ability></Unit_Abilities_Data></SpaceUnit>
 <SpaceUnit Name="Ram"><Behavior>STARSHIP_LOCOMOTOR</Behavior><HardPoints>HP_Ram</HardPoints></SpaceUnit>
+<SpaceUnit Name="Fixed"><Behavior>STARSHIP_LOCOMOTOR</Behavior><HardPoints>HP_Fixed</HardPoints></SpaceUnit>
 <SpaceUnit Name="Thrower"><Behavior>STARSHIP_LOCOMOTOR</Behavior><HardPoints>HP_Stone</HardPoints></SpaceUnit>
 <SpaceUnit Name="Hulk"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
 <CategoryMask>Frigate, Capital</CategoryMask></SpaceUnit>
@@ -129,6 +130,8 @@ const HARDPOINTS: &str = r#"<HardPoints>
 <Turbo_Mode_Weapon_Delay_Multiplier>0.5</Turbo_Mode_Weapon_Delay_Multiplier></HardPoint>
 <HardPoint Name="HP_Ram"><Type>HARD_POINT_WEAPON_LASER</Type><Fire_Projectile_Type>Bolt</Fire_Projectile_Type><Fires_Forward>Yes</Fires_Forward>
 <Fire_Cone_Width>90</Fire_Cone_Width><Fire_Range_Distance>500</Fire_Range_Distance><Fire_Min_Recharge_Seconds>1</Fire_Min_Recharge_Seconds></HardPoint>
+<HardPoint Name="HP_Fixed"><Type>HARD_POINT_WEAPON_LASER</Type><Fire_Projectile_Type>Bolt</Fire_Projectile_Type>
+<Is_Turret>Yes</Is_Turret><Turret_Rotate_Extent_Degrees>0</Turret_Rotate_Extent_Degrees><Fire_Range_Distance>500</Fire_Range_Distance></HardPoint>
 <HardPoint Name="HP_Shield"><Type>HARD_POINT_SHIELD_GENERATOR</Type><Is_Targetable>No</Is_Targetable></HardPoint>
 <HardPoint Name="HP_Engine"><Type>HARD_POINT_ENGINE</Type></HardPoint>
 </HardPoints>"#;
@@ -254,6 +257,10 @@ fn arcs_hold_across_and_up_banked_pitched_and_turned() {
     let about =
         [[300.0, 290.0, 0.0], [300.0, 300.0, 0.0], [300.0, 320.0, 0.0], [-300.0, 0.0, 0.0], [300.0, 0.0, 290.0]];
     assert_eq!(about.map(|at| bears(&mut world, turret, at)), [true, true, false, false, true]);
+    // One that turns not at all still fires dead ahead at any height.
+    let fixed = unit(&mut world, &database, "Fixed", 1, [0.0; 3]);
+    assert_eq!(world.units[fixed].hardpoints[0].turret, 0.0);
+    assert_eq!([[300.0, 0.0, 50.0], [300.0, 10.0, 0.0]].map(|at| bears(&mut world, fixed, at)), [true, false]);
 }
 
 #[test]

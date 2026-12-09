@@ -768,3 +768,28 @@ a route's slow legs where the path finder's slow is within 1% of top speed and t
 along a facing past a route's last point where the path finder gives a point outside the map, where the last point is
 exactly the stop ahead, and where the ship would brake or turn for the point 1,000 ahead it steers by; and the group a
 ship's order moves, which keeps a route only where a search for a new order finds no way and no detour.
+
+25,000 random databases and setups through the reference's own `updateWeapons`, `updateTurret`, `hardpointTarget`,
+`aimHardpoint`, `canBear`, `fireHardpoint` and `launch` (`sim.js`) and the ion cannon and lucky shots of `useAbility`
+(`abilities.js`), made as the seventh slice's are with hardpoints' reach and least reach, cones across and up, turrets,
+recharges, pulses and their delays, fire rules and restrictions; units' own weapons and their energy per shot;
+inaccuracy tables, fixed scatter and the abilities that override it, and firing ahead; projectiles of every category
+(some none), speeds (some none), homing turns and scans, blasts and rocket paths; priority sets with hardpoint
+priorities and exclusions, the opportunity cutoff, and units held from firing. After each turn, each hardpoint's target
+and wait and the own weapon's; at the end, how each unit aims; and every shot launched: 33,996,380 checks over 5,310
+shots, no difference. Of 182 changes to the port, 159 were caught: 99 by the comparison (46 by its quick run), and 60
+more by the crate's tests alone, as few random cases reach them or none: an arc's bank and pitch undone, a turret's turn
+at its very edge and one that turns not at all, reach and least reach at their edges, and a hardpoint's restriction; a
+fallen hardpoint neither borne on nor picked, priority sets' hardpoint kinds, order, exclusions and ranks with their
+ties, and a target's hardpoint let go of past its reach and 40; the opportunity cutoff at its edge, a held target's rank,
+next look and bearing, a dead or far enemy, and ties with the held one; a lead's climb, its circle and its straight way,
+an aim that falls out of its arc, a shot fired ahead and its way, and the reach a shot flies; inaccuracy tables read in
+order and the widest, and abilities' scatter; a unit that shows itself firing; a pulse at a target it no longer bears
+on, and pulse delays and recharges by modes and weapon delay; the own weapon's nearest enemy, its wait without a target
+and its energy at cost; and lucky shots' multipliers. None of the 23 missed can change a result: 15 read where a
+hardpoint sits and faces, which is its unit's centre, ahead, until models (its place, facing, nearest, lead offset and
+the hardpoints a unit is borne on by); a yaw asked at a hardpoint's very place; a target's hardpoint let go of exactly
+at its reach and 40, which a target it bears on never reaches; a held target that is the attack's, which comes to that
+check only where it does not bear; a negative inaccuracy, which strays none either way; a hardpoint that cannot fall,
+never picked; an attack's reach looked for before the type's own, which equals it where given; aiming again at the
+hardpoint's own target, which fails the same way and draws nothing; and energy held to its cap, which it never passes.
