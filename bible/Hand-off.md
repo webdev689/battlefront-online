@@ -8,7 +8,7 @@ Where the port stands.
   and the Port Map, format, lints, tests, the WebAssembly build, and a quick run of the comparisons with the
   reference) and CI running it on every pull request and on `main`, with the reference checked out. The comparisons
   themselves, in `tools/compare`, run in full from a seed by `cargo xtask compare` ([[Porting]], step 6): so far
-  those of `paths`, of `js::number`, of space abilities' reading, of bounties and of the space world's first five
+  those of `paths`, of `js::number`, of space abilities' reading, of bounties and of the space world's first six
   slices.
 - `crates/meg`: an archive's index and its files, ported from `readMegIndex` in the reference's `tools/megfs.mjs`,
   with damaged archives refused rather than read past. Tested offline.
@@ -103,8 +103,11 @@ Where the port stands.
   points, fly-bys and upgrades, turns taken among the other steps, 21,932,576 checks. And the fifth, abilities in play
   (`useAbility`, `tickAbilities`, `addStatus`, `refreshMods`, and what hits and fallen hardpoints switch off): the same
   on 25,000 random databases and setups whose units use abilities of every kind ported, on and off, at enemies, units
-  and points, among turns and the other steps, their statuses compared after each step, 24,273,308 checks. Tested
-  offline.
+  and points, among turns and the other steps, their statuses compared after each step, 24,273,308 checks. And the
+  sixth, sight and the scan (the unit grid and its lookups, `updateVisibility` short of what the page is shown,
+  `firedOn`, `scan`, `holdScan` and `scanjobs.js`'s `ScanAhead`): the same on 25,000 random databases and setups with
+  targeting priority sets and fog, whose units scan in their turns and out of them, are ordered to attack, held from
+  fire and calmed, are shown by firing and looked for about points, 26,277,612 checks. Tested offline.
 - `crates/paths`, path search and routes ([[Paths]]), begun with the geometry the space search stands on, from
   `pathcore.js`: whether two ships' outlines meet along their steps, where a run meets the circle onto a final facing,
   the time to change speed, the states a search may spend, and the route read back from the search's nodes: the same
@@ -153,10 +156,11 @@ the crate next changes, and each new port brings its own.
    ported, and `bounty.js`. The objects' plan is [[Architecture]], The battle's objects: space first, the rows its world
    calls before it (`hitgrid.js`, `shots.js`, `fighterdecide.js`, `fighterflight.js`, `pathcore.js`, `pathfind.js`,
    `bounty.js` and the reading of `abilities.js`, all ported), then the world in slices, each checked against the
-   reference's headless battle thread run in Node (`space-world` in `tools/compare`). The first five, teams, players and
+   reference's headless battle thread run in Node (`space-world` in `tools/compare`). The first six, teams, players and
    spawning, then damage and kills, then bonuses, then a unit's own turn short of moving and firing, then abilities in
-   play, are done ([[Space]], The world); next is moving and firing, with the unit grid and the scan. Projectiles come
-   with firing, and with them what abilities set off ([[Space]], The world: abilities in play). Squadrons and companies,
+   play, then sight and the scan, are done ([[Space]], The world); next is moving and firing. Projectiles come with
+   firing, and with them what abilities set off and the shots that show their firer or home ([[Space]], The world:
+   abilities in play, sight and the scan). Squadrons and companies,
    the units a unit keeps and launches (`updateGarrison`) with them, the shape a unit takes from its model and what
    [[Space]] lists as coming with later slices (building, orders, a retreat's and a jump's cover, fields, ion storms)
    come with the slices that first need them. The world calls the path finder as `sim.js` does: `sync` once a step, just

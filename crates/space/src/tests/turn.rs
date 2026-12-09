@@ -658,16 +658,19 @@ fn units_that_fire_draw_their_next_scan_and_those_that_fly_by_their_next_sound()
     turn(&mut world, &database, 1.0, 1);
     let timers = |world: &World, place: usize| (world.units[place].scan_timer, world.units[place].fly_timer);
     assert_eq!(timers(&world, armed), (0.574_146_749_777_719_4, Some(1.932_291_952_893_138)));
-    assert_eq!(timers(&world, neutral), (0.154_569_637_612_439_7, Some(1.760_048_273_019_492_6)));
+    assert_eq!(timers(&world, neutral), (0.154_569_637_612_439_7, Some(1.693_810_494_616_627_7)));
+    // Its scan draws when it may next pick a target, after its next scan's wait.
+    assert_eq!(world.units[armed].pick_at, Some(2.095_006_034_127_436_6));
     turn(&mut world, &database, 1.5, 3);
-    assert_eq!(timers(&world, armed), (0.499_871_854_437_515_14, Some(1.451_246_950_775_385)));
-    assert_eq!(timers(&world, neutral), (0.154_569_637_612_439_7, Some(2.392_468_820_326_030_3)));
-    assert_eq!(world.random.draws(), 12);
+    assert_eq!(timers(&world, armed), (0.580_105_163_389_816_9, Some(2.392_468_820_326_030_3)));
+    assert_eq!(timers(&world, neutral), (0.154_569_637_612_439_7, Some(1.092_378_870_584_070_7)));
+    assert_eq!((world.units[armed].pick_at, world.random.draws()), (Some(6.643_757_862_737_402), 16));
+
     // A scan due the very moment the turn comes is drawn again.
     let mut world = self::world(&database);
     let armed = spawn(&mut world, &database, "Gunboat", 2, 0.0);
     world.units[armed].scan_timer = 1.0;
     turn(&mut world, &database, 1.0, 1);
     assert_eq!(timers(&world, armed), (0.462_905_651_191_249_5, Some(2.236_557_100_899_517_5)));
-    assert_eq!(world.random.draws(), 4);
+    assert_eq!((world.units[armed].pick_at, world.random.draws()), (Some(2.116_536_494_111_642_2), 5));
 }

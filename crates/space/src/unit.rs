@@ -11,7 +11,9 @@ use crate::abilities::{abilities, automatic_abilities};
 use crate::hardpoint::Hardpoint;
 use crate::income::IncomeModAbility;
 use crate::numbers::{STEPS_PER_SECOND, truthy};
+use crate::scan::Order;
 use crate::sides::{Adjust, Player};
+use crate::sight::{Sighting, Spotting};
 use crate::status::Status;
 use crate::unit_parts::{
     AbilityState, Bonus, Capture, Energy, Garrison, Heal, Hurt, Income, ModSource, Mods, Weapon, attach_abilities,
@@ -139,8 +141,20 @@ pub struct Unit {
     /// The timed changes put on it, in the order put on, and whether a stealth of its own hides it.
     pub statuses: Vec<Status>,
     pub cloaked: bool,
-    /// The unit an ability of its own is set on (`target`), by number.
+    /// The unit its scan or an ability of its own set it on (`target`), by number; what it is ordered to do; and the
+    /// enemies its last scan listed, by number, and when it may next pick a target (`pickAt`).
     pub target: Option<u32>,
+    pub order: Order,
+    pub enemies: Vec<u32>,
+    pub pick_at: Option<f64>,
+    /// Whether a script keeps it from opening fire and others from picking it (`noOpportunity`).
+    pub no_opportunity: bool,
+    /// The teams that see it now and those that ever have, as bits; when each other team last saw it, in the order
+    /// first seen; and the teams its firing showed it to (`seenBy`, `everSeenBy`, `lastSeen`, `spotted`).
+    pub seen_by: i32,
+    pub ever_seen_by: i32,
+    pub last_seen: Vec<Sighting>,
+    pub spotted: Vec<Spotting>,
     /// When an enemy's sensor jamming last reached it, -1 before any did (`jammedAt`).
     pub jammed_at: f64,
     /// Its place among the map's objects, where the map placed it.
@@ -287,6 +301,14 @@ impl Unit {
             statuses: Vec::new(),
             cloaked: false,
             target: None,
+            order: Order::Idle,
+            enemies: Vec::new(),
+            pick_at: None,
+            no_opportunity: false,
+            seen_by: 0,
+            ever_seen_by: 0,
+            last_seen: Vec::new(),
+            spotted: Vec::new(),
             jammed_at: -1.0,
             map_index: None,
             shield_down_timer: 0.0,

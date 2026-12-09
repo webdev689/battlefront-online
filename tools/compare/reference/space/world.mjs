@@ -3,17 +3,21 @@
 // (`spacebattleworker.js`) does, its steps that need no model, map or save copied here: teams, then players, then the
 // map's objects, then each team's main station. Then steps: units hit, killed and made, time passing, the map's
 // objects coming back, bounties bought, bonus sources offered, the step's turn for bonuses, story powers switched,
-// upgrades taking effect, projectiles' mods running out and, where units play abilities, their own turns (its
-// `updateSome`, interdictors cleared before as `updateBegin` clears them) and their abilities used, after each step
-// every unit with statuses written with them and the mods they set; and every unit with its combat modifiers, abilities
-// and statuses, player and team written with the world's events, what abilities left on the world, the holders of
-// bonuses and the random stream's draws. No type is a squadron or company, which
-// come with their slices; the scan, moving, firing, the units a station keeps, and the projectiles, blasts and swarms
-// abilities set off do nothing, as they come with theirs. The world's effects and sounds go nowhere.
+// upgrades taking effect, projectiles' mods running out and, where units play abilities, their own turns and their
+// abilities used, units ordered, held from fire and calmed, sight worked out, units shown by their firing and the unit
+// grid looked through; after each step every unit with statuses written with them and the mods they set, and after
+// each turn and look about every unit's sight and scan; and every unit with its combat modifiers, abilities,
+// statuses, sight and scan, player and team written with the world's events, what abilities left on the world, the
+// holders of bonuses, what the grid found and the random stream's draws. A turn is `updateSome` with what
+// `updateBegin` and `updateEnd` do about it that is ported: interdictors cleared, the unit grid filed (its lines
+// copied here), the scans due gathered (`ScanAhead`), the reveals ended dropped, and sight worked out every quarter
+// second. No type is a squadron or company, which come with their slices; moving, firing, the units a station keeps,
+// and the projectiles, blasts and swarms abilities set off do nothing, as they come with theirs. The world's effects
+// and sounds go nowhere.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, write } from '../common.mjs';
-import { constantsFile, factionFile, hardpointFile, setupOf, unitFile, useRandom } from './world-files.mjs';
+import { constantsFile, factionFile, hardpointFile, priorityFile, setupOf, unitFile, useRandom } from './world-files.mjs';
 
 const given = options();
 const random = new Random(given.seed);
@@ -32,6 +36,8 @@ const { seedSim, simRandomDraws, simRandomState } = await load('game/simrandom.j
 const { setTacticalRules } = await load('game/tacticalrules.js');
 const { MOD } = await load('game/combatmods.js');
 const { setBattlePower } = await load('game/battlepowers.js');
+const { ScanAhead } = await load('game/scanjobs.js');
+const { loadPrioritySets } = await load('game/priorities.js');
 const THREE = await load('../vendor/three/build/three.module.js');
 // Effects and sounds: whatever is asked of them, they do nothing.
 const nowhere = new Proxy({}, { get: () => () => undefined });
@@ -49,9 +55,10 @@ function setUp(m) {
   w.onEvent = (name, e) => events.push({ name, unit: id(e.unit ?? e.entity ?? e.pad), killer: id(e.killer),
     team: id(e.team), winner: id(e.winner), level: e.level === undefined ? null : encode(e.level),
     player: id(e.player), by: id(e.by), on: e.on ?? null });
-  w.scan = w.updateShip = w.updateWeapons = w.updateTurret = w.updateGarrison = () => {};
+  w.updateShip = w.updateWeapons = w.updateTurret = w.updateGarrison = () => {};
   w.launch = w.launchPoint = w.detonate = w.spawnSwarm = () => {};
   w.fog = !!m.fog;
+  w.fogLifted = m.fogLifted;
   w.autofire = m.autofire;
   w.skirmish = !!m.skirmish;
   w.campaign = !!m.campaign;
@@ -95,18 +102,82 @@ function setUp(m) {
   events.length = 0;
   const made = [],
     uses = [],
-    held = [];
+    held = [],
+    looks = [],
+    scans = [];
   m.afterwards.forEach((step, index) => {
-    made.push(...take(w, step, byId, uses));
+    made.push(...take(w, step, byId, uses, looks));
     for (const u of w.units)
       if (u.statuses.length)
         held.push({ step: index, unit: u.id, statuses: u.statuses.map(status), abilityMods: abilityMods(u) });
+    if (step.turn !== undefined || step.sight || step.scan !== undefined) scans.push({ step: index, units: w.units.map(scanned) });
   });
-  return { w, made, events, uses, held };
+  return { w, made, events, uses, held, looks, scans };
+}
+
+// The unit grid as `updateBegin` files it, its lines copied.
+function fileUnits(w) {
+  const units = w.units;
+  const ug = w.unitGrid || (w.unitGrid = new Map());
+  for (const l of ug.values()) l.length = 0;
+  let hitReach = 0;
+  const cells = w.unitGridCells;
+  cells.minX = cells.minY = Infinity;
+  cells.maxX = cells.maxY = -Infinity;
+  for (let i = 0; i < units.length; i++) {
+    const o = units[i];
+    o.gridAt = i;
+    if (o.dead) continue;
+    if (o.hitRadius > hitReach) hitReach = o.hitRadius;
+    const cellX = Math.floor(o.x / 1024),
+      cellY = Math.floor(o.y / 1024);
+    if (cellX < cells.minX) cells.minX = cellX;
+    if (cellX > cells.maxX) cells.maxX = cellX;
+    if (cellY < cells.minY) cells.minY = cellY;
+    if (cellY > cells.maxY) cells.maxY = cellY;
+    const k = cellX * 65536 + cellY;
+    let l = ug.get(k);
+    if (!l) ug.set(k, (l = []));
+    l.push(o);
+  }
+  w.unitGridN = units.length;
+  w.unitGridHitReach = hitReach;
+}
+
+// A turn of the units, with what `updateBegin` and `updateEnd` do about it that is ported.
+function turn(w, dt) {
+  w.time += dt;
+  w.stepDt = dt;
+  w.stepAt = 0;
+  w.interdictors.length = 0;
+  fileUnits(w);
+  (w.ahead ||= new ScanAhead()).prepare(w.units, dt);
+  if (w.reveals.length)
+    w.reveals = w.reveals.filter(r => r.until > w.time && !(r.by && (r.by.state === 'over' || r.by.env !== r.env)));
+  w.updateSome(Infinity);
+  w.ahead.clear();
+  if ((w.fogTimer -= dt) <= 0) {
+    w.fogTimer = 0.25;
+    w.updateVisibility();
+  }
+}
+
+// What the unit grid finds about a point: the units near it, the nearest that passes a test (from a unit, where the
+// step names one), those about it and a second point that pass, and the enemy a homing shot there would seek.
+function look(w, step, at) {
+  const accept = { all: () => true, team: u => u.player.team === w.teams[step.team], odd: u => u.id % 2 === 1,
+    armed: u => !!u.hasWeapons }[step.accept];
+  const point = { x: step.x, y: step.y },
+    from = (step.from !== undefined && at(step.from)) || point,
+    second = step.second ? { x: step.second.x, y: step.second.y } : null,
+    team = step.team === undefined ? null : w.teams[step.team] ?? null;
+  return { near: w.near(point, step.range, []).map(id), nearest: id(w.nearestUnit(from, accept)),
+    around: w.unitsAround(point, step.range, second, second ? step.second.range : 0, accept, []).map(id),
+    seek: id(w.seekTarget({ x: step.x, y: step.y, z: step.z, scan: step.seek, team })) };
 }
 
 // A step once the world is set up: the number of a unit it made, if it makes one. What a use answers is kept.
-function take(w, step, byId, uses) {
+function take(w, step, byId, uses, looks) {
   const at = index => (index === undefined ? null : w.units[index] ?? null);
   if (step.kill !== undefined) {
     if (w.units[step.kill]) w.units[step.kill].dead = true;
@@ -135,14 +206,25 @@ function take(w, step, byId, uses) {
     step.carried);
   else if (step.tick) w.tickBonuses();
   else if (step.turn !== undefined) {
-    for (let count = 0; count < step.times; count++) {
-      w.time += step.turn;
-      w.stepDt = step.turn;
-      w.stepAt = 0;
-      w.interdictors.length = 0;
-      w.updateSome(Infinity);
-    }
-  } else if (step.use !== undefined) {
+    for (let count = 0; count < step.times; count++) turn(w, step.turn);
+  } else if (step.order !== undefined) {
+    const u = at(step.order);
+    if (u) u.order = at(step.target) ? { kind: 'attack', target: at(step.target) } : { kind: 'idle' };
+  } else if (step.opportunity !== undefined) {
+    if (at(step.opportunity)) at(step.opportunity).noOpportunity = step.held;
+  } else if (step.calm !== undefined) {
+    const t = w.teams[step.calm];
+    w.calmTeams ||= new Set();
+    if (t && step.held) w.calmTeams.add(t);
+    else if (t) w.calmTeams.delete(t);
+  } else if (step.sight) w.updateVisibility();
+  else if (step.scan !== undefined) {
+    if (at(step.scan)) w.scan(at(step.scan));
+  }
+  else if (step.fired !== undefined) {
+    if (at(step.fired) && at(step.target)) w.firedOn(at(step.fired), at(step.target));
+  } else if (step.look !== undefined) looks.push(look(w, step, at));
+  else if (step.use !== undefined) {
     const able = w.units.filter(o => o.abilities.length),
       t = step.target,
       u = step.able ? able[step.use % able.length] ?? null : at(step.use),
@@ -239,8 +321,15 @@ const unit = u => ({
   // What hits left, unset until a hit sets them; a loss rate unset is read as none.
   hurt: encoded([u.shieldDownTimer, u.lastNormalHit < 0 ? NaN : u.lastNormalHit, u.lossRate ?? 0, u.lossAt ?? 0, u.hurtByNext ?? NaN,
     u.lastHitTime, u.stationLevel ?? NaN]),
-  hurtBy: [...(u.hurtBy || [])].map(([from, r]) => [from.id, ...encoded([r.v, r.at, r.tracked])])
+  hurtBy: [...(u.hurtBy || [])].map(([from, r]) => [from.id, ...encoded([r.v, r.at, r.tracked])]),
+  sight: { seenBy: u.seenBy, everSeenBy: u.everSeenBy,
+    lastSeen: (u.lastSeen || []).map(s => [s.team.id, ...encoded([s.cell, s.at])]),
+    spotted: (u.spotted || []).map(s => [s.team.id, ...encoded([s.cx, s.cy, s.n, s.until])]) },
+  scan: { order: u.order.kind === 'attack' ? id(u.order.target) : null, enemies: u.enemies.map(id),
+    pickAt: encode(u.pickAt ?? NaN), held: !!u.noOpportunity }
 });
+// A unit's sight and scan after a turn or a look about.
+const scanned = u => [u.id, u.seenBy, id(u.target), u.enemies.map(id), encode(u.pickAt ?? NaN)];
 const player = p => ({
   id: p.id, team: p.team.id, factionName: p.factionName, human: !!p.human, name: p.name, difficulty: p.difficulty,
   aiPlayerType: p.aiPlayerType, autofire: p.autofire ?? null, spawn: p.spawn ? encoded([p.spawn.x, p.spawn.y]) : null,
@@ -272,7 +361,8 @@ const cases = [];
 const tally = { units: 0, hardpoints: 0, weapons: 0, garrisons: 0, heals: 0, stations: 0, refused: 0, spawnedAfter: 0,
   events: 0, respawns: 0, dead: 0, hurt: 0, bounties: 0, holders: 0, groups: 0, given: 0, modded: 0, played: 0,
   turns: 0, healed: 0, captured: 0, neutralised: 0, earning: 0, teamIncomeMods: 0, flying: 0, uses: 0, used: 0,
-  statuses: 0, held: 0, inPlay: 0, reveals: 0, interdictors: 0, interdicts: 0, jammed: 0 };
+  statuses: 0, held: 0, inPlay: 0, reveals: 0, interdictors: 0, interdicts: 0, jammed: 0,
+  listing: 0, targeting: 0, seenByEnemies: 0, remembered: 0, spotted: 0, looks: 0, nearest: 0, sought: 0 };
 const id = entity => (entity ? entity.id : null);
 for (let made = 0; made < Number(given.count); made++) {
   const played = random.chance(0.6);
@@ -285,7 +375,9 @@ for (let made = 0; made < Number(given.count); made++) {
     'Data/XML/GameConstants.xml': constantsFile(),
     'Data/XML/Factions.xml': factionFile(),
     'Data/XML/Units.xml': units.text,
-    'Data/XML/HardPoints.xml': hardpoints.text
+    'Data/XML/HardPoints.xml': hardpoints.text,
+    'Data/XML/TargetingPrioritySetFiles.xml': '<Files><File>Priorities.xml</File></Files>',
+    'Data/XML/Priorities.xml': priorityFile(units.ships)
   };
   files.clear();
   for (const [path, text] of Object.entries(texts))
@@ -293,17 +385,21 @@ for (let made = 0; made < Number(given.count); made++) {
   for (const table of [db.types, db.typesByCrc, db.hardpoints, db.factions, db.armorMod, db.sfx, db.music])
     table.clear();
   await loadGameData();
+  await loadPrioritySets();
   const setup = setupOf(units.ships, units.upgrades, projectiles, played);
   let answer;
   try {
-    const { w, made: after, events, uses, held } = setUp(setup);
+    const { w, made: after, events, uses, held, looks, scans } = setUp(setup);
     const respawns = w.respawns.map(r => ({ type: r.type.name, owner: r.owner.id, old: r.old.id, mapIndex: r.mapIndex,
       numbers: encoded([r.at, r.x, r.y, r.z, r.heading]) }));
     answer = { refused: false, made: after, units: w.units.map(unit), players: w.players.map(player),
       neutral: player(w.neutral), teams: w.teams.map(team), incomeModUnits: (w.incomeModUnits || []).map(u => u.id),
       events, respawns, mapGone: [...w.mapGone], winner: id(w.winner), time: encode(w.time),
       baseAlerts: [...(w.lastBaseAlert || [])].map(([t, time]) => [t.id, encode(time)]),
-      holders: w.bonusHolders.map(holder), uses, held,
+      holders: w.bonusHolders.map(holder), uses, held, looks, scans,
+      sight: { timer: encode(w.fogTimer), lifted: w.fogLifted, calm: [...(w.calmTeams || [])].map(id) },
+      grid: w.unitGrid ? encoded([w.unitGridN, w.unitGridHitReach, w.unitGridCells.minX, w.unitGridCells.maxX,
+        w.unitGridCells.minY, w.unitGridCells.maxY]) : null,
       reveals: w.reveals.map(r => ({ team: r.team.id, numbers: encoded([r.x, r.y, r.r, r.until]) })),
       interdictors: w.interdictors.map(i => ({ team: i.team.id, numbers: encoded([i.x, i.y]) })),
       draws: simRandomDraws(), state: simRandomState() };
@@ -326,6 +422,17 @@ for (let made = 0; made < Number(given.count); made++) {
     tally.interdictors += w.interdictors.length;
     tally.interdicts += events.filter(e => e.name === 'interdict').length;
     tally.jammed += w.units.filter(u => u.jammedAt >= 0).length;
+    for (const record of scans)
+      for (const [, , target, enemies] of record.units) {
+        tally.listing += enemies.length ? 1 : 0;
+        tally.targeting += target === null ? 0 : 1;
+      }
+    tally.seenByEnemies += w.units.filter(u => u.seenBy & ~u.player.bit).length;
+    tally.remembered += w.units.reduce((sum, u) => sum + (u.lastSeen ? u.lastSeen.length : 0), 0);
+    tally.spotted += w.units.reduce((sum, u) => sum + (u.spotted ? u.spotted.length : 0), 0);
+    tally.looks += looks.length;
+    tally.nearest += looks.filter(found => found.nearest !== null).length;
+    tally.sought += looks.filter(found => found.seek !== null).length;
     tally.turns += setup.afterwards.filter(step => step.turn !== undefined).length;
     for (const name of ['healed', 'captured', 'neutralised']) tally[name] += events.filter(e => e.name === name).length;
     tally.earning += w.units.filter(u => u.income && u.income.rate).length;

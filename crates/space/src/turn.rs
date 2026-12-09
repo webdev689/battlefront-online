@@ -1,6 +1,6 @@
 //! A unit's own turn in the step (`sim.js`'s `updateSome` and `updateUnit`), short of moving and firing: its abilities
 //! in play, its energy and shields coming back, its hull drawn to its hardpoints, its heals, income and capture point,
-//! the sound it makes flying by and its scan's timer; with the fading of who hurt it (`decayAttackers`) and the end of
+//! the sound it makes flying by and its scan; with the fading of who hurt it (`decayAttackers`) and the end of
 //! projectiles' mods (`updateEnd`).
 
 use xml::{Database, Object};
@@ -43,8 +43,8 @@ impl World {
     /// ([`World::tick_abilities`]), and where it lives on, its energy refills and its shields recharge, paying in
     /// energy, by its intervals; its hull is held to its hardpoints; its heals, income and capture point take their
     /// turns; one that flies by draws when it may next be heard; and one that fires counts down to its next scan, which
-    /// draws the scan after. Swarms, building, the units a station keeps, fields, ion storms and stuns, the scan
-    /// itself, moving and firing come with their slices.
+    /// draws the scan after, and scans ([`World::scan`]). Swarms, building, the units a station keeps, fields, ion
+    /// storms and stuns, moving and firing come with their slices.
     pub fn update_unit(&mut self, database: &Database, place: usize, dt: f64) {
         let unit = &self.units[place];
         if !unit.abilities.is_empty() || !unit.statuses.is_empty() || !unit.passives.is_empty() {
@@ -82,6 +82,9 @@ impl World {
         if unit.scan_timer <= 0.0 {
             let wait = if unit.is_fighter { 1.2 } else { 0.4 };
             unit.scan_timer = wait + random.draw() * 0.2;
+            if !unit.is_fighter {
+                self.scan(database, place);
+            }
         }
     }
 

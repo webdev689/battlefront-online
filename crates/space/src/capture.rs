@@ -13,8 +13,8 @@ impl World {
     /// count stand within its reach in three dimensions, live, not pads, not neutral, of a faction it lets take it
     /// and of a type that influences capture points. A held point is kept while only its holder's team stands, and a
     /// held capture point, as against a build pad, with none either; one not held goes to the one team that stands.
-    /// Progress towards where it goes builds by the turn, and falls while it stays as it is. A pad with a building on
-    /// it and the unit grid come with their slices: until the grid does, every unit is looked at, in order.
+    /// Progress towards where it goes builds by the turn, and falls while it stays as it is. The units looked at are
+    /// those the unit grid finds near it ([`World::near`]). A pad with a building on it comes with building.
     pub(crate) fn capture(&mut self, database: &Database, place: usize, dt: f64) {
         let pad = &self.units[place];
         let Some(capture) = pad.capture else { return };
@@ -32,7 +32,7 @@ impl World {
         let reach = capture.radius * capture.radius;
         let height = |z: f64| if z.is_nan() { 0.0 } else { z };
         let (mut side, mut mixed, mut kept) = (None, false, !pad.is_pad);
-        for other in &self.units {
+        for other in self.near(pad.x, pad.y, capture.radius).into_iter().map(|place| &self.units[place]) {
             if other.id == pad.id || other.dead || other.is_pad || other.player < 0 {
                 continue;
             }

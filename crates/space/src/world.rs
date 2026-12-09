@@ -6,12 +6,14 @@
 use game::{Random, RuleMode, UnitNames};
 use indexmap::{IndexMap, IndexSet};
 use tactical::{BattlePowers, BountyBook, DiminishingFirepower, ProjectileMods, SPACE, bonus_sources};
-use xml::{Database, Object};
+use xml::{Database, Object, PrioritySets};
 
 use crate::bonuses::BonusHolder;
 use crate::events::{Event, Interdictor, Respawn, Reveal};
+use crate::scan::ScanAhead;
 use crate::sides::{Player, PlayerSetup, Team};
 use crate::unit::{Making, Unit};
+use crate::unit_grid::UnitGrid;
 use crate::unit_type::{created_team, is_company_type, is_squadron_type, space_pop};
 
 /// Why a world could not be made or a player added: the reference fails where a faction is unknown.
@@ -75,6 +77,18 @@ pub struct World {
     /// The places abilities show teams (`reveals`), and where units interdicted this step (`interdictors`).
     pub reveals: Vec<Reveal>,
     pub interdictors: Vec<Interdictor>,
+    /// The live units filed by cell as the step began, none before the first step (`unitGrid`), and the enemies
+    /// gathered then for the scans due (`ahead`).
+    pub unit_grid: Option<UnitGrid>,
+    pub scan_ahead: ScanAhead,
+    /// The targeting priority sets its units pick targets by, as the room reads them for the battle.
+    pub priority_sets: PrioritySets,
+    /// The teams the fog is lifted for, as bits (`fogLifted`), and the seconds until sight is next worked out
+    /// (`fogTimer`).
+    pub fog_lifted: i32,
+    pub sight_timer: f64,
+    /// The teams whose units list no enemies and fire only where ordered (`calmTeams`), by number.
+    pub calm_teams: Vec<i32>,
     /// The team that won, once one has.
     pub winner: Option<i32>,
     /// What has happened, in order, for the room to take.
@@ -116,6 +130,12 @@ impl World {
             powers: BattlePowers::new(),
             reveals: Vec::new(),
             interdictors: Vec::new(),
+            unit_grid: None,
+            scan_ahead: ScanAhead::default(),
+            priority_sets: PrioritySets::default(),
+            fog_lifted: 0,
+            sight_timer: 0.0,
+            calm_teams: Vec::new(),
             winner: None,
             events: Vec::new(),
         })
