@@ -4,7 +4,7 @@
 use xml::Database;
 
 use super::unit_grid::{database_with, priority_sets, ship, world};
-use crate::{Order, World};
+use crate::{Order, OrderKind, World};
 
 /// Both teams' bits.
 const SEEN: i32 = 3;
@@ -28,6 +28,11 @@ fn ids(world: &World, places: &[usize]) -> Vec<u32> {
     places.iter().map(|&place| world.units[place].id).collect()
 }
 
+/// An order to attack a unit, by number.
+fn attack(target: u32) -> Order {
+    Order { target: Some(target), ..Order::of(OrderKind::Attack) }
+}
+
 #[test]
 fn the_step_gathers_for_each_unit_due_to_scan_the_enemies_its_team_sees_within_reach_and_250() {
     let database = database_with("");
@@ -47,7 +52,7 @@ fn the_step_gathers_for_each_unit_due_to_scan_the_enemies_its_team_sees_within_r
     let closed = enemy(&mut world, &database, 0.0, 100.0);
     (world.units[limbo].limbo, world.units[closed].no_opportunity) = (true, true);
     let _ally = armed(&mut world, &database, 3, 10.0);
-    world.begin_turns(0.1);
+    world.begin_turns(&database, 0.1);
     assert_eq!(world.scan_ahead.take(scanner), Some(vec![edge, limbo, closed]));
     assert_eq!(world.scan_ahead.take(scanner), None);
     assert_eq!((world.scan_ahead.take(not_due), world.scan_ahead.take(neutral)), (None, None));
@@ -63,7 +68,7 @@ fn a_scan_lists_the_enemies_gathered_less_the_dead_else_those_near_it_then_those
     let limbo = enemy(&mut world, &database, -100.0, 0.0);
     let closed = enemy(&mut world, &database, 0.0, 100.0);
     (world.units[limbo].limbo, world.units[closed].no_opportunity) = (true, true);
-    world.begin_turns(0.1);
+    world.begin_turns(&database, 0.1);
     let made = enemy(&mut world, &database, 0.0, -100.0);
     world.units[inside].dead = true;
     world.scan(&database, scanner);
@@ -90,7 +95,7 @@ fn a_unit_targets_what_it_is_ordered_to_attack_where_that_lives_and_is_no_friend
     let dead = enemy(&mut world, &database, 200.0, 0.0);
     world.units[dead].dead = true;
     world.file_units();
-    let order = |world: &mut World, place: usize| world.units[scanner].order = Order::Attack(world.units[place].id);
+    let order = |world: &mut World, place: usize| world.units[scanner].order = attack(world.units[place].id);
     let target = |world: &mut World| {
         world.scan(&database, scanner);
         world.units[scanner].target.and_then(|id| world.place_of(id))
@@ -115,12 +120,12 @@ fn a_unit_targets_what_it_is_ordered_to_attack_where_that_lives_and_is_no_friend
         order(&mut world, ordered);
         assert_eq!(target(&mut world), None);
     }
-    world.units[scanner].order = Order::Idle;
+    world.units[scanner].order = Order::default();
     assert_eq!(target(&mut world), None);
     // The neutral side's units are no friends of each other.
     let neutral = armed(&mut world, &database, -1, 0.0);
     let other = ship(&mut world, &database, -1, [9000.0, 0.0, 0.0]);
-    world.units[neutral].order = Order::Attack(world.units[other].id);
+    world.units[neutral].order = attack(world.units[other].id);
     world.scan(&database, neutral);
     assert_eq!(world.units[neutral].target, Some(world.units[other].id));
 }

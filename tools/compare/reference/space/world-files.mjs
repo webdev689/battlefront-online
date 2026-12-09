@@ -13,12 +13,13 @@ const ODD = ['0', '-0', '1e3', '.5', '5.', '+7', '1e400', '-1e400', '1e306', '-1
   '0x1A', '1,5', ' '];
 const BEHAVIORS = ['SELECTABLE', 'REVEAL', 'SIMPLE_SPACE_LOCOMOTOR', 'STARSHIP_LOCOMOTOR', 'BUZZ_DROIDS', 'POWERED',
   'ASTEROID_FIELD_DAMAGE', 'TACTICAL_UNDER_CONSTRUCTION', 'CAPTURE_POINT', 'TACTICAL_BUILD_OBJECTS', 'selectable',
-  'Starship_Locomotor', 'HUNT', 'AMBIENT_SFX', 'AMBIENT_SFX', 'CAPTURE_POINT'];
+  'Starship_Locomotor', 'HUNT', 'AMBIENT_SFX', 'AMBIENT_SFX', 'CAPTURE_POINT', 'UNIT_AI', 'SPACE_OBSTACLE',
+  'STARSHIP_LOCOMOTOR', 'STARSHIP_LOCOMOTOR'];
 const LAYERS = ['Fighter', 'Frigate', 'Capital', 'SuperCapital', 'frigate | capital', 'Other', '', ' '];
 const CATEGORIES = ['Fighter', 'Bomber', 'Transport', 'Corvette', 'Frigate', 'Capital', 'Super', 'Structure',
   'Other', 'corvette | Capital'];
 const KINDS = ['HARD_POINT_WEAPON_LASER', 'hard_point_engine', 'HARD_POINT_SHIELD_GENERATOR',
-  'HARD_POINT_ENABLE_SPECIAL_ABILITY', 'HARD_POINT_GRAVITY_WELL', ''];
+  'HARD_POINT_ENABLE_SPECIAL_ABILITY', 'HARD_POINT_GRAVITY_WELL', '', 'HARD_POINT_WEAPON_TORPEDO'];
 const MESHES = ['', 'HP_A', 'hp_a ', 'HP_B', ' HP_C'];
 const DAMAGE = ['Damage_Laser', 'Damage_Ion', '', 'Damage_Missile'];
 const STYLES = ['Skirmish_Automatic', 'skirmish_automatic ', 'Space_Automatic', '', 'Skirmish_Automatics'];
@@ -48,13 +49,27 @@ const HARDPOINT_NUMBERS = ['Health', 'Fire_Range_Distance', 'Fire_Min_Range_Dist
 const SPECIALS = ['Mod', 'mod', ' Mod', 'Other'];
 const HARDPOINT_FLAGS = ['Is_Targetable', 'Is_Destroyable', 'Is_Turret', 'Fires_Forward',
   'Randomize_Between_Fire_Bones', 'Fire_When_In_Normal_Attack_Mode', 'Fire_When_In_Power_To_Weapons_Mode'];
-const UNIT_NUMBERS = ['Layer_Z_Adjust', 'Scale_Factor', 'Max_Speed', 'Min_Speed', 'Max_Rate_Of_Turn',
-  'Bank_Turn_Angle', 'Max_Rate_Of_Roll', 'OverrideAcceleration', 'Shield_Points', 'Shield_Refresh_Rate',
-  'Energy_Capacity', 'Energy_Refresh_Rate', 'Targeting_Max_Attack_Distance', 'Population_Value',
+const UNIT_NUMBERS = ['Layer_Z_Adjust', 'Min_Speed', 'Shield_Points', 'Shield_Refresh_Rate',
+  'Energy_Capacity', 'Energy_Refresh_Rate', 'Population_Value',
   'Space_Override_Population_Value', 'Additional_Population_Capacity', 'Space_FOW_Reveal_Range', 'Select_Box_Scale',
   'Select_Box_Z_Adjust', 'Tactical_Health', 'Spawned_Squadron_Delay_Seconds', 'Capture_Point_Radius',
   'Capture_Point_Transition_Time_Seconds', 'Base_Level', 'Projectile_Damage', 'SFXEvent_Ambient_Moving_Min_Delay_Seconds',
-  'SFXEvent_Ambient_Moving_Max_Delay_Seconds', 'Targeting_Stickiness_Time_Threshold'];
+  'SFXEvent_Ambient_Moving_Max_Delay_Seconds', 'Targeting_Stickiness_Time_Threshold', 'AI_Combat_Power'];
+// How ships move and close on targets: numbers that take them somewhere more often than not, and now and then odd
+// ones, never enormous for speed, turning and acceleration: the reference's path finder takes ages over a ship that
+// crosses the map in a blink.
+const MOVING = [['Max_Speed', ['1', '2.5', '4', '8'], ['0', '-1', 'x', '0.02', '20']],
+  ['Max_Rate_Of_Turn', ['0.5', '1', '2', '4'], ['0', '-1', 'x', '0.05', '12']],
+  ['OverrideAcceleration', ['0.05', '0.2', '1'], ['0', '-1', 'x', '0.005', '5']], ['Bank_Turn_Angle', ['10', '30']],
+  ['Max_Rate_Of_Roll', ['1', '3']], ['Targeting_Min_Attack_Distance', ['0', '100', '300']],
+  ['Idle_Chase_Range', ['0', '200', '600', '1500']], ['Autonomous_Move_Extension_Vs_Attacker', ['0', '300']],
+  ['Targeting_Max_Attack_Distance', ['200', '600', '1200']]];
+// How big units are and where an obstacle stands off a structure, never far: the reference's path finder files what
+// stands in ships' way cell by cell, and would take ages over a huge one, or never end where it is far off.
+const SIZES = ['Custom_Hard_XExtent', 'Custom_Hard_YExtent', 'Custom_Soft_Footprint_Radius', 'Space_Obstacle_Radius'];
+const size = () => random.pick(['0', '40', '150', '400', '-5', 'x', '']);
+const scale = () => random.pick(['0', '0.5', '1', '2', '-1', 'x', '']);
+const offset = () => random.pick(['0', '30', '-50', '120', 'x', '']);
 const UNIT_FLAGS = ['Disregard_Space_Layer_For_Guard_Attack_Move', 'Collidable_By_Projectile_Living',
   'Is_Valid_Target', 'Should_Be_Destroyed_When_All_Hardpoints_Destroyed', 'Tactical_Buildable_Constructed',
   'Influences_Capture_Point'];
@@ -62,7 +77,8 @@ const MODS = ['COMBAT_MOD_DEFENSE', 'Combat_Mod_Damage', 'COMBAT_MOD_HEALTH', 'C
   'COMBAT_MOD_SPEED', 'COMBAT_MOD_FIRE_RATE', 'COMBAT_MOD_SIGHT', 'COMBAT_MOD_FIRE_RANGE', 'COMBAT_MOD_NONE'];
 const ARMORS = ['Armor_Frigate', 'Armor_Capital', 'Armor_Default', 'Shield_Frigate', 'Shield_Default'];
 const PROJECTILE_NUMBERS = ['Projectile_Max_Flight_Distance', 'Projectile_Energy_Per_Shot',
-  'Projectile_Fire_Recharge_Seconds', 'Projectile_Fire_Pulse_Count', 'Projectile_Fire_Pulse_Delay_Seconds'];
+  'Projectile_Fire_Recharge_Seconds', 'Projectile_Fire_Pulse_Count', 'Projectile_Fire_Pulse_Delay_Seconds',
+  'AI_Combat_Power'];
 const BONUS_FIELDS = ['Health_Bonus_Percentage', 'Damage_Bonus_Percentage', 'Energy_Pool_Bonus_Percentage',
   'Shield_Bonus_Percentage', 'Movement_Speed_Bonus_Percentage', 'Defense_Bonus_Percentage',
   'Ability_Recharge_Bonus_Percentage', 'Fire_Range_Bonus_Percentage', 'Tactical_Build_Time_Bonus_Percentage'];
@@ -285,6 +301,11 @@ export function unitFile(projectileNames, hardpoints, played) {
     inner += some(0.9, 'Behavior', () => list(BEHAVIORS, 0, 4));
     inner += some(0.2, 'SpaceBehavior', () => list(BEHAVIORS, 0, 2));
     for (const tag of UNIT_NUMBERS) inner += some(0.3, tag, numberText);
+    for (const [tag, values, odd] of MOVING)
+      inner += some(0.75, tag, () => (random.chance(0.85) ? random.pick(values) : odd ? random.pick(odd) : numberText()));
+    inner += some(0.3, 'Scale_Factor', scale);
+    for (const tag of SIZES) inner += some(0.3, tag, size);
+    inner += some(0.2, 'Space_Obstacle_Offset', () => `${offset()}${random.pick([', ', ' ', ','])}${offset()}`);
     inner += some(0.4, 'Space_Layer', () => random.pick(LAYERS));
     inner += some(0.5, 'CategoryMask', () => list([...CATEGORIES, 'All', 'Hero', 'SpaceHero'], 1, 2));
     inner += some(0.1, 'Unique_Space_Unit', () => cased(random.pick(ships)));
@@ -321,6 +342,7 @@ export function unitFile(projectileNames, hardpoints, played) {
     inner += some(0.4, 'Internal_Damage_Type', () => random.pick(internal));
     inner += some(0.3, 'Projectile_Does_Energy_Damage', () => random.pick(WORDS));
     inner += some(0.3, 'Projectile_Disables_Engines_When_Power_Drained', () => random.pick(WORDS));
+    inner += some(0.3, 'Projectile_Does_Hitpoint_Damage', () => random.pick(WORDS));
     inner += some(0.3, 'Projectile_Disable_Engines_Duration', positive);
     if (random.chance(0.4)) {
       inner += field('Projectile_Combat_Mod', () => random.pick(MODS));
@@ -391,6 +413,10 @@ export function constantsFile() {
   inner += some(0.3, 'SpaceFOWRegrowTime', () => random.pick(['6', '0', '1', '30', 'x']));
   inner += some(0.3, 'Health_Low_Percent_Threshold', share);
   inner += some(0.3, 'Sensor_Jamming_Time', () => random.pick(['0.5', '0', '3', 'x']));
+  inner += some(0.3, 'Auto_Rotate_For_Space_Targeting', () => random.pick(WORDS));
+  for (const tag of ['Engines_Disabled_Speed_Modifier', 'TurnInPlaceSlowdownCorvette', 'TurnInPlaceSlowdownFrigate',
+    'TurnInPlaceSlowdownCapital', 'Space_Guard_Range'])
+    inner += some(0.3, tag, () => random.pick(['0.5', '2', '0', '750', 'x']));
   for (let count = random.whole(0, 4); count > 0; count--)
     inner += field('Damage_To_Armor_Mod', () => `${random.pick(DAMAGE)}, ${random.pick(ARMORS)}, ${numberText()}`);
   const worth = () => `${cased(random.pick(CATEGORIES))}, ${numberText()}, ${cased(random.pick(CATEGORIES))}, 40`;
@@ -431,12 +457,15 @@ const kinds = [
   [0.04, (ships, projectiles, owners, upgrades) => ({ upgrade: random.pick(upgrades), player: random.pick(owners) })],
   [0.03, () => ({ expire: true })]
 ];
-// Where units play abilities: their turns, each of a step's length, and a unit's ability used, on or off, the unit by
-// its place among those with abilities and the ability by its place among the unit's, each counted round, or now and
-// then by their places among all with neither counted round; the ability now and then by a kind's name; at what it is aimed at (one of the unit's live enemies by their place among them, where it
-// has that one, else the point), at one of those enemies, at a unit, at a point (often by one of the map's objects) or
-// at nothing.
-const turn = () => ({ turn: random.pick([1 / 30, 0.25, 0.5, 1, 3]), times: random.whole(1, 12) });
+// Where units play abilities: their turns, each of a step's length, now and then a long run of short ones; and a unit's
+// ability used, on or off, the unit by its place among those with abilities and the ability by its place among the
+// unit's, each counted round, or now and then by their places among all with neither counted round; the ability now and
+// then by a kind's name; at what it is aimed at (one of the unit's live enemies by their place among them, where it has
+// that one, else the point), at one of those enemies, at a unit, at a point (often by one of the map's objects) or at
+// nothing.
+const turn = () => random.chance(0.25)
+  ? { turn: random.pick([0.1, 1 / 30]), times: random.whole(20, 80) }
+  : { turn: random.pick([1 / 30, 0.25, 0.5, 1, 3]), times: random.whole(1, 12) };
 const near = places => {
   if (!places.length || random.chance(0.3)) return { x: random.number(-1500, 1500), y: random.number(-1500, 1500) };
   const place = random.pick(places);
@@ -448,14 +477,35 @@ const use = places => ({ use: random.whole(0, Math.max(places.length, 3)), able:
   target: maybe(0.85, () => random.pick([() => ({ enemy: random.whole(0, 2) }), () => near(places),
     () => ({ unit: random.whole(0, Math.max(places.length, 3)) }), () => ({ fit: random.whole(0, 1), ...near(places) }),
     () => ({ fit: random.whole(0, 1), ...near(places) })])()) });
-// What sight and the scan read, and the unit grid looked through: a unit ordered to attack another or nothing, held
-// from opening fire, a team calmed or not, sight worked out, a unit shown by firing on another, a unit's scan outside
-// a turn, and what the grid finds about a point (near the map's objects, often), by a test of the units.
+// An order: its kind, the unit it is on, its point (a move's always, as the game gives one; near the map's objects,
+// often, now and then off the map), the way to face and its pace; given to a unit (among the first made, mostly the
+// map's), kept with the orders queued or not, and with when it sets off, its reach, its place in a formation, whether
+// the hunt gave it, the fields it passes and its group, and orders queued.
+const ORDERS = ['idle', 'move', 'attackmove', 'attack', 'attack', 'guard'];
+const orderOf = places => {
+  const kind = random.pick(ORDERS),
+    far = () => ({ x: random.number(-5000, 5000), y: random.number(-5000, 5000) });
+  return { kind, target: maybe(0.7, unitAt),
+    point: maybe(kind.endsWith('move') ? 1 : 0.85, () => (random.chance(0.1) ? far() : near(places))),
+    face: maybe(0.3, () => random.number(-4, 4)), pace: maybe(0.15, () => random.pick([0.5, 1, 0, 1.5])) };
+};
+const ordered = places => ({ order: random.whole(0, Math.max(places.length, 2)), ...orderOf(places),
+  keep: random.chance(0.2),
+  startAt: maybe(0.15, () => random.pick([0.5, 2, 10])), reach: maybe(0.2, () => random.pick([100, 400, 0, 900])),
+  offset: maybe(0.2, () => ({ x: random.number(-300, 300), y: random.number(-300, 300) })),
+  meetAt: maybe(0.3, () => random.pick([1, 5, 20])), hunt: maybe(0.15, () => random.chance()),
+  through: maybe(0.1, () => random.whole(0, 15)), group: maybe(0.2, () => random.pick([1, 2, 3])),
+  queue: maybe(0.25, () => Array.from({ length: random.whole(1, 2) }, () => orderOf(places))) });
+// What sight, the scan and ships' movement read, and the unit grid looked through: a unit ordered (often), held from
+// opening fire, a team calmed or not, sight worked out, a unit shown by firing on another, a unit's scan outside a
+// turn, and what the grid finds about a point (near the map's objects, often), by a test of the units.
 const sight = places => random.pick([
   () => ({ scan: unitAt() }),
   () => ({ fired: unitAt(), target: unitAt() }),
   () => ({ sight: true }),
-  () => ({ order: unitAt(), target: maybe(0.8, unitAt) }),
+  () => ordered(places),
+  () => ordered(places),
+  () => ordered(places),
   () => ({ opportunity: unitAt(), held: random.chance(0.6) }),
   () => ({ calm: random.whole(0, 2), held: random.chance(0.6) }),
   () => ({ sight: true }),
@@ -467,6 +517,7 @@ const sight = places => random.pick([
 ])();
 // A step taken once the world is set up, its units by their places among the world's.
 function step(ships, projectiles, owners, upgrades, played, places) {
+  if (played && random.chance(0.12)) return ordered(places);
   if (played && random.chance(0.3)) return turn();
   if (played && random.chance(0.35)) return sight(places);
   if (played && random.chance(0.3)) return use(places);

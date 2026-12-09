@@ -1,9 +1,9 @@
-//! What the space world's comparison takes and compares of sight, the scan and the unit grid: the steps that order,
-//! hold, calm, look about, show a unit firing and look through the grid; each unit's sight and scan after each turn
-//! and look about, and at the end; what the grid found; and the world's sight and grid.
+//! What the space world's comparison takes and compares of sight, the scan and the unit grid: the steps that hold,
+//! calm, look about, show a unit firing and look through the grid; each unit's sight, scan and place after each turn
+//! and look about, and its sight and scan at the end; what the grid found; and the world's sight and grid.
 
 use serde_json::Value;
-use space::{Order, Unit, World};
+use space::{OrderKind, Unit, World};
 use xml::Database;
 
 use super::check::{Check, optional};
@@ -16,8 +16,9 @@ pub struct Scanned {
     units: Vec<UnitScan>,
 }
 
-/// A unit's number, the teams that see it, its target, its enemies and when it may next pick.
-struct UnitScan(u32, i32, Option<u32>, Vec<u32>, f64);
+/// A unit's number, the teams that see it, its target, its enemies, when it may next pick, and where it is, the way it
+/// heads and its speed.
+struct UnitScan(u32, i32, Option<u32>, Vec<u32>, f64, [f64; 4]);
 
 /// What the grid found about a point: near it, the nearest that passes, those about it that pass, and the enemy a
 /// homing shot would seek.
@@ -40,12 +41,7 @@ fn team_at(world: &World, value: &Value) -> Option<i32> {
 /// Takes a step of sight, the scan or the grid, where it is one; whether it was.
 pub fn take(database: &Database, world: &mut World, step: &Value, looks: &mut Vec<Looked>) -> bool {
     let at = |world: &World, key: &str| given(&step[key]).map(whole).filter(|&place| place < world.units.len());
-    if given(&step["order"]).is_some() {
-        let target = at(world, "target").map(|place| world.units[place].id);
-        if let Some(place) = at(world, "order") {
-            world.units[place].order = target.map_or(Order::Idle, Order::Attack);
-        }
-    } else if given(&step["opportunity"]).is_some() {
+    if given(&step["opportunity"]).is_some() {
         if let Some(place) = at(world, "opportunity") {
             world.units[place].no_opportunity = flag(&step["held"]);
         }
@@ -105,7 +101,8 @@ pub fn record(world: &World, index: usize, step: &Value, scans: &mut Vec<Scanned
         return;
     }
     let units = world.units.iter().map(|unit| {
-        UnitScan(unit.id, unit.seen_by, unit.target, unit.enemies.clone(), unit.pick_at.unwrap_or(f64::NAN))
+        let place = [unit.x, unit.y, unit.heading, unit.speed];
+        UnitScan(unit.id, unit.seen_by, unit.target, unit.enemies.clone(), unit.pick_at.unwrap_or(f64::NAN), place)
     });
     scans.push(Scanned { step: index, units: units.collect() });
 }
@@ -126,12 +123,13 @@ pub fn scans(check: &mut Check<'_>, port: &[Scanned], reference: &Value) {
         check.number("scan step", port.step as f64, &reference["step"]);
         let units = list(&reference["units"]);
         check.number("scanned units", port.units.len() as f64, &Value::from(units.len()));
-        for (UnitScan(id, seen, target, enemies, pick_at), reference) in port.units.iter().zip(units) {
+        for (UnitScan(id, seen, target, enemies, pick_at, place), reference) in port.units.iter().zip(units) {
             check.number("scanned unit", f64::from(*id), &reference[0]);
             check.number("scanned seen by", f64::from(*seen), &reference[1]);
             check.text("scanned target", &optional(*target), &reference[2]);
             check.tally.text(check.case, "scanned enemies", &ids(enemies), &reference_ids(&reference[3]));
             check.number("scanned pick at", *pick_at, &reference[4]);
+            check.numbers("scanned place", place, &reference[5]);
         }
     }
 }
@@ -163,10 +161,7 @@ pub fn unit(check: &mut Check<'_>, port: &Unit, reference: &Value) {
     let reference_spotted: Vec<Value> = list(&sight["spotted"]).iter().flat_map(|row| list(row).to_vec()).collect();
     check.numbers("spotted", &spotted, &Value::from(reference_spotted));
     let scan = &reference["scan"];
-    let order = match port.order {
-        Order::Idle => None,
-        Order::Attack(target) => Some(target),
-    };
+    let order = port.order.target.filter(|_| port.order.kind == OrderKind::Attack);
     check.text("order", &optional(order), &scan["order"]);
     check.tally.text(check.case, "enemies", &ids(&port.enemies), &reference_ids(&scan["enemies"]));
     check.number("pick at", port.pick_at.unwrap_or(f64::NAN), &scan["pickAt"]);
@@ -181,8 +176,7 @@ pub fn world(check: &mut Check<'_>, port: &World, reference: &Value) {
     let reference_calm: Vec<String> = list(&sight["calm"]).iter().map(ToString::to_string).collect();
     check.tally.text(check.case, "calm teams", &format!("{calm:?}"), &format!("{reference_calm:?}"));
     let grid = port.unit_grid.as_ref().map(|grid| {
-        let [least_x, most_x, least_y, most_y] =
-            grid.span().unwrap_or([f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY]);
+        let [least_x, most_x, least_y, most_y] = grid.span();
         vec![grid.count as f64, grid.hit_reach, least_x, most_x, least_y, most_y]
     });
     match grid {

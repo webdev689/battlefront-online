@@ -106,6 +106,23 @@ fn near_lists_the_units_filed_within_reach_and_pad_in_their_order_then_those_mad
 }
 
 #[test]
+fn the_span_takes_each_live_units_cell_each_way_on_its_own() {
+    let database = database_with("");
+    let mut world = world(&database);
+    ship(&mut world, &database, 1, [1500.0, 0.0, 0.0]);
+    // Not a number down: counted across only, and filed nowhere.
+    let odd = ship(&mut world, &database, 2, [-4000.0, f64::NAN, 0.0]);
+    // Infinitely far down: counted both ways.
+    ship(&mut world, &database, 2, [9000.0, f64::INFINITY, 0.0]);
+    let dead = ship(&mut world, &database, 1, [50_000.0, 50_000.0, 0.0]);
+    world.units[dead].dead = true;
+    world.file_units();
+    let grid = world.unit_grid.as_ref().unwrap();
+    assert_eq!(grid.span(), [-4.0, 8.0, 0.0, f64::INFINITY]);
+    assert!(world.near(-4000.0, 0.0, 0.0).iter().all(|&place| place != odd));
+}
+
+#[test]
 fn the_nearest_unit_is_found_on_the_plane_ring_by_ring_of_equals_the_first() {
     let database = database_with("");
     let mut world = world(&database);

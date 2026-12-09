@@ -146,3 +146,9 @@ pub fn team_leader_type<'a>(database: &'a Database, squadron: &Object<'a>) -> Op
         unit.bool("Create_Team") == Some(true) && js::trim(unit.str("Create_Team_Type")).to_uppercase() == name
     })
 }
+
+/// Whether a type is a field ships fly through: an asteroid field, a nebula or an ion storm (`isFieldType`).
+#[must_use]
+pub fn is_field_type(kind: &Object<'_>) -> bool {
+    ["Is_Asteroid_Field", "Is_Nebula", "Is_Ion_Storm"].iter().any(|key| kind.bool(key).unwrap_or(false))
+}

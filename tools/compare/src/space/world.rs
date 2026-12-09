@@ -6,6 +6,7 @@
 //! bonuses, the random stream's draws and its state.
 
 mod check;
+mod moves;
 mod play;
 mod sight;
 
@@ -147,7 +148,7 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
             |world: &World, key: &str| given(&step[key]).and_then(|at| world.units.get(whole(at))).map(|unit| unit.id);
         // A player the world has: the reference finds none by another number.
         let player = |world: &World, key: &str| given(&step[key]).map(integer).filter(|&id| world.player(id).is_some());
-        if sight::take(database, world, step, looks) {
+        if moves::take(world, step) || sight::take(database, world, step, looks) {
         } else if let Some(kill) = given(&step["kill"]) {
             if let Some(unit) = world.units.get_mut(whole(kill)) {
                 unit.dead = true;
@@ -200,7 +201,7 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
             for _ in 0..whole(&step["times"]) {
                 world.time += number(turn);
                 world.interdictors.clear();
-                world.begin_turns(number(turn));
+                world.begin_turns(database, number(turn));
                 world.update_units(database, number(turn));
                 world.end_turns(database, number(turn));
             }
@@ -328,6 +329,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         for (port, reference) in world.units.iter().zip(units) {
             unit(&mut check, &database, port, reference);
             sight::unit(&mut check, port, reference);
+            moves::unit(&mut check, &world, port, reference);
         }
         let players = list(&answer["players"]);
         check.number("players", world.players.len() as f64, &Value::from(players.len()));

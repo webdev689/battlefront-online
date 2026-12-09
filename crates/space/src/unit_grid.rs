@@ -17,13 +17,14 @@ pub const UNIT_CELL: f64 = 1024.0;
 pub const UNIT_PAD: f64 = 200.0;
 
 /// The live units at the start of a step, filed by the cell holding their centre.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct UnitGrid {
     cells: HashMap<[u64; 2], Vec<usize>>,
     /// The cells holding anyone, each once, in the order first filed.
     filed: Vec<[f64; 2]>,
-    /// The least and most cell holding anyone across, then down; none where nobody is filed.
-    span: Option<[f64; 4]>,
+    /// The least and most cell of a live unit across, then down, each way on its own: a unit's cell not a number
+    /// counts nowhere that way; infinity and its negative where none counts.
+    span: [f64; 4],
     /// How many units the world had when filed (`unitGridN`): those made since are looked at one by one.
     pub count: usize,
     /// The largest hit radius of a unit filed (`unitGridHitReach`).
@@ -41,6 +42,13 @@ pub fn cell(coordinate: f64) -> f64 {
     (coordinate / UNIT_CELL).floor()
 }
 
+impl Default for UnitGrid {
+    fn default() -> Self {
+        let span = [f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY];
+        Self { cells: HashMap::new(), filed: Vec::new(), span, count: 0, hit_reach: 0.0 }
+    }
+}
+
 impl UnitGrid {
     /// Files the world's live units by the cells their centres fall in, in their order. A unit whose cell is not finite
     /// is filed nowhere.
@@ -55,13 +63,22 @@ impl UnitGrid {
                 grid.hit_reach = unit.hit_radius;
             }
             let (cell_x, cell_y) = (cell(unit.x), cell(unit.y));
+            let span = &mut grid.span;
+            if cell_x < span[0] {
+                span[0] = cell_x;
+            }
+            if cell_x > span[1] {
+                span[1] = cell_x;
+            }
+            if cell_y < span[2] {
+                span[2] = cell_y;
+            }
+            if cell_y > span[3] {
+                span[3] = cell_y;
+            }
             if !(cell_x.is_finite() && cell_y.is_finite()) {
                 continue;
             }
-            grid.span = Some(match grid.span {
-                None => [cell_x, cell_x, cell_y, cell_y],
-                Some([x0, x1, y0, y1]) => [x0.min(cell_x), x1.max(cell_x), y0.min(cell_y), y1.max(cell_y)],
-            });
             let list = grid.cells.entry(key(cell_x, cell_y)).or_default();
             if list.is_empty() {
                 grid.filed.push([cell_x, cell_y]);
@@ -71,9 +88,9 @@ impl UnitGrid {
         grid
     }
 
-    /// The span of the cells holding anyone, as least and most across, then down.
+    /// The least and most cell of a live unit, across, then down (`unitGridCells`).
     #[must_use]
-    pub fn span(&self) -> Option<[f64; 4]> {
+    pub fn span(&self) -> [f64; 4] {
         self.span
     }
 
@@ -87,7 +104,7 @@ impl UnitGrid {
     /// more cells than are filed walks the filed cells instead, which finds the same.
     #[must_use]
     pub fn cells_near(&self, x: f64, y: f64, pad: f64) -> Vec<[f64; 2]> {
-        let Some([least_x, most_x, least_y, most_y]) = self.span else { return Vec::new() };
+        let [least_x, most_x, least_y, most_y] = self.span;
         let x0 = js::max(least_x, cell(x - pad));
         let x1 = js::min(most_x, cell(x + pad));
         let y0 = js::max(least_y, cell(y - pad));
