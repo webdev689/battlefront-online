@@ -328,7 +328,9 @@ fn event(port: &Event) -> (&'static str, [Option<f64>; 7], Option<bool>) {
     let id = |id: u32| Some(f64::from(id));
     let player = |id: i32| Some(f64::from(id));
     let (name, numbers) = match *port {
-        Event::Interdict { unit, on } => return ("interdict", [id(unit), None, None, None, None, None, None], Some(on)),
+        Event::Interdict { unit, on } => {
+            return ("interdict", [id(unit), None, None, None, None, None, None], Some(on));
+        }
         Event::BaseAttacked { unit } => ("baseAttacked", [id(unit), None, None, None, None, None, None]),
         Event::StationLevelLost { unit, level } => {
             ("stationLevelLost", [id(unit), None, None, None, Some(level), None, None])

@@ -1,8 +1,8 @@
 //! What the space world's comparison compares of abilities in play: each unit's abilities' states, statuses and the
-//! mods they set, and the places abilities show and where units interdict.
+//! mods they set, after each step and at the end, and the places abilities show and where units interdict.
 
 use serde_json::Value;
-use space::{AbilityState, AbilityTarget, Status, StatusSource, Unit, World};
+use space::{AbilityState, AbilityTarget, Mods, Status, StatusSource, Unit, World};
 
 use super::check::{Check, optional};
 use crate::cases::list;
@@ -35,7 +35,12 @@ pub fn abilities(check: &mut Check<'_>, what: &str, port: &[AbilityState], refer
             continue;
         };
         let given = &reference["data"];
-        check.tally.text(check.case, &format!("{what} target"), &target(data.target), &reference_target(&given["target"]));
+        check.tally.text(
+            check.case,
+            &format!("{what} target"),
+            &target(data.target),
+            &reference_target(&given["target"]),
+        );
         if let Some(AbilityTarget::Point { x, y }) = data.target {
             check.numbers(&format!("{what} point"), &[x, y], &given["target"]);
         }
@@ -81,16 +86,16 @@ fn status(check: &mut Check<'_>, port: &Status, reference: &Value) {
     check.numbers("status", &numbers, &reference["numbers"]);
 }
 
-/// A unit's statuses, the mods its abilities and statuses set, whether it is cloaked, what it is set on and when it
-/// was last jammed.
-pub fn in_play(check: &mut Check<'_>, port: &Unit, reference: &Value) {
-    let statuses = list(&reference["statuses"]);
-    check.number("statuses", port.statuses.len() as f64, &Value::from(statuses.len()));
-    for (port, reference) in port.statuses.iter().zip(statuses) {
+fn statuses(check: &mut Check<'_>, port: &[Status], reference: &Value) {
+    let reference = list(reference);
+    check.number("statuses", port.len() as f64, &Value::from(reference.len()));
+    for (port, reference) in port.iter().zip(reference) {
         status(check, port, reference);
     }
-    let mods = port.mods;
-    let given = list(&reference["abilityMods"]);
+}
+
+fn ability_mods(check: &mut Check<'_>, mods: Mods, reference: &Value) {
+    let given = list(reference);
     check.text("ability mods diminish", &mods.diminish.to_string(), &given[0]);
     let numbers = [
         mods.weapon_delay,
@@ -103,6 +108,13 @@ pub fn in_play(check: &mut Check<'_>, port: &Unit, reference: &Value) {
         mods.damage_dealt,
     ];
     check.numbers("ability mods", &numbers, &Value::from(given[1..].to_vec()));
+}
+
+/// A unit's statuses, the mods its abilities and statuses set, whether it is cloaked, what it is set on and when it
+/// was last jammed.
+pub fn in_play(check: &mut Check<'_>, port: &Unit, reference: &Value) {
+    statuses(check, &port.statuses, &reference["statuses"]);
+    ability_mods(check, port.mods, &reference["abilityMods"]);
     check.text("unit cloaked", &port.cloaked.to_string(), &reference["cloaked"]);
     check.text("unit target", &optional(port.target), &reference["target"]);
     check.number("unit jammed at", port.jammed_at, &reference["jammedAt"]);
@@ -121,5 +133,32 @@ pub fn world(check: &mut Check<'_>, port: &World, reference: &Value) {
     for (port, reference) in port.interdictors.iter().zip(interdictors) {
         check.number("interdictor team", f64::from(port.team), &reference["team"]);
         check.numbers("interdictor", &[port.x, port.y], &reference["numbers"]);
+    }
+}
+
+/// A unit with statuses after one of the case's steps, by the step's place: its statuses and the mods they set.
+pub struct Held {
+    step: usize,
+    unit: u32,
+    statuses: Vec<Status>,
+    mods: Mods,
+}
+
+/// Every unit with statuses after the step at `step`, in the world's order.
+pub fn record(world: &World, step: usize, held: &mut Vec<Held>) {
+    for unit in world.units.iter().filter(|unit| !unit.statuses.is_empty()) {
+        held.push(Held { step, unit: unit.id, statuses: unit.statuses.clone(), mods: unit.mods });
+    }
+}
+
+/// The units with statuses after each step.
+pub fn held(check: &mut Check<'_>, port: &[Held], reference: &Value) {
+    let reference = list(reference);
+    check.number("held", port.len() as f64, &Value::from(reference.len()));
+    for (port, reference) in port.iter().zip(reference) {
+        check.number("held step", port.step as f64, &reference["step"]);
+        check.number("held unit", f64::from(port.unit), &reference["unit"]);
+        statuses(check, &port.statuses, &reference["statuses"]);
+        ability_mods(check, port.mods, &reference["abilityMods"]);
     }
 }

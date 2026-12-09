@@ -4,9 +4,10 @@
 // map's objects, then each team's main station. Then steps: units hit, killed and made, time passing, the map's
 // objects coming back, bounties bought, bonus sources offered, the step's turn for bonuses, story powers switched,
 // upgrades taking effect, projectiles' mods running out and, where units play abilities, their own turns (its
-// `updateSome`, interdictors cleared before as `updateBegin` clears them) and their abilities used; and every unit
-// with its combat modifiers, abilities and statuses, player and team written with the world's events, what abilities
-// left on the world, the holders of bonuses and the random stream's draws. No type is a squadron or company, which
+// `updateSome`, interdictors cleared before as `updateBegin` clears them) and their abilities used, after each step
+// every unit with statuses written with them and the mods they set; and every unit with its combat modifiers, abilities
+// and statuses, player and team written with the world's events, what abilities left on the world, the holders of
+// bonuses and the random stream's draws. No type is a squadron or company, which
 // come with their slices; the scan, moving, firing, the units a station keeps, and the projectiles, blasts and swarms
 // abilities set off do nothing, as they come with theirs. The world's effects and sounds go nowhere.
 import { join } from 'node:path';
@@ -35,7 +36,8 @@ const THREE = await load('../vendor/three/build/three.module.js');
 // Effects and sounds: whatever is asked of them, they do nothing.
 const nowhere = new Proxy({}, { get: () => () => undefined });
 
-// The steps of `setUp` that need no model, map or save.
+// The steps of `setUp` that need no model, map or save, then the case's steps: the units they made, what uses
+// answered, and after each step the units with statuses.
 function setUp(m) {
   sim.resetEntityIds();
   seedSim(m.seed);
@@ -92,9 +94,15 @@ function setUp(m) {
   w.recountPop();
   events.length = 0;
   const made = [],
-    uses = [];
-  for (const step of m.afterwards) made.push(...take(w, step, byId, uses));
-  return { w, made, events, uses };
+    uses = [],
+    held = [];
+  m.afterwards.forEach((step, index) => {
+    made.push(...take(w, step, byId, uses));
+    for (const u of w.units)
+      if (u.statuses.length)
+        held.push({ step: index, unit: u.id, statuses: u.statuses.map(status), abilityMods: abilityMods(u) });
+  });
+  return { w, made, events, uses, held };
 }
 
 // A step once the world is set up: the number of a unit it made, if it makes one. What a use answers is kept.
@@ -135,9 +143,10 @@ function take(w, step, byId, uses) {
       w.updateSome(Infinity);
     }
   } else if (step.use !== undefined) {
-    const t = step.target,
-      u = at(step.use),
-      kind = step.kind ?? u?.abilities[step.which]?.def.kind ?? 'NOPE';
+    const able = w.units.filter(o => o.abilities.length),
+      t = step.target,
+      u = step.able ? able[step.use % able.length] ?? null : at(step.use),
+      kind = step.kind ?? u?.abilities[step.able ? step.which % u.abilities.length : step.which]?.def.kind ?? 'NOPE';
     const enemies = () => w.units.filter(o => !o.dead && o.player.id >= 0 && o.player.team !== u.player.team);
     const aimed = u?.abilities.find(a => a.def.kind === kind)?.def.target;
     const fit = () => (aimed === 'unit' ? enemies()[t.fit] ?? null : aimed === 'point'
@@ -188,6 +197,9 @@ const status = s => ({ kind: s.kind, source: !s.source ? null : s.source instanc
   : { unit: s.source.id }, owner: id(s.owner), flags: [!!s.sparks, !!s.mark],
   numbers: encoded([s.dur, s.until, s.speed ?? 1, s.damageTaken ?? 1, s.damageDealt ?? 1, s.weaponDelay ?? 1,
     s.shieldRegen ?? 1, s.shieldDps ?? 0, s.dps ?? 0]) });
+// The mods a unit's abilities and statuses set.
+const abilityMods = u => [u.mods.diminish, ...encoded([u.mods.weaponDelay, u.mods.shieldRegen, u.mods.shieldInterval,
+  u.mods.energyRegen, u.mods.energyInterval, u.mods.speed, u.mods.damageTaken, u.mods.damageDealt])];
 const heal = h => ({
   single: h.single, categories: h.cats, types: h.types, excluded: h.excluded,
   numbers: encoded([h.range, h.percent, h.amount, h.interval, h.timer])
@@ -221,8 +233,7 @@ const unit = u => ({
   turn: encoded([u.shieldTick, u.flyTimer ?? NaN]),
   abilities: u.abilities.map(ability), passives: (u.passives || []).map(ability), bonus: numbers(u.bonus),
   statuses: u.statuses.map(status), cloaked: u.cloaked, target: id(u.target), jammedAt: encode(u.jammedAt),
-  abilityMods: [u.mods.diminish, ...encoded([u.mods.weaponDelay, u.mods.shieldRegen, u.mods.shieldInterval,
-    u.mods.energyRegen, u.mods.energyInterval, u.mods.speed, u.mods.damageTaken, u.mods.damageDealt])],
+  abilityMods: abilityMods(u),
   mods: [u.cmods ? u.cmods.size : 0, ...Object.values(MOD).map(kind => encode(u.cmods ? u.cmods.sum(kind) : 0))],
   scripted: [!!u.invulnerable, !!u.limbo, !!u.cannotDie],
   // What hits left, unset until a hit sets them; a loss rate unset is read as none.
@@ -261,7 +272,7 @@ const cases = [];
 const tally = { units: 0, hardpoints: 0, weapons: 0, garrisons: 0, heals: 0, stations: 0, refused: 0, spawnedAfter: 0,
   events: 0, respawns: 0, dead: 0, hurt: 0, bounties: 0, holders: 0, groups: 0, given: 0, modded: 0, played: 0,
   turns: 0, healed: 0, captured: 0, neutralised: 0, earning: 0, teamIncomeMods: 0, flying: 0, uses: 0, used: 0,
-  statuses: 0, inPlay: 0, reveals: 0, interdictors: 0, interdicts: 0, jammed: 0 };
+  statuses: 0, held: 0, inPlay: 0, reveals: 0, interdictors: 0, interdicts: 0, jammed: 0 };
 const id = entity => (entity ? entity.id : null);
 for (let made = 0; made < Number(given.count); made++) {
   const played = random.chance(0.6);
@@ -285,14 +296,14 @@ for (let made = 0; made < Number(given.count); made++) {
   const setup = setupOf(units.ships, units.upgrades, projectiles, played);
   let answer;
   try {
-    const { w, made: after, events, uses } = setUp(setup);
+    const { w, made: after, events, uses, held } = setUp(setup);
     const respawns = w.respawns.map(r => ({ type: r.type.name, owner: r.owner.id, old: r.old.id, mapIndex: r.mapIndex,
       numbers: encoded([r.at, r.x, r.y, r.z, r.heading]) }));
     answer = { refused: false, made: after, units: w.units.map(unit), players: w.players.map(player),
       neutral: player(w.neutral), teams: w.teams.map(team), incomeModUnits: (w.incomeModUnits || []).map(u => u.id),
       events, respawns, mapGone: [...w.mapGone], winner: id(w.winner), time: encode(w.time),
       baseAlerts: [...(w.lastBaseAlert || [])].map(([t, time]) => [t.id, encode(time)]),
-      holders: w.bonusHolders.map(holder), uses,
+      holders: w.bonusHolders.map(holder), uses, held,
       reveals: w.reveals.map(r => ({ team: r.team.id, numbers: encoded([r.x, r.y, r.r, r.until]) })),
       interdictors: w.interdictors.map(i => ({ team: i.team.id, numbers: encoded([i.x, i.y]) })),
       draws: simRandomDraws(), state: simRandomState() };
@@ -309,6 +320,7 @@ for (let made = 0; made < Number(given.count); made++) {
     tally.uses += uses.length;
     tally.used += uses.filter(answer => answer === null).length;
     tally.statuses += w.units.reduce((sum, u) => sum + u.statuses.length, 0);
+    tally.held += held.reduce((sum, h) => sum + h.statuses.length, 0);
     tally.inPlay += w.units.reduce((sum, u) => sum + u.abilities.filter(a => a.active).length, 0);
     tally.reveals += w.reveals.length;
     tally.interdictors += w.interdictors.length;

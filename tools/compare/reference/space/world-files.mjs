@@ -216,7 +216,8 @@ function abilities(ships, played) {
 }
 
 // A type's abilities to use, in every way the reference reads them; where units play them, of the kinds the port
-// plays, a corruption always reading its spec, which it needs.
+// plays, a corruption always reading its spec, which it needs. A self-destruction is never on by default: a type whose
+// survivors are its own kind would otherwise multiply without end.
 function unitAbilities(ships, projectiles, played) {
   let inner = '';
   const kinds = played ? PLAYED_KINDS : [...PLAYED_KINDS, ...LATER_KINDS];
@@ -229,7 +230,7 @@ function unitAbilities(ships, projectiles, played) {
       ability += `<Mod_Multiplier>${random.pick(ABILITY_MODS)}, ${times()}</Mod_Multiplier>`;
     ability += some(0.1, 'Mod_Flag', () => `ALLOW_TARGET_DIMINISHING_FIREPOWER, ${random.pick(['No', 'Yes', ''])}`);
     ability += some(0.5, 'Expiration_Seconds', seconds) + some(0.6, 'Recharge_Seconds', seconds);
-    ability += some(0.4, 'Active_By_Default', () => random.pick(WORDS));
+    if (kind !== 'SELF_DESTRUCT') ability += some(0.4, 'Active_By_Default', () => random.pick(WORDS));
     ability += some(0.3, 'Supports_Autofire', () => random.pick(WORDS));
     ability += some(0.1, 'Must_Be_Bought_On_Black_Market', () => random.pick(WORDS));
     if (kind === 'CORRUPT_SYSTEMS' && played) ability += field('GUI_Activated_Ability_Name', () => SPECS[0]);
@@ -404,17 +405,19 @@ const kinds = [
   [0.04, (ships, projectiles, owners, upgrades) => ({ upgrade: random.pick(upgrades), player: random.pick(owners) })],
   [0.03, () => ({ expire: true })]
 ];
-// Where units play abilities: their turns, each of a step's length, and a unit's ability used, on or off: by its place
-// among the unit's, or now and then by a kind's name; at what it is aimed at (one of the unit's live enemies by their
-// place among them, where it has that one, else the point), at one of those enemies, at a unit, at a point (often by
-// one of the map's objects) or at nothing.
+// Where units play abilities: their turns, each of a step's length, and a unit's ability used, on or off, the unit by
+// its place among those with abilities and the ability by its place among the unit's, each counted round, or now and
+// then by their places among all with neither counted round; the ability now and then by a kind's name; at what it is aimed at (one of the unit's live enemies by their place among them, where it
+// has that one, else the point), at one of those enemies, at a unit, at a point (often by one of the map's objects) or
+// at nothing.
 const turn = () => ({ turn: random.pick([1 / 30, 0.25, 0.5, 1, 3]), times: random.whole(1, 12) });
 const near = places => {
   if (!places.length || random.chance(0.3)) return { x: random.number(-1500, 1500), y: random.number(-1500, 1500) };
   const place = random.pick(places);
   return { x: place.x + random.number(-250, 250), y: place.y + random.number(-250, 250) };
 };
-const use = places => ({ use: random.whole(0, Math.max(places.length, 3)), which: random.pick([0, 0, 0, 1, 1, 2, 3]),
+const use = places => ({ use: random.whole(0, Math.max(places.length, 3)), able: random.chance(0.7),
+  which: random.pick([0, 0, 0, 1, 1, 2, 3]),
   kind: maybe(0.2, () => random.pick([...PLAYED_KINDS, 'NOPE'])), on: random.chance(0.75),
   target: maybe(0.85, () => random.pick([() => ({ enemy: random.whole(0, 2) }), () => near(places),
     () => ({ unit: random.whole(0, Math.max(places.length, 3)) }), () => ({ fit: random.whole(0, 1), ...near(places) }),

@@ -390,7 +390,9 @@ Claude's calls, for the owner to change:
 - A unit's abilities are read from its type each time they act, as the unit keeps their states but not them; reading
   them once for each type can come with the work on speed.
 - The comparison takes turns and uses abilities only in the three cases in five whose abilities are all of kinds
-  ported; the others hold the kinds whose play comes with projectiles and squadrons.
+  ported; the others hold the kinds whose play comes with projectiles and squadrons. No self-destruction in its
+  databases is on by default, as a type whose survivors are its own kind would multiply without end, in the reference
+  as in the port.
 
 ## Checked
 

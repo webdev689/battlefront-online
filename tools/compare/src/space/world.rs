@@ -1,9 +1,9 @@
 //! A space battle's world (`reference/space/world.mjs`): each case's database and setup set up by the port, the same
 //! steps taken after (units hit, killed and made, time passing, the map's objects coming back, bounties bought, bonus
 //! sources offered, the step's turn for bonuses, story powers switched, upgrades taking effect, projectiles' mods
-//! running out, the units' own turns and their abilities used), and every unit, player and team compared with the
-//! world's events, what abilities answered and left on it, the holders of bonuses, the random stream's draws and its
-//! state.
+//! running out, the units' own turns and their abilities used), the units with statuses compared after each step, and
+//! every unit, player and team compared with the world's events, what abilities answered and left on it, the holders of
+//! bonuses, the random stream's draws and its state.
 
 mod check;
 mod play;
@@ -11,12 +11,13 @@ mod play;
 use game::RuleMode;
 use serde_json::Value;
 use space::{
-    AbilityTarget, Adjust, Hit, MapObject, PlayerEntry, PlayerSetup, Refusal, Setup, Target, TeamSetup, World,
+    AbilityTarget, Adjust, Hit, MapObject, PlayerEntry, PlayerSetup, Refusal, Setup, Target, TeamSetup, Unit, World,
 };
 use xml::Database;
 
 use crate::cases::{Tally, flag, list, number, numbers, whole};
 use check::{Check, optional, player, team, unit};
+use play::Held;
 
 fn text(value: &Value) -> &str {
     value.as_str().unwrap_or_else(|| panic!("not a text: {value}"))
@@ -122,11 +123,15 @@ fn setup(value: &Value) -> Setup {
     }
 }
 
-/// The steps taken once the world is set up, as the reference took them: the numbers of the units made, and what
-/// each use of an ability answered.
-fn afterwards(database: &Database, world: &mut World, steps: &Value) -> (Vec<Option<u32>>, Vec<Option<String>>) {
-    let (mut made, mut uses) = (Vec::new(), Vec::new());
-    for step in list(steps) {
+/// The steps taken once the world is set up, as the reference took them: the numbers of the units made, what each
+/// use of an ability answered, and after each step the units with statuses.
+fn afterwards(
+    database: &Database,
+    world: &mut World,
+    steps: &Value,
+) -> (Vec<Option<u32>>, Vec<Option<String>>, Vec<Held>) {
+    let (mut made, mut uses, mut held) = (Vec::new(), Vec::new(), Vec::new());
+    for (index, step) in list(steps).iter().enumerate() {
         let at =
             |world: &World, key: &str| given(&step[key]).and_then(|at| world.units.get(whole(at))).map(|unit| unit.id);
         // A player the world has: the reference finds none by another number.
@@ -186,8 +191,15 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> (Vec<Opt
                 world.update_units(database, number(turn));
             }
         } else if let Some(user) = given(&step["use"]) {
-            if let Some(unit) = world.units.get(whole(user)).map(|unit| unit.id) {
-                uses.push(use_ability(database, world, unit, step));
+            let able = given(&step["able"]).is_some_and(flag);
+            let user = if able {
+                let able: Vec<&Unit> = world.units.iter().filter(|unit| !unit.abilities.is_empty()).collect();
+                able.get(whole(user) % able.len().max(1)).copied()
+            } else {
+                world.units.get(whole(user))
+            };
+            if let Some(unit) = user.map(|unit| unit.id) {
+                uses.push(use_ability(database, world, unit, able, step));
             }
         } else if given(&step["expire"]).is_some() {
             world.expire_projectile_mods(database);
@@ -208,21 +220,25 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> (Vec<Opt
             let known = world.player(player).is_some();
             made.push(if known { world.spawn(database, &kind, player, place) } else { None });
         }
+        play::record(world, index, &mut held);
     }
-    (made, uses)
+    (made, uses, held)
 }
 
-/// A unit's ability used, as the step names it: by its kind, or by its place among the unit's; at what it is aimed at
-/// (one of the unit's live enemies by their place among them, where it has that one, else the point), at one of those
-/// enemies, at a unit by its place among the world's, at a point, or at nothing.
-fn use_ability(database: &Database, world: &mut World, unit: u32, step: &Value) -> Option<String> {
+/// A unit's ability used, as the step names it: by its kind, or by its place among the unit's, counted round where
+/// `round`; at what it is aimed at (one of the unit's live enemies by their place among them, where it has that one,
+/// else the point), at one of those enemies, at a unit by its place among the world's, at a point, or at nothing.
+fn use_ability(database: &Database, world: &mut World, unit: u32, round: bool, step: &Value) -> Option<String> {
     let kind = world.unit(unit).and_then(|unit| database.types.at(unit.kind));
     let abilities = kind.map(|kind| space::abilities(database, &kind)).unwrap_or_default();
+    let which = whole(&step["which"]);
+    let which = if round { which % abilities.len().max(1) } else { which };
     let kind = match given(&step["kind"]) {
         Some(kind) => text(kind).to_owned(),
-        None => abilities.get(whole(&step["which"])).map_or_else(|| "NOPE".to_owned(), |ability| ability.kind.clone()),
+        None => abilities.get(which).map_or_else(|| "NOPE".to_owned(), |ability| ability.kind.clone()),
     };
-    let team = |world: &World, id: u32| world.unit(id).and_then(|unit| world.player(unit.player)).map(|player| player.team);
+    let team =
+        |world: &World, id: u32| world.unit(id).and_then(|unit| world.player(unit.player)).map(|player| player.team);
     let enemy = |world: &World, at: &Value| {
         let live = world.units.iter().filter(|other| !other.dead && other.player >= 0);
         let mut enemies = live.filter(|other| team(world, other.id) != team(world, unit));
@@ -278,7 +294,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
                 continue;
             }
         };
-        let (made, uses) = afterwards(&database, &mut world, &case["setup"]["afterwards"]);
+        let (made, uses, held) = afterwards(&database, &mut world, &case["setup"]["afterwards"]);
         check.text("refused", "false", &answer["refused"]);
         let made: Vec<String> = made.iter().map(|id| optional(*id)).collect();
         let reference: Vec<String> = list(&answer["made"]).iter().map(|id| optional(id.as_u64())).collect();
@@ -287,6 +303,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         let answers = list(&answer["uses"]).iter();
         let reference: Vec<String> = answers.map(|answer| optional(answer.as_str())).collect();
         check.tally.text(index, "uses", &format!("{uses:?}"), &format!("{reference:?}"));
+        play::held(&mut check, &held, &answer["held"]);
         let units = list(&answer["units"]);
         check.number("units", world.units.len() as f64, &Value::from(units.len()));
         for (port, reference) in world.units.iter().zip(units) {
