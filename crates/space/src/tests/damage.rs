@@ -31,6 +31,10 @@ const UNITS: &str = r#"
   <Should_Be_Destroyed_When_All_Hardpoints_Destroyed>Yes</Should_Be_Destroyed_When_All_Hardpoints_Destroyed>
   <Shield_Points>50</Shield_Points>
 </StarBase>
+<SpaceUnit Name="Hulk">
+  <Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>300</Tactical_Health><HardPoints>HP_Engine, HP_Plate</HardPoints>
+  <Should_Be_Destroyed_When_All_Hardpoints_Destroyed>No</Should_Be_Destroyed_When_All_Hardpoints_Destroyed>
+</SpaceUnit>
 <Projectile Name="Drain"><Projectile_Does_Energy_Damage>Yes</Projectile_Does_Energy_Damage></Projectile>
 <Projectile Name="Bolt"><Internal_Damage_Type>Damage_Normal</Internal_Damage_Type></Projectile>
 <Projectile Name="Sapper">
@@ -41,6 +45,9 @@ const UNITS: &str = r#"
 
 const HARDPOINTS: &str = r#"
 <HardPoint Name="HP_Plate"><Type>Hard_Point_Armor</Type><Health>40</Health><Collision_Mesh>Plate</Collision_Mesh></HardPoint>
+<HardPoint Name="HP_Engine">
+  <Type>Hard_Point_Engine</Type><Is_Destroyable>No</Is_Destroyable><Collision_Mesh>Engine</Collision_Mesh>
+</HardPoint>
 <HardPoint Name="HP_Wall"><Type>Hard_Point_Armor</Type><Health>40</Health><Collision_Mesh>Wall</Collision_Mesh></HardPoint>
 <HardPoint Name="HP_Generator">
   <Type>Hard_Point_Shield_Generator</Type><Health>30</Health><Collision_Mesh>Core</Collision_Mesh>
@@ -50,7 +57,9 @@ const HARDPOINTS: &str = r#"
 const CONSTANTS: &str = "<Damage_To_Armor_Mod>Damage_Laser, Shield_Frigate, 0.5</Damage_To_Armor_Mod>\
     <Damage_To_Armor_Mod>Damage_Laser, Armor_Frigate, 2</Damage_To_Armor_Mod>\
     <Diminishing_Firepower>0, 0.25, 2, 1</Diminishing_Firepower>\
-    <Depleted_Shield_Disable_Time>6</Depleted_Shield_Disable_Time>";
+    <Depleted_Shield_Disable_Time>6</Depleted_Shield_Disable_Time>\
+    <Damage_To_Armor_Mod>Damage_Missile, Shield_Default, 0</Damage_To_Armor_Mod>\
+    <Damage_To_Armor_Mod>Damage_Proton, Shield_Default, 4</Damage_To_Armor_Mod>";
 
 fn database() -> Database {
     let files: BTreeMap<String, Vec<u8>> = [
@@ -332,4 +341,58 @@ fn a_team_hears_of_an_attack_on_its_station_once_in_30_seconds() {
     world.damage(&database, 1, 10.0, &ion());
     assert_eq!(world.events, [Event::BaseAttacked { unit: 1 }, Event::BaseAttacked { unit: 1 }]);
     assert_eq!((world.base_alerts.as_slice(), world.units[0].health), (&[(0, 30.5)][..], 970.0));
+}
+
+#[test]
+fn a_drain_reckons_by_the_shields_armour_and_1_where_that_is_none() {
+    let database = database();
+    let mut world = world(&database, Vec::new(), None);
+    let gunboat = spawn(&mut world, &database, "Gunboat", 2);
+    let drain = |damage_type: &str| Hit {
+        damage_type: damage_type.to_owned(),
+        projectile: projectile(&database, "Drain"),
+        ..Hit::default()
+    };
+    // Shield_Default takes nothing of a missile: a drain counts it as 1.
+    world.damage(&database, gunboat, 10.0, &drain("Damage_Missile"));
+    assert_eq!((world.units[0].energy.unwrap().value, world.units[0].health), (40.0, 200.0));
+    // Four times over a proton's 20 drains the 40 left; the 40 more, a quarter of it, strikes the hull.
+    world.damage(&database, gunboat, 20.0, &drain("Damage_Proton"));
+    let unit = &world.units[0];
+    assert_eq!((unit.energy.unwrap().value, unit.health, unit.loss_rate), (0.0, 190.0, 15.0));
+}
+
+#[test]
+fn a_hit_on_a_hardpoint_that_cannot_fall_strikes_the_hull() {
+    let database = database();
+    let mut world = world(&database, Vec::new(), None);
+    let hulk = spawn(&mut world, &database, "Hulk", 1);
+    world.damage(&database, hulk, 50.0, &Hit { hardpoint: Some((hulk, 0)), ..ion() });
+    let state = |world: &World| -> Vec<(f64, bool)> {
+        world.units[0].hardpoints.iter().map(|hardpoint| (hardpoint.health, hardpoint.alive)).collect()
+    };
+    assert_eq!((world.units[0].health, state(&world)), (250.0, vec![(100.0, true), (40.0, true)]));
+    // Its last hardpoint that can fall falls, and it stands: its type does not fall with them.
+    world.damage(&database, hulk, 50.0, &Hit { hardpoint: Some((hulk, 1)), ..ion() });
+    assert_eq!((world.units[0].health, world.units[0].dead), (250.0, false));
+    assert_eq!((state(&world), world.random.draws()), (vec![(100.0, true), (0.0, false)], 3));
+}
+
+#[test]
+fn a_hit_on_a_fallen_hardpoint_does_nothing() {
+    let database = database();
+    let mut world = world(&database, vec![object("Station", 1, 0)], Some(0));
+    let generator = Hit { hardpoint: Some((1, 2)), ..ion() };
+    world.damage(&database, 1, 50.0, &generator);
+    assert_eq!((world.units[0].shield, world.units[0].shield_down_timer), (0.0, 6.0));
+    // Were its shields up again, its fallen generator struck again would not take them down.
+    world.units[0].shield = 50.0;
+    world.units[0].shield_down_timer = 0.0;
+    world.damage(&database, 1, 50.0, &generator);
+    let station = &world.units[0];
+    assert_eq!(
+        (station.shield, station.shield_down_timer, station.health, station.loss_rate),
+        (50.0, 0.0, 1000.0, 50.0)
+    );
+    assert_eq!((station.hardpoints[2].health, station.station_level, world.events.len()), (0.0, None, 1));
 }
