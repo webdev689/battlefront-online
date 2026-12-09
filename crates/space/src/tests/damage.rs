@@ -35,6 +35,10 @@ const UNITS: &str = r#"
   <Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>300</Tactical_Health><HardPoints>HP_Engine, HP_Plate</HardPoints>
   <Should_Be_Destroyed_When_All_Hardpoints_Destroyed>No</Should_Be_Destroyed_When_All_Hardpoints_Destroyed>
 </SpaceUnit>
+<StarBase Name="Outpost">
+  <Behavior>SELECTABLE</Behavior><Base_Level>4</Base_Level><Tactical_Health>500</Tactical_Health>
+  <HardPoints>HP_Plate, HP_Wall</HardPoints>
+</StarBase>
 <Projectile Name="Drain"><Projectile_Does_Energy_Damage>Yes</Projectile_Does_Energy_Damage></Projectile>
 <Projectile Name="Bolt"><Internal_Damage_Type>Damage_Normal</Internal_Damage_Type></Projectile>
 <Projectile Name="Sapper">
@@ -395,4 +399,46 @@ fn a_hit_on_a_fallen_hardpoint_does_nothing() {
         (50.0, 0.0, 1000.0, 50.0)
     );
     assert_eq!((station.hardpoints[2].health, station.station_level, world.events.len()), (0.0, None, 1));
+}
+
+#[test]
+fn a_shield_generator_falling_keeps_a_wait_already_running() {
+    let database = database();
+    let mut world = world(&database, vec![object("Station", 1, 0)], Some(0));
+    // Shields down for 2 seconds more, as the step leaves them, are held down no longer when the generator falls.
+    world.units[0].shield_down_timer = 2.0;
+    world.damage(&database, 1, 50.0, &Hit { hardpoint: Some((1, 2)), ..ion() });
+    let station = &world.units[0];
+    assert_eq!((station.shield, station.shield_down_timer, station.hardpoints[2].alive), (0.0, 2.0, false));
+}
+
+#[test]
+fn a_station_of_a_level_above_its_hardpoints_keeps_it_as_they_fall() {
+    let database = database();
+    // Made for a team without a main station, the outpost is the Empire's.
+    let mut world = world(&database, vec![object("Outpost", 1, 0)], None);
+    let plate = |at: usize| Hit { hardpoint: Some((1, at)), ..ion() };
+    world.damage(&database, 1, 50.0, &plate(0));
+    assert_eq!((world.units[0].station_level, world.events.as_slice()), (None, &[Event::BaseAttacked { unit: 1 }][..]));
+    world.damage(&database, 1, 50.0, &plate(1));
+    let fallen = [
+        Event::BaseAttacked { unit: 1 },
+        Event::Killed { unit: 1, killer: None },
+        Event::Died { unit: 1 },
+        Event::GameOver { winner: 1 },
+    ];
+    assert_eq!((world.units[0].dead, world.units[0].station_level, world.events.as_slice()), (true, None, &fallen[..]));
+}
+
+#[test]
+fn the_survivors_of_a_unit_facing_no_number_face_0() {
+    let database = database();
+    let mut world = world(&database, Vec::new(), None);
+    let frigate = spawn(&mut world, &database, "Frigate", 1);
+    world.units[0].heading = f64::NAN;
+    world.kill(&database, frigate, Some(2));
+    let pods: Vec<_> = world.units[1..].iter().map(|pod| (pod.x, pod.y, pod.heading)).collect();
+    let made =
+        [(4.246_206_327_897_132_5, 39.773_983_102_285_925, 0.0), (14.722_161_975_554_95, 37.192_175_881_030_73, 0.0)];
+    assert_eq!((pods.as_slice(), world.random.draws()), (&made[..], 8));
 }
