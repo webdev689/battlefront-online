@@ -407,3 +407,24 @@ checks, no difference. Each of 53 changes to the port was caught: 47 by the comp
 more by the crate's tests alone, as few random cases reach them or none: a unit made, or a story power switched, while a
 holder's unit lies dead and the step has yet to forget it; a story power looked up by the faction a bonus reaches rather
 than its giver's; two units carrying one type's sources told apart; and a holder whose unit died keeping what it gave.
+
+25,000 random databases and setups through the reference's own `World`'s `updateSome` and `updateUnit` (the scan,
+moving, firing and the units a unit launches left out), `applyUpgrade` and the end of projectiles' mods, made as the
+third slice's are with heals, incomes and their modifiers on units and upgrades, capture points and build pads of
+factions named and not, units that fly by and the constants a turn reads, then up to 20 steps among which, in the two
+cases in five with no ability in play, the units take their turns: energy and shields coming back and paid for, hulls
+and hardpoints held together, heals of one unit and of many by types and categories, incomes with their modifiers by
+category, switched by hardpoints and reversed, points taken, contested, kept and lost, fly-bys and scans drawn and who
+hurt a unit fading; with upgrades taking effect and projectiles' mods running out. Each unit's energy, shields and
+timers, its income's rate, its capture point and pad's holder, each team's income modifiers, the world's events and the
+random stream: 21,932,576 checks, no difference. Of 134 changes to the port, 130 were caught: 105 by the comparison (63
+by its quick run), and 25 more by the crate's tests alone, as few random cases reach them or none: fadings due the very
+moment and faded to none exactly; energy drained below none and recharge mods, which abilities in play set; shields'
+generators and the defaults of the held cap and the energy they cost; a fallen hardpoint with health on it, as a
+station's upgrade leaves one; a scan due the very moment; five of the projectile mods' end; heals of hardpoints that
+cannot fall, of `ALL` and `HERO`, of a whole hull over a hurt hardpoint, and the shares a heal reads past whole and of
+fallen hardpoints; an income modifier switched by a fallen hardpoint, an enemy's, and a category's shortened interval;
+an upgrade that raises the station and an upgrade's bounties. The four missed cannot change a result: the hardpoints'
+share where none stands, which sums none; a heal reading a unit's name with no types or exclusions to find it in;
+trimming again a name the reader has already trimmed; and the largest of a category taken past a NaN, which a modifier's
+value, finite as read, never is.
