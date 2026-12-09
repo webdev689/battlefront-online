@@ -115,6 +115,13 @@ const UNITS: &str = r#"
     <Unit_Ability><Type>SWAP_WEAPONS</Type></Unit_Ability>
   </Unit_Abilities_Data>
 </SpaceUnit>
+<SpaceUnit Name="Barrager">
+  <Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>500</Tactical_Health>
+  <Targeting_Max_Attack_Distance>1000</Targeting_Max_Attack_Distance>
+  <Unit_Abilities_Data SubObjectList="Yes">
+    <Unit_Ability><Type>BARRAGE</Type><Expiration_Seconds>5</Expiration_Seconds></Unit_Ability>
+  </Unit_Abilities_Data>
+</SpaceUnit>
 <SpaceUnit Name="Cruiser">
   <Behavior>STARSHIP_LOCOMOTOR, POWERED</Behavior><Tactical_Health>1000</Tactical_Health>
   <Energy_Capacity>400</Energy_Capacity><Energy_Refresh_Rate>40</Energy_Refresh_Rate>
@@ -414,7 +421,7 @@ fn a_focus_of_fire_marks_one_enemy_it_may_target_and_a_ping_shows_a_point_to_the
 }
 
 #[test]
-fn reach_counts_both_hit_radii_and_its_very_edge() {
+fn reach_counts_both_hit_radii_and_its_very_edge_and_a_barrage_reaches_past_its_guns() {
     let database = database();
     let mut world = world(&database);
     let weakener = spawn(&mut world, &database, "Weakener", 1, 0.0);
@@ -430,6 +437,12 @@ fn reach_counts_both_hit_radii_and_its_very_edge() {
     let past = spawn(&mut world, &database, "Frigate", 2, 921.0);
     assert_eq!(using(&mut world, &database, weakener, "WEAKEN_ENEMY", true, point(600.0)), None);
     assert_eq!((unit(&world, edge).statuses.len(), unit(&world, past).statuses.len()), (1, 0));
+    let mut world = self::world(&database);
+    let barrager = spawn(&mut world, &database, "Barrager", 1, 0.0);
+    let beyond = using(&mut world, &database, barrager, "BARRAGE", true, point(1151.0));
+    assert_eq!(beyond.as_deref(), Some("Out of range"));
+    assert_eq!(using(&mut world, &database, barrager, "BARRAGE", true, point(1150.0)), None);
+    assert_eq!(unit(&world, barrager).abilities[0], state(true, 5.0, 0.0, None, data(point(1150.0), 0.0, false)));
 }
 
 #[test]
