@@ -459,6 +459,8 @@ fn an_upgrade_takes_effect_for_its_team_but_one_raising_the_station_waits_for_bu
     let made = &team.income_mods[0];
     assert_eq!(team.upgrades.iter().collect::<Vec<_>>(), ["REFINERY"]);
     assert_eq!((made.multiplier, made.add, made.stack.as_str(), made.source.as_str()), (1.5, 10.0, "", "MINE, OTHER"));
+    let bounties: Vec<f64> = [1, 2, 3].iter().map(|player| world.bounty.percent(player, "Rebel")).collect();
+    assert_eq!(bounties, [0.0, 0.5, 0.0]);
 }
 
 #[test]
