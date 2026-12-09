@@ -426,6 +426,14 @@ fn income_takes_its_teams_upgrades_and_the_largest_of_each_category_its_side_giv
     assert_eq!(world.units[mine].income.unwrap().rate, Some(-39.0));
     let credits: Vec<f64> = world.players.iter().map(|player| player.stats.earned).collect();
     assert_eq!((credits, world.units[booster].health), (vec![-39.0, 0.0, -78.0], 20.0));
+    // An enemy's modifiers, even those for all its allies, give nothing.
+    let mut world = self::world(&database);
+    let mine = spawn(&mut world, &database, "Mine", 1, 0.0);
+    spawn(&mut world, &database, "Booster", 2, 0.0);
+    turn(&mut world, &database, 1.0, 1);
+    assert_eq!(world.units[mine].income.unwrap().rate, Some(10.0));
+    let earned: Vec<f64> = world.players.iter().map(|player| player.stats.earned).collect();
+    assert_eq!(earned, [10.0, 0.0, 20.0]);
 }
 
 #[test]
