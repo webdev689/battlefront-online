@@ -1,7 +1,8 @@
 //! Space battles' rules: so far, the units a shot can hit filed by map cell ([`HitGrid`]), the store of shots in
 //! flight ([`ShotStore`]), the steering decisions of squadrons' fighters ([`decide_squadron`]), their flight round
 //! obstacles ([`move_fighter`]), units' abilities as their types give them ([`abilities`]), and the battle's world
-//! ([`World`]), so far its sides, the units made from their types, damage and kills, and the bonuses units give.
+//! ([`World`]), so far its sides, the units made from their types, damage and kills, the bonuses units give, a unit's
+//! own turn, abilities in play, what each team sees, and the scan.
 
 mod abilities;
 mod ability_turn;
@@ -18,14 +19,17 @@ mod hit_grid;
 mod income;
 mod kill;
 mod numbers;
+mod scan;
 mod setup;
 mod shots;
 mod sides;
+mod sight;
 mod status;
 #[cfg(test)]
 mod tests;
 mod turn;
 mod unit;
+mod unit_grid;
 mod unit_parts;
 mod unit_type;
 mod world;
@@ -42,11 +46,14 @@ pub use fighter_flight::{
 pub use hardpoint::Hardpoint;
 pub use hit_grid::{Found, HitGrid, Hitter};
 pub use income::{IncomeMod, IncomeModAbility};
+pub use scan::{Order, ScanAhead};
 pub use setup::{MapObject, PlayerEntry, Setup, TeamSetup};
 pub use shots::{Launch, STEPS_BEFORE_REUSE, ShotKind, ShotRow, ShotStore};
 pub use sides::{Adjust, Player, PlayerSetup, Stats, Team};
+pub use sight::{SIGHT_EVERY, Sighting, Spotting};
 pub use status::{Status, StatusSource};
 pub use unit::{Making, Unit, craft_scale_for};
+pub use unit_grid::{UNIT_CELL, UNIT_PAD, UnitGrid};
 pub use unit_parts::{
     AbilityData, AbilityState, AbilityTarget, Bonus, Capture, Energy, Garrison, Heal, Hurt, Income, ModSource, Mods,
     Weapon, attach_abilities, weapons,

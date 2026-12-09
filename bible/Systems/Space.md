@@ -1,9 +1,9 @@
 # Space
 
 Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
-decisions and flight, units' abilities as their types give them, and the world's first four slices: its sides and the
+decisions and flight, units' abilities as their types give them, and the world's first six slices: its sides and the
 units made from their types, then damage and kills, then the bonuses units give each other, then a unit's own turn
-short of moving and firing ([[Architecture]], The battle's objects).
+short of moving and firing, then abilities in play, then sight and the scan ([[Architecture]], The battle's objects).
 
 ## The hit grid
 
@@ -307,7 +307,8 @@ reinforcement's as it arrives (`bonusArrival`) come with their slices, the upgra
   holder, and a capture point owner, with its build list, and the room is told it was captured or lost.
 - **Fly-bys and scans.** A unit that flies by with a sound draws when it may next be heard
   (`SFXEvent_Ambient_Moving_Min_Delay_Seconds` to Max), and draws again each time that comes; a player's armed unit
-  counts down to its next scan and draws the wait after (0.4 seconds, 1.2 for a fighter, and up to 0.2 more).
+  counts down to its next scan and draws the wait after (0.4 seconds, 1.2 for a fighter, and up to 0.2 more), then
+  scans where it is no fighter (The world: sight and the scan).
 - **Fading** (`decayAttackers`): each record of who hurt a unit falls by AI_SpaceThreatDecayStep (0.05) of its health
   and shields, those left with none forgotten; the next fading is 5 seconds on while any is left.
 - **Projectiles' mods** whose time is up come off, each unit losing what its projectile gave and working its bonuses
@@ -317,11 +318,11 @@ A player's upgrade (`applyUpgrade`) is held by their team by name, offers its bo
 bonuses), and gives the team its income modifiers and bounties ([[Tactical]], bounties).
 
 A unit's turn starts with its abilities and statuses (The world: abilities in play). Swarms, building and build queues,
-a pad with a building on it, fields, ion storms and stuns, the scan itself, moving and firing come with their slices,
-and the units a unit keeps and launches (`updateGarrison`) with squadrons; so does a unit in hyperspace or retreating,
-which the turn passes over. The unit grid comes with moving: until then a capture point looks at every unit in order, as
-the reference does without one. A heal's look and sound, the shields' flash and bar, an income's floating text, a
-capture's and a pad's sounds and a fly-by's sound are the client's.
+a pad with a building on it, fields, ion storms and stuns, moving and firing come with their slices, and the units a
+unit keeps and launches (`updateGarrison`) with squadrons; so does a unit in hyperspace or retreating, which the turn
+passes over. A capture point looks through the unit grid (The world: sight and the scan). A heal's look and sound, the
+shields' flash and bar, an income's floating text, a capture's and a pad's sounds and a fly-by's sound are the
+client's.
 
 Claude's calls, for the owner to change:
 
@@ -380,8 +381,8 @@ ion cannon and lucky shots, a laser defence's shots, the blasts abilities set of
 droids that swarm from a spec's Object_Type. With squadrons come a squadron's members using one together, a lure's pull
 and deploying; with orders, closing on a target out of reach (`approach`, `checkPending`); with fields and ion storms,
 a nebula's lock and what holds shields down; with hyperspace, a unit in a jump, whose abilities wait; with the battle's
-step, clearing the interdictors and the reveals that ended (`updateBegin`); with scripts, telling them an ability
-ended; and with the AI, its use of them (`aiUseAbilities`). Beams, flashes, particles and sounds are the client's.
+step, clearing the interdictors (`updateBegin`); with scripts, telling them an ability ended; and with the AI, its use
+of them (`aiUseAbilities`). Beams, flashes, particles and sounds are the client's.
 
 Claude's calls, for the owner to change:
 
@@ -393,6 +394,64 @@ Claude's calls, for the owner to change:
   ported; the others hold the kinds whose play comes with projectiles and squadrons. No self-destruction in its
   databases is on by default, as a type whose survivors are its own kind would multiply without end, in the reference
   as in the port.
+
+## The world: sight and the scan
+
+`begin_turns` and `end_turns` are what `sim.js`'s `updateBegin` and `updateEnd` do about the units' turns, as far as
+ported; `update_sight` is its `updateVisibility` short of what the page is shown, `fired_on` its `firedOn`, `scan` its
+`scan` and `holdScan`, and `ScanAhead` the lists `scanjobs.js`'s `ScanAhead` gathers.
+
+- **The unit grid.** As a step begins its live units are filed by the cell their centres fall in (`UNIT_CELL`,
+  1,024 across), a unit whose cell is not a number nowhere; those made since are looked at one by one, after those
+  filed, and where none is filed yet every unit is. Each lookup reaches 200 beyond what it asks (`UNIT_PAD`), as a
+  unit may have moved since. `near` lists the units filed in the cells within a reach of a point, in their order, the
+  dead too. `nearest_unit` finds the live unit nearest a point on the plane that passes a test, ring by ring about the
+  point's cell, of equals the first; `units_around` those that pass whose hit circles could reach within either of two
+  reaches, the widest hit radius filed added. `seek_target` finds what a homing shot seeks: the nearest enemy within
+  its scan in three dimensions, live, a target, of a player, not of the shot's team and not jammed (for
+  Sensor_Jamming_Time, half a second), of equals the first. A capture point looks through `near`.
+- **The scan's lists.** As the step begins, each unit due to scan in it (live, of a player, armed, no fighter, its
+  scan's timer running out) has gathered for it the units filed then that are of a player, targets, of another team
+  and seen by its team, within its longest reach and 250 more on the plane, in their order: none past 32,768 units, and
+  at most 32,768 lists. Those no scan read are dropped as the step ends.
+- **The scan**, on a player's armed unit's turn, but a fighter's. A unit of a team held calm (`holdScan`) lists no
+  enemies and targets only what it is ordered to attack, where that lives and is no friend: of a player on its team.
+  Any other lists the enemies gathered for it, those since dead left out; or else those filed near it that are live,
+  of a player, of another team, targets, in the battle, open to fire and seen by its team, within its reach and 250
+  more; then those made since. It targets what it is ordered to attack, where that lives and is no friend; else
+  nothing, where it may not open fire; else its target, if still live, a target, seen by its team and within its reach
+  to its edge, where its rank in the unit's priority set is 1, as every target's is without a set, or it would fall
+  within the type's Targeting_Stickiness_Time_Threshold: its health to take (its hull's, or its destroyable
+  hardpoints' standing where they carry its health) and shields, over the damage it is taking (what it took when last
+  hit, fading by e every 2 seconds). Else, until it may pick again, the target it has; else it picks, and may pick
+  again a second on and up to half more: of the enemies listed within its reach (Targeting_Max_Attack_Distance, or its
+  longest) to their edge and not excluded by its set, first those low on health (Health_Low_Percent_Threshold, a
+  third), then the higher ranked, then the nearer, of equals the first.
+- **Sight** (`updateVisibility`), every quarter second as the step ends (`fogTimer`). Without fog every team sees every
+  live unit, and the neutral side's are always seen. Otherwise a player's live unit is seen by its own team; unless
+  cloaked, by the teams the fog is lifted for (`fogLifted`), those whose revealed places it stands within and those
+  its firing showed it to while it stays within the cells shown; and by a team with a unit whose sight reaches it: that
+  unit's reveal range and its own hit radius, or 160 where it is cloaked. A team that saw it, not cloaked, keeps it
+  while it stays in the fog cell it was last seen in (DesiredSpaceFOWCellSize, 100) for SpaceFOWRegrowTime (6
+  seconds), and a structure stays seen by every team that has seen it.
+- **Firing shows a unit** (`firedOn`): under fog, to the team of the player's unit it fires on, unless its own, about
+  the fog cell it stands in out to its size in cells, for the regrow time.
+
+What fires and moves comes with moving and firing: the shots that show their firer (`revealsFiring`) and those that
+home, and units that move between being filed and looked for. With squadrons come fighters' neighbour scans
+(`scanjobs.js`'s grids and job threads); with orders, orders other than to attack; with scripts, holding a unit from
+opening fire (`noOpportunity`); with the sandbox, holding a team calm (`calmTeams`); and with the model's shape, the
+size a unit firing is shown by, its model's radius by its scale: until then 10, the reference's for a unit with no
+model. What each player is shown of what their team sees is the room's and the client's.
+
+Claude's calls, for the owner to change:
+
+- Sight is the space world's own and lives in `crates/space`, as `updateVisibility` reads only the world's units,
+  teams and revealed places; [[Architecture]] and the [[Port Map]] had put fog in `tactical`, where what both battles
+  share of it, if anything, will go with land battles.
+- The scan's lists are gathered in the step, as it begins, where the reference gathers them on its job threads: the
+  same lists, as they are made from the units as they stood when filed.
+- `bestTarget`, which nothing in the reference calls, is not ported.
 
 ## Checked
 
@@ -513,3 +572,30 @@ leech's default drain; engines stopped by a drain, for how long and only where i
 switched off by the hardpoints they need, a boost only once no engine stands. The four missed cannot change a result: a
 status's weapon delay and shield regeneration, which no status sets; a status put on a dead unit, which nothing does;
 and a tractor beam's turn going on once it let go, as letting go has already ended it.
+
+25,000 random databases and setups through the reference's own unit grid (`updateBegin`'s, `near`, `nearestUnit`,
+`unitsAround` and `seekTarget`), `scan`, `holdScan`, `updateVisibility` and `firedOn` (`sim.js`) and `ScanAhead`
+(`scanjobs.js`), made as the fifth slice's are with targeting priority sets (ranks of types, categories and
+properties, some not numbers, and exclusions) named by the types, stickiness, and constants for the fog's cells and
+regrow time, low health and jamming, under fog and not, lifted for some teams; then up to 20 steps among which, in the
+three cases in five whose abilities are all of kinds ported, units scan in their turns and out of them, are ordered to
+attack and held from opening fire, teams are held calm, sight is worked out, units are shown by firing, and the grid is
+asked about points near the map's objects. After each step that scans or works sight out, each unit's sight, target,
+enemies and when it may next pick; after each look, what the grid found; and at the end each unit's sight (who sees
+it, who has, who last saw it where and when, and whom its firing showed it to), its order, enemies, target and holding
+from fire, the grid's count, reach and span, the sight's timer, the teams held calm and the fog lifted: 26,277,612
+checks, no difference. Of 121 changes to the port, 113 were caught: 73 by the comparison (39 by its quick run), and 40
+more by the crate's tests alone, as few random cases reach them or none: the reach of a revealed place, of a unit's
+sight, of a firing's cells and the regrow time at their very edges; a cloaked unit's revealed places, firing and
+memory; a unit seen from as far as its hit circle reaches, and a firing shown again; the nearest of equals and above
+the plane; a homing shot's jamming and scan at their edges, in height and as far as a unit may have moved; the scan's
+timer and reach at their edges, the neutral side's armed units, units in limbo or held from fire gathered and not, the
+dead and those made since, and every unit where none is filed; an order on a friend while calm, on the dead and on the
+neutral side; reach to a target's edge, the low on health at the threshold, ties, a target no longer seen or no target,
+a held target's rank, the damage rate's fading and the health hardpoints carry. The eight missed cannot change a
+result: holding a lookup's cells to those filed, which only drops cells holding no one; walking the box of cells or the
+cells filed, which find the same (two); the nearest search stopping a ring later; dropping a sight's reach not a
+number, which sees nothing either way; the gathered lists' pad, as units stand where they were filed when the lists are
+gathered; whether the best is low read again rather than kept; and a target weighed against itself, which it never
+beats. The reference keeps its priority sets from one battle to the next, so the comparison writes each set in every
+case.

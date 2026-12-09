@@ -7,13 +7,14 @@
 
 mod check;
 mod play;
+mod sight;
 
 use game::RuleMode;
 use serde_json::Value;
 use space::{
     AbilityTarget, Adjust, Hit, MapObject, PlayerEntry, PlayerSetup, Refusal, Setup, Target, TeamSetup, Unit, World,
 };
-use xml::Database;
+use xml::{Database, PrioritySets};
 
 use crate::cases::{Tally, flag, list, number, numbers, whole};
 use check::{Check, optional, player, team, unit};
@@ -33,7 +34,8 @@ fn integer(value: &Value) -> i32 {
     number(value) as i32
 }
 
-fn database(texts: &Value) -> Database {
+/// The case's database and targeting priority sets.
+fn database(texts: &Value) -> (Database, PrioritySets) {
     // The reference's texts are of windows-1252's characters at and above 160, where it agrees with Unicode.
     let bytes = |text: &str| -> Vec<u8> {
         text.chars()
@@ -41,7 +43,8 @@ fn database(texts: &Value) -> Database {
             .collect()
     };
     let read = |path: &str| texts.get(path).map(|text| bytes(self::text(text)));
-    Database::load(&read).unwrap_or_else(|error| panic!("not loaded: {error}"))
+    let database = Database::load(&read).unwrap_or_else(|error| panic!("not loaded: {error}"));
+    (database, PrioritySets::load(&read))
 }
 
 fn place(value: &Value) -> [f64; 2] {
@@ -123,20 +126,29 @@ fn setup(value: &Value) -> Setup {
     }
 }
 
-/// The steps taken once the world is set up, as the reference took them: the numbers of the units made, what each
-/// use of an ability answered, and after each step the units with statuses.
-fn afterwards(
-    database: &Database,
-    world: &mut World,
-    steps: &Value,
-) -> (Vec<Option<u32>>, Vec<Option<String>>, Vec<Held>) {
-    let (mut made, mut uses, mut held) = (Vec::new(), Vec::new(), Vec::new());
+/// What the steps taken once the world is set up left: the numbers of the units made, what each use of an ability
+/// answered, after each step the units with statuses, what the grid found, and after each turn and look about every
+/// unit's sight and scan.
+#[derive(Default)]
+struct After {
+    made: Vec<Option<u32>>,
+    uses: Vec<Option<String>>,
+    held: Vec<Held>,
+    looks: Vec<sight::Looked>,
+    scans: Vec<sight::Scanned>,
+}
+
+/// The steps taken once the world is set up, as the reference took them.
+fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
+    let mut after = After::default();
+    let After { made, uses, held, looks, scans } = &mut after;
     for (index, step) in list(steps).iter().enumerate() {
         let at =
             |world: &World, key: &str| given(&step[key]).and_then(|at| world.units.get(whole(at))).map(|unit| unit.id);
         // A player the world has: the reference finds none by another number.
         let player = |world: &World, key: &str| given(&step[key]).map(integer).filter(|&id| world.player(id).is_some());
-        if let Some(kill) = given(&step["kill"]) {
+        if sight::take(database, world, step, looks) {
+        } else if let Some(kill) = given(&step["kill"]) {
             if let Some(unit) = world.units.get_mut(whole(kill)) {
                 unit.dead = true;
             }
@@ -188,7 +200,9 @@ fn afterwards(
             for _ in 0..whole(&step["times"]) {
                 world.time += number(turn);
                 world.interdictors.clear();
+                world.begin_turns(number(turn));
                 world.update_units(database, number(turn));
+                world.end_turns(database, number(turn));
             }
         } else if let Some(user) = given(&step["use"]) {
             let able = given(&step["able"]).is_some_and(flag);
@@ -220,9 +234,10 @@ fn afterwards(
             let known = world.player(player).is_some();
             made.push(if known { world.spawn(database, &kind, player, place) } else { None });
         }
-        play::record(world, index, &mut held);
+        play::record(world, index, held);
+        sight::record(world, index, step, scans);
     }
-    (made, uses, held)
+    after
 }
 
 /// A unit's ability used, as the step names it: by its kind, or by its place among the unit's, counted round where
@@ -284,7 +299,7 @@ fn buy_bounty(database: &Database, world: &mut World, step: &Value) {
 
 pub fn compare(cases: &[Value], tally: &mut Tally) {
     for (index, case) in cases.iter().enumerate() {
-        let database = database(&case["texts"]);
+        let (database, priority_sets) = database(&case["texts"]);
         let answer = &case["answer"];
         let mut check = Check { case: index, tally };
         let mut world = match World::set_up(&database, &setup(&case["setup"])) {
@@ -294,7 +309,9 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
                 continue;
             }
         };
-        let (made, uses, held) = afterwards(&database, &mut world, &case["setup"]["afterwards"]);
+        world.priority_sets = priority_sets;
+        world.fog_lifted = integer(&case["setup"]["fogLifted"]);
+        let After { made, uses, held, looks, scans } = afterwards(&database, &mut world, &case["setup"]["afterwards"]);
         check.text("refused", "false", &answer["refused"]);
         let made: Vec<String> = made.iter().map(|id| optional(*id)).collect();
         let reference: Vec<String> = list(&answer["made"]).iter().map(|id| optional(id.as_u64())).collect();
@@ -304,10 +321,13 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         let reference: Vec<String> = answers.map(|answer| optional(answer.as_str())).collect();
         check.tally.text(index, "uses", &format!("{uses:?}"), &format!("{reference:?}"));
         play::held(&mut check, &held, &answer["held"]);
+        sight::looks(&mut check, &looks, &answer["looks"]);
+        sight::scans(&mut check, &scans, &answer["scans"]);
         let units = list(&answer["units"]);
         check.number("units", world.units.len() as f64, &Value::from(units.len()));
         for (port, reference) in world.units.iter().zip(units) {
             unit(&mut check, &database, port, reference);
+            sight::unit(&mut check, port, reference);
         }
         let players = list(&answer["players"]);
         check.number("players", world.players.len() as f64, &Value::from(players.len()));
@@ -321,6 +341,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
             team(&mut check, port, reference);
         }
         check::world(&mut check, &database, &world, answer);
+        sight::world(&mut check, &world, answer);
         let income: Vec<f64> = world.income_mod_units.iter().map(|&id| f64::from(id)).collect();
         check.numbers("income modifying units", &income, &answer["incomeModUnits"]);
         check.number("draws", world.random.draws() as f64, &answer["draws"]);

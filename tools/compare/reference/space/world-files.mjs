@@ -54,7 +54,7 @@ const UNIT_NUMBERS = ['Layer_Z_Adjust', 'Scale_Factor', 'Max_Speed', 'Min_Speed'
   'Space_Override_Population_Value', 'Additional_Population_Capacity', 'Space_FOW_Reveal_Range', 'Select_Box_Scale',
   'Select_Box_Z_Adjust', 'Tactical_Health', 'Spawned_Squadron_Delay_Seconds', 'Capture_Point_Radius',
   'Capture_Point_Transition_Time_Seconds', 'Base_Level', 'Projectile_Damage', 'SFXEvent_Ambient_Moving_Min_Delay_Seconds',
-  'SFXEvent_Ambient_Moving_Max_Delay_Seconds'];
+  'SFXEvent_Ambient_Moving_Max_Delay_Seconds', 'Targeting_Stickiness_Time_Threshold'];
 const UNIT_FLAGS = ['Disregard_Space_Layer_For_Guard_Attack_Move', 'Collidable_By_Projectile_Living',
   'Is_Valid_Target', 'Should_Be_Destroyed_When_All_Hardpoints_Destroyed', 'Tactical_Buildable_Constructed',
   'Influences_Capture_Point'];
@@ -68,6 +68,10 @@ const BONUS_FIELDS = ['Health_Bonus_Percentage', 'Damage_Bonus_Percentage', 'Ene
   'Ability_Recharge_Bonus_Percentage', 'Fire_Range_Bonus_Percentage', 'Tactical_Build_Time_Bonus_Percentage'];
 const BONUS_STYLES = ['', 'Space_Automatic', 'space_automatic ', 'Ground_Automatic', 'Global_Automatic',
   'Combat_Automatic', 'Galactic_Automatic', 'Bogus'];
+// The targeting priority sets, each written in every case, as the reference keeps those of earlier cases; the
+// properties they rank and exclude by.
+const SETS = ['Set0', 'Set1', 'Set2'];
+const PROPERTIES = ['Big', 'Small', 'Slow'];
 // The bonuses' names, which story powers switch them by.
 export const BOOSTS = ['Boost0', 'Boost1', ' boost0 ', 'Boost2'];
 
@@ -295,6 +299,8 @@ export function unitFile(projectileNames, hardpoints, played) {
     inner += some(0.5, 'Projectile_Types', () => list([...projectileNames, 'Missing'], 1, 3));
     inner += some(0.3, 'Damage_Type', () => random.pick(DAMAGE));
     inner += some(0.3, 'Targeting_Fire_Inaccuracy', () => `${cased(random.pick(CATEGORIES))}, ${numberText()}`);
+    inner += some(0.5, 'Targeting_Priority_Set', () => cased(random.pick([...SETS, 'Missing'])));
+    inner += some(0.4, 'Property_Flags', () => list(PROPERTIES, 0, 2));
     const types = () => Array.from({ length: random.whole(0, 3) }, () => cased(random.pick([...ships, ...upgrades])));
     const built = () => [cased(random.pick(FACTIONS)), ...types()].join(', ');
     inner += some(0.3, 'Tactical_Buildable_Objects_Multiplayer', built);
@@ -341,6 +347,22 @@ export function unitFile(projectileNames, hardpoints, played) {
   return { text: `<Units>${text}</Units>`, ships, upgrades };
 }
 
+// The targeting priority sets: ranks of types, categories and properties, some not numbers, and what each excludes.
+export function priorityFile(ships) {
+  let text = '';
+  const rank = () => random.pick(['1', '2', '0', '-1', '5', 'x', '1.5', '-0', 'Infinity']);
+  const named = () => cased(random.pick([...ships, ...CATEGORIES, ...PROPERTIES]));
+  for (const name of SETS) {
+    let inner = some(0.9, 'Attack_Priorities', () =>
+      Array.from({ length: random.whole(0, 5) }, () => `${named()}, ${rank()}`).join(random.pick([', ', ' '])));
+    inner += some(0.2, 'Unit_Exclusions', () => list(ships, 0, 2));
+    inner += some(0.2, 'Category_Exclusions', () => list(CATEGORIES, 0, 2));
+    inner += some(0.2, 'Property_Exclusions', () => list(PROPERTIES, 0, 2));
+    text += `<Priority_Set Name="${cased(name)}">${inner}</Priority_Set>`;
+  }
+  return `<Priority_Sets>${text}</Priority_Sets>`;
+}
+
 export function factionFile() {
   let text = '';
   const named = random.chance(0.04) ? FACTIONS : [...FACTIONS, 'Neutral'];
@@ -365,6 +387,10 @@ export function constantsFile() {
   inner += some(0.3, 'EnergyToShieldExchangeRate', () => random.pick(['5', '0', '1', '0.5', 'x']));
   inner += some(0.3, 'Space_Capture_Allowed_Countdown_Seconds', () => random.pick(['30', '0', '5', 'x']));
   inner += some(0.3, 'Depleted_Shield_Damage_Increment', () => random.pick(['0.25', '0.01', '0', '1', numberText()]));
+  inner += some(0.3, 'DesiredSpaceFOWCellSize', () => random.pick(['100', '50', '400', '0', 'x', '-100']));
+  inner += some(0.3, 'SpaceFOWRegrowTime', () => random.pick(['6', '0', '1', '30', 'x']));
+  inner += some(0.3, 'Health_Low_Percent_Threshold', share);
+  inner += some(0.3, 'Sensor_Jamming_Time', () => random.pick(['0.5', '0', '3', 'x']));
   for (let count = random.whole(0, 4); count > 0; count--)
     inner += field('Damage_To_Armor_Mod', () => `${random.pick(DAMAGE)}, ${random.pick(ARMORS)}, ${numberText()}`);
   const worth = () => `${cased(random.pick(CATEGORIES))}, ${numberText()}, ${cased(random.pick(CATEGORIES))}, 40`;
@@ -422,9 +448,27 @@ const use = places => ({ use: random.whole(0, Math.max(places.length, 3)), able:
   target: maybe(0.85, () => random.pick([() => ({ enemy: random.whole(0, 2) }), () => near(places),
     () => ({ unit: random.whole(0, Math.max(places.length, 3)) }), () => ({ fit: random.whole(0, 1), ...near(places) }),
     () => ({ fit: random.whole(0, 1), ...near(places) })])()) });
+// What sight and the scan read, and the unit grid looked through: a unit ordered to attack another or nothing, held
+// from opening fire, a team calmed or not, sight worked out, a unit shown by firing on another, a unit's scan outside
+// a turn, and what the grid finds about a point (near the map's objects, often), by a test of the units.
+const sight = places => random.pick([
+  () => ({ scan: unitAt() }),
+  () => ({ fired: unitAt(), target: unitAt() }),
+  () => ({ sight: true }),
+  () => ({ order: unitAt(), target: maybe(0.8, unitAt) }),
+  () => ({ opportunity: unitAt(), held: random.chance(0.6) }),
+  () => ({ calm: random.whole(0, 2), held: random.chance(0.6) }),
+  () => ({ sight: true }),
+  () => ({ fired: unitAt(), target: unitAt() }),
+  () => ({ look: true, ...near(places), z: random.pick([0, 50, -20]), range: random.pick([0, 100, 600, 1500, 5000]),
+    accept: random.pick(['all', 'team', 'odd', 'armed']), team: maybe(0.8, () => random.whole(0, 2)),
+    from: maybe(0.4, unitAt), seek: random.pick([0, 300, 1000, 3000]),
+    second: maybe(0.5, () => ({ ...near(places), range: random.pick([0, 400, 2000]) })) })
+])();
 // A step taken once the world is set up, its units by their places among the world's.
 function step(ships, projectiles, owners, upgrades, played, places) {
   if (played && random.chance(0.3)) return turn();
+  if (played && random.chance(0.35)) return sight(places);
   if (played && random.chance(0.3)) return use(places);
   let roll = random.next();
   for (const [chance, make] of kinds) {
@@ -489,6 +533,7 @@ export function setupOf(ships, upgrades, projectiles, played) {
     playMin: [-4000, -4000],
     playMax: [4000, 4000],
     fog: random.chance(),
+    fogLifted: random.pick([0, 0, 0, 1, 2, 3, -1]),
     autofire: maybe(0.5, () => random.chance()),
     skirmish: random.chance(),
     campaign: random.chance(0.3),
