@@ -316,19 +316,83 @@ reinforcement's as it arrives (`bonusArrival`) come with their slices, the upgra
 A player's upgrade (`applyUpgrade`) is held by their team by name, offers its bonus sources as an alias (The world:
 bonuses), and gives the team its income modifiers and bounties ([[Tactical]], bounties).
 
-Abilities in play and statuses, swarms, building and build queues, a pad with a building on it, fields, ion storms and
-stuns, the scan itself, moving and firing come with their slices, and the units a unit keeps and launches
-(`updateGarrison`) with squadrons; so does a unit in hyperspace or retreating, which the turn passes over. The unit grid
-comes with moving: until then a capture point looks at every unit in order, as the reference does without one. A heal's
-look and sound, the shields' flash and bar, an income's floating text, a capture's and a pad's sounds and a fly-by's
-sound are the client's.
+A unit's turn starts with its abilities and statuses (The world: abilities in play). Swarms, building and build queues,
+a pad with a building on it, fields, ion storms and stuns, the scan itself, moving and firing come with their slices,
+and the units a unit keeps and launches (`updateGarrison`) with squadrons; so does a unit in hyperspace or retreating,
+which the turn passes over. The unit grid comes with moving: until then a capture point looks at every unit in order, as
+the reference does without one. A heal's look and sound, the shields' flash and bar, an income's floating text, a
+capture's and a pad's sounds and a fly-by's sound are the client's.
 
 Claude's calls, for the owner to change:
 
 - An upgrade that raises the station is refused until the building slice brings the station's upgrade: it changes
   nothing and the world says so, where the reference also takes its bonuses, income modifiers and bounties.
-- The comparison checks turns only in cases without abilities in play (two in five), which the reference would run
-  with that slice's `tickAbilities`.
+
+## The world: abilities in play
+
+`use_ability` is `abilities.js`'s `useAbility`; a unit with abilities or statuses starts its turn with its
+`tickAbilities` (`tick_abilities`); `add_status` is its `addStatus` and `Unit::refresh_mods` its `refreshMods`.
+
+- **Using one.** It is found by its kind among the unit's ("No such ability"). To start, it may not be held back from
+  the unit's faction by a campaign's black market ("Must be bought on the Black Market") nor switched off by a story
+  for the faction's units of its type ("Not available"). One in play that runs for a time or is switched, used with no
+  new target, is left as it is; an interdiction needs its gravity well ("The gravity well is destroyed"); one
+  recharging waits ("Recharging (8s)", its seconds rounded up as JavaScript writes them). One aimed at a unit needs a
+  live enemy ("Select an enemy target") its spec allows: never a type it excludes; else any where it names no
+  category, `ALL` or the unit's type, or one of a category it names ("Cannot be used on that target"); and in its
+  reach, their hit radii added ("Out of range"). One aimed at a point needs one, a unit standing for its place ("Select
+  a location"), in its reach: a barrage's its owner's longest and 15% more, a reveal's none. Then one in play that runs
+  for a time takes the new target, keeping how long it has run; else it starts, or stops, where not already so ("Not
+  ready").
+- **Starting.** One that runs for a time or is switched comes into play for its duration; any other recharges at once,
+  its Recharge_Seconds by its owner's recharge modifier, none below 0. Interdicting tells the room; one aimed at
+  something ends the unit's stealth; a swap turns to the other weapon. A reveal shows its point to the team for 15
+  seconds, out to its Spawned_Object_Type's Space_FOW_Reveal_Range (1,000). A weakening puts WEAKEN from the team on
+  each live enemy within its object's radius (300) of the point, their hit radii added, for its duration (15), the
+  damage they take raised and deal cut by its percents (none and a fifth). A focus of fire marks its target with
+  CONCENTRATE from the team for its Expiration_Seconds (15), the damage it takes raised by its spec's percent (a half),
+  and recharges. A corruption puts CORRUPT from the unit on its target for its spec's seconds (12), draining its shields
+  (60 a second) and cutting the damage it deals to 0.6. Buzz droids put BUZZ from the unit on the nearest enemy a shot
+  can hit within 200 of the point, for 20 seconds: 12 damage a second past the shields, as its player's, with sparks.
+  A beam's owner is set on its target.
+- **Statuses.** One takes the place of the same kind from the same source, and lasts its duration from now; none goes
+  on a dead unit. Each turn, the last first, one ends when its time is up or the unit that put it on is dead; else it
+  drains the shields and deals its damage, and its sparks fly six times a second on average, each drawing twice more.
+- **In play.** One waiting starts: an automatic one comes into play, any other is used, its answer going nowhere. One
+  not in play recharges by the turn. One in play counts its time and acts by its kind. A blast fires once charged
+  (Charge_Up_Seconds, 5), readying the unit's guns. A tractor beam holds its live target while in its reach and 15%
+  more, slowing it by Target_Speed_Decrease_Percent (three quarters), and ends once not. A shield leech takes its
+  target's shields by Shield_Damage_Per_Second (100), up to its owner's limit, while in its reach and 10% more. A laser
+  defence counts to its next shot (Recharge_Time_In_Secs, 0.5); a lure counts. A jammer marks the moving enemies within
+  its Effective_Radius, in three dimensions, as jammed now; an interdiction stands where its unit is for the step. Then
+  one that runs for a time, but an automatic one and a super laser, counts down and ends; a self-destruction kills its
+  unit instead.
+- **What they scale** (`refreshMods`): each ability in play's multipliers, a fire rate dividing the weapons' delay (by
+  0.1 at least), one that holds the unit still stopping it, one that turns diminishing off doing so, and a fired blast
+  multiplying the damage it deals (Damage_Multiplier, 5); then each status's speed, damage taken and dealt, weapons'
+  delay and shields' recharge. A stealth in play cloaks the unit.
+- **Ended by others.** Shields falling to none switch a shield boost off; the last engine falling, boosts and S-foils;
+  a gravity well falling, the interdiction. A projectile that drains power and disables engines stops them
+  (ENGINES_OFF) for its Projectile_Disable_Engines_Duration.
+
+What abilities set off comes with projectiles: a barrage's, an energy weapon's and a super laser's fire, cluster bombs,
+ion cannon and lucky shots, a laser defence's shots, the blasts abilities set off and a self-destruction's; so do buzz
+droids that swarm from a spec's Object_Type. With squadrons come a squadron's members using one together, a lure's pull
+and deploying; with orders, closing on a target out of reach (`approach`, `checkPending`); with fields and ion storms,
+a nebula's lock and what holds shields down; with hyperspace, a unit in a jump, whose abilities wait; with the battle's
+step, clearing the interdictors and the reveals that ended (`updateBegin`); with scripts, telling them an ability
+ended; and with the AI, its use of them (`aiUseAbilities`). Beams, flashes, particles and sounds are the client's.
+
+Claude's calls, for the owner to change:
+
+- A corruption whose type gives it no spec, which the reference fails on, lasts 12 seconds and drains 60 a second,
+  the numbers it reads where a spec lacks them.
+- A unit's abilities are read from its type each time they act, as the unit keeps their states but not them; reading
+  them once for each type can come with the work on speed.
+- The comparison takes turns and uses abilities only in the three cases in five whose abilities are all of kinds
+  ported; the others hold the kinds whose play comes with projectiles and squadrons. No self-destruction in its
+  databases is on by default, as a type whose survivors are its own kind would multiply without end, in the reference
+  as in the port.
 
 ## Checked
 
@@ -428,3 +492,24 @@ an upgrade that raises the station and an upgrade's bounties. The four missed ca
 share where none stands, which sums none; a heal reading a unit's name with no types or exclusions to find it in;
 trimming again a name the reader has already trimmed; and the largest of a category taken past a NaN, which a modifier's
 value, finite as read, never is.
+
+25,000 random databases and setups through the reference's own `useAbility`, `tickAbilities`, `addStatus` and
+`refreshMods` (`abilities.js`), through its `World`'s `updateSome`, `damage` and `kill`, made as the fourth slice's are
+with abilities of every kind on the types, their specs, mods and flags; then up to 20 steps among which, in the three
+cases in five whose abilities are all of kinds ported, the units take turns and use their abilities, on and off, most by
+their places among the units that have them, at enemies, units and points: switches, boosts and defences, weakenings, a
+focus of fire, pings, corruptions, buzz droids, tractor beams, leeches, blasts, self-destructions, jamming, lures,
+interdictions and swaps. What each use answered; after each step every unit with statuses, with them and the mods they
+set; and at the end each unit's abilities, statuses and mods, its cloak, what it is set on and when it was jammed, the
+places shown, the units interdicting, the world's events and the random stream: 24,273,308 checks, no difference. Of 151
+changes to the port, 147 were caught: 110 by the comparison (50 by its quick run), and 37 more by the crate's tests
+alone, as few random cases reach them or none: reach and jamming at their very edge, a weakening reaching past its
+targets' edges and its default reach, the types a spec names, a gravity well fallen, the black market and story powers,
+a barrage's reach, a beam's owner set on a new target, a lure's count, a stealth ended by aiming another ability and two
+statuses of a kind from two sources; buzz droids passing over what cannot be targeted, ties and a swarm sent instead;
+statuses ending the very moment, drains held at none, the damage buzz droids do, past shields and for their owner, and
+their sparks' rate and draws; a blast firing once; a tractor beam's and a leech's reach and the dead they let go, and a
+leech's default drain; engines stopped by a drain, for how long and only where it drains; and boosts and interdictions
+switched off by the hardpoints they need, a boost only once no engine stands. The four missed cannot change a result: a
+status's weapon delay and shield regeneration, which no status sets; a status put on a dead unit, which nothing does;
+and a tractor beam's turn going on once it let go, as letting go has already ended it.

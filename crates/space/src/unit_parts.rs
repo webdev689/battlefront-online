@@ -181,17 +181,36 @@ pub struct Capture {
     pub by: Option<i32>,
 }
 
+/// What an ability is used at: a unit by its number, or a point.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum AbilityTarget {
+    Unit(u32),
+    Point { x: f64, y: f64 },
+}
+
+/// What an ability in play was used at, how long it has run, and whether a blast has fired (`data`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AbilityData {
+    pub target: Option<AbilityTarget>,
+    pub time: f64,
+    pub fired: bool,
+}
+
 /// An ability's state on a unit (`abilities`' and `passives`' rows), its definition by its place among the type's.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AbilityState {
     pub active: bool,
     pub timer: f64,
     pub cooldown: f64,
+    /// The length of its last recharge (`span`), none before its first.
+    pub span: Option<f64>,
     pub accumulated: f64,
     /// Whether it fires by itself.
     pub auto: bool,
     /// Whether it waits to be turned on.
     pub pending: bool,
+    /// What it was last started at, none before it is and once it stops.
+    pub data: Option<AbilityData>,
 }
 
 /// A unit's abilities' states and its automatic abilities' (`attachAbilities`). `auto` is whether its player's
@@ -202,9 +221,11 @@ pub fn attach_abilities(abilities: &[Ability<'_>], passives: &[Ability<'_>], aut
         active: false,
         timer: 0.0,
         cooldown: 0.0,
+        span: None,
         accumulated: 0.0,
         auto,
         pending,
+        data: None,
     };
     [
         abilities.iter().map(|ability| state(auto && ability.autofire, ability.by_default)).collect(),

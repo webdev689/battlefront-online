@@ -2,6 +2,7 @@
 //! where the space crate's note lists a departure.
 
 mod abilities;
+mod abilities_in_play;
 mod bonuses;
 mod damage;
 mod fighter_decide;

@@ -1,5 +1,6 @@
-//! What happens in a space battle that the room tells its scripts and clients (`sim.js`'s `onEvent`), and the map's
-//! objects waiting to come back.
+//! What happens in a space battle that the room tells its scripts and clients (`sim.js`'s `onEvent`), the map's
+//! objects waiting to come back, and what abilities leave on the battle: the places they show and where units
+//! interdict.
 
 /// Something that happened in a battle, as the reference names it to `onEvent`.
 #[derive(Debug, Clone, PartialEq)]
@@ -45,6 +46,29 @@ pub enum Event {
         pad: u32,
         player: i32,
     },
+    /// A unit's interdiction was switched on or off (`interdict`).
+    Interdict {
+        unit: u32,
+        on: bool,
+    },
+}
+
+/// A place an ability shows a team for a while (`reveals`' rows), out to a reach.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Reveal {
+    pub team: i32,
+    pub x: f64,
+    pub y: f64,
+    pub reach: f64,
+    pub until: f64,
+}
+
+/// Where a unit interdicting stood this step, and its team (`interdictors`' rows).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Interdictor {
+    pub team: i32,
+    pub x: f64,
+    pub y: f64,
 }
 
 /// One of the map's objects killed, to come back where it stood (`respawns`' rows).
