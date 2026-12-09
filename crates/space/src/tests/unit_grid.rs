@@ -182,8 +182,6 @@ fn a_homing_shot_seeks_the_nearest_enemy_in_three_dimensions_that_is_not_jammed(
     assert_eq!(seek(&world, 300.0), Some(raised));
     world.units[enemy].jammed_at = 9.5;
     assert_eq!(seek(&world, 300.0), Some(enemy));
-    let jamming = database_with("<Sensor_Jamming_Time>1</Sensor_Jamming_Time>");
-    assert_eq!(world.seek_target(&jamming, [0.0, 0.0, 0.0], 300.0, Some(0)), Some(raised));
     // As far as a unit may have moved since the step filed it.
     world.units[further].targetable_unit = true;
     let moved = ship(&mut world, &database, 2, [1100.0, 0.0, 0.0]);
@@ -196,4 +194,13 @@ fn a_homing_shot_seeks_the_nearest_enemy_in_three_dimensions_that_is_not_jammed(
     world.units[made].dead = true;
     world.unit_grid = None;
     assert_eq!(seek(&world, 300.0), Some(enemy));
+    // Jammed for Sensor_Jamming_Time where the database gives it.
+    let jamming = database_with("<Sensor_Jamming_Time>1</Sensor_Jamming_Time>");
+    let mut world = self::world(&jamming);
+    world.time = 10.0;
+    let jammed = ship(&mut world, &jamming, 2, [100.0, 0.0, 0.0]);
+    let clear = ship(&mut world, &jamming, 2, [200.0, 0.0, 0.0]);
+    world.units[jammed].jammed_at = 9.5;
+    world.file_units();
+    assert_eq!(world.seek_target(&jamming, [0.0, 0.0, 0.0], 300.0, Some(0)), Some(clear));
 }

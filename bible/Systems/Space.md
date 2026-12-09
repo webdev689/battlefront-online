@@ -452,6 +452,8 @@ Claude's calls, for the owner to change:
 - The scan's lists are gathered in the step, as it begins, where the reference gathers them on its job threads: the
   same lists, as they are made from the units as they stood when filed.
 - `bestTarget`, which nothing in the reference calls, is not ported.
+- Sensor_Jamming_Time and the fog's cell and regrow time are read from the database each time, where the reference
+  keeps them on the world once read: the same, as a battle's database does not change.
 
 ## Checked
 

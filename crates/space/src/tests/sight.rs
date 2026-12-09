@@ -99,22 +99,26 @@ fn firing_shows_a_unit_to_the_team_it_fires_on_while_it_stays_in_its_fog_cell() 
     world.units[firing].x = 300.0;
     world.update_sight(&database);
     assert_eq!(world.units[firing].seen_by, REBEL);
+    // Nothing is shown without fog.
+    world.fog = false;
+    world.units[firing].spotted.clear();
+    world.fired_on(&database, firing, target);
+    assert_eq!(world.units[firing].spotted, []);
     // Out to its size in cells, here 10 over cells of 4.
     let small_cells = database_with("<DesiredSpaceFOWCellSize>4</DesiredSpaceFOWCellSize>");
-    world.units[firing].spotted.clear();
+    let mut world = self::world(&small_cells);
+    (world.fog, world.time) = (true, 3.0);
+    let target = ship(&mut world, &small_cells, 1, [-9000.0, 0.0, 0.0]);
+    let firing = ship(&mut world, &small_cells, 2, [300.0, 50.0, 0.0]);
     world.fired_on(&small_cells, firing, target);
-    assert_eq!((world.units[firing].spotted[0].cells, world.units[firing].spotted[0].cell_x), (3.0, 75.0));
+    let spotted = Spotting { team: 0, cell_x: 75.0, cell_y: 12.0, cells: 3.0, until: 9.0 };
+    assert_eq!(world.units[firing].spotted, [spotted]);
     world.units[firing].x = 312.0;
     world.update_sight(&small_cells);
     assert_eq!(world.units[firing].seen_by, BOTH);
     world.units[firing].x = 316.0;
     world.update_sight(&small_cells);
     assert_eq!(world.units[firing].seen_by, REBEL);
-    // Nothing is shown without fog.
-    world.fog = false;
-    world.units[firing].spotted.clear();
-    world.fired_on(&database, firing, target);
-    assert_eq!(world.units[firing].spotted, []);
 }
 
 #[test]
