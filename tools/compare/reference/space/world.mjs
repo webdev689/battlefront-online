@@ -8,14 +8,14 @@
 // units shown by their firing and the unit grid looked through; after each step every unit with statuses written with
 // them and the mods they set, and after each turn and look about every unit's sight, scan and place; and every unit
 // with its combat modifiers, abilities, statuses, sight, scan, movement and firing, player and team written with the
-// world's events, what abilities left on the world, the holders of bonuses, what the grid found, the shots launched
-// and the random stream's draws; after each turn, what each unit's hardpoints and weapon fired. A turn is `updateSome`
-// with what `updateBegin` and `updateEnd` do about it that is ported: interdictors cleared, the unit grid filed (its
-// lines copied here), the scans due gathered (`ScanAhead`), the reveals ended dropped, the units in ships' way filed
-// for the path finder, run as its lockstep mode runs it (`deterministic`), and sight worked out every quarter second.
-// No type is a squadron or company, which come with their slices; the units a station keeps, and the shots abilities
-// fire at points, the blasts they set off and their swarms, do nothing, as they come with theirs, and shots launched
-// stay where they set off, their flight coming with its slice. The world's effects and sounds go nowhere.
+// world's events, what abilities left on the world, the holders of bonuses, what the grid found, the shots in flight
+// and the random stream's draws; after each turn, what each unit's hardpoints and weapon fired and the shots in flight.
+// A turn is `updateSome` with what `updateBegin` and `updateEnd` do about it that is ported: interdictors cleared, the
+// unit grid filed (its lines copied here), the scans due gathered (`ScanAhead`), what waits and is due run, the
+// reveals ended dropped, the units in ships' way filed for the path finder, run as its lockstep mode runs it
+// (`deterministic`), the shots in flight stepped (`updateProjectiles`), and sight worked out every quarter second.
+// No type is a squadron or company, which come with their slices; the units a station keeps and abilities' swarms do
+// nothing, as they come with theirs. The world's effects and sounds go nowhere.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, write } from '../common.mjs';
@@ -61,7 +61,24 @@ async function setUp(m) {
     player: id(e.player), by: id(e.by), on: e.on ?? null });
   w.updateGarrison = () => {};
   await w.paths.deterministic();
-  w.launchPoint = w.detonate = w.spawnSwarm = () => {};
+  w.spawnSwarm = () => {};
+  // The number of the world's first shot: the reference counts shots across worlds.
+  const addShot = w.addShot.bind(w);
+  w.addShot = made => {
+    w.firstShot ??= made.id;
+    return addShot(made);
+  };
+  // How often shots are launched, strike, end and stun, blasts and shots at points are set off, and something is set
+  // to wait, for the tally.
+  w.counts = { launched: 0, struck: 0, ended: 0, blasts: 0, atPoints: 0, stunned: 0, timers: 0 };
+  for (const [name, key] of [['addShot', 'launched'], ['shotStruck', 'struck'], ['shotEnded', 'ended'],
+    ['areaDamage', 'blasts'], ['launchPoint', 'atPoints'], ['ionStun', 'stunned'], ['delayed', 'timers']]) {
+    const counted = w[name].bind(w);
+    w[name] = (...given) => {
+      w.counts[key]++;
+      return counted(...given);
+    };
+  }
   w.fog = !!m.fog;
   w.fogLifted = m.fogLifted;
   w.autofire = m.autofire;
@@ -117,7 +134,9 @@ async function setUp(m) {
       if (u.statuses.length)
         held.push({ step: index, unit: u.id, statuses: u.statuses.map(status), abilityMods: abilityMods(u) });
     if (step.turn !== undefined || step.sight || step.scan !== undefined) scans.push({ step: index, units: w.units.map(scanned) });
-    if (step.turn !== undefined) fires.push({ step: index, units: w.units.map(firing), shots: w.projectiles.length });
+    if (step.turn !== undefined)
+      fires.push({ step: index, units: w.units.map(firing), shots: w.projectiles.length,
+        flying: w.projectiles.map(flying(w)), timers: w.timers.length });
   });
   return { w, made, events, uses, held, looks, scans, fires };
 }
@@ -164,6 +183,13 @@ function turn(w, dt) {
   w.interdictors.length = 0;
   fileUnits(w);
   (w.ahead ||= new ScanAhead()).prepare(w.units, dt);
+  if (w.timers.length) {
+    const due = w.timers.filter(t => t.at <= w.time);
+    if (due.length) {
+      w.timers = w.timers.filter(t => t.at > w.time);
+      for (const t of due) t.fn();
+    }
+  }
   if (w.reveals.length)
     w.reveals = w.reveals.filter(r => r.until > w.time && !(r.by && (r.by.state === 'over' || r.by.env !== r.env)));
   w.solid.length = 0;
@@ -172,6 +198,7 @@ function turn(w, dt) {
   w.paths.sync();
   w.updateSome(Infinity);
   w.ahead.clear();
+  w.updateProjectiles(dt);
   w.paths.flush();
   if ((w.fogTimer -= dt) <= 0) {
     w.fogTimer = 0.25;
@@ -389,9 +416,17 @@ const shotOf = (w, first) => p => {
       flags: [!!s.dead[r], !!s.hidden[r], !!s.homingFlag[r]], numbers: encoded([s.x[r], s.y[r], s.z[r], s.vx[r],
       s.vy[r], s.vz[r], s.age[r], s.flown[r], s.speed[r], s.reach[r], s.life[r]]) },
     flags: [!!p.shields, !!p.hull, !!p.homing],
-    numbers: encoded([p.ox, p.oy, p.oz, p.sx, p.sy, p.sz, p.aim.x, p.aim.y, p.aim.z, p.fall, p.damage, p.mult,
+    numbers: encoded([p.ox, p.oy, p.oz, p.sx, p.sy, p.sz, p.aim?.x, p.aim?.y, p.aim?.z, p.fall, p.damage, p.mult,
       p.blastRange, p.blastDamage, p.turn, p.scan]),
     path: p.path ? encoded([p.path.total, ...along(p.path.total / 3), ...along((p.path.total * 2) / 3)]) : null };
+};
+// A shot in flight after a turn: its number as the reference counts it, where it is, its point where it flies to one,
+// its target, its wait, whether it is shot down and whether it has hit.
+const flying = w => p => {
+  const s = w.shots,
+    r = p.row;
+  return [s.id[r], encoded([s.x[r], s.y[r], s.z[r], s.flown[r], s.age[r], p.wait ?? 0]), id(p.target), !!s.dead[r],
+    !!p.hitDone];
 };
 // A unit's sight and scan after a turn or a look about.
 const scanned = u => [u.id, u.seenBy, id(u.target), u.enemies.map(id), encode(u.pickAt ?? NaN),
@@ -445,7 +480,8 @@ const tally = { units: 0, hardpoints: 0, weapons: 0, garrisons: 0, heals: 0, sta
   statuses: 0, held: 0, inPlay: 0, reveals: 0, interdictors: 0, interdicts: 0, jammed: 0,
   listing: 0, targeting: 0, seenByEnemies: 0, remembered: 0, spotted: 0, looks: 0, nearest: 0, sought: 0, ordered: 0,
   queued: 0, guarding: 0, hunting: 0, moved: 0, going: 0, routed: 0, facing: 0, shots: 0, homing: 0, rockets: 0,
-  aimedAtHardpoints: 0, aiming: 0, pulsing: 0 };
+  aimedAtHardpoints: 0, aiming: 0, pulsing: 0, launched: 0, struck: 0, ended: 0, blasts: 0, atPoints: 0, stunned: 0,
+  timers: 0 };
 const id = entity => (entity ? entity.id : null);
 for (let made = 0; made < Number(given.count); made++) {
   const played = random.chance(0.6);
@@ -473,7 +509,8 @@ for (let made = 0; made < Number(given.count); made++) {
   let answer;
   try {
     const { w, made: after, events, uses, held, looks, scans, fires } = await setUp(setup);
-    const first = w.projectiles.length ? w.shots.id[w.projectiles[0].row] - 1 : 0;
+    const first = (w.firstShot ?? 1) - 1;
+    for (const fired of fires) for (const shot of fired.flying) shot[0] -= first;
     const respawns = w.respawns.map(r => ({ type: r.type.name, owner: r.owner.id, old: r.old.id, mapIndex: r.mapIndex,
       numbers: encoded([r.at, r.x, r.y, r.z, r.heading]) }));
     answer = { refused: false, made: after, units: w.units.map(unit), players: w.players.map(player),
@@ -529,6 +566,7 @@ for (let made = 0; made < Number(given.count); made++) {
     for (const record of scans) tally.moved += record.units.filter(row => row[5][3] !== 0).length;
     tally.turns += setup.afterwards.filter(step => step.turn !== undefined).length;
     tally.shots += w.projectiles.length;
+    for (const [key, count] of Object.entries(w.counts)) tally[key] += count;
     tally.homing += w.projectiles.filter(p => p.homing).length;
     tally.rockets += w.projectiles.filter(p => p.path).length;
     tally.aimedAtHardpoints += w.projectiles.filter(p => p.targetHp).length;

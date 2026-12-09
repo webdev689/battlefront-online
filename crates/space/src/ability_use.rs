@@ -1,15 +1,17 @@
 //! Using a space unit's abilities (`abilities.js`'s `useAbility`, `recharge`, `retarget`, `start` and `stop`): the
 //! checks before one starts, and what each kind does as it starts and stops. A squadron's abilities, moving into
-//! reach to use one, a nebula's and an ion storm's hold on abilities and an ion stun's on a defence come with
-//! squadrons, orders and fields. The kinds that drop bombs or blast a projectile on their owner (`CLUSTER_BOMB` and
-//! the kinds with no handler of their own), set off a spec's swarm or deploy a squadron come with shots' flight and
-//! squadrons: until then they start and do nothing more. A squadron's lucky shot is its leader's alone, with
-//! squadrons. Its sounds, animations and effects are the client's.
+//! reach to use one, and a nebula's and an ion storm's hold on abilities come with squadrons, orders and fields. The
+//! kinds that set off a spec's swarm or deploy a squadron come with squadrons: until then they start and do nothing
+//! more. A squadron's lucky shot and blast are its leader's alone, with squadrons. Its sounds, animations and effects
+//! are the client's.
+
+use std::f64::consts::TAU;
 
 use tactical::{Mod, swapped};
 use xml::Database;
 
 use crate::abilities::{Ability, Target};
+use crate::blast::Delayed;
 use crate::events::{Event, Reveal};
 use crate::hardpoint::Hardpoint;
 use crate::launch::{Firing, Gun};
@@ -30,6 +32,8 @@ pub enum Refusal {
     /// A story switched it off.
     NotAvailable,
     GravityWellDestroyed,
+    /// A defence, while ions stun the unit.
+    IonStunned,
     /// It recharges for so many whole seconds more.
     Recharging(f64),
     SelectEnemy,
@@ -47,6 +51,7 @@ impl Refusal {
             Self::MustBeBought => "Must be bought on the Black Market",
             Self::NotAvailable => "Not available",
             Self::GravityWellDestroyed => "The gravity well is destroyed",
+            Self::IonStunned => "Disabled by an ion stun",
             Self::Recharging(seconds) => return format!("Recharging ({}s)", seconds_text(seconds)),
             Self::SelectEnemy => "Select an enemy target",
             Self::InvalidTarget => "Cannot be used on that target",
@@ -167,6 +172,9 @@ impl World {
             self.allowed(database, place, definition)?;
             if state.active && timed && (definition.target == Target::None || target.is_none()) {
                 return Ok(());
+            }
+            if kind == "DEFEND" && self.units[place].ion_until > self.time {
+                return Err(Refusal::IonStunned);
             }
             let fallen = |hardpoint: &Hardpoint| hardpoint.kind == "HARD_POINT_GRAVITY_WELL" && !hardpoint.alive;
             if kind == "INTERDICT" && self.units[place].hardpoints.iter().any(fallen) {
@@ -320,7 +328,10 @@ impl World {
     /// fire put their statuses on the enemies about the point and on the target, a focus of fire then recharging;
     /// a corruption drains the target's shields; buzz droids go to the nearest enemy a shot can hit about the point;
     /// an ion cannon shot and a lucky shot launch their projectile from the unit at the target, a lucky shot's damage
-    /// multiplied by its own multiplier; a beam's and a super laser's owner is set on its target.
+    /// multiplied by its own multiplier; a beam's and a super laser's owner is set on its target; a cluster bomb drops
+    /// its bombs (12 Proj_Cluster_Bomb where its spec names none) from just above the unit, each a moment after the
+    /// last, at points scattered within 170 of the point; and a kind with no handler of its own sets off its blast
+    /// where the unit stands, after its countdown where it has one (a harmonic bomb's 1.5 seconds where none).
     fn act(
         &mut self,
         database: &Database,
@@ -425,7 +436,35 @@ impl World {
                 self.launch(database, &projectile, place, aimed, firing);
             }
             "SUPER_LASER" | "TRACTOR_BEAM" | "ENERGY_WEAPON" | "LEECH_SHIELDS" => self.units[place].target = aimed,
-            _ => {}
+            "CLUSTER_BOMB" => {
+                let Some((x, y)) = point else { return };
+                let named = definition.spec.and_then(|spec| spec.val("Bomb_Type")).unwrap_or("");
+                let bomb = database.object_type(named).or_else(|| database.object_type("Proj_Cluster_Bomb"));
+                let Some(bomb) = bomb else { return };
+                let count = spec_number(definition, "Number_Of_Bombs", 12.0);
+                let mut dropped = 0.0;
+                while dropped < count {
+                    let angle = self.random.draw() * TAU;
+                    let reach = self.random.draw().sqrt() * 170.0;
+                    let unit = &self.units[place];
+                    let from = [unit.x, unit.y, unit.z + 10.0];
+                    let to = [x + libm::cos(angle) * reach, y + libm::sin(angle) * reach, 0.0];
+                    self.launch_point(&bomb, place, from, to, dropped * 0.08);
+                    dropped += 1.0;
+                }
+            }
+            _ => {
+                let Some(blast) = &definition.blast else { return };
+                let bomb = definition.kind == "HARMONIC_BOMB";
+                let countdown = definition.node.num("Bomb_Countdown_Seconds").unwrap_or(if bomb { 1.5 } else { 0.0 });
+                let unit = &self.units[place];
+                let at = [unit.x, unit.y, unit.z];
+                if countdown > 0.0 {
+                    self.delay(countdown, Delayed::Detonate { projectile: blast.place(), owner, at });
+                } else {
+                    self.detonate(database, blast, Some(owner), at, 1.0);
+                }
+            }
         }
     }
 

@@ -1,5 +1,5 @@
 //! What the space world's comparison compares of firing: units held from firing, each hardpoint's target and wait and
-//! the own weapon's after each turn, how each unit aims at the end, and every shot launched.
+//! the own weapon's and the shots in flight after each turn, how each unit aims at the end, and every shot in flight.
 
 use serde_json::Value;
 use space::{Shot, ShotKind, Unit, World};
@@ -24,11 +24,18 @@ pub fn take(world: &mut World, step: &Value) -> bool {
 /// A hardpoint's target and wait: its target's number, its cooldown, pulses left and pulse timer.
 type Waiting = (Option<u32>, [f64; 3]);
 
-/// Each unit's hardpoints' targets and waits, and its own weapon's, after a turn, with how many shots were launched.
+/// A shot in flight after a turn: its number, where it is, how far and how long it has flown and how long it waits,
+/// its target, and whether it is shot down and has hit.
+type Flying = (u64, [f64; 6], Option<u32>, bool, bool);
+
+/// Each unit's hardpoints' targets and waits, and its own weapon's, after a turn, with the shots in flight and how
+/// many things wait their time.
 pub struct Fired {
     step: usize,
     units: Vec<(u32, Vec<Waiting>, Option<[f64; 3]>)>,
     shots: usize,
+    flying: Vec<Flying>,
+    timers: usize,
 }
 
 /// After a turn.
@@ -42,7 +49,13 @@ pub fn record(world: &World, index: usize, step: &Value, fires: &mut Vec<Fired>)
         let weapon = unit.own_weapon().map(|weapon| [weapon.cooldown, weapon.pulses_left, weapon.pulse_timer]);
         (unit.id, waits, weapon)
     });
-    fires.push(Fired { step: index, units: units.collect(), shots: world.projectiles.len() });
+    let flying = world.projectiles.iter().map(|shot| {
+        let row = &world.shots[shot.row];
+        let numbers = [row.x, row.y, row.z, row.flown, row.age, shot.wait];
+        (row.id, numbers, shot.target, row.dead, shot.hit_done)
+    });
+    let (shots, timers) = (world.projectiles.len(), world.timers.len());
+    fires.push(Fired { step: index, units: units.collect(), shots, flying: flying.collect(), timers });
 }
 
 pub fn fires(check: &mut Check<'_>, port: &[Fired], reference: &Value) {
@@ -51,6 +64,13 @@ pub fn fires(check: &mut Check<'_>, port: &[Fired], reference: &Value) {
     for (port, reference) in port.iter().zip(reference) {
         check.number("fire step", port.step as f64, &reference["step"]);
         check.number("fire shots", port.shots as f64, &reference["shots"]);
+        check.number("fire timers", port.timers as f64, &reference["timers"]);
+        for ((id, numbers, target, dead, hit), reference) in port.flying.iter().zip(list(&reference["flying"])) {
+            check.number("flying id", *id as f64, &reference[0]);
+            check.numbers("flying", numbers, &reference[1]);
+            check.text("flying target", &optional(*target), &reference[2]);
+            check.flags("flying flags", &[*dead, *hit], &Value::from(list(reference)[3..].to_vec()));
+        }
         let units = list(&reference["units"]);
         check.number("fire units", port.units.len() as f64, &Value::from(units.len()));
         for ((id, waits, weapon), reference) in port.units.iter().zip(units) {
@@ -107,9 +127,10 @@ fn shot(check: &mut Check<'_>, database: &Database, world: &World, port: &Shot, 
     check.number("shot id", row.id as f64, &reference["id"]);
     let name = database.types.at(port.projectile).map_or("none", |kind| kind.name());
     check.text("shot projectile", name, &reference["def"]);
-    check.number("shot category", f64::from(port.category as u8), &reference["cat"]);
-    check.text("shot target", &port.target.to_string(), &reference["target"]);
-    let aimed = port.target_hardpoint.map(|which| (port.target, which));
+    let category = port.category.map_or(-1.0, |category| f64::from(category as u8));
+    check.number("shot category", category, &reference["cat"]);
+    check.text("shot target", &optional(port.target), &reference["target"]);
+    let aimed = port.target.zip(port.target_hardpoint);
     check.text("shot target hardpoint", &hardpoint_of(aimed), &reference["targetHp"]);
     check.text("shot team", &port.team.to_string(), &reference["team"]);
     check.text("shot owner", &port.owner.to_string(), &reference["owner"]);

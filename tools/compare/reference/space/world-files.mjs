@@ -14,7 +14,7 @@ const ODD = ['0', '-0', '1e3', '.5', '5.', '+7', '1e400', '-1e400', '1e306', '-1
 const BEHAVIORS = ['SELECTABLE', 'REVEAL', 'SIMPLE_SPACE_LOCOMOTOR', 'STARSHIP_LOCOMOTOR', 'BUZZ_DROIDS', 'POWERED',
   'ASTEROID_FIELD_DAMAGE', 'TACTICAL_UNDER_CONSTRUCTION', 'CAPTURE_POINT', 'TACTICAL_BUILD_OBJECTS', 'selectable',
   'Starship_Locomotor', 'HUNT', 'AMBIENT_SFX', 'AMBIENT_SFX', 'CAPTURE_POINT', 'UNIT_AI', 'SPACE_OBSTACLE',
-  'STARSHIP_LOCOMOTOR', 'STARSHIP_LOCOMOTOR'];
+  'STARSHIP_LOCOMOTOR', 'STARSHIP_LOCOMOTOR', 'ION_STUN_EFFECT', 'Ion_Stun_Effect'];
 const LAYERS = ['Fighter', 'Frigate', 'Capital', 'SuperCapital', 'frigate | capital', 'Other', '', ' '];
 const CATEGORIES = ['Fighter', 'Bomber', 'Transport', 'Corvette', 'Frigate', 'Capital', 'Super', 'Structure',
   'Other', 'corvette | Capital'];
@@ -24,13 +24,13 @@ const MESHES = ['', 'HP_A', 'hp_a ', 'HP_B', ' HP_C'];
 const DAMAGE = ['Damage_Laser', 'Damage_Ion', '', 'Damage_Missile'];
 const STYLES = ['Skirmish_Automatic', 'skirmish_automatic ', 'Space_Automatic', '', 'Skirmish_Automatics'];
 const DEFENSES = ['Point_Defense', 'Flak', ' Flak'];
-// Abilities' kinds the port plays out, and those that come with projectiles and squadrons, which only cases where no
-// unit takes a turn or uses one have.
+// Abilities' kinds the port plays out, and those that come with squadrons and models, which only cases where no unit
+// takes a turn or uses one have.
 export const PLAYED_KINDS = ['SWAP_WEAPONS', 'TURBO', 'POWER_TO_WEAPONS', 'HUNT', 'DEFEND', 'SPOILER_LOCK', 'INTERDICT',
   'MISSILE_SHIELD', 'STEALTH', 'SENSOR_JAMMING', 'LASER_DEFENSE', 'LURE', 'BLAST', 'SELF_DESTRUCT', 'FULL_SALVO',
   'HARMONIC_BOMB', 'FOW_REVEAL_PING', 'WEAKEN_ENEMY', 'CONCENTRATE_FIRE', 'CORRUPT_SYSTEMS', 'BUZZ_DROIDS',
-  'TRACTOR_BEAM', 'LEECH_SHIELDS', 'ION_CANNON_SHOT', 'LUCKY_SHOT', 'AREA_HEAL'];
-const LATER_KINDS = ['BARRAGE', 'CLUSTER_BOMB', 'DEPLOY_SQUAD', 'SUPER_LASER', 'ENERGY_WEAPON'];
+  'TRACTOR_BEAM', 'LEECH_SHIELDS', 'ION_CANNON_SHOT', 'LUCKY_SHOT', 'AREA_HEAL', 'BARRAGE', 'CLUSTER_BOMB'];
+const LATER_KINDS = ['DEPLOY_SQUAD', 'SUPER_LASER', 'ENERGY_WEAPON'];
 const ABILITY_MODS = ['WEAPON_DELAY_MULTIPLIER', 'FIRE_RATE_MULTIPLIER', 'SHIELD_REGEN_MULTIPLIER',
   'SHIELD_REGEN_INTERVAL_MULTIPLIER', 'ENERGY_REGEN_MULTIPLIER', 'ENERGY_REGEN_INTERVAL_MULTIPLIER', 'SPEED_MULTIPLIER',
   'TAKE_DAMAGE_MULTIPLIER', 'Speed_Multiplier', 'CAUSE_DAMAGE_MULTIPLIER'];
@@ -38,7 +38,8 @@ const ABILITY_MODS = ['WEAPON_DELAY_MULTIPLIER', 'FIRE_RATE_MULTIPLIER', 'SHIELD
 export const SPECS = ['Spec0', ' spec0 ', 'Spec1'];
 const SPEC_NUMBERS = ['Activation_Max_Range', 'Damage_Multiplier', 'Charge_Up_Seconds', 'Target_Speed_Decrease_Percent',
   'Shield_Damage_Per_Second', 'Recharge_Time_In_Secs', 'Protection_Radius', 'Target_Damage_Increase_Percent',
-  'Duration_In_Seconds', 'Shield_Drain_Per_Second', 'Defense_Duration_In_Secs', 'Duration_In_Secs'];
+  'Duration_In_Seconds', 'Shield_Drain_Per_Second', 'Defense_Duration_In_Secs', 'Duration_In_Secs', 'Number_Of_Bombs',
+  'Projectile_Dist_Travelled'];
 const WEAKEN_NUMBERS = ['Projectile_Weaken_Enemy_Radius', 'Projectile_Weaken_Enemy_Duration_Seconds',
   'Projectile_Weaken_Enemy_Take_Damage_Increase_Percent', 'Projectile_Weaken_Enemy_Cause_Damage_Reduction_Percent'];
 const TAGS = ['SpaceUnit', 'StarBase', 'starbase', 'SpaceStructure', 'UniqueUnit'];
@@ -82,8 +83,8 @@ const SIZES = ['Custom_Hard_XExtent', 'Custom_Hard_YExtent', 'Custom_Soft_Footpr
 const size = () => random.pick(['0', '40', '150', '400', '-5', 'x', '']);
 const scale = () => random.pick(['0', '0.5', '1', '2', '-1', 'x', '']);
 const offset = () => random.pick(['0', '30', '-50', '120', 'x', '']);
-const UNIT_FLAGS = ['Disregard_Space_Layer_For_Guard_Attack_Move', 'Collidable_By_Projectile_Living',
-  'Is_Valid_Target', 'Should_Be_Destroyed_When_All_Hardpoints_Destroyed', 'Tactical_Buildable_Constructed',
+const UNIT_FLAGS = ['Disregard_Space_Layer_For_Guard_Attack_Move', 'Is_Valid_Target',
+  'Should_Be_Destroyed_When_All_Hardpoints_Destroyed', 'Tactical_Buildable_Constructed',
   'Influences_Capture_Point', 'Fires_Forward'];
 const MODS = ['COMBAT_MOD_DEFENSE', 'Combat_Mod_Damage', 'COMBAT_MOD_HEALTH', 'COMBAT_MOD_SHIELD', 'COMBAT_MOD_ENERGY',
   'COMBAT_MOD_SPEED', 'COMBAT_MOD_FIRE_RATE', 'COMBAT_MOD_SIGHT', 'COMBAT_MOD_FIRE_RANGE', 'COMBAT_MOD_NONE'];
@@ -95,7 +96,18 @@ const PROJECTILE_NUMBERS = ['AI_Combat_Power', 'Projectile_Damage', 'Projectile_
 const PROJECTILE_CATEGORIES = ['Missile', 'MISSILE', ' missile ', 'Bomb', 'Rocket', 'Mptl_Rocket', 'Laser', 'Laser',
   'Cluster_Bomb', 'Grenade', 'Default', 'Static_Bomb', 'Light_Saber', 'Other', ''];
 const PROJECTILE_FLAGS = ['Explode_When_Reached_Target_Radius', 'Projectile_Does_Shield_Damage',
-  'Projectile_Does_Hitpoint_Damage'];
+  'Projectile_Does_Hitpoint_Damage', 'Projectile_Blast_Area_Dropoff', 'Projectile_Ion_Stun_Stack_Duration',
+  'Projectile_Instant_Heal_On_Detonation'];
+// How shots go off, stun and heal: numbers that reach units more often than not, and now and then odd ones.
+const BLASTS = [['Projectile_Blast_Area_Range', ['60', '150', '400']],
+  ['Projectile_Blast_Area_Damage', ['20', '80', '0']],
+  ['Projectile_Blast_Area_Dropoff_Tiers', ['1', '3', '5']], ['Projectile_Blast_Area_Max_Victims', ['1', '2', '50']],
+  ['Projectile_Bomb_Fall_Accel_Rate', ['0', '0.05', '0.5']],
+  ['Projectile_Ion_Stun_Radius', ['0', '200']], ['Projectile_Stun_Radius', ['0', '150', '600']],
+  ['Projectile_Stun_Duration_Frames', ['0', '30']],
+  ['Projectile_Ion_Stun_Speed_Reduction_Percent', ['0.5', '1.5', '-1']],
+  ['Projectile_Ion_Stun_Shot_Rate_Reduction_Percent', ['0.25', '0.99', '0']],
+  ['Projectile_Instant_Heal_Radius', ['100', '500']], ['Projectile_Instant_Heal_Health_Increase', ['50', '400', '0']]];
 const BONUS_FIELDS = ['Health_Bonus_Percentage', 'Damage_Bonus_Percentage', 'Energy_Pool_Bonus_Percentage',
   'Shield_Bonus_Percentage', 'Movement_Speed_Bonus_Percentage', 'Defense_Bonus_Percentage',
   'Ability_Recharge_Bonus_Percentage', 'Fire_Range_Bonus_Percentage', 'Tactical_Build_Time_Bonus_Percentage'];
@@ -194,7 +206,7 @@ function incomeMods(ships, chance) {
 }
 
 // The abilities units' abilities read more from: one named as the first always where units play abilities.
-function specs(ships, played) {
+function specs(ships, projectiles, played) {
   let inner = '';
   const share = () => (random.chance(0.7) ? random.pick(['0.5', '0.25', '1', '0.75', '2', '0']) : numberText());
   const reach = () => (random.chance(0.7) ? random.pick(['500', '1500', '3000', '0', '200']) : numberText());
@@ -205,6 +217,8 @@ function specs(ships, played) {
     spec += some(0.3, 'Applicable_Unit_Types', () => list(ships, 0, 2));
     spec += some(0.2, 'Excluded_Unit_Types', () => list(ships, 0, 2));
     spec += some(0.1, 'Object_Type', () => cased(random.pick([...ships, 'Missing'])));
+    spec += some(0.3, 'Bomb_Type', () => cased(random.pick([...projectiles, 'Missing'])));
+    spec += some(0.3, 'Projectile_Types_Targeted', () => list(PROJECTILE_CATEGORIES.filter(Boolean), 0, 2));
     spec += some(0.1, 'Must_Be_Bought_On_Black_Market', () => random.pick(WORDS));
     const name = played && count === 1 ? SPECS[0] : random.pick(SPECS);
     inner += `<Unit_Ability_Spec Name="${name}">${spec}</Unit_Ability_Spec>`;
@@ -213,8 +227,8 @@ function specs(ships, played) {
 }
 
 // A type's abilities; where units play abilities, only automatic ones the port plays.
-function abilities(ships, played) {
-  let inner = bonuses(ships) + specs(ships, played);
+function abilities(ships, projectiles, played) {
+  let inner = bonuses(ships) + specs(ships, projectiles, played);
   if (random.chance(0.3)) {
     const income = some(0.7, 'Base_Income_Value', numberText) + some(0.5, 'Base_Interval_In_Secs', positive);
     const style = some(0.6, 'Activation_Style', () => random.pick(STYLES));
@@ -278,6 +292,7 @@ function unitAbilities(ships, projectiles, played) {
     ability += some(0.2, 'Disable_Movement', () => random.pick(WORDS));
     ability += some(0.25, 'Projectile_Types_Override', () => random.pick([...projectiles, 'Missing']));
     ability += some(0.15, 'Targeting_Fire_Inaccuracy_Fixed_Radius_Override', () => random.pick(['0', '30', '-5', 'x']));
+    ability += some(0.2, 'Bomb_Countdown_Seconds', () => random.pick(['0', '0.5', '1', '-1', 'x']));
     inner += `<Unit_Ability>${ability}</Unit_Ability>`;
   }
   return inner ? `<Unit_Abilities_Data SubObjectList="Yes">${inner}</Unit_Abilities_Data>` : '';
@@ -305,8 +320,9 @@ const tier = (prefix, names) => {
   return field(`${prefix}${level}`, () => rows.join(', '));
 };
 
-// A database's unit file: ships, stations and pads, projectiles, upgrades, and squadrons a station may keep. Where
-// units play abilities, every ability is of a kind the port plays.
+// A database's unit file: ships, stations and pads, a wreck that shots leave, projectiles, upgrades, and squadrons a
+// station may keep. Where units play abilities, every ability is of a kind the port plays. The wreck is unarmed, so
+// that the shots of what shots leave cannot leave more without end.
 export function unitFile(projectileNames, hardpoints, played) {
   const ship = index => (random.chance(0.15) ? `Ship${index}_Pad` : `Ship${index}`);
   const ships = Array.from({ length: random.whole(2, 6) }, (_, index) => ship(index));
@@ -348,10 +364,14 @@ export function unitFile(projectileNames, hardpoints, played) {
     if (random.chance(0.4)) inner += tier('Starting_Spawned_Units_Tech_', [...ships, ...squadrons, 'Missing']);
     if (random.chance(0.3)) inner += tier('Reserve_Spawned_Units_Tech_', [...ships, ...squadrons]);
     for (const tag of WEAKEN_NUMBERS) inner += some(0.1, tag, numberText);
-    inner += death(ships) + abilities(ships, played) + unitAbilities(ships, projectileNames, played);
+    inner += some(0.3, 'Passive_Missile_Shield_Radius', usual(['0', '100', '400']));
+    inner += some(0.6, 'Collidable_By_Projectile_Living', () => random.pick(['Yes', 'Yes', 'No', ...WORDS]));
+    inner += death(ships) + abilities(ships, projectileNames, played) + unitAbilities(ships, projectileNames, played);
     const tag = random.pick(TAGS);
     text += `<${tag} Name="${ship}">${inner}</${tag}>`;
   }
+  text += '<SpaceUnit Name="Wreck"><Tactical_Health>40</Tactical_Health>' +
+    '<Collidable_By_Projectile_Living>Yes</Collidable_By_Projectile_Living></SpaceUnit>';
   for (const name of projectileNames) {
     let inner = '';
     for (const tag of PROJECTILE_NUMBERS) inner += some(0.4, tag, numberText);
@@ -359,6 +379,17 @@ export function unitFile(projectileNames, hardpoints, played) {
     inner += some(0.7, 'Projectile_Category', () => random.pick(PROJECTILE_CATEGORIES));
     inner += some(0.6, 'Max_Speed', () => random.pick(['20', '40', '5', '12.5', '0', '-1', 'x']));
     for (const tag of PROJECTILE_FLAGS) inner += some(0.2, tag, () => random.pick(WORDS));
+    for (const [tag, values] of BLASTS) inner += some(0.3, tag, usual(values));
+    // Ion stuns and late blasts more often than the rest, for they take a shot that strikes or blasts a unit too.
+    inner += some(0.4, 'Projectile_Ion_Stun_On_Detonation', () => random.pick(['Yes', 'Yes', ...WORDS]));
+    inner += some(0.5, 'Projectile_Ion_Stun_Duration', usual(['0', '1', '4']));
+    inner += some(0.5, 'Max_Secs_For_AE_Delayed_Damage', usual(['0', '0.5', '2']));
+    const immune = () => cased(random.pick([...FACTIONS, ' Empire ', '']));
+    inner += some(0.15, 'Projectile_Blast_Area_Immune_Faction', immune);
+    inner += some(0.2, 'Projectile_Instant_Heal_Targets_Category_Mask', () => list(CATEGORIES, 0, 2));
+    if (random.chance(0.08))
+      inner += some(1, 'Destruction_Survivors', () => `${cased(random.pick(['Wreck', 'Missing']))}, ${positive()}`) +
+        field('Maximum_Destruction_Survivor_Count', () => random.pick(['0', '1']));
     inner += some(0.4, 'Damage_Type', () => random.pick(DAMAGE));
     inner += some(0.3, 'Targeting_Fire_Inaccuracy', () => `${cased(random.pick(CATEGORIES))}, ${numberText()}`);
     const internal = ['Damage_Normal', 'DAMAGE_ION', 'Laser', '', 'dAmage_'];

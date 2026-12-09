@@ -8,12 +8,14 @@ use indexmap::{IndexMap, IndexSet};
 use tactical::{BattlePowers, BountyBook, DiminishingFirepower, ProjectileMods, SPACE, bonus_sources};
 use xml::{Database, Object, PrioritySets};
 
+use crate::blast::Timer;
 use crate::bonuses::BonusHolder;
 use crate::events::{Event, Interdictor, Respawn, Reveal};
 use crate::launch::Shot;
 use crate::scan::ScanAhead;
 use crate::shots::ShotStore;
 use crate::sides::{Player, PlayerSetup, Team};
+use crate::strike::HitTargets;
 use crate::unit::{Making, Unit};
 use crate::unit_grid::UnitGrid;
 use crate::unit_type::{created_team, is_company_type, is_squadron_type, space_pop};
@@ -101,6 +103,9 @@ pub struct World {
     pub projectiles: Vec<Shot>,
     pub shots: ShotStore<i32>,
     pub next_shot: u64,
+    /// The units the step's shots can hit, filed (`makeHitGrid`), and what waits its time to happen (`timers`).
+    pub hit: HitTargets,
+    pub timers: Vec<Timer>,
     /// The team that won, once one has.
     pub winner: Option<i32>,
     /// What has happened, in order, for the room to take.
@@ -154,6 +159,8 @@ impl World {
             projectiles: Vec::new(),
             shots: ShotStore::new(),
             next_shot: 1,
+            hit: HitTargets::default(),
+            timers: Vec::new(),
             winner: None,
             events: Vec::new(),
         })

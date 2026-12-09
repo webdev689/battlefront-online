@@ -159,6 +159,8 @@ pub struct Unit {
     pub spotted: Vec<Spotting>,
     /// When an enemy's sensor jamming last reached it, -1 before any did (`jammedAt`).
     pub jammed_at: f64,
+    /// Until when ions stun it, its shields held (`ionUntil`).
+    pub ion_until: f64,
     /// Its place among the map's objects, where the map placed it.
     pub map_index: Option<usize>,
     /// Seconds until its shields come back after falling, 0 while they are up, and the time gathered towards their
@@ -345,6 +347,7 @@ impl Unit {
             last_seen: Vec::new(),
             spotted: Vec::new(),
             jammed_at: -1.0,
+            ion_until: 0.0,
             map_index: None,
             shield_down_timer: 0.0,
             shield_tick: 0.0,

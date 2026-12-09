@@ -2,11 +2,12 @@
 //! flight ([`ShotStore`]), the steering decisions of squadrons' fighters ([`decide_squadron`]), their flight round
 //! obstacles ([`move_fighter`]), units' abilities as their types give them ([`abilities`]), and the battle's world
 //! ([`World`]), so far its sides, the units made from their types, damage and kills, the bonuses units give, a unit's
-//! own turn, abilities in play, what each team sees, and the scan.
+//! own turn, abilities in play, what each team sees, the scan, ships' movement, their firing and the shots' flight.
 
 mod abilities;
 mod ability_turn;
 mod ability_use;
+mod blast;
 mod bonuses;
 mod capture;
 mod damage;
@@ -25,10 +26,12 @@ mod numbers;
 mod orders;
 mod scan;
 mod setup;
+mod shot_flight;
 mod shots;
 mod sides;
 mod sight;
 mod status;
+mod strike;
 #[cfg(test)]
 mod tests;
 mod turn;
@@ -42,6 +45,7 @@ mod world_paths;
 
 pub use abilities::{Ability, Target, abilities, automatic_abilities};
 pub use ability_use::Refusal;
+pub use blast::{Delayed, Timer};
 pub use bonuses::{BonusHolder, Giver};
 pub use damage::Hit;
 pub use events::{Event, Interdictor, Respawn, Reveal};
@@ -61,6 +65,7 @@ pub use shots::{Launch, STEPS_BEFORE_REUSE, ShotKind, ShotRow, ShotStore};
 pub use sides::{Adjust, Player, PlayerSetup, Stats, Team};
 pub use sight::{SIGHT_EVERY, Sighting, Spotting};
 pub use status::{Status, StatusSource};
+pub use strike::HitTargets;
 pub use unit::{Making, Unit, craft_scale_for};
 pub use unit_grid::{UNIT_CELL, UNIT_PAD, UnitGrid};
 pub use unit_parts::{

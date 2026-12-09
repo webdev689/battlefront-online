@@ -1,9 +1,11 @@
 //! A space unit's abilities and statuses taking their turn (`abilities.js`'s `tickAbilities`): statuses ending,
 //! draining shields and dealing damage; abilities waiting to start doing so; and each ability in play doing what its
-//! kind does each step until it ends. A barrage's and an energy weapon's fire, a super laser's turn and burn, and a
-//! laser defence's shot at the projectiles in flight come with projectiles, and a lure's pull on squadrons with them:
-//! until then those kinds do nothing in play but count their time. A unit that destroys itself dies without its
-//! blast, which comes with projectiles. A jump's hold on abilities waiting comes with hyperspace.
+//! kind does each step until it ends, a unit that destroys itself setting off its blast as it dies. An energy weapon's
+//! fire and a super laser's turn and burn are beams, which come with models, as does where a laser defence's beam
+//! sets off; a lure's pull on squadrons comes with squadrons: until then those kinds do nothing in play but count
+//! their time. A jump's hold on abilities waiting comes with hyperspace.
+
+use std::f64::consts::TAU;
 
 use xml::Database;
 
@@ -11,6 +13,7 @@ use crate::abilities::{Ability, abilities, automatic_abilities};
 use crate::ability_use::{in_range, spec_number, state_mut};
 use crate::damage::Hit;
 use crate::events::Interdictor;
+use crate::hardpoint_aim::hardpoint_place;
 use crate::numbers::{or_zero, truthy};
 use crate::status::{Status, StatusSource};
 use crate::unit::Unit;
@@ -137,17 +140,24 @@ impl World {
             return true;
         }
         if definition.kind == "SELF_DESTRUCT" {
+            let blast = database.object_type(definition.node.val("Spawned_Object_Type").unwrap_or(""));
+            let unit = &self.units[place];
+            let (owner, at) = (unit.player, [unit.x, unit.y, unit.z]);
             self.kill(database, id, None);
+            if let Some(blast) = blast {
+                self.detonate(database, &blast, Some(owner), at, 1.0);
+            }
             return false;
         }
         self.stop(database, place, index, ticked);
         true
     }
 
-    /// What an ability in play does this step by its kind, `held` the place of the unit it is set on: a blast fires
-    /// once charged, readying the unit's guns; a tractor beam holds its target and a shield leech drains it while in
-    /// reach, and end once not; a laser defence readies its next shot, and a lure counts; a sensor jammer jams the
-    /// moving enemies about it; an interdiction holds them. Whether it goes on to run out.
+    /// What an ability in play does this step by its kind, `held` the place of the unit it is set on: a barrage fires
+    /// at its point; a blast fires once charged, readying the unit's guns; a tractor beam holds its target and a
+    /// shield leech drains it while in reach, and end once not; a laser defence shoots a shot down each time it is
+    /// ready, and a lure counts; a sensor jammer jams the moving enemies about it; an interdiction holds them. Whether
+    /// it goes on to run out.
     fn act_in_play(
         &mut self,
         database: &Database,
@@ -165,6 +175,7 @@ impl World {
             held.filter(|&held| !self.units[held].dead && in_range(unit, &self.units[held], reach))
         };
         match definition.kind.as_str() {
+            "BARRAGE" => self.barrage(database, place, index, ticked, dt),
             "BLAST" => {
                 let charged = spec_number(definition, "Charge_Up_Seconds", 5.0);
                 let unit = &mut self.units[place];
@@ -206,6 +217,7 @@ impl World {
                 state.accumulated += dt;
                 if state.accumulated >= every {
                     state.accumulated = 0.0;
+                    self.shoot_down(database, place, definition);
                 }
             }
             "LURE" => state_mut(&mut self.units[place], index).accumulated += dt,
@@ -235,5 +247,74 @@ impl World {
             _ => {}
         }
         true
+    }
+}
+
+impl World {
+    /// A barrage in play fires (`tickAbilities`' BARRAGE): from a weapon hardpoint standing, picked at random, at a
+    /// point scattered about its target within its fixed scatter override (320 where none), its projectile override
+    /// else the hardpoint's, as many a second as one and a half times its guns, two at the least. A gun that sounds as
+    /// it fires draws whether it is heard.
+    fn barrage(&mut self, database: &Database, place: usize, index: usize, ticked: &[Ability<'_>], dt: f64) {
+        let definition = &ticked[index];
+        let projectile = database.object_type(definition.node.val("Projectile_Types_Override").unwrap_or(""));
+        let radius = definition.node.num("Targeting_Fire_Inaccuracy_Fixed_Radius_Override").unwrap_or(320.0);
+        let unit = &self.units[place];
+        let guns: Vec<usize> = (0..unit.hardpoints.len())
+            .filter(|&which| unit.hardpoints[which].is_weapon() && unit.hardpoints[which].alive)
+            .collect();
+        let state = state_mut(&mut self.units[place], index);
+        state.accumulated += dt * js::max(2.0, guns.len() as f64 * 1.5);
+        let Some(AbilityTarget::Point { x, y }) = state.data.and_then(|data| data.target) else { return };
+        while state_mut(&mut self.units[place], index).accumulated >= 1.0 && !guns.is_empty() {
+            state_mut(&mut self.units[place], index).accumulated -= 1.0;
+            let gun = guns[(self.random.draw() * guns.len() as f64) as usize];
+            let unit = &self.units[place];
+            let hardpoint = &unit.hardpoints[gun];
+            let from = hardpoint_place(unit, hardpoint);
+            let own = hardpoint.projectile.and_then(|own| database.types.at(own));
+            let sounds =
+                database.hardpoints.at(hardpoint.definition).is_some_and(|kind| !kind.str("Fire_SFXEvent").is_empty());
+            let angle = self.random.draw() * TAU;
+            let reach = self.random.draw().sqrt() * radius;
+            let to = [x + libm::cos(angle) * reach, y + libm::sin(angle) * reach, 0.0];
+            if let Some(fired) = projectile.or(own) {
+                self.launch_point(&fired, place, from, to, 0.0);
+            }
+            if sounds {
+                // Whether the shot is heard is the client's; the draw is the battle's.
+                self.random.draw();
+            }
+        }
+    }
+
+    /// A laser defence shoots down the first enemy shot in flight within its protection radius (500 where none) of the
+    /// kinds it targets, else a missile, that has flown past its least distance.
+    fn shoot_down(&mut self, database: &Database, place: usize, definition: &Ability<'_>) {
+        let reach = spec_number(definition, "Protection_Radius", 500.0);
+        let named = definition.spec.and_then(|spec| spec.val("Projectile_Types_Targeted")).unwrap_or("");
+        let kinds: Vec<String> = named
+            .split(|character: char| character == ',' || character == '|' || character.is_whitespace())
+            .filter(|kind| !kind.is_empty())
+            .map(str::to_uppercase)
+            .collect();
+        let least = spec_number(definition, "Projectile_Dist_Travelled", 0.0);
+        let unit = &self.units[place];
+        let (team, at) = (self.team_of(unit), [unit.x, unit.y, or_zero(unit.z)]);
+        let shot = self.projectiles.iter().find(|shot| {
+            let row = &self.shots[shot.row];
+            let away = [row.x - at[0], row.y - at[1], or_zero(row.z) - at[2]];
+            let projectile = database.types.at(shot.projectile);
+            let category =
+                || projectile.map(|kind| kind.str("Projectile_Category").trim().to_uppercase()).unwrap_or_default();
+            !row.dead
+                && away[0] * away[0] + away[1] * away[1] + away[2] * away[2] <= reach * reach
+                && self.player(shot.owner).is_some_and(|owner| Some(owner.team) != team)
+                && (if kinds.is_empty() { shot.missile } else { kinds.contains(&category()) })
+                && or_zero(row.flown) > least
+        });
+        if let Some(row) = shot.map(|shot| shot.row) {
+            self.shots[row].dead = true;
+        }
     }
 }

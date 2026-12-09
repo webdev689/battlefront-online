@@ -83,22 +83,26 @@ impl Unit {
 
 impl World {
     /// What the step does for its units' turns as it begins (`updateBegin`), as far as ported: the live units are
-    /// filed by cell, the enemies of the scans due are gathered, the places abilities revealed whose time is up go,
-    /// and the units that stand in ships' way are filed for the path finder ([`World::file_solids`]).
+    /// filed by cell, the enemies of the scans due are gathered, what waits and is due happens, the places abilities
+    /// revealed whose time is up go, and the units that stand in ships' way are filed for the path finder
+    /// ([`World::file_solids`]).
     pub fn begin_turns(&mut self, database: &Database, dt: f64) {
         self.file_units();
         if let Some(grid) = &self.unit_grid {
             self.scan_ahead = ScanAhead::gather(self, grid, dt);
         }
+        self.run_timers(database);
         let now = self.time;
         self.reveals.retain(|reveal| reveal.until > now);
         self.file_solids(database);
     }
 
     /// What the step does once its units' turns are over (`updateEnd`), as far as ported: the gathered enemies no scan
-    /// read are dropped, and every quarter second each team's sight is worked out again.
+    /// read are dropped, the shots in flight take their step ([`World::update_projectiles`]), and every quarter second
+    /// each team's sight is worked out again.
     pub fn end_turns(&mut self, database: &Database, dt: f64) {
         self.scan_ahead = ScanAhead::default();
+        self.update_projectiles(database, dt);
         self.look_about(database, dt);
     }
 

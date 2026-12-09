@@ -1,6 +1,7 @@
-//! The shots units fire (`sim.js`'s `launch`, `fireHardpoint`, `firePoint` and `addShot`): where a shot sets off,
-//! where it leads its target, how far it strays and what it carries. How shots fly and hit comes with its slice; what
-//! only draws them (their colour, size and effects) and hiding them under a viewer's fog are the client's.
+//! The shots units fire (`sim.js`'s `launch`, `launchPoint`, `fireHardpoint`, `firePoint` and `addShot`): where a
+//! shot sets off, where it leads its target or the point it flies to, how far it strays and what it carries. How
+//! shots fly and hit is in `shot_flight`; what only draws them (their colour, size and effects) and hiding them under
+//! a viewer's fog are the client's.
 
 use tactical::{Category, Path, Point, Track, aims_off, category_of, inaccuracy, intercept, lead_circle, rocket_path};
 use xml::{Database, Object};
@@ -21,14 +22,21 @@ const DEGREE: f64 = std::f64::consts::PI / 180.0;
 pub struct Shot {
     /// Its row in the world's store of shots.
     pub row: usize,
-    /// Its projectile type, by its place in the database's types (`def`), and that type's category (`cat`).
+    /// Its projectile type, by its place in the database's types (`def`), and that type's category (`cat`): none for
+    /// a shot fired at a point (the reference's -1).
     pub projectile: usize,
-    pub category: Category,
-    /// The unit it is fired at, by number, and the hardpoint of that unit it is aimed at, by place (`targetHp`).
-    pub target: u32,
+    pub category: Option<Category>,
+    /// The unit it is fired at, by number, and the hardpoint of that unit it is aimed at, by place (`targetHp`): none
+    /// for a shot fired at a point, nor for a homing one whose target is gone until it finds another.
+    pub target: Option<u32>,
     pub target_hardpoint: Option<usize>,
+    /// The point a shot fired at one flies to and goes off at (`point`), the seconds it waits before it sets off
+    /// (`wait`), and whether it has struck a unit (`hitDone`).
+    pub point: Option<Point>,
+    pub wait: f64,
+    pub hit_done: bool,
     /// How far a homing shot aims off its target's centre, in the target's own frame (`ox`, `oy`, `oz`); where it set
-    /// off from (`sx`, `sy`, `sz`), and the point it was aimed at.
+    /// off from (`sx`, `sy`, `sz`), and the point it was aimed at; not numbers for a shot fired at a point.
     pub offset: Point,
     pub start: Point,
     pub aim: Point,
@@ -48,10 +56,12 @@ pub struct Shot {
     pub damage_type: String,
     pub shields: bool,
     pub hull: bool,
-    /// Whether it homes, how fast it turns (radians a second) and how far it looks for a target (`turn`, `scan`).
+    /// Whether it homes, how fast it turns (radians a second) and how far it looks for a target (`turn`, `scan`); and
+    /// whether defences take it for a missile (`missile`).
     pub homing: bool,
     pub turn: f64,
     pub scan: f64,
+    pub missile: bool,
 }
 
 /// What fires a shot, for how far it strays and the damage type it does: a unit's hardpoint by place, the weapon of
@@ -301,9 +311,12 @@ impl World {
         let shot = Shot {
             row,
             projectile: projectile.place(),
-            category,
-            target: other.id,
+            category: Some(category),
+            target: Some(other.id),
             target_hardpoint,
+            point: None,
+            wait: 0.0,
+            hit_done: false,
             offset,
             start: from,
             aim,
@@ -322,11 +335,75 @@ impl World {
             homing,
             turn: number_or(projectile, "Max_Rate_Of_Turn", 0.0) * STEPS_PER_SECOND * DEGREE,
             scan: number_or(projectile, "Projectile_Max_Scan_Range", 0.0),
+            missile: homing || {
+                let named = projectile.str("Projectile_Category").to_uppercase();
+                ["MISSILE", "TORPEDO", "ROCKET", "BOMB"].iter().any(|kind| named.contains(kind))
+            },
         };
         self.projectiles.push(shot);
         if self.units[shooter].reveals_firing {
             self.fired_on(database, shooter, target);
         }
         Launched::Made
+    }
+
+    /// Fires a shot of a projectile from a unit at a point (`launchPoint`), setting off from `from` after `wait`
+    /// seconds: it flies straight to the point at its projectile's speed, but no slower than 60 a second, homes on
+    /// nothing and hits nothing on its way, and goes off there; it carries the unit's damage bonus.
+    pub(crate) fn launch_point(&mut self, projectile: &Object<'_>, shooter: usize, from: Point, to: Point, wait: f64) {
+        let speed = js::max(60.0, number_or(projectile, "Max_Speed", 12.0) * STEPS_PER_SECOND);
+        let way = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+        let length = js::hypot(&way);
+        let length = if truthy(length) { length } else { 1.0 };
+        let unit = &self.units[shooter];
+        let team = self.team_of(unit).unwrap_or(-1);
+        let mult = unit.bonus.damage * unit.mods.damage_dealt;
+        let id = self.next_shot;
+        self.next_shot += 1;
+        let row = self.shots.take(Launch {
+            id,
+            x: from[0],
+            y: from[1],
+            z: from[2],
+            vx: way[0] / length * speed,
+            vy: way[1] / length * speed,
+            vz: way[2] / length * speed,
+            speed,
+            reach: length + 50.0,
+            life: 0.0,
+            kind: ShotKind::General,
+            team: Some(team),
+            homing: false,
+        });
+        let unset = [f64::NAN; 3];
+        self.projectiles.push(Shot {
+            row,
+            projectile: projectile.place(),
+            category: None,
+            target: None,
+            target_hardpoint: None,
+            point: Some(to),
+            wait,
+            hit_done: false,
+            offset: [0.0; 3],
+            start: unset,
+            aim: unset,
+            fall: f64::NAN,
+            team,
+            owner: unit.player,
+            from: None,
+            path: None,
+            damage: number_or(projectile, "Projectile_Damage", 20.0) * mult,
+            mult,
+            blast_range: number_or(projectile, "Projectile_Blast_Area_Range", 0.0),
+            blast_damage: number_or(projectile, "Projectile_Blast_Area_Damage", 0.0),
+            damage_type: projectile.str("Damage_Type").to_owned(),
+            shields: projectile.bool("Projectile_Does_Shield_Damage").unwrap_or(true),
+            hull: projectile.bool("Projectile_Does_Hitpoint_Damage").unwrap_or(true),
+            homing: false,
+            turn: 0.0,
+            scan: f64::NAN,
+            missile: true,
+        });
     }
 }

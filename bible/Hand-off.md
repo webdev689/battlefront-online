@@ -8,7 +8,7 @@ Where the port stands.
   and the Port Map, format, lints, tests, the WebAssembly build, and a quick run of the comparisons with the
   reference) and CI running it on every pull request and on `main`, with the reference checked out. The comparisons
   themselves, in `tools/compare`, run in full from a seed by `cargo xtask compare` ([[Porting]], step 6): so far
-  those of `paths`, of `js::number`, of space abilities' reading, of bounties and of the space world's first eight
+  those of `paths`, of `js::number`, of space abilities' reading, of bounties and of the space world's first nine
   slices.
 - `crates/meg`: an archive's index and its files, ported from `readMegIndex` in the reference's `tools/megfs.mjs`,
   with damaged archives refused rather than read past. Tested offline.
@@ -116,7 +116,12 @@ Where the port stands.
   `canBear` and the firing arc, `fireHardpoint`, `launch`, the places a ship keeps that shots lead by, and the ion
   cannon and lucky shots of `abilities.js`): the same on 25,000 random databases and setups whose hardpoints and own
   weapons fire every category of projectile, by their rules, at targets ordered and their own, 33,996,380 checks with
-  5,310 shots compared. Tested offline.
+  5,310 shots compared. And the ninth, the shots' flight and what they strike and set off (`updateProjectiles`,
+  `makeHitGrid`, `shotStrike`, `shotStruck`, `shotFliesOn`, `shotEnded`, `areaDamage`, `delayed`, `detonate`,
+  `instantHeal`, `ionHit`, `ionStun` and `launchPoint`, and the barrage, cluster bombs, blasts, laser defence and
+  self-destruction of `abilities.js`): the same on 25,000 random databases and setups whose shots strike, fall, home,
+  are turned away and shot down, blast, stun and heal, every shot in flight compared after each turn, 34,022,196
+  checks. Tested offline.
 - `crates/paths`, path search and routes ([[Paths]]), begun with the geometry the space search stands on, from
   `pathcore.js`: whether two ships' outlines meet along their steps, where a run meets the circle onto a final facing,
   the time to change speed, the states a search may spend, and the route read back from the search's nodes: the same
@@ -165,13 +170,15 @@ the crate next changes, and each new port brings its own.
    ported, and `bounty.js`. The objects' plan is [[Architecture]], The battle's objects: space first, the rows its world
    calls before it (`hitgrid.js`, `shots.js`, `fighterdecide.js`, `fighterflight.js`, `pathcore.js`, `pathfind.js`,
    `bounty.js` and the reading of `abilities.js`, all ported), then the world in slices, each checked against the
-   reference's headless battle thread run in Node (`space-world` in `tools/compare`). The first eight, teams, players
+   reference's headless battle thread run in Node (`space-world` in `tools/compare`). The first nine, teams, players
    and spawning, then damage and kills, then bonuses, then a unit's own turn, then abilities in play, then sight and the
-   scan, then orders and ships' movement, then weapons and the shots they launch, are done ([[Space]], The world); next
-   is the shots' flight and hits (`updateProjectiles`, with the step's end that runs it), and with them the shots
-   abilities fire at points and the blasts they set off (`launchPoint`, `detonate`), homing shots seeking a target anew
-   through the grid's `seek_target` ([[Space]], The world: abilities in play, sight and the scan, weapons). A hardpoint
-   a player sets or aims at comes with the room's commands, and where hardpoints sit and fire from with models.
+   scan, then orders and ships' movement, then weapons and the shots they launch, then the shots' flight and what they
+   strike and set off, are done ([[Space]], The world); next are squads and fighters (`updateSquad`, `moveFighters`,
+   fighters' firing, `updateGarrison` and deploying), then building and reinforcing, then the rest of the step that runs
+   them (`updateBegin`, `updateEnd`). A hardpoint a player sets or aims at comes with the room's commands, and where
+   hardpoints sit and fire from, and the shapes shots strike, with models. Unchecked: on the comparison's sixth seed,
+   case 1,198 of 2,500, a ship of no size (Scale_Factor 0) moving makes the reference's `stillGood` walk a route of
+   points without end; whether the port does the same is not yet seen.
    Squadrons and companies, the units a unit keeps and launches (`updateGarrison`) with them, the shape a unit takes
    from its model and what [[Space]] lists as coming with later slices (building, orders, a retreat's and a jump's
    cover, fields, ion storms) come with the slices that first need them. The world calls the path finder as `sim.js`
