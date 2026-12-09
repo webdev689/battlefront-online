@@ -52,6 +52,7 @@ const UNITS: &str = r#"<Units>
 <Mod_Multiplier>CAUSE_DAMAGE_MULTIPLIER, 3</Mod_Multiplier></Unit_Ability></Unit_Abilities_Data></SpaceUnit>
 <SpaceUnit Name="Ion"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Unit_Abilities_Data SubObjectList="Yes"><Unit_Ability>
 <Type>ION_CANNON_SHOT</Type><Projectile_Types_Override>Bolt</Projectile_Types_Override></Unit_Ability></Unit_Abilities_Data></SpaceUnit>
+<SpaceUnit Name="Ram"><Behavior>STARSHIP_LOCOMOTOR</Behavior><HardPoints>HP_Ram</HardPoints></SpaceUnit>
 <SpaceUnit Name="Thrower"><Behavior>STARSHIP_LOCOMOTOR</Behavior><HardPoints>HP_Stone</HardPoints></SpaceUnit>
 <SpaceUnit Name="Hulk"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
 <CategoryMask>Frigate, Capital</CategoryMask></SpaceUnit>
@@ -126,6 +127,8 @@ const HARDPOINTS: &str = r#"<HardPoints>
 <Fire_Cone_Width>360</Fire_Cone_Width><Fire_Range_Distance>600</Fire_Range_Distance><Fire_Pulse_Count>3</Fire_Pulse_Count>
 <Fire_Pulse_Delay_Seconds>0.2</Fire_Pulse_Delay_Seconds><Fire_Min_Recharge_Seconds>1</Fire_Min_Recharge_Seconds>
 <Turbo_Mode_Weapon_Delay_Multiplier>0.5</Turbo_Mode_Weapon_Delay_Multiplier></HardPoint>
+<HardPoint Name="HP_Ram"><Type>HARD_POINT_WEAPON_LASER</Type><Fire_Projectile_Type>Bolt</Fire_Projectile_Type><Fires_Forward>Yes</Fires_Forward>
+<Fire_Cone_Width>90</Fire_Cone_Width><Fire_Range_Distance>500</Fire_Range_Distance><Fire_Min_Recharge_Seconds>1</Fire_Min_Recharge_Seconds></HardPoint>
 <HardPoint Name="HP_Shield"><Type>HARD_POINT_SHIELD_GENERATOR</Type><Is_Targetable>No</Is_Targetable></HardPoint>
 <HardPoint Name="HP_Engine"><Type>HARD_POINT_ENGINE</Type></HardPoint>
 </HardPoints>"#;
@@ -235,19 +238,22 @@ fn arcs_hold_across_and_up_banked_pitched_and_turned() {
     // Within its cone across and up, its reach to the target's edge, and not its least reach.
     let level = [[300.0, 0.0, 0.0], [300.0, 290.0, 0.0], [300.0, 320.0, 0.0], [300.0, 0.0, 100.0], [300.0, 0.0, 150.0]];
     assert_eq!(level.map(|at| bears(&mut world, front, at)), [true, true, false, true, false]);
-    let near_and_far = [[50.0, 0.0, 0.0], [510.0, 0.0, 0.0], [530.0, 0.0, 0.0]];
-    assert_eq!(near_and_far.map(|at| bears(&mut world, front, at)), [false, true, false]);
+    let near_and_far = [[50.0, 0.0, 0.0], [100.0, 0.0, 0.0], [510.0, 0.0, 0.0], [520.0, 0.0, 0.0], [530.0, 0.0, 0.0]];
+    assert_eq!(near_and_far.map(|at| bears(&mut world, front, at)), [false, true, true, true, false]);
     let up_and_down = [[300.0, 0.0, 100.0], [300.0, 0.0, 150.0], [300.0, 0.0, -100.0]];
     world.units[front].roll = 0.5;
     assert_eq!(up_and_down.map(|at| bears(&mut world, front, at)), [true, false, true]);
+    assert!(!bears(&mut world, front, [300.0, 100.0, 75.0]));
     (world.units[front].roll, world.units[front].pitch) = (0.0, 0.3);
     assert_eq!(up_and_down.map(|at| bears(&mut world, front, at)), [true, true, false]);
+    assert!(!bears(&mut world, front, [300.0, 100.0, -25.0]));
     (world.units[front].pitch, world.units[front].heading) = (0.0, 1.0);
     let turned = [[300.0, 0.0, 0.0], [libm::cos(1.0) * 300.0, libm::sin(1.0) * 300.0, 0.0]];
     assert_eq!(turned.map(|at| bears(&mut world, front, at)), [false, true]);
     // A turret turns as far as it may either way, whatever the height.
-    let about = [[300.0, 290.0, 0.0], [300.0, 320.0, 0.0], [-300.0, 0.0, 0.0], [300.0, 0.0, 290.0]];
-    assert_eq!(about.map(|at| bears(&mut world, turret, at)), [true, false, false, true]);
+    let about =
+        [[300.0, 290.0, 0.0], [300.0, 300.0, 0.0], [300.0, 320.0, 0.0], [-300.0, 0.0, 0.0], [300.0, 0.0, 290.0]];
+    assert_eq!(about.map(|at| bears(&mut world, turret, at)), [true, true, false, false, true]);
 }
 
 #[test]
@@ -353,6 +359,16 @@ fn shots_aim_at_the_nearest_targetable_hardpoint_or_at_the_one_an_attack_picks()
         let aimed = [world.projectiles[0].target_hardpoint, which(unit.hardpoints[0].target_hardpoint)];
         assert_eq!([aimed[0], aimed[1], which(unit.order_hardpoint)], picked, "ordered {ordered}");
     }
+}
+
+#[test]
+fn a_shot_at_a_unit_whose_targetable_hardpoints_have_fallen_aims_at_the_one_picked_for_it() {
+    let database = database();
+    let (mut world, burst, carrier) = facing(&database, false, "Burst", 0.0, "Carrier", [300.0, 0.0, 0.0]);
+    world.units[carrier].hardpoints[1].alive = false;
+    run(&mut world, &database, burst, 20, false);
+    let aimed: Vec<Option<usize>> = world.projectiles.iter().map(|shot| shot.target_hardpoint).collect();
+    assert_eq!(aimed, [Some(0); 2]);
 }
 
 #[test]
@@ -522,6 +538,19 @@ fn a_better_ranked_enemy_is_taken_over_the_one_held_an_equal_nearer_one_not_and_
 }
 
 #[test]
+fn a_target_that_stops_bearing_mid_volley_leaves_the_rest_of_it_for_another_once_it_is_time_to_look() {
+    let database = database();
+    let (mut world, burst, ahead) = facing(&database, false, "Burst", 0.0, "Hulk", [300.0, 0.0, 0.0]);
+    let beyond = unit(&mut world, &database, "Hulk", 2, [0.0, 500.0, 0.0]);
+    let moved = ahead;
+    let [ahead, beyond] = [ahead, beyond].map(|place| world.units[place].id);
+    world.units[burst].enemies = vec![ahead, beyond];
+    assert_eq!(run(&mut world, &database, burst, 17, false), [(16, ahead)]);
+    world.units[moved].x = 2000.0;
+    assert_eq!(run(&mut world, &database, burst, 33, false), [4, 6, 19, 21, 23].map(|turn| (turn, beyond)));
+}
+
+#[test]
 fn a_held_target_out_of_reach_is_let_go_for_another_and_a_dead_enemy_passed_over() {
     let database = database();
     let (mut world, burst, ahead) = facing(&database, false, "Burst", 0.0, "Hulk", [300.0, 0.0, 0.0]);
@@ -555,11 +584,15 @@ fn shots_lead_by_a_targets_pitch_within_their_flight_and_fire_not_where_the_lead
     world.units[hulk].speed = 40.0;
     run(&mut world, &database, darter, 20, false);
     assert_eq!(world.projectiles[0].aim, [300.0, 20.044_593_143_431_83, 0.0]);
-    // A target in the arc whose lead is not: the pulse waits on, a turn at a time.
+    // A target in the arc whose lead is not: the pulse waits on, a turn at a time; a gun fired ahead fires all the same.
     let (mut world, front, hulk) = facing(&database, false, "Front", 0.0, "Hulk", [300.0, 280.0, FRAC_PI_2]);
     world.units[hulk].speed = 200.0;
     assert_eq!(run(&mut world, &database, front, 20, false), []);
     assert_eq!(waits(&world, front), [-0.051_521_283_900_365_145, 1.0, 0.0, 1.4]);
+    let (mut world, ram, hulk) = facing(&database, false, "Ram", 0.0, "Hulk", [300.0, 280.0, FRAC_PI_2]);
+    world.units[hulk].speed = 200.0;
+    let id = world.units[hulk].id;
+    assert_eq!(run(&mut world, &database, ram, 20, false), [(8, id), (19, id)]);
 }
 
 #[test]
