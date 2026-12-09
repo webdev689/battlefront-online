@@ -672,3 +672,37 @@ number, which sees nothing either way; the gathered lists' pad, as units stand w
 gathered; whether the best is low read again rather than kept; and a target weighed against itself, which it never
 beats. The reference keeps its priority sets from one battle to the next, so the comparison writes each set in every
 case.
+
+25,000 random databases and setups through the reference's own `setOrder`, `arrived`, `updateHunt`, `nearestHuntTarget`,
+`huntSearchOver` and `updateShip` with its helpers (`sim.js`), `leadPoint` (`orders.js`) and its path finder, synced as
+`updateBegin` does, made as the sixth slice's are with ships' handling (speeds, turning, acceleration, banking and roll,
+layers, AI combat power and fire cones), sizes, scales, obstacles and their offsets, and the constants movement reads;
+then up to 20 steps, some long, among which units are given orders of every kind, queued and kept, at the map's units
+and points, with facings, starts, paces, reaches, formation places and meeting times, fields passed through and groups,
+and hunts are switched on. After each step, each unit's order, queue, home, guard, sides, route and where it is, heads
+and how fast it goes: CHECKS checks, no difference. The reference's path finder takes ages over a ship very fast, very
+large or slow to turn or speed up (one case drew a top speed of 485,835 a second), so the cases keep handling, sizes and
+obstacle offsets to numbers it searches in time, with odd ones now and then. Of 169 changes to the port, 147 were
+caught: 86 by the comparison (15 by its quick run), and 61 more by the crate's tests alone, as few random cases reach
+them or none: a torpedo's and a fallen hardpoint's firepower, a fire cone's side, its width past 180° and reach at its
+very edge, and ties between broadsides; the turn slowdowns' defaults, a turn's share of the rate, a step of no time and
+Engines_Disabled_Speed_Modifier; an attack's reach and least distance at their edges and past the target's hit radius,
+an ordered reach, an attack move past a dead target, and a formation's lead (a target's course, top speed and pace, slow
+and stopped), start, slot and meeting time; a guard's reach and spot at their edges, a charge of no radius, its facing
+at its spot and its following at twice its charge's speed; an idle chase's reach and its stretch for a target after it;
+a chase's new way once the target has moved half its reach; a hunt's ties, arrival and progress at their edges, a
+structure counted twice as far, and a hunt's attack on a dead target given up; a move's point not a number; routes' legs
+and last points for ships slower than 1, the speed held to the cap, stopping, braking and turning where it stands at
+their edges; and a structure's obstacle offset, a move's goal given the path finder, a route's facing and fields flown
+through. Of the 22 missed, 17 cannot change a result: a structure's chase, and a fighter's home and turn (only a mobile
+unit moves, and no fighter is made until the squads slice); an idle ship's way home asked only with no goal, which it
+has with no target; the facing and parking asked only of moves, whose goal is always ordered and whose stop is 12; a
+lead of less than no time, a fighter target counted mobile and a course asked at its first point's very time; a guard's
+spot for a unit gone, which the guard has already left; an attack or a search checked as the hunt's, which only the
+hunt's orders reach, and the look for any ability on before the HUNT one; an obstacle offset for no structure, never
+read; the fields a ship may pass, as the path finder is given no fields until their slice (two); and a route's last
+point asked a point early, which is only asked at its end. Five change a result only where no case reached: a route's
+slow legs where the path finder's slow is within 1% of top speed and the ship goes at full speed; heading on along a
+facing past a route's last point where the path finder gives a point outside the map, where the last point is exactly
+the stop ahead, and where the ship would brake or turn for the point 1,000 ahead it steers by; and the group a ship's
+order moves, which keeps a route only where a search for a new order finds no way and no detour.
