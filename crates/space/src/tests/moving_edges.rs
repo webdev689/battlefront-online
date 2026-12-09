@@ -81,3 +81,48 @@ fn a_hunter_takes_the_first_of_two_as_near_and_searches_on_short_of_400_or_100_n
     assert_eq!(world.time, 0.300_000_000_000_000_04);
     assert_eq!(state(&world, hunter), [11_348.636_347_387_583, -6_489.264_642_354_101, 0.0, 3.6, 0.0]);
 }
+
+#[test]
+fn a_move_12_off_is_arrived_at_once() {
+    let database = database_with("");
+    let mut world = world(&database);
+    let cruiser = unit(&mut world, &database, "Cruiser", 1, [0.0; 3]);
+    world.set_order(cruiser, moving_to(12.0, 0.0), false);
+    steps(&mut world, &database, cruiser, 1);
+    assert_eq!((world.units[cruiser].order.kind, state(&world, cruiser)), (OrderKind::Idle, [0.0; 5]));
+    assert!(!world.units[cruiser].going);
+}
+
+#[test]
+fn a_turn_where_it_stands_ends_a_step_away_and_keeps_to_its_facing_until_done() {
+    let database = database_with("");
+    let mut world = world(&database);
+    let cruiser = unit(&mut world, &database, "Cruiser", 1, [0.0; 3]);
+    let most = world.units[cruiser].turn_rate / 3.0 * 0.1;
+    assert_eq!(most, 0.034_906_585_039_886_59);
+    world.set_order(cruiser, Order { face: Some(most), ..Order::of(OrderKind::Idle) }, false);
+    steps(&mut world, &database, cruiser, 1);
+    assert_eq!(state(&world, cruiser), [0.0, 0.0, most, 0.0, 0.052_359_877_559_829_88]);
+    assert_eq!(world.units[cruiser].tip, None);
+    world.set_order(cruiser, Order { face: Some(1.0), ..Order::of(OrderKind::Idle) }, false);
+    steps(&mut world, &database, cruiser, 1);
+    world.set_order(cruiser, Order { face: Some(-1.0), ..Order::of(OrderKind::Idle) }, false);
+    steps(&mut world, &database, cruiser, 1);
+    assert_eq!(state(&world, cruiser), [0.0, 0.0, 0.104_719_755_119_659_78, 0.0, 0.116_355_283_466_288_65]);
+    assert_eq!(world.units[cruiser].tip, Some(1.0));
+}
+
+#[test]
+fn a_guard_as_far_as_its_reach_from_a_moving_charge_follows_it() {
+    let database = database_with("");
+    let mut world = world(&database);
+    let cruiser = unit(&mut world, &database, "Cruiser", 1, [1800.0, 0.0, 0.0]);
+    let charge = unit(&mut world, &database, "Cruiser", 3, [2000.0, 0.0, 0.0]);
+    world.set_order(charge, moving_to(2000.0, 3000.0), false);
+    world.set_order(cruiser, Order { target: Some(world.units[charge].id), ..Order::of(OrderKind::Guard) }, false);
+    steps(&mut world, &database, cruiser, 1);
+    let after =
+        [1_800.596_713_137_221, 0.062_717_077_960_592_07, 0.104_719_755_119_659_77, 6.0, 0.052_359_877_559_829_88];
+    assert_eq!((world.units[cruiser].guard_follow, state(&world, cruiser)), (Some(world.units[charge].id), after));
+    assert_eq!(world.units[cruiser].cruise, 20.0);
+}

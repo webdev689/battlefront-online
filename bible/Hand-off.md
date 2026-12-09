@@ -111,7 +111,7 @@ Where the port stands.
   ships' movement (`setOrder`, `arrived`, `guardSpot`, `updateHunt`, `updateShip` and what it calls, `orders.js`'s
   `leadPoint`, and the path finder filing the units in ships' way as the step begins and asked each ship's way): the
   same on 25,000 random databases and setups whose ships are given orders of every kind, queued and kept, in
-  formations, at targets, friends and points, guard, hunt and idle among the other steps, 30,002,229 checks. Tested
+  formations, at targets, friends and points, guard, hunt and idle among the other steps, 30,194,710 checks. Tested
   offline.
 - `crates/paths`, path search and routes ([[Paths]]), begun with the geometry the space search stands on, from
   `pathcore.js`: whether two ships' outlines meet along their steps, where a run meets the circle onto a final facing,

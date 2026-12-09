@@ -55,11 +55,15 @@ const UNIT_NUMBERS = ['Layer_Z_Adjust', 'Min_Speed', 'Shield_Points', 'Shield_Re
   'Select_Box_Z_Adjust', 'Tactical_Health', 'Spawned_Squadron_Delay_Seconds', 'Capture_Point_Radius',
   'Capture_Point_Transition_Time_Seconds', 'Base_Level', 'Projectile_Damage', 'SFXEvent_Ambient_Moving_Min_Delay_Seconds',
   'SFXEvent_Ambient_Moving_Max_Delay_Seconds', 'Targeting_Stickiness_Time_Threshold', 'AI_Combat_Power'];
-// How ships move and close on targets: numbers that take them somewhere more often than not.
-const MOVING = [['Max_Speed', ['1', '2.5', '4', '8']], ['Max_Rate_Of_Turn', ['0.5', '1', '2', '4']],
-  ['OverrideAcceleration', ['0.05', '0.2', '1']], ['Bank_Turn_Angle', ['10', '30']], ['Max_Rate_Of_Roll', ['1', '3']],
-  ['Targeting_Min_Attack_Distance', ['0', '100', '300']], ['Idle_Chase_Range', ['0', '200', '600', '1500']],
-  ['Autonomous_Move_Extension_Vs_Attacker', ['0', '300']], ['Targeting_Max_Attack_Distance', ['200', '600', '1200']]];
+// How ships move and close on targets: numbers that take them somewhere more often than not, and now and then odd
+// ones, never enormous for speed, turning and acceleration: the reference's path finder takes ages over a ship that
+// crosses the map in a blink.
+const MOVING = [['Max_Speed', ['1', '2.5', '4', '8'], ['0', '-1', 'x', '0.02', '20']],
+  ['Max_Rate_Of_Turn', ['0.5', '1', '2', '4'], ['0', '-1', 'x', '0.05', '12']],
+  ['OverrideAcceleration', ['0.05', '0.2', '1'], ['0', '-1', 'x', '0.005', '5']], ['Bank_Turn_Angle', ['10', '30']],
+  ['Max_Rate_Of_Roll', ['1', '3']], ['Targeting_Min_Attack_Distance', ['0', '100', '300']],
+  ['Idle_Chase_Range', ['0', '200', '600', '1500']], ['Autonomous_Move_Extension_Vs_Attacker', ['0', '300']],
+  ['Targeting_Max_Attack_Distance', ['200', '600', '1200']]];
 // How big units are and where an obstacle stands off a structure, never far: the reference's path finder files what
 // stands in ships' way cell by cell, and would take ages over a huge one, or never end where it is far off.
 const SIZES = ['Custom_Hard_XExtent', 'Custom_Hard_YExtent', 'Custom_Soft_Footprint_Radius', 'Space_Obstacle_Radius'];
@@ -297,8 +301,8 @@ export function unitFile(projectileNames, hardpoints, played) {
     inner += some(0.9, 'Behavior', () => list(BEHAVIORS, 0, 4));
     inner += some(0.2, 'SpaceBehavior', () => list(BEHAVIORS, 0, 2));
     for (const tag of UNIT_NUMBERS) inner += some(0.3, tag, numberText);
-    for (const [tag, values] of MOVING)
-      inner += some(0.75, tag, () => (random.chance(0.85) ? random.pick(values) : numberText()));
+    for (const [tag, values, odd] of MOVING)
+      inner += some(0.75, tag, () => (random.chance(0.85) ? random.pick(values) : odd ? random.pick(odd) : numberText()));
     inner += some(0.3, 'Scale_Factor', scale);
     for (const tag of SIZES) inner += some(0.3, tag, size);
     inner += some(0.2, 'Space_Obstacle_Offset', () => `${offset()}${random.pick([', ', ' ', ','])}${offset()}`);
