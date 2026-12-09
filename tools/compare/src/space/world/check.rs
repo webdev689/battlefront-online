@@ -254,7 +254,8 @@ pub fn unit(check: &mut Check<'_>, database: &Database, port: &Unit, reference: 
     match port.income {
         Some(income) => {
             check.text("income skirmish", &income.skirmish.to_string(), &reference["income"]["skirmish"]);
-            check.numbers("income", &[income.value, income.interval, income.timer], &reference["income"]["numbers"]);
+            let numbers = [income.value, income.interval, income.timer, income.rate.unwrap_or(f64::NAN)];
+            check.numbers("income", &numbers, &reference["income"]["numbers"]);
         }
         None => check.text("income", "null", &reference["income"]),
     }
@@ -279,11 +280,15 @@ pub fn unit(check: &mut Check<'_>, database: &Database, port: &Unit, reference: 
     }
     match port.capture {
         Some(capture) => {
-            let named = [("radius", capture.radius), ("time", capture.time), ("progress", capture.progress)];
-            check.named_numbers("capture", &named, &reference["capture"]);
+            check.text("capture by", &optional(capture.by), &reference["capture"]["by"]);
+            let numbers = [capture.radius, capture.time, capture.progress];
+            check.numbers("capture", &numbers, &reference["capture"]["numbers"]);
         }
         None => check.text("capture", "null", &reference["capture"]),
     }
+    check.text("pad owner", &optional(port.pad_owner), &reference["padOwner"]);
+    let turn = [port.shield_tick, port.fly_timer.unwrap_or(f64::NAN)];
+    check.numbers("unit turn", &turn, &reference["turn"]);
     abilities(check, "abilities", &port.abilities, &reference["abilities"]);
     abilities(check, "passives", &port.passives, &reference["passives"]);
     let bonus = port.bonus;
@@ -322,19 +327,29 @@ pub fn unit(check: &mut Check<'_>, database: &Database, port: &Unit, reference: 
     }
 }
 
-/// An event as the reference names it, with the numbers of what it names.
-fn event(port: &Event) -> (&'static str, [Option<f64>; 5]) {
+/// What an event names, as the reference writes them.
+const EVENT_KEYS: [&str; 7] = ["unit", "killer", "team", "winner", "level", "player", "by"];
+
+/// An event as the reference names it, with the numbers of what it names, by [`EVENT_KEYS`].
+fn event(port: &Event) -> (&'static str, [Option<f64>; 7]) {
     let id = |id: u32| Some(f64::from(id));
-    let player = |id: Option<i32>| id.map(f64::from);
+    let player = |id: i32| Some(f64::from(id));
     match *port {
-        Event::BaseAttacked { unit } => ("baseAttacked", [id(unit), None, None, None, None]),
-        Event::StationLevelLost { unit, level } => ("stationLevelLost", [id(unit), None, None, None, Some(level)]),
-        Event::Killed { unit, killer } => ("killed", [id(unit), player(killer), None, None, None]),
-        Event::Died { unit } => ("died", [id(unit), None, None, None, None]),
-        Event::TeamDefeated { team, winner } => {
-            ("teamDefeated", [None, None, Some(f64::from(team)), Some(f64::from(winner)), None])
+        Event::BaseAttacked { unit } => ("baseAttacked", [id(unit), None, None, None, None, None, None]),
+        Event::StationLevelLost { unit, level } => {
+            ("stationLevelLost", [id(unit), None, None, None, Some(level), None, None])
         }
-        Event::GameOver { winner } => ("gameover", [None, None, None, Some(f64::from(winner)), None]),
+        Event::Killed { unit, killer } => ("killed", [id(unit), killer.and_then(player), None, None, None, None, None]),
+        Event::Died { unit } => ("died", [id(unit), None, None, None, None, None, None]),
+        Event::TeamDefeated { team, winner } => {
+            ("teamDefeated", [None, None, player(team), player(winner), None, None, None])
+        }
+        Event::GameOver { winner } => ("gameover", [None, None, None, player(winner), None, None, None]),
+        Event::Healed { unit, by } => ("healed", [id(unit), None, None, None, None, None, id(by)]),
+        Event::Captured { pad, player: taker } => ("captured", [id(pad), None, None, None, None, player(taker), None]),
+        Event::Neutralised { pad, player: holder } => {
+            ("neutralised", [id(pad), None, None, None, None, player(holder), None])
+        }
     }
 }
 
@@ -345,7 +360,7 @@ pub fn world(check: &mut Check<'_>, database: &Database, world: &World, referenc
     for (port, reference) in world.events.iter().zip(events) {
         let (name, numbers) = event(port);
         check.text("event", name, &reference["name"]);
-        for (number, key) in numbers.iter().zip(["unit", "killer", "team", "winner", "level"]) {
+        for (number, key) in numbers.iter().zip(EVENT_KEYS) {
             match (number, &reference[key]) {
                 (None, Value::Null) => {}
                 (Some(number), given) if !given.is_null() => check.number(&format!("event {key}"), *number, given),
@@ -465,6 +480,13 @@ pub fn team(check: &mut Check<'_>, port: &Team, reference: &Value) {
     }
     let upgrades: Vec<String> = port.upgrades.iter().cloned().collect();
     check.texts("team upgrades", &upgrades, &reference["upgrades"]);
+    let income = list(&reference["incomeMods"]);
+    check.number("team income mods", port.income_mods.len() as f64, &Value::from(income.len()));
+    for (port, reference) in port.income_mods.iter().zip(income) {
+        check.text("team income mod stack", &port.stack, &reference["stack"]);
+        check.text("team income mod source", &port.source, &reference["source"]);
+        check.numbers("team income mod", &[port.multiplier, port.add], &reference["numbers"]);
+    }
     check.text("team defeated", &port.defeated.to_string(), &reference["defeated"]);
     check.number("team bit", f64::from(port.bit), &reference["bit"]);
     check.text("team map side", &port.map_side.to_string(), &reference["mapSide"]);

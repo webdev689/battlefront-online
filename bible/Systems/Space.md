@@ -1,9 +1,9 @@
 # Space
 
 Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
-decisions and flight, units' abilities as their types give them, and the world's first three slices: its sides and the
-units made from their types, then damage and kills, then the bonuses units give each other ([[Architecture]], The
-battle's objects).
+decisions and flight, units' abilities as their types give them, and the world's first four slices: its sides and the
+units made from their types, then damage and kills, then the bonuses units give each other, then a unit's own turn
+short of moving and firing ([[Architecture]], The battle's objects).
 
 ## The hit grid
 
@@ -140,9 +140,9 @@ deals ([[Game]]), where the reference keeps these for the page.
 
 Squadrons and companies come with the squads and fighters slice: until then making one makes nothing. A unit's model's
 shape (its radius, hit and collision shapes, hardpoints' and muzzles' places) comes with the slice that first reads it;
-until then it is as the reference makes a unit without a model. The bonus sources a type offers and takes come with
-bonuses, the income modifiers' effects with building, and map markers, fields, superweapons, saved battles and units
-jumping in with their slices.
+until then it is as the reference makes a unit without a model. The bonus sources a type offers and takes came with
+bonuses and the income modifiers' effects with a unit's turn; map markers, fields, superweapons, saved battles and units
+jumping in come with their slices.
 
 ## The world: damage and kills
 
@@ -187,8 +187,8 @@ A unit's cover while it jumps or retreats, the defense a reinforcement lacks as 
 shields, the abilities a hit turns off (a defend ability when shields fall), a status a hit puts on (engines off
 when its power is drained), Space Battlefront's hook on hits, and a squadron's and a pad's part in a kill come with
 their slices, as do the mods that stop a unit's hits diminishing or change the damage it takes, which abilities set.
-The hull's share against its hardpoints (`pullPools`) and the fading of who hurt a unit (`decayAttackers`) come with
-the step. Hits' and kills' effects, sounds, alarms and voices, a shield's flash and where it was struck, the radar's
+The hull's share against its hardpoints (`pullPools`) and the fading of who hurt a unit (`decayAttackers`) came with a
+unit's turn. Hits' and kills' effects, sounds, alarms and voices, a shield's flash and where it was struck, the radar's
 mark, the parts a model shows damaged, the wreck and the music's sense of battle are the client's.
 
 Claude's calls, for the owner to change:
@@ -266,8 +266,69 @@ key that names the holder, the type, the ability and the source.
   and go. Until then a dead group still gives to a unit made.
 
 The bonuses a squadron's fighters hold and take, a company's carried by the unit it makes (`carryBonuses`) and a
-reinforcement's as it arrives (`bonusArrival`), and the upgrade bought that offers its own (`applyUpgrade`), come with
-their slices; a saved battle's carried bonuses (`carry`, `carriedBy`) with saves.
+reinforcement's as it arrives (`bonusArrival`) come with their slices, the upgrade bought that offers its own
+(`applyUpgrade`) with a unit's turn, and a saved battle's carried bonuses (`carry`, `carriedBy`) with saves.
+
+## The world: a unit's turn
+
+`update_units` is `sim.js`'s `updateSome` and `update_unit` its `updateUnit`, short of moving and firing, with
+`decayAttackers`, `pullPools`, `updateHeal`, `updateCapture`, `applyUpgrade` and the end of projectiles' mods in
+`updateEnd` (`expire_projectile_mods`). Each live unit takes its turn in order, who hurt it fading first where due.
+
+- **Energy and shields.** Energy refills by its refill times the unit's regen mod every EnergyRechargeIntervalInSecs
+  (5 seconds) times its interval mod, at least 0.05, held between 0 and its cap. Shields count down the time they are
+  held down, and recharge every ShieldRechargeIntervalInSecs (3, at least 0.05) times their interval mod, by their rate
+  times that base, their regen mod and the share of their shield generators standing, held between 0 and their limit,
+  and while held down to Depleted_Shield_Regen_Cap (0.25) at most. A powered unit pays EnergyToShieldExchangeRate (5)
+  energy for each point gained, and gains none where it cannot pay.
+- **Hull and hardpoints** (`pullPools`), for a unit with hardpoints that can fall: a hull that dies with them is held
+  to their share of their health and Hull_Vs_Hard_Points_Health_Constraint (0.2) more; standing hardpoints above the
+  hull's share and as much give up the excess, each by its share of their limit, and fall where none is left.
+- **Heals**, a player's unit's (`updateHeal`), each once its interval has passed. One without reach mends the unit
+  itself where hurt; one with reach, the hurt units of its team within it on the plane, but itself and structures, that
+  its types and categories allow (`ALL` any, `HERO` a hero's in space too): each of them, or the one with the least
+  standing, the first of equals, which the room is told of. Mending puts back a share of the limit and an amount,
+  within 0 and the limit, on the weakest standing hardpoint that can fall, else on the hull. How much a unit has
+  standing (`healShare`) and its share of its health (`healthFrac`) are its hardpoints' where it dies with them.
+- **Income**, a player's unit's, but none in a campaign where it pays only in a skirmish. Its value is multiplied by
+  its team's upgrades' income modifiers (`applyUpgrade`) that name its type among their sources, or name none, and
+  added to by them; those of a stacking category count by the largest. Its team's live units' own modifiers whose
+  source is its type and that give now (on at the start or by a hardpoint that enables them, reversed where they say)
+  join the categories, their owner's alone unless they reach all allies, and stretch its interval by the largest of each
+  category. Each turn it pays each player of its team its rate times the turn, by their credit adjustment and within
+  their limit, counted as earned.
+- **Capture points** (`updateCapture`). A point's holder is the player holding a build pad, else its own player unless
+  neutral; a held point waits Space_Capture_Allowed_Countdown_Seconds (30) into the battle. The units that count stand
+  within its reach in three dimensions: live, not pads, not neutral, of a faction its Affiliation names where it names
+  any, and of a type that Influences_Capture_Point. A held point is kept while only its holder's team stands, and a
+  capture point, as against a pad, while none stands either; one not held goes to the one team that stands, to its
+  first player found.
+  Progress towards where it goes builds by the turn and falls back while it stays; once at its time a pad changes
+  holder, and a capture point owner, with its build list, and the room is told it was captured or lost.
+- **Fly-bys and scans.** A unit that flies by with a sound draws when it may next be heard
+  (`SFXEvent_Ambient_Moving_Min_Delay_Seconds` to Max), and draws again each time that comes; a player's armed unit
+  counts down to its next scan and draws the wait after (0.4 seconds, 1.2 for a fighter, and up to 0.2 more).
+- **Fading** (`decayAttackers`): each record of who hurt a unit falls by AI_SpaceThreatDecayStep (0.05) of its health
+  and shields, those left with none forgotten; the next fading is 5 seconds on while any is left.
+- **Projectiles' mods** whose time is up come off, each unit losing what its projectile gave and working its bonuses
+  out again where that changed them; those on dead units go unseen ([[Tactical]], its projectile mods).
+
+A player's upgrade (`applyUpgrade`) is held by their team by name, offers its bonus sources as an alias (The world:
+bonuses), and gives the team its income modifiers and bounties ([[Tactical]], bounties).
+
+Abilities in play and statuses, swarms, building and build queues, a pad with a building on it, fields, ion storms and
+stuns, the scan itself, moving and firing come with their slices, and the units a unit keeps and launches
+(`updateGarrison`) with squadrons; so does a unit in hyperspace or retreating, which the turn passes over. The unit grid
+comes with moving: until then a capture point looks at every unit in order, as the reference does without one. A heal's
+look and sound, the shields' flash and bar, an income's floating text, a capture's and a pad's sounds and a fly-by's
+sound are the client's.
+
+Claude's calls, for the owner to change:
+
+- An upgrade that raises the station is refused until the building slice brings the station's upgrade: it changes
+  nothing and the world says so, where the reference also takes its bonuses, income modifiers and bounties.
+- The comparison checks turns only in cases without abilities in play (two in five), which the reference would run
+  with that slice's `tickAbilities`.
 
 ## Checked
 
@@ -346,3 +407,24 @@ checks, no difference. Each of 53 changes to the port was caught: 47 by the comp
 more by the crate's tests alone, as few random cases reach them or none: a unit made, or a story power switched, while a
 holder's unit lies dead and the step has yet to forget it; a story power looked up by the faction a bonus reaches rather
 than its giver's; two units carrying one type's sources told apart; and a holder whose unit died keeping what it gave.
+
+25,000 random databases and setups through the reference's own `World`'s `updateSome` and `updateUnit` (the scan,
+moving, firing and the units a unit launches left out), `applyUpgrade` and the end of projectiles' mods, made as the
+third slice's are with heals, incomes and their modifiers on units and upgrades, capture points and build pads of
+factions named and not, units that fly by and the constants a turn reads, then up to 20 steps among which, in the two
+cases in five with no ability in play, the units take their turns: energy and shields coming back and paid for, hulls
+and hardpoints held together, heals of one unit and of many by types and categories, incomes with their modifiers by
+category, switched by hardpoints and reversed, points taken, contested, kept and lost, fly-bys and scans drawn and who
+hurt a unit fading; with upgrades taking effect and projectiles' mods running out. Each unit's energy, shields and
+timers, its income's rate, its capture point and pad's holder, each team's income modifiers, the world's events and the
+random stream: 21,932,576 checks, no difference. Of 134 changes to the port, 130 were caught: 105 by the comparison (63
+by its quick run), and 25 more by the crate's tests alone, as few random cases reach them or none: fadings due the very
+moment and faded to none exactly; energy drained below none and recharge mods, which abilities in play set; shields'
+generators and the defaults of the held cap and the energy they cost; a fallen hardpoint with health on it, as a
+station's upgrade leaves one; a scan due the very moment; five of the projectile mods' end; heals of hardpoints that
+cannot fall, of `ALL` and `HERO`, of a whole hull over a hurt hardpoint, and the shares a heal reads past whole and of
+fallen hardpoints; an income modifier switched by a fallen hardpoint, an enemy's, and a category's shortened interval;
+an upgrade that raises the station and an upgrade's bounties. The four missed cannot change a result: the hardpoints'
+share where none stands, which sums none; a heal reading a unit's name with no types or exclusions to find it in;
+trimming again a name the reader has already trimmed; and the largest of a category taken past a NaN, which a modifier's
+value, finite as read, never is.

@@ -9,6 +9,7 @@ use xml::{Database, Object};
 
 use crate::abilities::{abilities, automatic_abilities};
 use crate::hardpoint::Hardpoint;
+use crate::income::IncomeModAbility;
 use crate::numbers::{STEPS_PER_SECOND, truthy};
 use crate::sides::{Adjust, Player};
 use crate::unit_parts::{
@@ -136,8 +137,10 @@ pub struct Unit {
     pub combat_mods: CombatMods<ModSource>,
     /// Its place among the map's objects, where the map placed it.
     pub map_index: Option<usize>,
-    /// Seconds until its shields come back after falling, 0 while they are up.
+    /// Seconds until its shields come back after falling, 0 while they are up, and the time gathered towards their
+    /// next recharge.
     pub shield_down_timer: f64,
+    pub shield_tick: f64,
     /// When it last took a normal hit, which diminishes the next (`lastNormalHit`).
     pub last_normal_hit: Option<f64>,
     /// The damage it was taking when last hit, by the second, which fades by a factor of e every 2 seconds.
@@ -155,6 +158,13 @@ pub struct Unit {
     pub cannot_die: bool,
     /// A station's level as its fallen hardpoints last left it (`stationLevel`), none until one falls.
     pub station_level: Option<f64>,
+    /// Whether its type sounds as it flies by (`flyBy`), and the seconds until it next may, drawn on its first turn.
+    pub flies_by: bool,
+    pub fly_timer: Option<f64>,
+    /// The player holding it, where it is a build pad (`padOwner`), and the type's income modifiers it gives its side
+    /// ([`IncomeModAbility`]).
+    pub pad_owner: Option<i32>,
+    pub income_mod_abilities: Vec<IncomeModAbility>,
 }
 
 impl Unit {
@@ -268,6 +278,7 @@ impl Unit {
             combat_mods: CombatMods::new(),
             map_index: None,
             shield_down_timer: 0.0,
+            shield_tick: 0.0,
             last_normal_hit: None,
             loss_rate: 0.0,
             loss_at: 0.0,
@@ -278,6 +289,10 @@ impl Unit {
             limbo: false,
             cannot_die: false,
             station_level: None,
+            flies_by: behaves("AMBIENT_SFX") && !kind.str("SFXEvent_Ambient_Moving").is_empty(),
+            fly_timer: None,
+            pad_owner: None,
+            income_mod_abilities: Vec::new(),
         };
         let ring = number_or(kind, "Select_Box_Scale", 0.0);
         let scale_factor = number_or(kind, "Scale_Factor", 1.0);
@@ -362,7 +377,8 @@ impl Unit {
         let blocks = kind.sub("Abilities");
         let nodes = |tag: &'static str| blocks.iter().flat_map(move |block| block.all(tag));
         self.income = nodes("Income_Stream_Ability").next().map(Income::new);
-        self.modifies_income = nodes("Income_Stream_Mod_Ability").next().is_some();
+        self.income_mod_abilities = nodes("Income_Stream_Mod_Ability").map(IncomeModAbility::new).collect();
+        self.modifies_income = !self.income_mod_abilities.is_empty();
         self.heals = nodes("Force_Healing_Ability").map(Heal::new).collect();
     }
 

@@ -1,7 +1,8 @@
 //! A space battle's world (`reference/space/world.mjs`): each case's database and setup set up by the port, the same
 //! steps taken after (units hit, killed and made, time passing, the map's objects coming back, bounties bought, bonus
-//! sources offered, the step's turn for bonuses, story powers switched), and every unit, player and team compared with
-//! the world's events, the holders of bonuses, the random stream's draws and its state.
+//! sources offered, the step's turn for bonuses, story powers switched, upgrades taking effect, projectiles' mods
+//! running out and the units' own turns), and every unit, player and team compared with the world's events, the
+//! holders of bonuses, the random stream's draws and its state.
 
 mod check;
 
@@ -173,6 +174,16 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> Vec<Opti
             world.bonus_source(database, &kind, owner, host, flag(&step["alias"]), flag(&step["carried"]));
         } else if given(&step["tick"]).is_some() {
             world.tick_bonuses(database);
+        } else if let Some(turn) = given(&step["turn"]) {
+            for _ in 0..whole(&step["times"]) {
+                world.time += number(turn);
+                world.update_units(database, number(turn));
+            }
+        } else if given(&step["expire"]).is_some() {
+            world.expire_projectile_mods(database);
+        } else if let Some(upgrade) = given(&step["upgrade"]) {
+            let kind = database.object_type(text(upgrade)).unwrap_or_else(|| panic!("no type: {step}"));
+            world.apply_upgrade(database, integer(&step["player"]), &kind);
         } else if let Some(faction) = given(&step["power"]) {
             let kind = database.object_type(text(&step["type"])).unwrap_or_else(|| panic!("no type: {step}"));
             let ability = text(&step["ability"]);
