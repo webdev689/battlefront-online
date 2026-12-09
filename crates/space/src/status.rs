@@ -67,7 +67,8 @@ impl Status {
 }
 
 /// A unit's abilities as its type gives them, or its squadron's shared ones, in the order of its abilities' states.
-pub(crate) fn definitions<'a>(database: &'a Database, unit: &Unit) -> Vec<Ability<'a>> {
+#[must_use]
+pub fn definitions<'a>(database: &'a Database, unit: &Unit) -> Vec<Ability<'a>> {
     if let Some(wing) = unit.wing.filter(|wing| wing.abilities_of[0].is_some()) {
         return squadron_abilities(database, wing.abilities_of);
     }

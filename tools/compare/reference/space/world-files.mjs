@@ -19,18 +19,20 @@ const LAYERS = ['Fighter', 'Frigate', 'Capital', 'SuperCapital', 'frigate | capi
 const CATEGORIES = ['Fighter', 'Bomber', 'Transport', 'Corvette', 'Frigate', 'Capital', 'Super', 'Structure',
   'Other', 'corvette | Capital'];
 const KINDS = ['HARD_POINT_WEAPON_LASER', 'hard_point_engine', 'HARD_POINT_SHIELD_GENERATOR',
-  'HARD_POINT_ENABLE_SPECIAL_ABILITY', 'HARD_POINT_GRAVITY_WELL', '', 'HARD_POINT_WEAPON_TORPEDO'];
+  'HARD_POINT_ENABLE_SPECIAL_ABILITY', 'HARD_POINT_GRAVITY_WELL', '', 'HARD_POINT_WEAPON_TORPEDO',
+  'HARD_POINT_FIGHTER_BAY', 'Hard_Point_Fighter_Bay'];
 const MESHES = ['', 'HP_A', 'hp_a ', 'HP_B', ' HP_C'];
 const DAMAGE = ['Damage_Laser', 'Damage_Ion', '', 'Damage_Missile'];
 const STYLES = ['Skirmish_Automatic', 'skirmish_automatic ', 'Space_Automatic', '', 'Skirmish_Automatics'];
 const DEFENSES = ['Point_Defense', 'Flak', ' Flak'];
-// Abilities' kinds the port plays out, and those that come with squadrons and models, which only cases where no unit
-// takes a turn or uses one have.
-export const PLAYED_KINDS = ['SWAP_WEAPONS', 'TURBO', 'POWER_TO_WEAPONS', 'HUNT', 'DEFEND', 'SPOILER_LOCK', 'INTERDICT',
-  'MISSILE_SHIELD', 'STEALTH', 'SENSOR_JAMMING', 'LASER_DEFENSE', 'LURE', 'BLAST', 'SELF_DESTRUCT', 'FULL_SALVO',
-  'HARMONIC_BOMB', 'FOW_REVEAL_PING', 'WEAKEN_ENEMY', 'CONCENTRATE_FIRE', 'CORRUPT_SYSTEMS', 'BUZZ_DROIDS',
-  'TRACTOR_BEAM', 'LEECH_SHIELDS', 'ION_CANNON_SHOT', 'LUCKY_SHOT', 'AREA_HEAL', 'BARRAGE', 'CLUSTER_BOMB'];
-const LATER_KINDS = ['DEPLOY_SQUAD', 'SUPER_LASER', 'ENERGY_WEAPON'];
+// Abilities' kinds the port plays out, and those that come with models and squadrons' flight, which only cases where no
+// unit takes a turn or uses one have.
+export const PLAYED_KINDS = ['DEPLOY_SQUAD', 'SWAP_WEAPONS', 'TURBO', 'POWER_TO_WEAPONS', 'HUNT', 'DEFEND',
+  'SPOILER_LOCK', 'INTERDICT', 'MISSILE_SHIELD', 'STEALTH', 'SENSOR_JAMMING', 'LASER_DEFENSE', 'LURE', 'BLAST',
+  'SELF_DESTRUCT', 'FULL_SALVO', 'HARMONIC_BOMB', 'FOW_REVEAL_PING', 'WEAKEN_ENEMY', 'CONCENTRATE_FIRE',
+  'CORRUPT_SYSTEMS', 'BUZZ_DROIDS', 'TRACTOR_BEAM', 'LEECH_SHIELDS', 'ION_CANNON_SHOT', 'LUCKY_SHOT', 'AREA_HEAL',
+  'BARRAGE', 'CLUSTER_BOMB'];
+const LATER_KINDS = ['SUPER_LASER', 'ENERGY_WEAPON', 'REPLENISH_WINGMEN'];
 const ABILITY_MODS = ['WEAPON_DELAY_MULTIPLIER', 'FIRE_RATE_MULTIPLIER', 'SHIELD_REGEN_MULTIPLIER',
   'SHIELD_REGEN_INTERVAL_MULTIPLIER', 'ENERGY_REGEN_MULTIPLIER', 'ENERGY_REGEN_INTERVAL_MULTIPLIER', 'SPEED_MULTIPLIER',
   'TAKE_DAMAGE_MULTIPLIER', 'Speed_Multiplier', 'CAUSE_DAMAGE_MULTIPLIER'];
@@ -64,7 +66,7 @@ const HARDPOINT_FLAGS = ['Is_Targetable', 'Is_Destroyable', 'Is_Turret', 'Fires_
 const UNIT_NUMBERS = ['Layer_Z_Adjust', 'Min_Speed', 'Shield_Points', 'Shield_Refresh_Rate',
   'Energy_Capacity', 'Energy_Refresh_Rate', 'Population_Value',
   'Space_Override_Population_Value', 'Additional_Population_Capacity', 'Space_FOW_Reveal_Range', 'Select_Box_Scale',
-  'Select_Box_Z_Adjust', 'Tactical_Health', 'Spawned_Squadron_Delay_Seconds', 'Capture_Point_Radius',
+  'Select_Box_Z_Adjust', 'Tactical_Health', 'Capture_Point_Radius',
   'Capture_Point_Transition_Time_Seconds', 'Base_Level', 'Projectile_Damage', 'SFXEvent_Ambient_Moving_Min_Delay_Seconds',
   'SFXEvent_Ambient_Moving_Max_Delay_Seconds', 'Targeting_Stickiness_Time_Threshold', 'AI_Combat_Power',
   'Targeting_Fire_Inaccuracy_Fixed_Radius'];
@@ -147,6 +149,7 @@ export function hardpointFile(projectiles) {
     for (const [tag, values] of FIRING) inner += some(0.7, tag, usual(values));
     inner += some(0.6, 'Collision_Mesh', () => random.pick(MESHES));
     inner += some(0.8, 'Fire_Projectile_Type', () => cased(random.pick([...projectiles, 'Missing', ''])));
+    inner += some(0.4, 'Fighter_Bay_Flyout_Distance', usual(['0', '100', '400']));
     inner += some(0.3, 'Special_Ability_Name', () => random.pick(SPECIALS));
     for (const tag of HARDPOINT_FLAGS) inner += some(0.3, tag, () => random.pick(WORDS));
     inner += some(0.4, 'Damage_Type', () => random.pick(DAMAGE));
@@ -320,20 +323,27 @@ const tier = (prefix, names) => {
   return field(`${prefix}${level}`, () => rows.join(', '));
 };
 
-// A database's unit file: ships, stations and pads, a wreck that shots leave, projectiles, upgrades, and squadrons a
-// station may keep. Where units play abilities, every ability is of a kind the port plays. The wreck is unarmed, so
-// that the shots of what shots leave cannot leave more without end.
+// A database's unit file: ships (some fighters, which fly as squadrons), stations and pads, a wreck that shots leave,
+// projectiles, upgrades, squadrons, a team a squadron flies as, companies and a hero, which units may keep and launch.
+// Where units play abilities, every ability is of a kind the port plays. The wreck is unarmed, so that the shots of
+// what shots leave cannot leave more without end; and what a ship keeps keeps nothing, nor is made of what does, nor is
+// a variant of what does, so that the units a ship sets down cannot set down more without end.
 export function unitFile(projectileNames, hardpoints, played) {
   const ship = index => (random.chance(0.15) ? `Ship${index}_Pad` : `Ship${index}`);
   const ships = Array.from({ length: random.whole(2, 6) }, (_, index) => ship(index));
   const upgrades = ['Upgrade0', 'Upgrade1'];
-  const squadrons = ['Squadron0'];
+  const squadrons = ['Squadron0', 'Squadron1', 'Squadron2'];
+  const companies = ['Company0', 'Company1'];
+  const keeps = ships.map(() => random.chance(0.45)),
+    kept = ships.filter((_, index) => !keeps[index]);
   let text = '';
   for (const [index, ship] of ships.entries()) {
     let inner = '';
-    if (index > 0 && random.chance(0.2))
-      inner += field('Variant_Of_Existing_Type', () => cased(ships[random.whole(0, index - 1)]));
-    inner += some(0.9, 'Behavior', () => list(BEHAVIORS, 0, 4));
+    const earlier = ships.slice(0, index).filter((_, at) => keeps[index] || !keeps[at]);
+    if (earlier.length && random.chance(0.2))
+      inner += field('Variant_Of_Existing_Type', () => cased(random.pick(earlier)));
+    if (random.chance(0.2)) inner += field('Behavior', () => `${list(BEHAVIORS, 0, 3)}, ${cased('FIGHTER_LOCOMOTOR')}`);
+    else inner += some(0.9, 'Behavior', () => list(BEHAVIORS, 0, 4));
     inner += some(0.2, 'SpaceBehavior', () => list(BEHAVIORS, 0, 2));
     for (const tag of UNIT_NUMBERS) inner += some(0.3, tag, numberText);
     for (const [tag, values, odd] of MOVING)
@@ -343,7 +353,10 @@ export function unitFile(projectileNames, hardpoints, played) {
     inner += some(0.2, 'Space_Obstacle_Offset', () => `${offset()}${random.pick([', ', ' ', ','])}${offset()}`);
     inner += some(0.4, 'Space_Layer', () => random.pick(LAYERS));
     inner += some(0.5, 'CategoryMask', () => list([...CATEGORIES, 'All', 'Hero', 'SpaceHero'], 1, 2));
-    inner += some(0.1, 'Unique_Space_Unit', () => cased(random.pick(ships)));
+    inner += some(0.1, 'Unique_Space_Unit', () => cased(random.pick([...kept, 'Missing'])));
+    inner += some(0.5, 'Space_Model_Name', () => random.pick(['Ship.alo', '']));
+    if (random.chance(0.15)) inner += some(0.8, 'Create_Team', () => random.pick(WORDS)) +
+      field('Create_Team_Type', () => cased(random.pick([...squadrons, ` ${squadrons[0]} `, 'Missing'])));
     inner += some(0.3, 'Apply_Special_Ability_To_Self_On_Creation', () => random.pick(WORDS));
     inner += some(0.6, 'SFXEvent_Ambient_Moving', () => random.pick(['Unit_Fly_By', 'Unit_Fly_By', '', ' ']));
     inner += some(0.3, 'Affiliation', () => list([...FACTIONS, 'Nobody'], 0, 2));
@@ -361,8 +374,14 @@ export function unitFile(projectileNames, hardpoints, played) {
     const built = () => [cased(random.pick(FACTIONS)), ...types()].join(', ');
     inner += some(0.3, 'Tactical_Buildable_Objects_Multiplayer', built);
     inner += some(0.3, 'Tactical_Buildable_Objects_Campaign', built);
-    if (random.chance(0.4)) inner += tier('Starting_Spawned_Units_Tech_', [...ships, ...squadrons, 'Missing']);
-    if (random.chance(0.3)) inner += tier('Reserve_Spawned_Units_Tech_', [...ships, ...squadrons]);
+    if (keeps[index] && random.chance(0.6))
+      inner += tier('Starting_Spawned_Units_Tech_', [...kept, ...squadrons, ...squadrons, ...companies, 'Missing']);
+    if (keeps[index] && random.chance(0.5))
+      inner += tier('Reserve_Spawned_Units_Tech_', [...kept, ...squadrons, ...companies]);
+    inner += some(0.5, 'Spawned_Squadron_Delay_Seconds', usual(['0', '1', '3', '10']));
+    inner += some(0.3, 'Spawned_Squadron_Location_Bones', () => list(['B0', 'B1', 'B2'], 1, 3));
+    inner += some(0.4, 'Spawned_Squadron_Location_Flyout_Distances',
+      () => Array.from({ length: random.whole(1, 3) }, () => random.pick(['100', '300', '0', 'x', '-50'])).join(', '));
     for (const tag of WEAKEN_NUMBERS) inner += some(0.1, tag, numberText);
     inner += some(0.3, 'Passive_Missile_Shield_Radius', usual(['0', '100', '400']));
     inner += some(0.6, 'Collidable_By_Projectile_Living', () => random.pick(['Yes', 'Yes', 'No', ...WORDS]));
@@ -417,9 +436,45 @@ export function unitFile(projectileNames, hardpoints, played) {
     if (offered) inner += `<Abilities SubObjectList="Yes">${offered}</Abilities>`;
     text += `<UpgradeObject Name="${name}">${inner}</UpgradeObject>`;
   }
-  for (const name of squadrons)
-    text += `<Squadron Name="${name}"><Squadron_Units>${ships[0]}</Squadron_Units></Squadron>`;
-  return { text: `<Units>${text}</Units>`, ships, upgrades };
+  text += squadronsOf(ships, kept, squadrons, projectileNames, played) + companiesOf(ships, kept, squadrons, companies);
+  return { text: `<Units>${text}</Units>`, ships, upgrades, flown: [...squadrons, ...companies] };
+}
+
+// Squadrons of ships that keep nothing, some missing, each slot placed in every way the reference reads one, now and
+// then none; some bombers, some flying as a team, a container or another squadron; and the team. A squadron has no
+// categories, so that its bonuses never fit squadrons: the reference has no way to give a squadron a bonus, and throws.
+function squadronsOf(ships, kept, squadrons, projectiles, played) {
+  let text = '';
+  const part = () => random.pick(['0', '30', '-40', '60', 'x', '', '15.5']);
+  for (const name of squadrons) {
+    let inner = field('Squadron_Units', () => (random.chance(0.05) ? ' ' : list([...kept, 'Missing'], 1, 4)));
+    for (let count = random.pick([0, 0, 1, 2, 3, 4]); count > 0; count--)
+      inner += `<Squadron_Offsets>${Array.from({ length: random.whole(1, 3) }, part).join(random.pick([', ', ',']))}` +
+        '</Squadron_Offsets>';
+    inner += some(0.3, 'Is_Bomber', () => random.pick(WORDS));
+    inner += some(0.4, 'Create_Team_Type', () => cased(random.pick([...ships, 'Team0', ' Team0 ', ...squadrons,
+      'Missing'])));
+    inner += some(0.3, 'Population_Value', numberText) + some(0.2, 'Space_Override_Population_Value', numberText);
+    inner += abilities(ships, projectiles, played) + unitAbilities(ships, projectiles, played);
+    text += `<Squadron Name="${name}">${inner}</Squadron>`;
+  }
+  return text + `<SpaceUnit Name="Team0">${abilities(ships, projectiles, played)}` +
+    `${unitAbilities(ships, projectiles, played)}</SpaceUnit>`;
+}
+
+// Companies of ships that keep nothing, squadrons, a hero that names its own ship, and missing types, some with
+// transports, some offering bonuses their units carry.
+function companiesOf(ships, kept, squadrons, companies) {
+  let text = `<HeroUnit Name="Hero0">${some(0.8, 'Unique_Space_Unit', () => cased(random.pick([...kept, 'Missing'])))}`
+    + '</HeroUnit>';
+  for (const name of companies) {
+    let inner = some(0.95, 'Company_Units', () => list([...kept, ...squadrons, 'Hero0', 'Missing'], 0, 3));
+    inner += some(0.3, 'Company_Transport_Unit', () => list([...kept, ...squadrons, 'Missing'], 1, 2));
+    const offered = bonuses(ships);
+    if (offered) inner += `<Abilities SubObjectList="Yes">${offered}</Abilities>`;
+    text += `<GroundCompany Name="${name}">${inner}</GroundCompany>`;
+  }
+  return text;
 }
 
 // The targeting priority sets: ranks of types, categories and properties, some not numbers, and what each excludes.
@@ -487,9 +542,11 @@ const odd = () => random.number(-2, 5000, 0.08, [NaN, 0, -0, Infinity]);
 const unitAt = () => random.whole(0, 12);
 const kinds = [
   [0.08, () => ({ kill: unitAt() })],
-  [0.12, (ships, projectiles, owners) => ({ type: random.pick(ships), player: random.pick(owners),
-    x: random.number(-3000, 3000), y: 0, heading: 0 })],
-  [0.23, (ships, projectiles, owners) => ({ hit: unitAt(), amount: random.number(0, 600, 0.05, [NaN, -5, 0, Infinity]),
+  [0.12, (ships, projectiles, owners, upgrades, flown) => ({ type: random.pick([...ships, ...ships, ...flown]),
+    player: random.pick(owners), x: random.number(-3000, 3000), y: 0, heading: 0 })],
+  // A unit told to launch what it keeps, by its place among those that keep any.
+  [0.04, () => ({ deploy: random.whole(0, 5) })],
+  [0.19, (ships, projectiles, owners) => ({ hit: unitAt(), amount: random.number(0, 600, 0.05, [NaN, -5, 0, Infinity]),
     damageType: random.pick([...DAMAGE, 'Damage_Normal']), hp: maybe(0.4, () => [unitAt(), random.whole(0, 4)]),
     attacker: maybe(0.7, () => random.pick(owners)), from: maybe(0.6, unitAt),
     proj: maybe(0.5, () => random.pick([...projectiles, 'Missing'])), shields: maybe(0.2, () => random.chance(0.3)),
@@ -515,10 +572,10 @@ const kinds = [
 ];
 // Where units play abilities: their turns, each of a step's length, now and then a long run of short ones; and a unit's
 // ability used, on or off, the unit by its place among those with abilities and the ability by its place among the
-// unit's, each counted round, or now and then by their places among all with neither counted round; the ability now and
-// then by a kind's name; at what it is aimed at (one of the unit's live enemies by their place among them, where it has
-// that one, else the point), at one of those enemies, at a unit, at a point (often by one of the map's objects) or at
-// nothing.
+// unit's, each counted round, or now and then by their places among all with neither counted round, or a squadron's by
+// its place among the world's, where it has that one; the ability now and then by a kind's name; at what it is aimed
+// at (one of the unit's live enemies by their place among them, where it has that one, else the point), at one of
+// those enemies, at a unit, at a squadron, at a point (often by one of the map's objects) or at nothing.
 const turn = () => random.chance(0.25)
   ? { turn: random.pick([0.1, 1 / 30]), times: random.whole(20, 80) }
   : { turn: random.pick([1 / 30, 0.25, 0.5, 1, 3]), times: random.whole(1, 12) };
@@ -528,20 +585,23 @@ const near = places => {
   return { x: place.x + random.number(-250, 250), y: place.y + random.number(-250, 250) };
 };
 const use = places => ({ use: random.whole(0, Math.max(places.length, 3)), able: random.chance(0.7),
+  squad: maybe(0.25, () => random.whole(0, 3)),
   which: random.pick([0, 0, 0, 1, 1, 2, 3]),
   kind: maybe(0.2, () => random.pick([...PLAYED_KINDS, 'NOPE'])), on: random.chance(0.75),
   target: maybe(0.85, () => random.pick([() => ({ enemy: random.whole(0, 2) }), () => near(places),
-    () => ({ unit: random.whole(0, Math.max(places.length, 3)) }), () => ({ fit: random.whole(0, 1), ...near(places) }),
+    () => ({ unit: random.whole(0, Math.max(places.length, 3)) }), () => ({ squad: random.whole(0, 3) }),
+    () => ({ fit: random.whole(0, 1), ...near(places) }),
     () => ({ fit: random.whole(0, 1), ...near(places) })])()) });
-// An order: its kind, the unit it is on, its point (a move's always, as the game gives one; near the map's objects,
-// often, now and then off the map), the way to face and its pace; given to a unit (among the first made, mostly the
-// map's), kept with the orders queued or not, and with when it sets off, its reach, its place in a formation, whether
-// the hunt gave it, the fields it passes and its group, and orders queued.
+// An order: its kind, the unit it is on (or now and then the squadron, where there is that one), its point (a move's
+// always, as the game gives one; near the map's objects, often, now and then off the map), the way to face and its
+// pace; given to a unit (among the first made, mostly the map's), kept with the orders queued or not, and with when it
+// sets off, its reach, its place in a formation, whether the hunt gave it, the fields it passes and its group, and
+// orders queued.
 const ORDERS = ['idle', 'move', 'attackmove', 'attack', 'attack', 'guard'];
 const orderOf = places => {
   const kind = random.pick(ORDERS),
     far = () => ({ x: random.number(-5000, 5000), y: random.number(-5000, 5000) });
-  return { kind, target: maybe(0.7, unitAt),
+  return { kind, target: maybe(0.7, unitAt), targetSquad: maybe(0.1, () => random.whole(0, 3)),
     point: maybe(kind.endsWith('move') ? 1 : 0.85, () => (random.chance(0.1) ? far() : near(places))),
     face: maybe(0.3, () => random.number(-4, 4)), pace: maybe(0.15, () => random.pick([0.5, 1, 0, 1.5])) };
 };
@@ -572,22 +632,30 @@ const sight = places => random.pick([
     from: maybe(0.4, unitAt), seek: random.pick([0, 300, 1000, 3000]),
     second: maybe(0.5, () => ({ ...near(places), range: random.pick([0, 400, 2000]) })) })
 ])();
-// A step taken once the world is set up, its units by their places among the world's.
-function step(ships, projectiles, owners, upgrades, played, places) {
+// A squadron ordered, by its place among the world's, and a unit told to launch what it keeps, by its place among those
+// that keep any.
+const squadStep = places => random.pick([
+  () => ({ squadOrder: random.whole(0, 3), ...orderOf(places), keep: random.chance(0.2),
+    queue: maybe(0.2, () => [orderOf(places)]) }),
+  () => ({ deploy: random.whole(0, 5) })
+])();
+// A step taken once the world is set up, its units and squadrons by their places among the world's.
+function step(ships, projectiles, owners, upgrades, played, places, flown) {
+  if (played && random.chance(0.08)) return squadStep(places);
   if (played && random.chance(0.12)) return ordered(places);
   if (played && random.chance(0.3)) return turn();
   if (played && random.chance(0.35)) return sight(places);
   if (played && random.chance(0.3)) return use(places);
   let roll = random.next();
   for (const [chance, make] of kinds) {
-    if (roll < chance) return make(ships, projectiles, owners, upgrades);
+    if (roll < chance) return make(ships, projectiles, owners, upgrades, flown);
     roll -= chance;
   }
   return { time: 1 };
 }
 
 // What a battle's host sends: its teams, players, the map's objects and their owners, and its options.
-export function setupOf(ships, upgrades, projectiles, played) {
+export function setupOf(ships, upgrades, projectiles, played, flown) {
   const teams = Array.from({ length: random.whole(played ? 2 : 1, 3) }, () => ({
     faction: cased(random.chance(0.03) ? 'Nobody' : random.pick(FACTIONS)),
     mapSide: random.chance(0.2),
@@ -616,7 +684,7 @@ export function setupOf(ships, upgrades, projectiles, played) {
   const owners = [-1, -1, ...ids, ...ids, 42];
   // Near enough to each other, often, to heal and take capture points.
   const mapObjects = Array.from({ length: random.whole(0, 10) }, (_, mapIndex) => ({
-    type: cased(random.chance(0.05) ? 'Missing' : random.pick(ships)),
+    type: cased(random.chance(0.05) ? 'Missing' : random.chance(0.15) ? random.pick(flown) : random.pick(ships)),
     player: random.pick(owners),
     x: random.number(-1500, 1500),
     y: random.number(-1500, 1500),
@@ -634,7 +702,7 @@ export function setupOf(ships, upgrades, projectiles, played) {
     for (let count = random.whole(1, 4); count > 0; count--) bought.push({ die: unitAt(), attacker: random.pick(ids) });
   }
   const steps = Array.from({ length: random.whole(0, 20) },
-    () => step(ships, projectiles, owners, upgrades, played, mapObjects));
+    () => step(ships, projectiles, owners, upgrades, played, mapObjects, flown));
   const afterwards = [...bought, ...steps];
   return {
     seed: random.whole(0, 4294967295),

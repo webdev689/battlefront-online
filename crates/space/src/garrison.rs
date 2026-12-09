@@ -114,7 +114,7 @@ impl World {
     }
 
     /// A unit that deploys its squadrons by hand launches one now (`deploySquad`): whether any launched.
-    pub(crate) fn deploy_squad(&mut self, database: &Database, place: usize) -> bool {
+    pub fn deploy_squad(&mut self, database: &Database, place: usize) -> bool {
         if self.units[place].garrison.is_empty() {
             return false;
         }

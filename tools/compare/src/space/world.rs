@@ -1,20 +1,23 @@
 //! A space battle's world (`reference/space/world.mjs`): each case's database and setup set up by the port, the same
-//! steps taken after (units hit, killed and made, time passing, the map's objects coming back, bounties bought, bonus
-//! sources offered, the step's turn for bonuses, story powers switched, upgrades taking effect, projectiles' mods
-//! running out, the units' own turns and their abilities used), the units with statuses compared after each step, and
-//! every unit, player and team compared with the world's events, what abilities answered and left on it, the holders of
-//! bonuses, the random stream's draws and its state.
+//! steps taken after (units, squadrons and companies hit, killed and made, time passing, the map's objects coming back,
+//! bounties bought, bonus sources offered, the step's turn for bonuses, story powers switched, upgrades taking effect,
+//! projectiles' mods running out, units told to launch what they keep, the units' own turns and their abilities and
+//! squadrons' used), the units with statuses compared after each step, and every unit, squadron, player and team
+//! compared with the world's events, what abilities answered and left on it, the holders of bonuses, the random
+//! stream's draws and its state.
 
 mod check;
 mod fire;
 mod moves;
 mod play;
 mod sight;
+mod squads;
 
 use game::RuleMode;
 use serde_json::Value;
 use space::{
     AbilityTarget, Adjust, Hit, MapObject, PlayerEntry, PlayerSetup, Refusal, Setup, Target, TeamSetup, Unit, World,
+    definitions,
 };
 use xml::{Database, PrioritySets};
 
@@ -128,12 +131,13 @@ fn setup(value: &Value) -> Setup {
     }
 }
 
-/// What the steps taken once the world is set up left: the numbers of the units made, what each use of an ability
-/// answered, after each step the units with statuses, what the grid found, and after each turn and look about every
-/// unit's sight and scan.
+/// What the steps taken once the world is set up left: the numbers of the units made, what each unit told to launch
+/// and each use of an ability answered, after each step the units with statuses, what the grid found, and after each
+/// turn and look about every unit's sight and scan.
 #[derive(Default)]
 struct After {
     made: Vec<Option<u32>>,
+    deploys: Vec<bool>,
     uses: Vec<Option<String>>,
     held: Vec<Held>,
     looks: Vec<sight::Looked>,
@@ -144,13 +148,17 @@ struct After {
 /// The steps taken once the world is set up, as the reference took them.
 fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
     let mut after = After::default();
-    let After { made, uses, held, looks, scans, fires } = &mut after;
+    let After { made, deploys, uses, held, looks, scans, fires } = &mut after;
     for (index, step) in list(steps).iter().enumerate() {
         let at =
             |world: &World, key: &str| given(&step[key]).and_then(|at| world.units.get(whole(at))).map(|unit| unit.id);
         // A player the world has: the reference finds none by another number.
         let player = |world: &World, key: &str| given(&step[key]).map(integer).filter(|&id| world.player(id).is_some());
-        if moves::take(world, step) || sight::take(database, world, step, looks) || fire::take(world, step) {
+        if squads::take(database, world, step, deploys)
+            || moves::take(world, step)
+            || sight::take(database, world, step, looks)
+            || fire::take(world, step)
+        {
         } else if let Some(kill) = given(&step["kill"]) {
             if let Some(unit) = world.units.get_mut(whole(kill)) {
                 unit.dead = true;
@@ -209,14 +217,15 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
             }
         } else if let Some(user) = given(&step["use"]) {
             let able = given(&step["able"]).is_some_and(flag);
+            let squad = given(&step["squad"]).and_then(|at| world.squads.get(whole(at))).map(|squad| squad.id);
             let user = if able {
                 let able: Vec<&Unit> = world.units.iter().filter(|unit| !unit.abilities.is_empty()).collect();
                 able.get(whole(user) % able.len().max(1)).copied()
             } else {
                 world.units.get(whole(user))
             };
-            if let Some(unit) = user.map(|unit| unit.id) {
-                uses.push(use_ability(database, world, unit, able, step));
+            if let Some(user) = squad.or_else(|| user.map(|unit| unit.id)) {
+                uses.push(use_ability(database, world, user, able, step));
             }
         } else if given(&step["expire"]).is_some() {
             world.expire_projectile_mods(database);
@@ -244,23 +253,27 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
     after
 }
 
-/// A unit's ability used, as the step names it: by its kind, or by its place among the unit's, counted round where
-/// `round`; at what it is aimed at (one of the unit's live enemies by their place among them, where it has that one,
-/// else the point), at one of those enemies, at a unit by its place among the world's, at a point, or at nothing.
-fn use_ability(database: &Database, world: &mut World, unit: u32, round: bool, step: &Value) -> Option<String> {
-    let kind = world.unit(unit).and_then(|unit| database.types.at(unit.kind));
-    let abilities = kind.map(|kind| space::abilities(database, &kind)).unwrap_or_default();
+/// A unit's or squadron's ability used, as the step names it: by its kind, or by its place among its abilities (a
+/// squadron's its first fighter's), counted round where `round`; at what it is aimed at (one of its live enemies by
+/// their place among them, where it has that one, else the point), at one of those enemies, at a unit or squadron by
+/// its place among the world's, at a point, or at nothing.
+fn use_ability(database: &Database, world: &mut World, user: u32, round: bool, step: &Value) -> Option<String> {
+    let first = world.squad(user).map_or(Some(user), |squad| squad.fighters.first().copied());
+    let abilities = first.and_then(|first| world.unit(first)).map(|unit| definitions(database, unit));
+    let abilities = abilities.unwrap_or_default();
     let which = whole(&step["which"]);
     let which = if round { which % abilities.len().max(1) } else { which };
     let kind = match given(&step["kind"]) {
         Some(kind) => text(kind).to_owned(),
         None => abilities.get(which).map_or_else(|| "NOPE".to_owned(), |ability| ability.kind.clone()),
     };
-    let team =
-        |world: &World, id: u32| world.unit(id).and_then(|unit| world.player(unit.player)).map(|player| player.team);
+    let team = |world: &World, id: u32| {
+        let owner = world.unit(id).map(|unit| unit.player).or_else(|| world.squad(id).map(|squad| squad.player));
+        owner.and_then(|owner| world.player(owner)).map(|player| player.team)
+    };
     let enemy = |world: &World, at: &Value| {
         let live = world.units.iter().filter(|other| !other.dead && other.player >= 0);
-        let mut enemies = live.filter(|other| team(world, other.id) != team(world, unit));
+        let mut enemies = live.filter(|other| team(world, other.id) != team(world, user));
         enemies.nth(whole(at)).map(|other| AbilityTarget::Unit(other.id))
     };
     let aimed = abilities.iter().find(|ability| ability.kind == kind).map(|ability| ability.target);
@@ -276,11 +289,13 @@ fn use_ability(database: &Database, world: &mut World, unit: u32, round: bool, s
             enemy(world, at)
         } else if let Some(at) = given(&target["unit"]) {
             world.units.get(whole(at)).map(|other| AbilityTarget::Unit(other.id))
+        } else if let Some(at) = given(&target["squad"]) {
+            world.squads.get(whole(at)).map(|squad| AbilityTarget::Unit(squad.id))
         } else {
             Some(point())
         }
     });
-    world.use_ability(database, unit, &kind, flag(&step["on"]), target).err().map(Refusal::message)
+    world.use_ability(database, user, &kind, flag(&step["on"]), target).err().map(Refusal::message)
 }
 
 /// A player's bounties from a type's Bounty_On_Faction_Ability, as buying the type gives them (`upgradeStation`'s
@@ -315,7 +330,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         };
         world.priority_sets = priority_sets;
         world.fog_lifted = integer(&case["setup"]["fogLifted"]);
-        let After { made, uses, held, looks, scans, fires } =
+        let After { made, deploys, uses, held, looks, scans, fires } =
             afterwards(&database, &mut world, &case["setup"]["afterwards"]);
         check.text("refused", "false", &answer["refused"]);
         let made: Vec<String> = made.iter().map(|id| optional(*id)).collect();
@@ -325,6 +340,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         let answers = list(&answer["uses"]).iter();
         let reference: Vec<String> = answers.map(|answer| optional(answer.as_str())).collect();
         check.tally.text(index, "uses", &format!("{uses:?}"), &format!("{reference:?}"));
+        check.flags("deploys", &deploys, &answer["deploys"]);
         play::held(&mut check, &held, &answer["held"]);
         sight::looks(&mut check, &looks, &answer["looks"]);
         sight::scans(&mut check, &scans, &answer["scans"]);
@@ -337,7 +353,9 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
             sight::unit(&mut check, port, reference);
             moves::unit(&mut check, &world, port, reference);
             fire::unit(&mut check, port, reference);
+            squads::unit(&mut check, &database, port, reference);
         }
+        squads::squads(&mut check, &database, &world, &answer["squads"]);
         let players = list(&answer["players"]);
         check.number("players", world.players.len() as f64, &Value::from(players.len()));
         for (port, reference) in world.players.iter().zip(players) {

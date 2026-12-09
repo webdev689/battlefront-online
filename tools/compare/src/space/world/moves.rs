@@ -33,14 +33,16 @@ const fn name_of(kind: OrderKind) -> &'static str {
     }
 }
 
-/// An order as a step gives it, its target by its place among the world's units.
-fn order_of(world: &World, step: &Value) -> Order {
+/// An order as a step gives it, its target by its place among the world's units, or now and then by its place among
+/// the world's squadrons, where there is that one.
+pub(super) fn order_of(world: &World, step: &Value) -> Order {
+    let squad = given(&step["targetSquad"]).and_then(|at| world.squads.get(whole(at))).map(|squad| squad.id);
     let optional_number = |key: &str| given(&step[key]).map(number);
     let pair = |key: &str| given(&step[key]).map(|point| [number(&point["x"]), number(&point["y"])]);
     Order {
         kind: kind_of(text(&step["kind"])),
         point: pair("point"),
-        target: given(&step["target"]).and_then(|target| world.units.get(whole(target))).map(|unit| unit.id),
+        target: squad.or_else(|| given(&step["target"]).and_then(|at| world.units.get(whole(at))).map(|unit| unit.id)),
         face: optional_number("face"),
         start_at: optional_number("startAt"),
         pace: optional_number("pace"),
@@ -76,7 +78,7 @@ fn pair_or_null(check: &mut Check<'_>, what: &str, port: Option<[f64; 2]>, refer
     }
 }
 
-fn order(check: &mut Check<'_>, what: &str, port: &Order, reference: &Value) {
+pub(super) fn order(check: &mut Check<'_>, what: &str, port: &Order, reference: &Value) {
     check.text(&format!("{what} kind"), name_of(port.kind), &reference["kind"]);
     pair_or_null(check, &format!("{what} point"), port.point, &reference["point"]);
     check.text(&format!("{what} target"), &optional(port.target), &reference["target"]);

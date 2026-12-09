@@ -68,7 +68,7 @@ pub use shots::{Launch, STEPS_BEFORE_REUSE, ShotKind, ShotRow, ShotStore};
 pub use sides::{Adjust, Player, PlayerSetup, Stats, Team};
 pub use sight::{SIGHT_EVERY, Sighting, Spotting};
 pub use squad::{Replenish, Squad, Wing};
-pub use status::{Status, StatusSource};
+pub use status::{Status, StatusSource, definitions};
 pub use strike::HitTargets;
 pub use unit::{Making, Unit, craft_scale_for};
 pub use unit_grid::{UNIT_CELL, UNIT_PAD, UnitGrid};
