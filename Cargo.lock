@@ -6,6 +6,7 @@ version = 4
 name = "compare"
 version = "0.0.0"
 dependencies = [
+ "game",
  "js",
  "paths",
  "serde_json",
@@ -185,9 +186,13 @@ dependencies = [
 name = "space"
 version = "0.0.0"
 dependencies = [
+ "game",
+ "indexmap",
  "js",
  "libm",
  "models",
+ "paths",
+ "tactical",
  "xml",
 ]
 

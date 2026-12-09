@@ -1,5 +1,7 @@
 //! Numbers as the reference's JavaScript works them, for the parts of space that share them.
 
+use game::Random;
+
 /// The steps in a second the speeds and turns count in (`LOGIC_FPS`).
 pub(crate) const STEPS_PER_SECOND: f64 = 30.0;
 
@@ -33,4 +35,9 @@ pub(crate) fn sign(value: f64) -> f64 {
     } else {
         value
     }
+}
+
+/// A number drawn between two others from the battle's stream (`rand`), worked as the reference works it.
+pub(crate) fn rand(random: &mut Random, low: f64, high: f64) -> f64 {
+    low + random.draw() * (high - low)
 }

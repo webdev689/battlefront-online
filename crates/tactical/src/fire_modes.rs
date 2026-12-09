@@ -28,6 +28,12 @@ pub struct ModeAbility<'a> {
 pub struct ModeDelays(Vec<(&'static str, f64)>);
 
 impl ModeDelays {
+    /// Each kind of mode that slows the weapon, and by how much, in the reference's order.
+    #[must_use]
+    pub fn multipliers(&self) -> &[(&'static str, f64)] {
+        &self.0
+    }
+
     fn of(&self, kind: &str) -> Option<f64> {
         self.0.iter().find(|(delayed, _)| *delayed == kind).map(|&(_, multiplier)| multiplier)
     }

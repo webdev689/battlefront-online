@@ -1,0 +1,258 @@
+//! A space battle's world (`sim.js`'s `World`), so far its sides and its units: teams and players, the neutral side,
+//! units made from their types (`spawn`), each side's main station, tech level and population (`recountPop`). The
+//! reference holds its entities' numbers for the page; each world counts its own, from 1.
+
+use game::{Random, RuleMode, UnitNames};
+use indexmap::IndexMap;
+use xml::{Database, Object};
+
+use crate::sides::{Player, PlayerSetup, Team};
+use crate::unit::{Making, Unit};
+use crate::unit_type::{created_team, is_company_type, is_squadron_type, space_pop};
+
+/// Why a world could not be made or a player added: the reference fails where a faction is unknown.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Refused {
+    /// The database has no faction of this name.
+    UnknownFaction(String),
+    /// No team has this number.
+    UnknownTeam(i32),
+    /// A player already has this number: the reference adds them, but finds only the first by it.
+    DuplicatePlayer(i32),
+}
+
+/// A space battle's world.
+#[derive(Debug, Clone)]
+pub struct World {
+    pub time: f64,
+    /// Its units, in the order made.
+    pub units: Vec<Unit>,
+    /// Its teams, each at the place of its number, and its players, in the order added.
+    pub teams: Vec<Team>,
+    pub players: Vec<Player>,
+    /// The side that owns what nobody does, of the neutral faction, on a team of its own numbered -1.
+    pub neutral: Player,
+    pub neutral_team: Team,
+    /// The corners of the space it is fought in.
+    pub min: [f64; 2],
+    pub max: [f64; 2],
+    pub random: Random,
+    /// The number the next thing it makes takes (`nextId`).
+    pub next_id: u32,
+    pub rules: RuleMode,
+    pub skirmish: bool,
+    pub campaign: bool,
+    pub fog: bool,
+    /// Whether human players' abilities fire by themselves, where their own setting does not say.
+    pub autofire: Option<bool>,
+    /// How many times their size fighters and bombers are made (`craftScale`); 1 in this mode.
+    pub craft_scale: f64,
+    /// For each faction, the abilities its black market still holds back, in capitals: what a campaign has not
+    /// bought of the items that sell them. None outside a campaign.
+    pub held_back: IndexMap<String, Vec<String>>,
+    /// The names dealt to its units, where the game gives any.
+    pub names: Option<UnitNames>,
+    /// The units that modify their side's income, by number (`incomeModUnits`).
+    pub income_mod_units: Vec<u32>,
+}
+
+impl World {
+    /// A world of a space and a seed, its neutral side of the database's neutral faction.
+    pub fn new(database: &Database, min: [f64; 2], max: [f64; 2], seed: u32) -> Result<Self, Refused> {
+        let mut neutral_team = Team::new(-1, "Neutral");
+        let neutral = new_player(database, -1, &mut neutral_team, &PlayerSetup::default())?;
+        Ok(Self {
+            time: 0.0,
+            units: Vec::new(),
+            teams: Vec::new(),
+            players: Vec::new(),
+            neutral,
+            neutral_team,
+            min,
+            max,
+            random: Random::seeded(seed),
+            next_id: 1,
+            rules: RuleMode::default(),
+            skirmish: false,
+            campaign: false,
+            fog: true,
+            autofire: None,
+            craft_scale: 1.0,
+            held_back: IndexMap::new(),
+            names: None,
+            income_mod_units: Vec::new(),
+        })
+    }
+
+    /// Adds a team of a faction, numbered by its place (`addTeam`).
+    pub fn add_team(&mut self, faction_name: &str) -> i32 {
+        let id = i32::try_from(self.teams.len()).unwrap_or(i32::MAX);
+        self.teams.push(Team::new(id, faction_name));
+        id
+    }
+
+    /// Adds a player to a team, of its faction (`new Player` and `addPlayer`).
+    pub fn add_player(&mut self, database: &Database, id: i32, team: i32, setup: &PlayerSetup) -> Result<(), Refused> {
+        if self.players.iter().any(|player| player.id == id) {
+            return Err(Refused::DuplicatePlayer(id));
+        }
+        let found = usize::try_from(team).ok().and_then(|place| self.teams.get_mut(place));
+        let team = found.ok_or(Refused::UnknownTeam(team))?;
+        let player = new_player(database, id, team, setup)?;
+        self.players.push(player);
+        Ok(())
+    }
+
+    /// A player by their number, -1 or below being the neutral side (`byId` in setting up).
+    #[must_use]
+    pub fn player(&self, id: i32) -> Option<&Player> {
+        if id < 0 { Some(&self.neutral) } else { self.players.iter().find(|player| player.id == id) }
+    }
+
+    pub fn player_mut(&mut self, id: i32) -> Option<&mut Player> {
+        if id < 0 { Some(&mut self.neutral) } else { self.players.iter_mut().find(|player| player.id == id) }
+    }
+
+    /// A team by its number, -1 being the neutral side's.
+    #[must_use]
+    pub fn team(&self, id: i32) -> Option<&Team> {
+        if id < 0 { Some(&self.neutral_team) } else { usize::try_from(id).ok().and_then(|id| self.teams.get(id)) }
+    }
+
+    pub fn team_mut(&mut self, id: i32) -> Option<&mut Team> {
+        match usize::try_from(id) {
+            Ok(id) => self.teams.get_mut(id),
+            Err(_) => Some(&mut self.neutral_team),
+        }
+    }
+
+    /// A unit by its number.
+    #[must_use]
+    pub fn unit(&self, id: u32) -> Option<&Unit> {
+        self.units.iter().find(|unit| unit.id == id)
+    }
+
+    /// A player's tech level (`techLevel`): what their campaign gives, else their team's live station's base level,
+    /// else 1; and 1 more for each upgrade their team holds that raises it.
+    #[must_use]
+    pub fn tech_level(&self, database: &Database, player: &Player) -> f64 {
+        let team = self.team(player.team);
+        let station = team.and_then(|team| team.station).and_then(|id| self.unit(id)).filter(|unit| !unit.dead);
+        let base = station.and_then(|station| database.types.at(station.kind));
+        let mut level =
+            player.campaign_tech.unwrap_or_else(|| base.map_or(1.0, |base| base.num("Base_Level").unwrap_or(1.0)));
+        for name in team.map(|team| &team.upgrades).into_iter().flatten() {
+            if database
+                .object_type(name)
+                .is_some_and(|upgrade| upgrade.bool("Tactical_Build_Increments_Tech_Level") == Some(true))
+            {
+                level += 1.0;
+            }
+        }
+        level
+    }
+
+    /// Makes a unit of a type for a player where they stand and face (`spawn`), its number returned. A station made
+    /// for a team whose main station is gone or dead takes its place. A squadron, a fighter, a type that leads a
+    /// squadron's team and a company come with the squads slice: until then they make nothing, and none is returned.
+    /// Nor does a player the world lacks.
+    pub fn spawn(&mut self, database: &Database, kind: &Object<'_>, player: i32, place: [f64; 3]) -> Option<u32> {
+        if is_company_type(kind) {
+            return None;
+        }
+        let kind = created_team(database, kind).unwrap_or(*kind);
+        let behaviors = kind.behaviors();
+        if is_squadron_type(&kind) || behaviors.iter().any(|behavior| behavior == "FIGHTER_LOCOMOTOR") {
+            return None;
+        }
+        let tech_level = self.tech_level(database, self.player(player)?);
+        let id = self.next_id;
+        self.next_id += 1;
+        let Self { players, neutral, held_back, random, names, rules, campaign, autofire, craft_scale, .. } = self;
+        let owner = if player < 0 { &*neutral } else { players.iter().find(|owner| owner.id == player)? };
+        let making = Making {
+            id,
+            player: owner,
+            tech_level,
+            rules: *rules,
+            campaign: *campaign,
+            held_back: held_back.get(&owner.faction_name).map_or(&[][..], Vec::as_slice),
+            autofire: *autofire,
+            craft_scale: *craft_scale,
+            random,
+            names: names.as_mut(),
+        };
+        let unit = Unit::new(database, &kind, making, place);
+        if unit.modifies_income {
+            self.income_mod_units.push(id);
+        }
+        let is_station = unit.is_station;
+        self.units.push(unit);
+        if is_station && player >= 0 {
+            let team = self.player(player).map(|owner| owner.team);
+            let current = team.and_then(|team| self.team(team)).and_then(|team| team.station);
+            let gone = current.is_none_or(|station| self.unit(station).is_none_or(|station| station.dead));
+            if gone && let Some(team) = team.and_then(|team| self.team_mut(team)) {
+                team.station = Some(id);
+            }
+        }
+        self.recount_pop(database);
+        Some(id)
+    }
+
+    /// Counts each player's population and its limit again (`recountPop`). The limit is the setup's fixed one where
+    /// above 0, else their faction's where above 0, else the room their units give (a station's going to every player
+    /// of its team). Outside a campaign, the reinforcements waiting count too.
+    pub fn recount_pop(&mut self, database: &Database) {
+        for player in &mut self.players {
+            player.pop = 0.0;
+            let faction = database.factions.at(player.faction);
+            player.pop_cap = faction.map_or(0.0, |faction| faction.num("Space_Tactical_Unit_Cap").unwrap_or(0.0));
+            player.pop_extra = 0.0;
+        }
+        for place in 0..self.units.len() {
+            let unit = &self.units[place];
+            if unit.dead || unit.player < 0 {
+                continue;
+            }
+            let (owner, pop, is_station) = (unit.player, unit.pop, unit.is_station);
+            let capacity = database
+                .types
+                .at(unit.kind)
+                .map_or(0.0, |kind| kind.num("Additional_Population_Capacity").unwrap_or(0.0));
+            let Some(team) = self.player(owner).map(|player| player.team) else { continue };
+            if let Some(player) = self.player_mut(owner) {
+                player.pop += pop;
+            }
+            if capacity != 0.0 {
+                for player in &mut self.players {
+                    if (is_station && player.team == team) || player.id == owner {
+                        player.pop_extra += capacity;
+                    }
+                }
+            }
+        }
+        for player in &mut self.players {
+            // NaN is not above 0, as in the reference.
+            if player.pop_cap.is_nan() || player.pop_cap <= 0.0 {
+                player.pop_cap = player.pop_extra;
+            }
+            if player.pop_cap_fixed > 0.0 {
+                player.pop_cap = player.pop_cap_fixed;
+            }
+            if !self.campaign {
+                for &reinforcement in &player.reinforcements {
+                    player.pop += database.types.at(reinforcement).map_or(0.0, |kind| space_pop(&kind));
+                }
+            }
+        }
+    }
+}
+
+/// A player of a team's faction, joined to the team (`Player`'s constructor).
+fn new_player(database: &Database, id: i32, team: &mut Team, setup: &PlayerSetup) -> Result<Player, Refused> {
+    let faction =
+        database.faction(&team.faction_name).ok_or_else(|| Refused::UnknownFaction(team.faction_name.clone()))?;
+    team.players.push(id);
+    Ok(Player::new(id, team.id, faction.place(), faction.name(), setup))
+}
