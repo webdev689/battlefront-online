@@ -634,6 +634,19 @@ fn jamming_marks_the_moving_enemies_in_reach_and_a_lure_on_by_default_starts_its
 }
 
 #[test]
+fn a_lure_switched_off_keeps_its_count_until_it_starts_again_from_none() {
+    let database = database();
+    let mut world = world(&database);
+    let jammer = spawn(&mut world, &database, "Jammer", 1, 0.0);
+    turn(&mut world, &database, 1.0, 2);
+    assert_eq!(using(&mut world, &database, jammer, "LURE", false, None), None);
+    let off = AbilityState { accumulated: 2.0, ..state(false, 0.0, 0.0, Some(0.0), None) };
+    assert_eq!(unit(&world, jammer).abilities[2], off);
+    assert_eq!(using(&mut world, &database, jammer, "LURE", true, None), None);
+    assert_eq!(unit(&world, jammer).abilities[2], state(true, 0.0, 0.0, Some(0.0), data(None, 0.0, false)));
+}
+
+#[test]
 fn an_interdiction_tells_the_room_stands_each_step_and_ends_with_its_gravity_well() {
     let database = database();
     let mut world = world(&database);
