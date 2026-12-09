@@ -1,9 +1,10 @@
 //! Space battles' rules: so far, the units a shot can hit filed by map cell ([`HitGrid`]), the store of shots in
 //! flight ([`ShotStore`]), the steering decisions of squadrons' fighters ([`decide_squadron`]), their flight round
 //! obstacles ([`move_fighter`]), units' abilities as their types give them ([`abilities`]), and the battle's world
-//! ([`World`]), so far its sides and the units made from their types.
+//! ([`World`]), so far its sides, the units made from their types, damage and kills, and the bonuses units give.
 
 mod abilities;
+mod bonuses;
 mod damage;
 mod events;
 mod fighter_decide;
@@ -23,6 +24,7 @@ mod unit_type;
 mod world;
 
 pub use abilities::{Ability, Target, abilities, automatic_abilities};
+pub use bonuses::{BonusHolder, Giver};
 pub use damage::Hit;
 pub use events::{Event, Respawn};
 pub use fighter_decide::{Decision, Direct, Fighter, Fire, Route, SideErrors, Squadron, SquadronMode, decide_squadron};
