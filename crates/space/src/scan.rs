@@ -24,8 +24,8 @@ pub struct ScanAhead {
 }
 
 impl ScanAhead {
-    /// Gathers, for each unit due to scan in a step of `dt` seconds (live, of a player, with weapons, not a fighter, its
-    /// scan's timer running out), the units it may list as the unit grid filed them: live, of a player, a target, of
+    /// Gathers, for each unit due to scan in a step of `dt` seconds (live, of a player, with weapons or in a squadron,
+    /// not a fighter, its scan's timer running out), the units it may list as the unit grid filed them: live, of a player, a target, of
     /// another team, seen by its team and within its reach and 250 more on the plane, in their order. None past 32,768
     /// units, and at most 32,768 scans.
     #[must_use]
@@ -36,7 +36,8 @@ impl ScanAhead {
             return Self { lists };
         }
         let due = |unit: &Unit| {
-            !unit.dead && unit.player >= 0 && unit.has_weapons && !unit.is_fighter && unit.scan_timer - dt <= 0.0
+            let armed = unit.has_weapons || unit.wing.is_some();
+            !unit.dead && unit.player >= 0 && armed && !unit.is_fighter && unit.scan_timer - dt <= 0.0
         };
         for (place, unit) in units.iter().enumerate().filter(|(_, unit)| due(unit)).take(MOST_SCANS) {
             let (team, bit) = world.team_and_bit(unit.player);
@@ -82,11 +83,12 @@ impl Unit {
 }
 
 impl World {
-    /// What the step does for its units' turns as it begins (`updateBegin`), as far as ported: the live units are
-    /// filed by cell, the enemies of the scans due are gathered, what waits and is due happens, the places abilities
+    /// What the step does for its units' turns as it begins (`updateBegin`), as far as ported: its launches are counted
+    /// from none, the live units are filed by cell, the enemies of the scans due are gathered, what waits and is due happens, the places abilities
     /// revealed whose time is up go, and the units that stand in ships' way are filed for the path finder
     /// ([`World::file_solids`]).
     pub fn begin_turns(&mut self, database: &Database, dt: f64) {
+        self.launches = 0;
         self.file_units();
         if let Some(grid) = &self.unit_grid {
             self.scan_ahead = ScanAhead::gather(self, grid, dt);
@@ -123,21 +125,23 @@ impl World {
         }
     }
 
-    /// The unit an attack order is on where it lives (`resolveTarget`), and whether it is a friend: of a player on the
-    /// unit's team (`befriended`).
+    /// The unit an attack order is on where it lives (`resolveTarget`: a squadron's first fighter), and whether what
+    /// the order names is a friend: of a player on the unit's team (`befriended`).
     pub(crate) fn ordered_target(&self, place: usize) -> Option<(usize, bool)> {
         let order = self.units[place].order;
         let id = order.target.filter(|_| order.kind == OrderKind::Attack)?;
-        let target = self.place_of(id).filter(|&target| !self.units[target].dead)?;
+        let target = self.resolve_target(id)?;
         let (own, _) = self.team_and_bit(self.units[place].player);
-        let other = &self.units[target];
-        Some((target, other.player >= 0 && self.team_and_bit(other.player).0 == own))
+        let other = self.units[target].player;
+        let ordered = self.squad(id).map_or(other, |squad| squad.player);
+        Some((target, ordered >= 0 && self.team_and_bit(ordered).0 == own))
     }
 
     /// A unit's scan (`scan`). A unit of a team held calm lists no enemies and targets only what it is ordered to
     /// attack. Otherwise it lists the enemies it may fire on: as gathered when the step began, those since dead
     /// left out, else those filed near it, live, of a player, of another team, targets, in the battle, open to fire
-    /// and seen by its team, within its reach and 250 more on the plane; then those made since. Then it targets
+    /// and seen by its team, within its reach and 250 more on the plane; then those made since. A unit in a squadron
+    /// does no more: its squadron picks for it, and a calm team's targets nothing. Otherwise it targets
     /// what it is ordered to attack, where that lives and is no friend; else nothing, where it may not open fire;
     /// else it keeps its target where it ranks first or would fall within the time its type sticks; else it waits
     /// until it may pick again, then picks after a second and up to half more: of those within its reach to their
@@ -146,12 +150,18 @@ impl World {
         let (own, bit) = self.team_and_bit(self.units[place].player);
         if own.is_some_and(|team| self.calm_teams.contains(&team)) {
             self.units[place].enemies.clear();
+            if self.units[place].wing.is_some() {
+                return;
+            }
             let ordered = self.ordered_target(place).filter(|&(_, friend)| !friend);
             self.units[place].target = ordered.map(|(target, _)| self.units[target].id);
             return;
         }
         let enemies = self.enemies_of(place, own, bit);
         self.units[place].enemies = enemies.iter().map(|&enemy| self.units[enemy].id).collect();
+        if self.units[place].wing.is_some() {
+            return;
+        }
         if let Some((target, false)) = self.ordered_target(place) {
             self.units[place].target = Some(self.units[target].id);
             return;

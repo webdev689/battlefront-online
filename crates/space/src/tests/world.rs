@@ -197,10 +197,10 @@ fn stations_keep_units_by_tech_level_and_stand_for_their_team() {
 }
 
 #[test]
-fn squadrons_and_unknown_owners_make_nothing_yet() {
+fn unknown_owners_make_nothing() {
     let database = database();
     let mut world = two_teams(&database);
-    assert_eq!(spawn(&mut world, &database, "Wing", 1), None);
+    assert_eq!(spawn(&mut world, &database, "Wing", 42), None);
     assert_eq!(spawn(&mut world, &database, "Frigate", 42), None);
     assert_eq!((world.units.len(), world.next_id, world.random.draws()), (0, 1, 0));
 }

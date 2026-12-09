@@ -9,6 +9,7 @@ use xml::Database;
 use crate::fighter_flight::wrap_angle;
 use crate::numbers::{clamp, or_zero, truthy};
 use crate::orders::{Order, OrderKind, lead_point};
+use crate::squad::SQUAD_RADIUS;
 use crate::unit::Unit;
 use crate::unit_type::number_or;
 use crate::world::World;
@@ -226,15 +227,15 @@ impl World {
     /// there faces its target, where it turns to targets by itself.
     fn plan_guard(&mut self, database: &Database, place: usize, order: Order, faced: Option<usize>, plan: &mut Plan) {
         // A unit gone from the battle is dead: the reference keeps the unit itself, which says so.
-        let guarded = order.target.map(|id| self.place_of(id));
-        if guarded.is_some_and(|other| other.is_none_or(|other| self.units[other].dead)) {
+        if order.target.is_some_and(|id| self.gone(id)) {
             self.set_order(place, Order::of(OrderKind::Idle), false);
             return;
         }
         let spot = self.guard_spot(database, place).unwrap_or([f64::NAN; 2]);
         let unit = &self.units[place];
-        let keep = guarded.flatten().map_or(30.0, |other| {
-            let radius = or_zero(self.units[other].radius);
+        let radius = |id| self.unit(id).map_or(SQUAD_RADIUS, |other| or_zero(other.radius));
+        let keep = order.target.map_or(30.0, |id| {
+            let radius = radius(id);
             (if radius == 0.0 { 60.0 } else { radius }) + unit.radius + 120.0
         });
         if distance_squared(at(unit), spot) > keep * keep {
@@ -326,8 +327,9 @@ impl World {
         } else {
             number_or(&database.constants(), "Engines_Disabled_Speed_Modifier", 1.0)
         };
-        let follow = unit.guard_follow.and_then(|id| self.place_of(id)).filter(|_| order.kind == OrderKind::Guard);
-        let cap = follow.map_or(f64::INFINITY, |other| js::max(2.0 * or_zero(self.units[other].speed), 20.0));
+        let follow = unit.guard_follow.filter(|_| order.kind == OrderKind::Guard);
+        let speed_of = |id| self.unit(id).map(|other| other.speed).or_else(|| self.squad(id).map(|squad| squad.speed));
+        let cap = follow.and_then(speed_of).map_or(f64::INFINITY, |speed| js::max(2.0 * or_zero(speed), 20.0));
         let pace = order.pace.unwrap_or(1.0);
         let max_speed = js::min(unit.max_speed * unit.bonus.speed * unit.mods.speed * engine * pace, cap);
         let turn_rate = unit.turn_rate;

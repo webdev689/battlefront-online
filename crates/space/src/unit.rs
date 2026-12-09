@@ -14,6 +14,7 @@ use crate::numbers::{STEPS_PER_SECOND, truthy};
 use crate::orders::Order;
 use crate::sides::{Adjust, Player};
 use crate::sight::{Sighting, Spotting};
+use crate::squad::Wing;
 use crate::status::Status;
 use crate::unit_parts::{
     AbilityState, Bonus, Capture, Energy, Garrison, Heal, Hurt, Income, ModSource, Mods, Weapon, attach_abilities,
@@ -126,7 +127,9 @@ pub struct Unit {
     pub heals: Vec<Heal>,
     /// The types it builds, by their places.
     pub build_list: Vec<usize>,
+    /// What it keeps, whether those it starts with are set down (`startingPlaced`), and its wait to launch.
     pub garrison: Vec<Garrison>,
+    pub garrison_placed: bool,
     pub spawn_delay: Option<f64>,
     pub spawn_timer: f64,
     pub capture: Option<Capture>,
@@ -223,6 +226,9 @@ pub struct Unit {
     pub hold_fire: bool,
     pub order_hardpoint: Option<(u32, usize)>,
     pub aim: Option<f64>,
+    /// A fighter's place in its squadron, and the unit that launched it, by number.
+    pub wing: Option<Wing>,
+    pub carrier: Option<u32>,
 }
 
 impl Unit {
@@ -326,6 +332,7 @@ impl Unit {
             heals: Vec::new(),
             build_list: Vec::new(),
             garrison: Vec::new(),
+            garrison_placed: false,
             spawn_delay: None,
             spawn_timer: 0.0,
             capture: None,
@@ -383,6 +390,8 @@ impl Unit {
             hold_fire: false,
             order_hardpoint: None,
             aim: None,
+            wing: None,
+            carrier: None,
         };
         let ring = number_or(kind, "Select_Box_Scale", 0.0);
         let scale_factor = number_or(kind, "Scale_Factor", 1.0);
@@ -394,7 +403,8 @@ impl Unit {
             unit.build_list = built.iter().map(Object::place).collect();
             for spawn in database.spawn_list(kind, tech_level) {
                 let (want, remaining) = (spawn.start, spawn.remaining);
-                unit.garrison.push(Garrison { kind: spawn.object.place(), want, remaining, live: Vec::new() });
+                let kind = spawn.object.place();
+                unit.garrison.push(Garrison { kind, want, remaining, spawned: 0.0, live: Vec::new() });
             }
             unit.spawn_delay = Some(number_or(kind, "Spawned_Squadron_Delay_Seconds", 5.0));
             unit.spawn_timer = f64::from(id % 16) / 16.0;

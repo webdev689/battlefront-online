@@ -83,6 +83,32 @@ pub fn is_company_type(object: &Object<'_>) -> bool {
     object.has("Company_Units")
 }
 
+/// The space units a company makes (`companySpaceUnits`): for each of its units the database has, the unit its
+/// Unique_Space_Unit names, then itself; or, where that makes none, its transports; each once, of those with a space
+/// model or squadron's units.
+#[must_use]
+pub fn company_space_units<'a>(database: &'a Database, company: &Object<'_>) -> Vec<Object<'a>> {
+    fn add<'a>(database: &'a Database, made: &mut Vec<Object<'a>>, name: &str) {
+        let Some(kind) = (!name.is_empty()).then(|| database.object_type(name)).flatten() else { return };
+        if (kind.has("Space_Model_Name") || kind.has("Squadron_Units")) && !made.contains(&kind) {
+            made.push(kind);
+        }
+    }
+    let mut made = Vec::new();
+    for name in company.list("Company_Units") {
+        if let Some(hero) = database.object_type(name) {
+            add(database, &mut made, hero.str("Unique_Space_Unit"));
+            add(database, &mut made, name);
+        }
+    }
+    if made.is_empty() {
+        for name in company.list("Company_Transport_Unit") {
+            add(database, &mut made, name);
+        }
+    }
+    made
+}
+
 /// Whether a type is a build pad (`isBuildPadType`): one named as a pad, or one that builds and has no health of its
 /// own, or whose build lists name a type built in place.
 #[must_use]

@@ -4,6 +4,7 @@
 use xml::Database;
 
 use crate::abilities::{Ability, abilities};
+use crate::squad::squadron_abilities;
 use crate::unit::Unit;
 use crate::unit_parts::Mods;
 use crate::world::World;
@@ -65,8 +66,11 @@ impl Status {
     }
 }
 
-/// A unit's abilities as its type gives them, in the order of its abilities' states.
+/// A unit's abilities as its type gives them, or its squadron's shared ones, in the order of its abilities' states.
 pub(crate) fn definitions<'a>(database: &'a Database, unit: &Unit) -> Vec<Ability<'a>> {
+    if let Some(wing) = unit.wing.filter(|wing| wing.abilities_of[0].is_some()) {
+        return squadron_abilities(database, wing.abilities_of);
+    }
     database.types.at(unit.kind).map(|kind| abilities(database, &kind)).unwrap_or_default()
 }
 

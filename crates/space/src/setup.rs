@@ -73,7 +73,7 @@ pub struct MapObject {
 
 impl World {
     /// A world as a setup makes it (`setUp`), its population counted. An object of an unknown type or owner is left
-    /// out, as is a squadron's.
+    /// out; a squadron is made, but takes no place among the map's objects.
     pub fn set_up(database: &Database, setup: &Setup) -> Result<Self, Refused> {
         let mut world = Self::new(database, setup.min, setup.max, setup.seed)?;
         world.fog = setup.fog;

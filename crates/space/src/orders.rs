@@ -118,6 +118,16 @@ impl World {
     /// it dropped unless kept. The world numbers it. Flown craft, units held by a script and the Space Battlefront
     /// director's say over orders come with their slices; so does the hardpoint an attack aims at.
     pub fn set_order(&mut self, place: usize, order: Order, keep_queue: bool) {
+        let order = self.numbered(order);
+        let unit = &mut self.units[place];
+        unit.order = order;
+        if !keep_queue {
+            unit.queue.clear();
+        }
+    }
+
+    /// An order as given (`onMap`), a move's point held 100 within the map's edges, numbered by the world.
+    pub(crate) fn numbered(&mut self, order: Order) -> Order {
         let mut order = order;
         if order.is_move()
             && let Some([x, y]) = order.point.filter(|[x, y]| x.is_finite() && y.is_finite())
@@ -128,11 +138,7 @@ impl World {
         }
         self.next_order += 1;
         order.id = self.next_order;
-        let unit = &mut self.units[place];
-        unit.order = order;
-        if !keep_queue {
-            unit.queue.clear();
-        }
+        order
     }
 
     /// A unit's move is over (`arrived`): it takes the next order queued, else idles, facing the way its order did.
@@ -148,16 +154,16 @@ impl World {
         }
     }
 
-    /// Where a unit guarding stands (`guardSpot`): the order's point where it guards no unit; the point a moving
-    /// unit it guards goes to, where that unit is within half the guard's reach (its type's longest attack distance,
-    /// else its weapons' reach, else 800), 750 at most, and it follows that unit; else where the unit it guards
-    /// stood when it last came out of that reach of where it stands now.
+    /// Where a unit guarding stands (`guardSpot`): the order's point where it guards nothing; the point a moving unit
+    /// or squadron it guards goes to (a squadron standing where its first fighter does), where that one is within
+    /// half the guard's reach (its type's longest attack distance, else its weapons' reach, else 800), 750 at most,
+    /// and it follows that one; else where the one it guards stood when it last came out of that reach of where it
+    /// stands now.
     pub(crate) fn guard_spot(&mut self, database: &Database, place: usize) -> Option<[f64; 2]> {
         self.units[place].guard_follow = None;
         let order = self.units[place].order;
-        let Some(target) = order.target.and_then(|id| self.place_of(id)) else {
-            return if order.target.is_some() { None } else { order.point };
-        };
+        let Some(id) = order.target else { return order.point };
+        let ([x, y], theirs) = self.stand_of(id)?;
         let unit = &self.units[place];
         let kind = database.types.at(unit.kind)?;
         let longest = or_zero(number_or(&kind, "Targeting_Max_Attack_Distance", 0.0));
@@ -166,8 +172,7 @@ impl World {
             if reach != 0.0 { reach } else { 800.0 } / 2.0,
             number_or(&database.constants(), "Space_Guard_Range", 750.0),
         );
-        let guarded = &self.units[target];
-        let (id, at, theirs) = (guarded.id, [guarded.x, guarded.y], guarded.order);
+        let at = [x, y];
         let distance = |[x, y]: [f64; 2]| (x - at[0]) * (x - at[0]) + (y - at[1]) * (y - at[1]);
         let unit = &mut self.units[place];
         if theirs.is_move()
@@ -185,7 +190,7 @@ impl World {
     }
 
     /// A unit's hunt (`updateHunt`): while its hunt is on and it idles, guards or hunts, once a second it orders
-    /// itself to attack the nearest enemy it sees, keeping a hunt's attack on one still alive; else, where its hunt
+    /// itself to attack the nearest enemy it sees (a fighter's squadron), keeping a hunt's attack on one still alive; else, where its hunt
     /// is not already searching and getting nearer its point, to search a point drawn within the map's middle 85%.
     pub(crate) fn update_hunt(&mut self, database: &Database, place: usize, dt: f64) {
         let unit = &self.units[place];
@@ -200,14 +205,16 @@ impl World {
             return;
         }
         unit.hunt_timer = 1.0;
-        let target_lives = order.target.and_then(|id| self.place_of(id)).is_some_and(|at| !self.units[at].dead);
+        let target_lives = order.target.is_some_and(|id| !self.gone(id));
         if order.hunt && order.kind == OrderKind::Attack && target_lives {
             return;
         }
         if let Some(prey) = self.nearest_hunt_target(place) {
-            let target = Some(self.units[prey].id);
+            let prey = &self.units[prey];
+            let target = Some(prey.wing.map_or(prey.id, |wing| wing.squad));
+            let prey = Some(prey.id);
             self.set_order(place, Order { target, hunt: true, ..Order::of(OrderKind::Attack) }, false);
-            self.units[place].target = target;
+            self.units[place].target = prey;
         } else if !order.hunt || order.kind != OrderKind::AttackMove || self.hunt_search_over(place) {
             let x = rand(&mut self.random, self.min[0], self.max[0]) * 0.85;
             let y = rand(&mut self.random, self.min[1], self.max[1]) * 0.85;

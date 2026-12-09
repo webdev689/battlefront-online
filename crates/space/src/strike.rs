@@ -67,7 +67,7 @@ impl World {
         let unit = &self.units[place];
         let respawns =
             database.types.at(unit.kind).map_or(0.0, |kind| number_or(&kind, "Tactical_Respawn_Time_In_Secs", 0.0));
-        !unit.dead && unit.map_index.is_some() && respawns > 0.0
+        !unit.dead && unit.wing.is_none() && unit.map_index.is_some() && respawns > 0.0
     }
 
     /// Files the units the step's shots can hit (`makeHitGrid`): the live targets that projectiles collide with, of a

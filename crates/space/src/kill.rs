@@ -1,8 +1,9 @@
 //! A space unit's death (`sim.js`'s `kill`, `removeUnit`, `collectBounty`, `respawnLater`, `respawnDue`,
 //! `checkVictory` and `addCredits`): it leaves the battle, the map's object to come back where its type says, its
 //! survivors made around it and its hardpoints with it; its owner's loss and its killer's kill are counted, the
-//! bounties paid, and a side whose main station falls is beaten. The wreck, explosions and voices are the client's,
-//! but the numbers the wreck draws are drawn. A fighter's squadron and a building's pad come with their slices.
+//! bounties paid, and a side whose main station falls is beaten; a fighter leaves its squadron, which dies with its
+//! last. The wreck, explosions and voices are the client's, but the numbers the wreck draws are drawn. A building's
+//! pad comes with its slice.
 
 use std::f64::consts::PI;
 
@@ -53,8 +54,8 @@ impl World {
         let unit = &self.units[place];
         let (owner, x, y, heading) = (unit.player, unit.x, unit.y, unit.heading);
         let reach = if unit.hit_radius > 0.0 { unit.hit_radius } else { SURVIVOR_GAP } + SURVIVOR_GAP;
-        let (is_station, under_construction) = (unit.is_station, unit.under_construction);
-        if let Some(map_index) = unit.map_index {
+        let (is_station, under_construction, wing) = (unit.is_station, unit.under_construction, unit.wing);
+        if let Some(map_index) = unit.map_index.filter(|_| wing.is_none()) {
             self.map_gone.insert(map_index);
         }
         self.respawn_later(database, place);
@@ -86,8 +87,17 @@ impl World {
             player.stats.killed += 1.0;
         }
         self.events.push(Event::Killed { unit: id, killer: attacker });
-        self.events.push(Event::Died { unit: id });
-        self.collect_bounty(database, place, attacker);
+        if let Some(squad) = wing.and_then(|wing| self.squad_place(wing.squad)) {
+            self.squads[squad].fighters.retain(|&fighter| fighter != id);
+            self.collect_bounty(database, place, attacker);
+            if self.squads[squad].fighters.is_empty() {
+                self.squads[squad].dead = true;
+                self.events.push(Event::Died { unit: self.squads[squad].id });
+            }
+        } else {
+            self.events.push(Event::Died { unit: id });
+            self.collect_bounty(database, place, attacker);
+        }
         let team = self.player(owner).map(|player| player.team);
         let main = team.and_then(|team| self.team(team)).and_then(|team| team.station) == Some(id);
         if is_station && main && !self.campaign {
@@ -124,7 +134,7 @@ impl World {
     /// above 0; a capture point comes back the neutral side's.
     fn respawn_later(&mut self, database: &Database, place: usize) {
         let unit = &self.units[place];
-        let Some(map_index) = unit.map_index else { return };
+        let Some(map_index) = unit.map_index.filter(|_| unit.wing.is_none()) else { return };
         let after =
             database.types.at(unit.kind).map_or(0.0, |kind| number_or(&kind, "Tactical_Respawn_Time_In_Secs", 0.0));
         if after.is_nan() || after <= 0.0 {
@@ -160,6 +170,9 @@ impl World {
             let Some(id) = self.spawn(database, &kind, owner, [respawn.x, respawn.y, respawn.heading]) else {
                 continue;
             };
+            if self.squad(id).is_some() {
+                continue;
+            }
             if let Some(old) = self.place_of(respawn.old)
                 && self.units[old].map_index == Some(respawn.map_index)
             {
