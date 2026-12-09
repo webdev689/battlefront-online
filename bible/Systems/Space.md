@@ -508,13 +508,15 @@ does.
   first time it is asked.
 
 What comes with later slices: a ship a player flies (`pilot`, from `hangar.js`) and one steered directly (`direct`);
-the Space Battlefront director's height and turning (`altitude`, `turnWeight`); a retreat's pursuit, 1 until then;
-the hardpoint a player aims at, with weapons; squadrons hunted by their squadron and fighters' own flight; the fields
-ships steer round and the points clear of them (`clearOf`), until then fields none and every point clear; units in
-hyperspace, until then none; and the orders the player and the AI give (`orderMove`, `orderAttack`, `orderGuard`,
-formations, wings and attack slots in `orders.js`), which make the orders a ship follows here. Until models, a
-hardpoint's fire is straight ahead (`fireYaw`, read from the model's bones; 0 headless), so a ship faces its target;
-and a unit's extent for the path finder is taken from its type, without the model's box.
+orders refused while the Space Battlefront director or the overlord holds a unit (`held`) or by the director's gate
+(`orderGate`); the Space Battlefront director's height and turning (`altitude`, `turnWeight`); a retreat's pursuit, 1
+until then; the hardpoint a player aims at, with weapons, let go by an order other than an attack; squadrons, a hunt's
+prey among them attacked as its squadron; the fields ships steer round and the points clear of them (`clearOf`), until
+then fields none and every point clear; units in hyperspace, until then none; and the orders the player and the AI give
+(`orderMove`, `orderAttack`, `orderGuard`, formations, wings and attack slots in `orders.js`), which make the orders a
+ship follows here. Until models, a hardpoint's fire is straight ahead (`fireYaw`, read from the model's bones; 0
+headless), so a ship faces its target; and a unit's extent for the path finder is taken from its type, without the
+model's box.
 
 Claude's calls, for the owner to change:
 
