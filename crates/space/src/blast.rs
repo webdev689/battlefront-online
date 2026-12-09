@@ -149,7 +149,8 @@ impl World {
             }
             let [hx, hy, hz] = hardpoint_place(unit, hardpoint);
             let distance = js::hypot(&[x - hx, y - hy, z - hz]);
-            if !(distance < radius) || !hardpoint.alive {
+            let within = distance < radius;
+            if !within || !hardpoint.alive {
                 continue;
             }
             self.blast_hit(database, place, amount / count as f64, Some(which), distance / radius * late, blast);
@@ -266,7 +267,7 @@ impl World {
         let amount = number_or(projectile, "Projectile_Instant_Heal_Health_Increase", 0.0);
         let mask = projectile.str("Projectile_Instant_Heal_Targets_Category_Mask");
         let named: Vec<String> = mask
-            .split(|c: char| c == '|' || c == ',' || c.is_whitespace())
+            .split(|character: char| character == '|' || character == ',' || character.is_whitespace())
             .filter(|name| !name.is_empty())
             .map(str::to_uppercase)
             .collect();
@@ -298,7 +299,8 @@ impl World {
         if unit.hardpoints_driven {
             for hardpoint in unit.hardpoints.iter().filter(|hardpoint| hardpoint.destroyable) {
                 all += hardpoint.max_health;
-                if !hardpoint.alive || !(hardpoint.health > 0.0) {
+                let standing = hardpoint.alive && hardpoint.health > 0.0;
+                if !standing {
                     continue;
                 }
                 left += hardpoint.health;
@@ -308,7 +310,9 @@ impl World {
             }
         }
         let cap = if unit.hardpoints_kill && all > 0.0 { js::min(1.0, left / all + gap) } else { 1.0 };
-        if !(amount > 0.0) || !(unit.max_health > 0.0) || (!parts && !(unit.health < unit.max_health * cap - 1e-6)) {
+        let (given, whole) = (amount > 0.0, unit.max_health > 0.0);
+        let below = unit.health < unit.max_health * cap - 1e-6;
+        if !given || !whole || (!parts && !below) {
             return false;
         }
         let share = amount / unit.max_health;
@@ -328,12 +332,15 @@ impl World {
     pub(crate) fn ion_hit(&mut self, database: &Database, index: usize, place: usize, at: Point) {
         let shot = &self.projectiles[index];
         let Some(projectile) = database.types.at(shot.projectile) else { return };
-        if !(number_or(&projectile, "Projectile_Ion_Stun_Radius", 0.0) > 0.0) {
+        let about = number_or(&projectile, "Projectile_Ion_Stun_Radius", 0.0) > 0.0;
+        if !about {
             self.ion_stun(database, place, &projectile);
             return;
         }
         let radius = number_or(&projectile, "Projectile_Stun_Radius", 0.0);
-        if !(radius > 0.0) || !crate::numbers::truthy(number_or(&projectile, "Projectile_Stun_Duration_Frames", 0.0)) {
+        let lasts = crate::numbers::truthy(number_or(&projectile, "Projectile_Stun_Duration_Frames", 0.0));
+        let reaches = radius > 0.0;
+        if !reaches || !lasts {
             return;
         }
         let owner_team = self.player(shot.owner).map(|owner| owner.team);
@@ -363,7 +370,8 @@ impl World {
             return;
         }
         let duration = number_or(projectile, "Projectile_Ion_Stun_Duration", 0.0);
-        if !(duration > 0.0) {
+        let lasts = duration > 0.0;
+        if !lasts {
             return;
         }
         let stacks = projectile.bool("Projectile_Ion_Stun_Stack_Duration").unwrap_or(false);

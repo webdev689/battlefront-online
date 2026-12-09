@@ -3,6 +3,7 @@
 
 mod abilities;
 mod abilities_in_play;
+mod ability_shots;
 mod blasts;
 mod bonuses;
 mod damage;
@@ -14,6 +15,7 @@ mod hit_grid;
 mod moving;
 mod moving_edges;
 mod scan;
+mod shot_ends;
 mod shots;
 mod sight;
 mod turn;

@@ -1,6 +1,6 @@
-//! Blasts on a database built here: falling off by tiers, coming late, hitting no more than their most, shared among
-//! hardpoints, sparing a faction; ion stuns; a projectile set off where it heals; and the abilities that set blasts
-//! off, fire at points or shoot shots down. Every value expected is the reference's own: its `World`'s `areaDamage`,
+//! Blasts on a database built here: their reach, falling off by tiers, coming late, hitting no more than their most,
+//! shared among hardpoints, sparing a faction; ion stuns; projectiles set off, and where they heal; and the abilities
+//! that set blasts off, fire at points or shoot shots down. Every value expected is the reference's own: its `World`'s `areaDamage`,
 //! `detonate`, `updateWeapons` and `updateProjectiles` and `abilities.js`'s `useAbility` and `tickAbilities` run on
 //! the same units, the clock on a tenth of a second each turn and what waits run as each turn begins.
 
@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use xml::Database;
 
 use super::moving::unit;
-use crate::blast::Blast;
+use crate::blast::{Blast, Delayed};
 use crate::{AbilityTarget, Hit, PlayerEntry, Refusal, Setup, TeamSetup, World};
 
 const UNITS: &str = r#"<Units>
@@ -51,6 +51,46 @@ const UNITS: &str = r#"<Units>
 <Abilities SubObjectList="Yes"><Laser_Defense_Ability Name="Defence_Spec"><Protection_Radius>300</Protection_Radius>
 <Recharge_Time_In_Secs>0.2</Recharge_Time_In_Secs><Projectile_Types_Targeted>missile</Projectile_Types_Targeted>
 <Projectile_Dist_Travelled>50</Projectile_Dist_Travelled></Laser_Defense_Ability></Abilities></SpaceUnit>
+<SpaceUnit Name="Shielded"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
+<Collidable_By_Projectile_Living>Yes</Collidable_By_Projectile_Living><Shield_Points>50</Shield_Points></SpaceUnit>
+<SpaceUnit Name="Waver"><Behavior>STARSHIP_LOCOMOTOR</Behavior><HardPoints>HP_Wave</HardPoints></SpaceUnit>
+<SpaceUnit Name="Wide_Defender"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
+<Collidable_By_Projectile_Living>Yes</Collidable_By_Projectile_Living>
+<Unit_Abilities_Data SubObjectList="Yes"><Unit_Ability><Type>LASER_DEFENSE</Type>
+<GUI_Activated_Ability_Name>Wide_Spec</GUI_Activated_Ability_Name></Unit_Ability></Unit_Abilities_Data>
+<Abilities SubObjectList="Yes"><Laser_Defense_Ability Name="Wide_Spec">
+<Recharge_Time_In_Secs>0.2</Recharge_Time_In_Secs><Projectile_Types_Targeted>missile</Projectile_Types_Targeted>
+<Projectile_Dist_Travelled>50</Projectile_Dist_Travelled></Laser_Defense_Ability></Abilities></SpaceUnit>
+<SpaceUnit Name="Laser_Defender"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
+<Collidable_By_Projectile_Living>Yes</Collidable_By_Projectile_Living>
+<Unit_Abilities_Data SubObjectList="Yes"><Unit_Ability><Type>LASER_DEFENSE</Type>
+<GUI_Activated_Ability_Name>Laser_Spec</GUI_Activated_Ability_Name></Unit_Ability></Unit_Abilities_Data>
+<Abilities SubObjectList="Yes"><Laser_Defense_Ability Name="Laser_Spec"><Protection_Radius>300</Protection_Radius>
+<Recharge_Time_In_Secs>0.2</Recharge_Time_In_Secs><Projectile_Types_Targeted>laser</Projectile_Types_Targeted>
+<Projectile_Dist_Travelled>50</Projectile_Dist_Travelled></Laser_Defense_Ability></Abilities></SpaceUnit>
+<SpaceUnit Name="Thrower"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
+<Unit_Abilities_Data SubObjectList="Yes"><Unit_Ability><Type>CLUSTER_BOMB</Type>
+<GUI_Activated_Ability_Name>Thrower_Spec</GUI_Activated_Ability_Name></Unit_Ability></Unit_Abilities_Data>
+<Abilities SubObjectList="Yes"><Cluster_Bomb_Attack_Ability Name="Thrower_Spec"><Bomb_Type>Bomblet</Bomb_Type>
+</Cluster_Bomb_Attack_Ability></Abilities></SpaceUnit>
+<SpaceUnit Name="Recharging"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
+<Shield_Points>50</Shield_Points><Shield_Refresh_Rate>5</Shield_Refresh_Rate></SpaceUnit>
+<Projectile Name="Soft"><Projectile_Blast_Area_Dropoff>Yes</Projectile_Blast_Area_Dropoff></Projectile>
+<Projectile Name="Sapper"><Max_Secs_For_AE_Delayed_Damage>1</Max_Secs_For_AE_Delayed_Damage>
+<Internal_Damage_Type>Damage_Ion</Internal_Damage_Type></Projectile>
+<Projectile Name="Loyal"><Projectile_Blast_Area_Immune_Faction>Neutral</Projectile_Blast_Area_Immune_Faction></Projectile>
+<Projectile Name="Squib"><Projectile_Blast_Area_Damage>50</Projectile_Blast_Area_Damage></Projectile>
+<Projectile Name="Kit"><Projectile_Blast_Area_Damage>1</Projectile_Blast_Area_Damage>
+<Projectile_Instant_Heal_On_Detonation>Yes</Projectile_Instant_Heal_On_Detonation>
+<Projectile_Instant_Heal_Radius>300</Projectile_Instant_Heal_Radius>
+<Projectile_Instant_Heal_Health_Increase>25</Projectile_Instant_Heal_Health_Increase></Projectile>
+<Projectile Name="Salve"><Projectile_Instant_Heal_Health_Increase>25</Projectile_Instant_Heal_Health_Increase></Projectile>
+<Projectile Name="Balm"><Projectile_Instant_Heal_On_Detonation>Yes</Projectile_Instant_Heal_On_Detonation>
+<Projectile_Instant_Heal_Health_Increase>25</Projectile_Instant_Heal_Health_Increase></Projectile>
+<Projectile Name="Ion_Wave"><Max_Speed>20</Max_Speed><Projectile_Damage>10</Projectile_Damage>
+<Projectile_Category>LASER</Projectile_Category><Projectile_Ion_Stun_On_Detonation>Yes</Projectile_Ion_Stun_On_Detonation>
+<Projectile_Ion_Stun_Duration>3</Projectile_Ion_Stun_Duration><Projectile_Ion_Stun_Radius>1</Projectile_Ion_Stun_Radius>
+<Projectile_Stun_Radius>300</Projectile_Stun_Radius></Projectile>
 <Projectile Name="Tiered"><Projectile_Blast_Area_Dropoff>Yes</Projectile_Blast_Area_Dropoff>
 <Projectile_Blast_Area_Dropoff_Tiers>4</Projectile_Blast_Area_Dropoff_Tiers>
 <Max_Secs_For_AE_Delayed_Damage>2</Max_Secs_For_AE_Delayed_Damage>
@@ -64,7 +104,9 @@ const UNITS: &str = r#"<Units>
 <Projectile Name="Ion_Burst"><Max_Speed>20</Max_Speed><Projectile_Damage>10</Projectile_Damage>
 <Projectile_Category>LASER</Projectile_Category><Projectile_Ion_Stun_On_Detonation>Yes</Projectile_Ion_Stun_On_Detonation>
 <Projectile_Ion_Stun_Duration>3</Projectile_Ion_Stun_Duration><Projectile_Ion_Stun_Radius>1</Projectile_Ion_Stun_Radius>
-<Projectile_Stun_Radius>300</Projectile_Stun_Radius><Projectile_Stun_Duration_Frames>30</Projectile_Stun_Duration_Frames></Projectile>
+<Projectile_Stun_Radius>300</Projectile_Stun_Radius><Projectile_Stun_Duration_Frames>30</Projectile_Stun_Duration_Frames>
+<Projectile_Ion_Stun_Speed_Reduction_Percent>1.5</Projectile_Ion_Stun_Speed_Reduction_Percent>
+<Projectile_Ion_Stun_Shot_Rate_Reduction_Percent>-0.5</Projectile_Ion_Stun_Shot_Rate_Reduction_Percent></Projectile>
 <Projectile Name="Medic"><Projectile_Blast_Area_Range>150</Projectile_Blast_Area_Range>
 <Projectile_Blast_Area_Damage>30</Projectile_Blast_Area_Damage>
 <Projectile_Instant_Heal_On_Detonation>Yes</Projectile_Instant_Heal_On_Detonation>
@@ -91,9 +133,12 @@ const HARDPOINTS: &str = r#"<HardPoints>
 <HardPoint Name="HP_Missile"><Type>HARD_POINT_WEAPON_MISSILE</Type><Fire_Projectile_Type>Missile</Fire_Projectile_Type>
 <Is_Destroyable>No</Is_Destroyable><Fire_Cone_Width>360</Fire_Cone_Width><Fire_Range_Distance>800</Fire_Range_Distance>
 <Fire_Min_Recharge_Seconds>1</Fire_Min_Recharge_Seconds></HardPoint>
+<HardPoint Name="HP_Wave"><Type>HARD_POINT_WEAPON_LASER</Type><Fire_Projectile_Type>Ion_Wave</Fire_Projectile_Type>
+<Is_Destroyable>No</Is_Destroyable><Fire_Cone_Width>360</Fire_Cone_Width><Fire_Range_Distance>600</Fire_Range_Distance>
+<Fire_Min_Recharge_Seconds>5</Fire_Min_Recharge_Seconds></HardPoint>
 </HardPoints>"#;
 
-fn database() -> Database {
+pub(super) fn database() -> Database {
     let files: BTreeMap<String, Vec<u8>> = [
         ("GameConstants.xml", "<GameConstants></GameConstants>".to_owned()),
         (
@@ -113,7 +158,7 @@ fn database() -> Database {
 }
 
 /// The Empire's players 1 and 3, allies, and the Rebels' player 2, the fog off.
-fn world(database: &Database) -> World {
+pub(super) fn world(database: &Database) -> World {
     let player = |id, team| PlayerEntry { id, team, ..PlayerEntry::default() };
     let setup = Setup {
         seed: 7,
@@ -133,7 +178,7 @@ fn world(database: &Database) -> World {
 
 /// A turn of a tenth of a second: the clock on, what waits and is due, each live unit's statuses and abilities, the
 /// shooter's hardpoints where one is given, then the shots in flight.
-fn turn(world: &mut World, database: &Database, shooter: Option<usize>) {
+pub(super) fn turn(world: &mut World, database: &Database, shooter: Option<usize>) {
     world.time += 0.1;
     world.run_timers(database);
     for place in 0..world.units.len() {
@@ -148,14 +193,14 @@ fn turn(world: &mut World, database: &Database, shooter: Option<usize>) {
     world.update_projectiles(database, 0.1);
 }
 
-fn turns(world: &mut World, database: &Database, shooter: Option<usize>, count: usize) {
+pub(super) fn turns(world: &mut World, database: &Database, shooter: Option<usize>, count: usize) {
     for _ in 0..count {
         turn(world, database, shooter);
     }
 }
 
 /// The health of units, by their places.
-fn health(world: &World, places: &[usize]) -> Vec<f64> {
+pub(super) fn health(world: &World, places: &[usize]) -> Vec<f64> {
     places.iter().map(|&place| world.units[place].health).collect()
 }
 
@@ -176,7 +221,7 @@ fn blast(database: &Database, x: f64, radius: f64, projectile: Option<&str>) -> 
 }
 
 /// Using an ability: nothing where it was used, else the reference's text for its refusal.
-fn using(
+pub(super) fn using(
     world: &mut World,
     database: &Database,
     place: usize,
@@ -188,7 +233,7 @@ fn using(
 }
 
 /// Where each shot in flight is, its wait, and the point it was fired at.
-fn shots(world: &World) -> Vec<([f64; 3], f64, Option<[f64; 3]>)> {
+pub(super) fn shots(world: &World) -> Vec<([f64; 3], f64, Option<[f64; 3]>)> {
     let place = |shot: &crate::Shot| {
         let row = &world.shots[shot.row];
         ([row.x, row.y, row.z], shot.wait, shot.point)
@@ -275,7 +320,7 @@ fn ion_shots_stun_stacking_and_switch_a_defence_off_and_hold_it_off() {
 }
 
 #[test]
-fn an_ion_burst_stuns_the_enemies_about_where_it_hits_that_ions_can_stun() {
+fn an_ion_burst_stuns_the_enemies_about_where_it_hits_that_ions_can_stun_without_stacking_where_it_does_not_say_so() {
     let database = database();
     let mut world = world(&database);
     let burster = unit(&mut world, &database, "Burster", 1, [0.0; 3]);
@@ -283,6 +328,11 @@ fn an_ion_burst_stuns_the_enemies_about_where_it_hits_that_ions_can_stun() {
     let near = unit(&mut world, &database, "Stunnable", 2, [400.0, 100.0, 0.0]);
     let far = unit(&mut world, &database, "Stunnable", 2, [700.0, 0.0, 0.0]);
     let ally = unit(&mut world, &database, "Stunnable", 3, [300.0, 50.0, 0.0]);
+    // Within its stun radius of where it strikes, at 280, and not of where its step ends, at 300.
+    let edge = unit(&mut world, &database, "Stunnable", 2, [-15.0, 30.0, 0.0]);
+    let wide = unit(&mut world, &database, "Stunnable", 2, [280.0, 250.0, 0.0]);
+    let neutral = unit(&mut world, &database, "Stunnable", -1, [300.0, -100.0, 0.0]);
+    world.units[near].ion_until = 50.0;
     world.units[burster].enemies = vec![world.units[hit].id];
     let mut count = 0;
     while world.projectiles.is_empty() && count < 60 {
@@ -293,8 +343,34 @@ fn an_ion_burst_stuns_the_enemies_about_where_it_hits_that_ions_can_stun() {
         count += 1;
         turn(&mut world, &database, None);
     }
-    let stuns = [near, far, ally].map(|place| world.units[place].ion_until);
-    assert_eq!((count, world.units[hit].health, stuns), (47, 90.0, [7.699_999_999_999_999, 0.0, 0.0]));
+    let stuns = [near, far, ally, edge, wide, neutral].map(|place| world.units[place].ion_until);
+    let stunned = 7.699_999_999_999_999;
+    assert_eq!((count, world.units[hit].health), (47, 90.0));
+    assert_eq!(stuns, [stunned, 0.0, 0.0, stunned, stunned, 0.0]);
+    // What it takes off is held between none and 99%.
+    let statuses: Vec<_> =
+        world.units[near].statuses.iter().map(|status| (status.kind, status.speed, status.weapon_delay)).collect();
+    assert_eq!(statuses, [("ION", 0.010_000_000_000_000_009, 1.0)]);
+}
+
+#[test]
+fn an_ion_wave_whose_stun_lasts_no_frames_stuns_nothing() {
+    let database = database();
+    let mut world = world(&database);
+    let waver = unit(&mut world, &database, "Waver", 1, [0.0; 3]);
+    let hit = unit(&mut world, &database, "Hulk", 2, [300.0, 0.0, 0.0]);
+    let near = unit(&mut world, &database, "Stunnable", 2, [400.0, 100.0, 0.0]);
+    world.units[waver].enemies = vec![world.units[hit].id];
+    let mut count = 0;
+    while world.projectiles.is_empty() && count < 60 {
+        count += 1;
+        turn(&mut world, &database, Some(waver));
+    }
+    while !world.projectiles.is_empty() && count < 120 {
+        count += 1;
+        turn(&mut world, &database, None);
+    }
+    assert_eq!((count, world.units[hit].health, world.units[near].ion_until), (47, 90.0, 0.0));
 }
 
 #[test]
@@ -415,4 +491,132 @@ fn a_laser_defence_shoots_down_an_enemy_missile_once_it_has_flown_far_enough_wit
     }
     let expected = [(4, 1), (15, 2), (18, 1), (26, 2), (30, 1), (37, 2), (40, 1)];
     assert_eq!((seen.as_slice(), world.units[defender].health), (expected.as_slice(), 100.0));
+}
+
+#[test]
+fn a_blast_reaches_a_unit_by_its_edge_measured_on_the_ground_but_not_one_untargetable() {
+    let database = database();
+    let mut world = world(&database);
+    // Hulks reach 20 about them.
+    let edge = unit(&mut world, &database, "Hulk", 2, [120.0, 0.0, 0.0]);
+    let high = unit(&mut world, &database, "Hulk", 2, [50.0, 0.0, 0.0]);
+    let hidden = unit(&mut world, &database, "Hulk", 2, [30.0, 0.0, 0.0]);
+    world.units[high].z = 500.0;
+    world.units[hidden].targetable_unit = false;
+    world.area_damage(&database, &blast(&database, 0.0, 100.0, None));
+    assert_eq!(health(&world, &[edge, high, hidden]), [60.0, 60.0, 100.0]);
+}
+
+#[test]
+fn a_blast_whose_projectile_names_the_neutrals_spares_them_and_hits_every_player() {
+    let database = database();
+    let mut world = world(&database);
+    let units = [(1, 10.0), (2, 20.0), (-1, 30.0)]
+        .map(|(player, x)| unit(&mut world, &database, "Hulk", player, [x, 0.0, 0.0]));
+    world.area_damage(&database, &blast(&database, 0.0, 200.0, Some("Loyal")));
+    assert_eq!(health(&world, &units), [60.0, 60.0, 100.0]);
+}
+
+#[test]
+fn a_blast_falls_off_by_five_tiers_where_none_are_named_and_one_of_no_reach_hits_whole_what_it_is_on() {
+    let database = database();
+    let mut world = world(&database);
+    let soft = unit(&mut world, &database, "Hulk", 2, [100.0, 0.0, 0.0]);
+    world.area_damage(&database, &blast(&database, 0.0, 200.0, Some("Soft")));
+    let point = unit(&mut world, &database, "Hulk", 2, [1000.0, 0.0, 0.0]);
+    world.area_damage(&database, &blast(&database, 1000.0, 0.0, Some("Tiered")));
+    assert_eq!(health(&world, &[soft, point]), [73.333_333_333_333_33, 60.0]);
+}
+
+#[test]
+fn a_blast_on_hardpoints_spares_those_beyond_its_reach_above_and_the_fallen() {
+    let database = database();
+    let mut world = world(&database);
+    let high = unit(&mut world, &database, "Plated", 2, [50.0, 0.0, 0.0]);
+    let one = unit(&mut world, &database, "Plated", 2, [1000.0, 0.0, 0.0]);
+    let all = unit(&mut world, &database, "Plated", 2, [2000.0, 0.0, 0.0]);
+    world.units[high].z = 90.0;
+    for (place, count) in [(one, 1), (all, 2)] {
+        for hardpoint in &mut world.units[place].hardpoints[..count] {
+            (hardpoint.alive, hardpoint.health) = (false, 0.0);
+        }
+    }
+    for x in [0.0, 1000.0, 2000.0] {
+        world.area_damage(&database, &blast(&database, x, 100.0, None));
+    }
+    let parts: Vec<f64> = world.units[one].hardpoints.iter().map(|hardpoint| hardpoint.health).collect();
+    // The fallen one still takes its share, which goes nowhere.
+    assert_eq!((health(&world, &[high, one, all]), parts), (vec![100.0, 80.0, 100.0], vec![0.0, 50.0, 100.0]));
+}
+
+#[test]
+fn a_late_blast_hits_at_once_within_a_unit_of_its_centre_else_waits_as_its_projectiles_damage_type() {
+    let database = database();
+    let mut world = world(&database);
+    let under = unit(&mut world, &database, "Hulk", 2, [0.5, 0.0, 0.0]);
+    let one = unit(&mut world, &database, "Hulk", 2, [1.0, 0.0, 0.0]);
+    let shielded = unit(&mut world, &database, "Shielded", 2, [50.0, 0.0, 0.0]);
+    world.area_damage(&database, &blast(&database, 0.0, 100.0, Some("Sapper")));
+    let timers: Vec<(f64, String)> = world
+        .timers
+        .iter()
+        .map(|timer| match &timer.delayed {
+            Delayed::Damage { damage_type, .. } => (timer.at, damage_type.clone()),
+            _ => (timer.at, String::new()),
+        })
+        .collect();
+    assert_eq!(health(&world, &[under, one, shielded]), [60.0, 100.0, 100.0]);
+    assert_eq!(timers, [(0.01, "Damage_Ion".to_owned()), (0.5, "Damage_Ion".to_owned())]);
+    // Due on the moment, and on the shields first.
+    world.time = 0.5;
+    world.run_timers(&database);
+    let left = (health(&world, &[under, one, shielded]), world.units[shielded].shield, world.timers.len());
+    assert_eq!(left, (vec![60.0, 60.0, 100.0], 10.0, 0));
+}
+
+#[test]
+fn a_projectile_set_off_with_no_reach_named_reaches_150() {
+    let database = database();
+    let mut world = world(&database);
+    let hulk = unit(&mut world, &database, "Hulk", 2, [160.0, 0.0, 0.0]);
+    world.detonate(&database, &database.object_type("Squib").unwrap(), Some(1), [0.0; 3], 1.0);
+    assert_eq!(health(&world, &[hulk]), [50.0]);
+}
+
+#[test]
+fn mending_raises_the_hull_and_standing_hardpoints_together_to_whole_and_not_past_what_fallen_ones_hold_it_to() {
+    let database = database();
+    let mut world = world(&database);
+    let hulks = [[100.0, 0.0, 0.0], [0.0, 300.0, 0.0]].map(|at| unit(&mut world, &database, "Hulk", 1, at));
+    let plated = [[0.0, 100.0, 0.0], [0.0, -100.0, 0.0], [-100.0, 0.0, 0.0], [-100.0, 100.0, 0.0]]
+        .map(|at| unit(&mut world, &database, "Plated", 1, at));
+    (world.units[hulks[0]].health, world.units[hulks[1]].health) = (90.0, 50.0);
+    world.units[plated[0]].health = 50.0;
+    world.units[plated[0]].hardpoints[0].health = 25.0;
+    world.units[plated[0]].hardpoints[1].health = 25.0;
+    world.units[plated[1]].hardpoints[0].health = 25.0;
+    // A fallen hardpoint of two holds the hull to 70 of its 100.
+    for (place, hull) in [(plated[2], 60.0), (plated[3], 80.0)] {
+        let unit = &mut world.units[place];
+        (unit.hardpoints[0].alive, unit.hardpoints[0].health, unit.health) = (false, 0.0, hull);
+    }
+    world.detonate(&database, &database.object_type("Kit").unwrap(), Some(1), [0.0; 3], 1.0);
+    let parts = |place: usize| world.units[place].hardpoints.iter().map(|hardpoint| hardpoint.health).collect();
+    let healths = health(&world, &[hulks[0], hulks[1], plated[0], plated[1], plated[2], plated[3]]);
+    assert_eq!(healths, [100.0, 75.0, 75.0, 100.0, 85.0, 80.0]);
+    let parts: Vec<Vec<f64>> = plated.iter().map(|&place| parts(place)).collect();
+    assert_eq!(parts, [[37.5, 37.5, 100.0], [37.5, 50.0, 100.0], [0.0, 50.0, 100.0], [0.0, 50.0, 100.0]]);
+}
+
+#[test]
+fn a_projectile_set_off_heals_only_where_it_says_so_within_100_where_it_names_no_reach() {
+    let database = database();
+    let mut world = world(&database);
+    let near = unit(&mut world, &database, "Hulk", 1, [50.0, 0.0, 0.0]);
+    let far = unit(&mut world, &database, "Hulk", 1, [150.0, 0.0, 0.0]);
+    (world.units[near].health, world.units[far].health) = (50.0, 50.0);
+    world.detonate(&database, &database.object_type("Salve").unwrap(), Some(1), [0.0; 3], 1.0);
+    assert_eq!(health(&world, &[near, far]), [50.0, 50.0]);
+    world.detonate(&database, &database.object_type("Balm").unwrap(), Some(1), [0.0; 3], 1.0);
+    assert_eq!(health(&world, &[near, far]), [75.0, 50.0]);
 }

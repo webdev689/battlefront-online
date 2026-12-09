@@ -294,7 +294,7 @@ impl World {
         let reach = spec_number(definition, "Protection_Radius", 500.0);
         let named = definition.spec.and_then(|spec| spec.val("Projectile_Types_Targeted")).unwrap_or("");
         let kinds: Vec<String> = named
-            .split(|c: char| c == ',' || c == '|' || c.is_whitespace())
+            .split(|character: char| character == ',' || character == '|' || character.is_whitespace())
             .filter(|kind| !kind.is_empty())
             .map(str::to_uppercase)
             .collect();

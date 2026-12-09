@@ -1,12 +1,11 @@
 //! Shots in flight (`sim.js`'s `updateProjectiles`, `shotFliesOn` and `shotEnded`). Each step the units shots can hit
-//! are filed ([`World::make_hit_grid`]), then each shot flies in the order fired. A plain bolt flies straight from its
-//! row. Of the others, one waiting counts down; one fired at a point goes off there on reaching it, and flies straight
-//! until then, hitting nothing; a homing one whose target is gone looks for another, and turns toward its target, or
-//! away from the missile shields and jammers of the enemies it is within; a rocket flies its path; a bomb falls; any
-//! other flies straight. One that strikes a unit on its way hits it ([`World::shot_struck`]) and ends. One that has
-//! flown its reach or lived its life, or passed the point it was aimed at where it goes off there, ends too, setting
-//! off its blast where it hit nothing; every shot that ends but at a point leaves its projectile's survivors. Units in
-//! hyperspace come with their slice; the effects and sounds of shots are the client's.
+//! are filed ([`World::make_hit_grid`]), then each shot flies in the order fired: a plain bolt straight from its row;
+//! one waiting counts down; one fired at a point goes off there on reaching it, hitting nothing on its way; a homing one
+//! whose target is gone looks for another, and turns toward its target, or away from the missile shields and jammers
+//! of the enemies it is within; a rocket flies its path; a bomb falls. One that strikes a unit hits it
+//! ([`World::shot_struck`]) and ends; so does one that has flown its reach or lived its life, or passed the point it
+//! was aimed at where it goes off there, setting off its blast where it hit nothing. Every shot that ends but at a point
+//! leaves its projectile's survivors. Units in hyperspace come with their slice; shots' looks and sounds are the client's.
 
 use tactical::{Category, Point, survivor_picks, turn_toward};
 use xml::Database;
@@ -52,9 +51,9 @@ impl World {
         self.projectiles.truncate(kept);
     }
 
-    /// The live units that turn enemy homing shots away, and how near: each its type's passive missile shield, else
-    /// the effective radius of its first missile shield where that is on, else of its first sensor jammer where that
-    /// is on; none where that is not above 0.
+    /// The live units that turn enemy homing shots away, and how near: each the effective radius of its first sensor
+    /// jammer where that is on, else of its first missile shield where that is on, else its type's passive missile
+    /// shield; none where that is not above 0.
     fn deflectors(&self, database: &Database) -> Vec<Deflector> {
         let mut found = Vec::new();
         for (place, unit) in self.units.iter().enumerate() {
@@ -181,7 +180,8 @@ impl World {
         let (at, way) = path.at(row.flown);
         [row.x, row.y, row.z] = at;
         [row.vx, row.vy, row.vz] = way.map(|axis| axis * row.speed);
-        !(row.flown >= path.total())
+        let flown = row.flown >= path.total();
+        !flown
     }
 
     /// The way a homing shot of the world's, by its place among them, flies on this step: turned by at most its turn
