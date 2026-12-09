@@ -1,6 +1,7 @@
 //! A space battle's world (`reference/space/world.mjs`): each case's database and setup set up by the port, the same
-//! steps taken after (units hit, killed and made, time passing, the map's objects coming back, bounties bought), and
-//! every unit, player and team compared with the world's events, the random stream's draws and its state.
+//! steps taken after (units hit, killed and made, time passing, the map's objects coming back, bounties bought, bonus
+//! sources offered, the step's turn for bonuses, story powers switched), and every unit, player and team compared with
+//! the world's events, the holders of bonuses, the random stream's draws and its state.
 
 mod check;
 
@@ -166,6 +167,19 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> Vec<Opti
             }
         } else if let Some(off) = given(&step["bountyOff"]) {
             world.bounty.enabled = !flag(off);
+        } else if let Some(offer) = given(&step["offer"]) {
+            let kind = database.object_type(text(offer)).unwrap_or_else(|| panic!("no type: {step}"));
+            let (host, owner) = (at(world, "host"), integer(&step["owner"]));
+            world.bonus_source(database, &kind, owner, host, flag(&step["alias"]), flag(&step["carried"]));
+        } else if given(&step["tick"]).is_some() {
+            world.tick_bonuses(database);
+        } else if let Some(faction) = given(&step["power"]) {
+            let kind = database.object_type(text(&step["type"])).unwrap_or_else(|| panic!("no type: {step}"));
+            let ability = text(&step["ability"]);
+            let changed = world.powers.set(text(faction), kind.name(), ability, flag(&step["disabled"]));
+            if changed || flag(&step["always"]) {
+                world.refresh_bonuses(database, kind.place());
+            }
         } else {
             let player = integer(&step["player"]);
             let kind = database.object_type(text(&step["type"])).unwrap_or_else(|| panic!("no type: {step}"));

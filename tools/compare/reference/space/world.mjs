@@ -2,9 +2,10 @@
 // (`sim.js`), on random databases read by its `loadGameData` and random setups set up as its battle thread's `setUp`
 // (`spacebattleworker.js`) does, its steps that need no model, map or save copied here: teams, then players, then the
 // map's objects, then each team's main station. Then steps: units hit, killed and made, time passing, the map's
-// objects coming back, bounties bought; and every unit, player and team written with the world's events and the
-// random stream's draws. No type is a squadron, company or bonus source, which come with their slices; the world's
-// effects and sounds go nowhere.
+// objects coming back, bounties bought, bonus sources offered, the step's turn for bonuses and story powers switched;
+// and every unit with its combat modifiers, player and team written with the world's events, the holders of bonuses
+// and the random stream's draws. No type is a squadron or company, which come with their slices; the world's effects
+// and sounds go nowhere.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, write } from '../common.mjs';
@@ -25,6 +26,8 @@ const { db, loadGameData } = await load('gamedata.js');
 const sim = await load('game/sim.js');
 const { seedSim, simRandomDraws, simRandomState } = await load('game/simrandom.js');
 const { setTacticalRules } = await load('game/tacticalrules.js');
+const { MOD } = await load('game/combatmods.js');
+const { setBattlePower } = await load('game/battlepowers.js');
 const THREE = await load('../vendor/three/build/three.module.js');
 // Effects and sounds: whatever is asked of them, they do nothing.
 const nowhere = new Proxy({}, { get: () => () => undefined });
@@ -113,7 +116,13 @@ function take(w, step, byId) {
     const u = at(step.flags);
     if (u) Object.assign(u, { invulnerable: step.invulnerable, limbo: step.limbo, cannotDie: step.cannotDie });
   } else if (step.bountyOff !== undefined) w.bounty.enabled = !step.bountyOff;
-  else {
+  else if (step.offer !== undefined) w.bonusSource(db.type(step.offer), byId(step.owner), at(step.host), step.alias,
+    step.carried);
+  else if (step.tick) w.tickBonuses();
+  else if (step.power !== undefined) {
+    const ty = db.type(step.type);
+    if (setBattlePower(w, step.power, ty.name, step.ability, step.disabled) || step.always) w.refreshBonuses(ty);
+  } else {
     const owner = byId(step.player);
     const u = owner ? w.spawn(db.type(step.type), owner, step.x, step.y, step.heading) : null;
     return [u ? u.id : null];
@@ -166,6 +175,7 @@ const unit = u => ({
   garrison: u.garrison.map(g => ({ type: g.type.name, want: encode(g.want), remaining: encode(g.remaining) })),
   capture: u.capture && numbers({ radius: u.capture.radius, time: u.capture.time, progress: u.capture.progress }),
   abilities: u.abilities.map(ability), passives: (u.passives || []).map(ability), bonus: numbers(u.bonus),
+  mods: [u.cmods ? u.cmods.size : 0, ...Object.values(MOD).map(kind => encode(u.cmods ? u.cmods.sum(kind) : 0))],
   scripted: [!!u.invulnerable, !!u.limbo, !!u.cannotDie],
   // What hits left, unset until a hit sets them; a loss rate unset is read as none.
   hurt: encoded([u.shieldDownTimer, u.lastNormalHit < 0 ? NaN : u.lastNormalHit, u.lossRate ?? 0, u.lossAt ?? 0, u.hurtByNext ?? NaN,
@@ -178,6 +188,12 @@ const player = p => ({
   adjust: p.adjust && numbers(p.adjust), stats: numbers(p.stats), techLevel: encode(p.techLevel),
   numbers: encoded([p.credits, p.pop, p.popCap, p.popCapFixed, p.popExtra ?? NaN, p.bounty, p.campaignTech ?? NaN,
     p.creditCap])
+});
+// A holder of bonuses, with the live units it gave to, each once, in the order of their numbers.
+const holder = h => ({
+  type: h.type.name, owner: h.owner.id, host: id(h.host), hosts: h.hosts ? [...h.hosts].map(u => u.id) : null,
+  alias: h.alias, carried: h.carried,
+  given: h.hit ? [...new Set([...h.hit].filter(u => !u.dead).map(u => u.id))].sort((a, b) => a - b) : null
 });
 const team = t => ({
   id: t.id, factionName: t.factionName, players: t.players.map(p => p.id), station: t.station ? t.station.id : null,
@@ -194,7 +210,7 @@ const kept = value =>
 
 const cases = [];
 const tally = { units: 0, hardpoints: 0, weapons: 0, garrisons: 0, heals: 0, stations: 0, refused: 0, spawnedAfter: 0,
-  events: 0, respawns: 0, dead: 0, hurt: 0, bounties: 0 };
+  events: 0, respawns: 0, dead: 0, hurt: 0, bounties: 0, holders: 0, groups: 0, given: 0, modded: 0 };
 const id = entity => (entity ? entity.id : null);
 for (let made = 0; made < Number(given.count); made++) {
   const projectiles = Array.from({ length: random.whole(0, 3) }, (_, index) => `Shot${index}`);
@@ -224,12 +240,17 @@ for (let made = 0; made < Number(given.count); made++) {
       neutral: player(w.neutral), teams: w.teams.map(team), incomeModUnits: (w.incomeModUnits || []).map(u => u.id),
       events, respawns, mapGone: [...w.mapGone], winner: id(w.winner), time: encode(w.time),
       baseAlerts: [...(w.lastBaseAlert || [])].map(([t, time]) => [t.id, encode(time)]),
+      holders: w.bonusHolders.map(holder),
       draws: simRandomDraws(), state: simRandomState() };
     tally.events += events.length;
     tally.respawns += respawns.length;
     tally.dead += w.units.filter(u => u.dead).length;
     tally.hurt += w.units.filter(u => u.hurtBy && u.hurtBy.size).length;
     tally.bounties += w.players.filter(p => p.bounty).length;
+    tally.holders += w.bonusHolders.length;
+    tally.groups += w.bonusHolders.filter(h => h.hosts && h.hosts.size > 1).length;
+    tally.given += w.bonusHolders.reduce((sum, h) => sum + (h.hit ? new Set(h.hit).size : 0), 0);
+    tally.modded += w.units.filter(u => u.cmods && u.cmods.size).length;
     tally.units += w.units.length;
     tally.spawnedAfter += after.filter(id => id !== null).length;
     for (const u of w.units) {

@@ -1,8 +1,9 @@
 # Space
 
 Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
-decisions and flight, units' abilities as their types give them, and the world's first two slices: its sides and the
-units made from their types, then damage and kills ([[Architecture]], The battle's objects).
+decisions and flight, units' abilities as their types give them, and the world's first three slices: its sides and the
+units made from their types, then damage and kills, then the bonuses units give each other ([[Architecture]], The
+battle's objects).
 
 ## The hit grid
 
@@ -236,6 +237,37 @@ Claude's calls, for the owner to change:
   battle on the page; only their order is read, which is the same.
 - A unit never hit diminishingly has no time of its last such hit, where the reference keeps -1; both read it as long
   ago.
+- A bonus's key is a record of its holder, type, ability and source, where the reference joins them in text; two keys
+  are the same where the reference's texts are. A holder lists each unit it gave to once, where the reference may list
+  one again; it takes a bonus from each once either way. A group is found among the world's holders by its type and
+  owner, where the reference keeps a second map of them.
+
+## The world: bonuses
+
+`bonuses` is `sim.js`'s `bonusSource`, `takeBonuses`, `giveBonus`, `refreshBonuses` and `tickBonuses`. A type's
+sources of bonuses are its combat bonus abilities and the battlefield modifiers that widen sight ([[Tactical]],
+`bonusSourceDefs`); a holder of them gives their combat modifiers to the units they fit while it lives, each under a
+key that names the holder, the type, the ability and the source.
+
+- **Holders.** A unit made (`spawn`) holds its type's sources, then takes what every live holder gives. Units of one
+  type and owner hold them together, as a group: the first makes it and gives to every live unit, and once a second
+  joins, the first takes the group's bonuses too. A holder that is not a group, held by one unit or by none (an
+  upgrade's, `applyUpgrade`, which gives to a variant of a type it names), gives to every live unit as it begins. A
+  holder whose unit carries it for a type it came with (a company's) gives to that unit too.
+- **Giving** (`giveBonus`), to a live unit, each source where: a lone host is not given its own kind's bonus, nor a
+  unit its own holder's, unless the ability applies to itself (Apply_Special_Ability_To_Self_On_Creation, and every
+  battlefield modifier); the battle's story powers or its Initially_Enabled switch it on; it fits the unit's type
+  (`bonusTypeFits`, an upgrade's by the type's parent too) and side (`bonusOwnerFits`). A unit whose modifiers changed
+  is counted among those given to and works its bonuses out again (`applyBonuses`).
+- **Story powers** (`refreshBonuses`): a type's holders take their bonuses back from the units they gave to, then,
+  while they live, give to every live unit again. A holder held by no unit keeps no list of them, so takes nothing back.
+- **The step's turn** (`tickBonuses`): a group forgets its dead hosts; a lone host left gives back its own kind's
+  bonuses that do not apply to themselves; a group with none left, and a holder whose unit died, take their bonuses back
+  and go. Until then a dead group still gives to a unit made.
+
+The bonuses a squadron's fighters hold and take, a company's carried by the unit it makes (`carryBonuses`) and a
+reinforcement's as it arrives (`bonusArrival`), and the upgrade bought that offers its own (`applyUpgrade`), come with
+their slices; a saved battle's carried bonuses (`carry`, `carriedBy`) with saves.
 
 ## Checked
 
@@ -302,3 +334,15 @@ abilities in play set (hits that do not diminish, the damage a unit takes); a sh
 counted as standing only while alive, which it always is; the world's own check that bounties are on, which the
 bounty book makes again; a neutral killer's bounties, which pay no one, as no player is of the neutral side's team;
 and combat mods' factor asked of none, which is 1.
+
+25,000 random databases and setups through the reference's own `World`'s `bonusSource`, `takeBonuses`, `giveBonus`,
+`refreshBonuses` and `tickBonuses`, made as the second slice's are with combat bonus abilities and sight modifiers on
+ships and upgrades, in every way the reference reads them (each bonus, stacking categories, activation styles,
+Initially_Enabled, the types and categories they apply to and exclude, a faction of their own, a unit unique to its
+type, sources that apply to themselves), then up to 20 steps among which sources are offered, held by units there and
+not, as aliases and carried, story powers are switched and the step's turn for bonuses is taken. Each unit's combat
+modifiers, their count and each kind's sum, and each holder with its hosts and the live units it gave to: 22,241,801
+checks, no difference. Each of 53 changes to the port was caught: 47 by the comparison (39 by its quick run), and six
+more by the crate's tests alone, as few random cases reach them or none: a unit made, or a story power switched, while a
+holder's unit lies dead and the step has yet to forget it; a story power looked up by the faction a bonus reaches rather
+than its giver's; two units carrying one type's sources told apart; and a holder whose unit died keeping what it gave.

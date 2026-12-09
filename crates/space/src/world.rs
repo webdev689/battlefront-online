@@ -1,13 +1,14 @@
 //! A space battle's world (`sim.js`'s `World`), so far its sides and its units: teams and players, the neutral side,
 //! units made from their types (`spawn`), each side's main station, tech level and population (`recountPop`); damage
-//! and kills are in `damage` and `kill`. The reference holds its entities' numbers for the page; each world counts its
+//! and kills are in `damage` and `kill`, the bonuses units give each other in `bonuses`. The reference holds its entities' numbers for the page; each world counts its
 //! own, from 1.
 
 use game::{Random, RuleMode, UnitNames};
 use indexmap::{IndexMap, IndexSet};
-use tactical::{BountyBook, DiminishingFirepower, ProjectileMods};
+use tactical::{BattlePowers, BountyBook, DiminishingFirepower, ProjectileMods, SPACE, bonus_sources};
 use xml::{Database, Object};
 
+use crate::bonuses::BonusHolder;
 use crate::events::{Event, Respawn};
 use crate::sides::{Player, PlayerSetup, Team};
 use crate::unit::{Making, Unit};
@@ -67,6 +68,10 @@ pub struct World {
     /// The map's objects waiting to come back, and the places of those gone (`respawns`, `mapGone`).
     pub respawns: Vec<Respawn>,
     pub map_gone: IndexSet<usize>,
+    /// The holders of the bonus sources units and upgrades offer, in the order they came (`bonusHolders`), and the
+    /// story powers switched in the battle (`powerOverrides`).
+    pub bonus_holders: Vec<BonusHolder>,
+    pub powers: BattlePowers,
     /// The team that won, once one has.
     pub winner: Option<i32>,
     /// What has happened, in order, for the room to take.
@@ -104,6 +109,8 @@ impl World {
             base_alerts: Vec::new(),
             respawns: Vec::new(),
             map_gone: IndexSet::new(),
+            bonus_holders: Vec::new(),
+            powers: BattlePowers::new(),
             winner: None,
             events: Vec::new(),
         })
@@ -183,8 +190,9 @@ impl World {
         level
     }
 
-    /// Makes a unit of a type for a player where they stand and face (`spawn`), its number returned. A station made
-    /// for a team whose main station is gone or dead takes its place. A squadron, a fighter, a type that leads a
+    /// Makes a unit of a type for a player where they stand and face (`spawn`), its number returned. It holds the
+    /// bonus sources its type offers and takes what every live holder gives. A station made for a team whose main
+    /// station is gone or dead takes its place. A squadron, a fighter, a type that leads a
     /// squadron's team and a company come with the squads slice: until then they make nothing, and none is returned.
     /// Nor does a player the world lacks.
     pub fn spawn(&mut self, database: &Database, kind: &Object<'_>, player: i32, place: [f64; 3]) -> Option<u32> {
@@ -219,6 +227,10 @@ impl World {
         }
         let is_station = unit.is_station;
         self.units.push(unit);
+        if !bonus_sources(&kind, SPACE).is_empty() {
+            self.bonus_source(database, &kind, player, Some(id), false, false);
+        }
+        self.take_bonuses(database, id);
         if is_station && player >= 0 {
             let team = self.player(player).map(|owner| owner.team);
             let current = team.and_then(|team| self.team(team)).and_then(|team| team.station);

@@ -7,6 +7,7 @@ use tactical::{fire_number, fixed_muzzle, swap_mode};
 use xml::{Node, Object};
 
 use crate::abilities::Ability;
+use crate::bonuses::Giver;
 use crate::numbers::{STEPS_PER_SECOND, rand};
 use crate::unit_type::{inaccuracy, number_or};
 
@@ -277,6 +278,9 @@ impl Default for Mods {
 pub enum ModSource {
     /// A projectile's hit, by the projectile type's place: each kind of projectile has one mod at most.
     Projectile(usize),
+    /// A bonus source: whose it is, the type that offers it by its place, its ability's place among the type's and
+    /// its own among the type's sources.
+    Bonus { giver: Giver, kind: usize, ability: usize, place: usize },
 }
 
 /// How much one unit has hurt another (`hurtBy`'s records): the damage, fading by a factor of e every 6 seconds from

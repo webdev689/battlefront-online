@@ -2,7 +2,8 @@
 //! on it, each player and team, and the world's events, respawns and the rest.
 
 use serde_json::Value;
-use space::{AbilityState, Event, Hardpoint, Player, Team, Unit, Weapon, World};
+use space::{AbilityState, BonusHolder, Event, Hardpoint, Player, Team, Unit, Weapon, World};
+use tactical::Mod;
 use xml::Database;
 
 use super::text;
@@ -299,6 +300,9 @@ pub fn unit(check: &mut Check<'_>, database: &Database, port: &Unit, reference: 
         ("sight", bonus.sight),
     ];
     check.named_numbers("bonus", &named, &reference["bonus"]);
+    let sums = Mod::ALL.iter().map(|&kind| port.combat_mods.sum(kind, None));
+    let mods: Vec<f64> = std::iter::once(port.combat_mods.len() as f64).chain(sums).collect();
+    check.numbers("unit mods", &mods, &reference["mods"]);
     check.flags("unit scripted", &[port.invulnerable, port.limbo, port.cannot_die], &reference["scripted"]);
     let hurt = [
         port.shield_down_timer,
@@ -366,6 +370,33 @@ pub fn world(check: &mut Check<'_>, database: &Database, world: &World, referenc
     let reference_alerts: Vec<Value> =
         list(&reference["baseAlerts"]).iter().flat_map(|row| list(row).iter().cloned()).collect();
     check.numbers("base alerts", &alerts, &Value::from(reference_alerts));
+    let holders = list(&reference["holders"]);
+    check.number("holders", world.bonus_holders.len() as f64, &Value::from(holders.len()));
+    for (port, reference) in world.bonus_holders.iter().zip(holders) {
+        holder(check, database, world, port, reference);
+    }
+}
+
+/// A holder of bonuses, with the live units it gave to in the order of their numbers.
+fn holder(check: &mut Check<'_>, database: &Database, world: &World, port: &BonusHolder, reference: &Value) {
+    check.text("holder type", &type_name(database, port.kind), &reference["type"]);
+    check.number("holder owner", f64::from(port.owner), &reference["owner"]);
+    check.text("holder host", &optional(port.host), &reference["host"]);
+    check.text("holder alias", &port.alias.to_string(), &reference["alias"]);
+    check.text("holder carried", &port.carried.to_string(), &reference["carried"]);
+    let ids = |ids: &mut dyn Iterator<Item = &u32>| -> Vec<f64> { ids.map(|&id| f64::from(id)).collect() };
+    match &port.hosts {
+        Some(hosts) => check.numbers("holder hosts", &ids(&mut hosts.iter()), &reference["hosts"]),
+        None => check.text("holder hosts", "null", &reference["hosts"]),
+    }
+    match &port.given {
+        Some(given) => {
+            let mut live = ids(&mut given.iter().filter(|&&id| world.unit(id).is_some_and(|unit| !unit.dead)));
+            live.sort_by(f64::total_cmp);
+            check.numbers("holder given", &live, &reference["given"]);
+        }
+        None => check.text("holder given", "null", &reference["given"]),
+    }
 }
 
 /// A player compared; the neutral side's population room is left, which the reference never counts.
