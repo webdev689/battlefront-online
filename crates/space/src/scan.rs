@@ -5,6 +5,7 @@
 use tactical::{priority_of, priority_set};
 use xml::Database;
 
+use crate::orders::OrderKind;
 use crate::unit::Unit;
 use crate::unit_grid::{UNIT_PAD, UnitGrid};
 use crate::unit_type::number_or;
@@ -15,15 +16,6 @@ const MOST_UNITS: usize = 1 << 15;
 const MOST_SCANS: usize = 1 << 15;
 /// How much beyond its longest reach a unit lists enemies.
 const SCAN_BEYOND: f64 = 250.0;
-
-/// What a unit is ordered to do, as far as its scan reads it (`order`): orders come with their slice.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum Order {
-    #[default]
-    Idle,
-    /// Attack a unit, by number.
-    Attack(u32),
-}
 
 /// The enemies gathered as the step began for each unit due to scan, by the unit's place (`ScanAhead`'s results).
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -90,15 +82,17 @@ impl Unit {
 }
 
 impl World {
-    /// What the step does for its units' turns as it begins (`updateBegin`), as far as ported: the places abilities
-    /// revealed whose time is up go, the live units are filed by cell, and the enemies of the scans due are gathered.
-    pub fn begin_turns(&mut self, dt: f64) {
+    /// What the step does for its units' turns as it begins (`updateBegin`), as far as ported: the live units are
+    /// filed by cell, the enemies of the scans due are gathered, the places abilities revealed whose time is up go,
+    /// and the units that stand in ships' way are filed for the path finder ([`World::file_solids`]).
+    pub fn begin_turns(&mut self, database: &Database, dt: f64) {
         self.file_units();
         if let Some(grid) = &self.unit_grid {
             self.scan_ahead = ScanAhead::gather(self, grid, dt);
         }
         let now = self.time;
         self.reveals.retain(|reveal| reveal.until > now);
+        self.file_solids(database);
     }
 
     /// What the step does once its units' turns are over (`updateEnd`), as far as ported: the gathered enemies no scan
@@ -127,8 +121,9 @@ impl World {
 
     /// The unit an attack order is on where it lives (`resolveTarget`), and whether it is a friend: of a player on the
     /// unit's team (`befriended`).
-    fn ordered_target(&self, place: usize) -> Option<(usize, bool)> {
-        let Order::Attack(id) = self.units[place].order else { return None };
+    pub(crate) fn ordered_target(&self, place: usize) -> Option<(usize, bool)> {
+        let order = self.units[place].order;
+        let id = order.target.filter(|_| order.kind == OrderKind::Attack)?;
         let target = self.place_of(id).filter(|&target| !self.units[target].dead)?;
         let (own, _) = self.team_and_bit(self.units[place].player);
         let other = &self.units[target];

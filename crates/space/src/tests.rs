@@ -8,6 +8,7 @@ mod damage;
 mod fighter_decide;
 mod fighter_flight;
 mod hit_grid;
+mod moving;
 mod scan;
 mod shots;
 mod sight;

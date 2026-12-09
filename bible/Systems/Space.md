@@ -439,7 +439,7 @@ ported; `update_sight` is its `updateVisibility` short of what the page is shown
 
 What fires and moves comes with moving and firing: the shots that show their firer (`revealsFiring`) and those that
 home, and units that move between being filed and looked for. With squadrons come fighters' neighbour scans
-(`scanjobs.js`'s grids and job threads); with orders, orders other than to attack; with scripts, holding a unit from
+(`scanjobs.js`'s grids and job threads); with scripts, holding a unit from
 opening fire (`noOpportunity`); with the sandbox, holding a team calm (`calmTeams`); and with the model's shape, the
 size a unit firing is shown by, its model's radius by its scale: until then 10, the reference's for a unit with no
 model. What each player is shown of what their team sees is the room's and the client's.
@@ -454,6 +454,74 @@ Claude's calls, for the owner to change:
 - `bestTarget`, which nothing in the reference calls, is not ported.
 - Sensor_Jamming_Time and the fog's cell and regrow time are read from the database each time, where the reference
   keeps them on the world once read: the same, as a battle's database does not change.
+
+## The world: orders and ships' movement
+
+`set_order` and `arrived` are a unit's `setOrder` and `arrived` in `sim.js`, and `update_ship` the world's
+`updateShip`, with `updateHunt`, `guardSpot`, `attackFacing`, `facingOffset`, `sideFirepower`, `turnSlowdown` and
+`bankIntoTurn`; `lead_point` is `orders.js`'s `leadPoint`. The world calls the path finder ([[Paths]]) as `sim.js`
+does.
+
+- **Orders.** A unit's order is to idle, move, attack-move, attack or guard, with what each may carry: a point, a
+  target, a facing at the end, when to set off, a pace, a reach, a formation's place off its target and when it meets
+  it, the fields it may pass through and how many ships it moves. A move's or attack move's point is held 100 within the
+  map's edges, and a new order drops those queued unless they are kept. A move ends where the ship arrives: the next
+  queued order takes its place, or else an idle order keeping the move's facing.
+- **The path finder.** As the step begins, once the units are filed by cell, those in ships' way are filed for the path
+  finder (`solid`): the live, but fighters, pads that are no station, fields and structures flown through (those neither
+  mobile nor space obstacles), each with the extent it takes and a structure's obstacle offset, worked out the first
+  time; and the path finder files them (`sync`). A ship asks it for the next point on its way to its goal (`next`), and
+  a formation where its target will be (`trackOf`).
+- **A ship's turn**, a player's mobile unit's but a fighter's, after its scan: first its hunt, then what its order has
+  it do, then it steers. A move holds its speed until it sets off, then goes to its point; an attack move halts to face
+  a target within 0.8 of its reach. An attack ends where its target is gone or a friend. In a formation it goes to its
+  place off where the target will be when the formation meets it, holding until it sets off; otherwise it closes to its
+  reach (as ordered, else 0.9 of its weapons' reach past the target's hit radius, no nearer than its least attack
+  distance), chasing a target that moves half its weapons' reach. There it faces its target and has reached it while it
+  stays between its least attack distance and its weapons' reach past the hit radius. A guard ends where the unit it
+  guards is dead, else keeps within 120 past the two's radii (60 for a radius of none), or 30 of a point, of its spot:
+  where that unit moves and it is within reach, the unit's own point, followed at no more than twice its speed and 20 at
+  least; else where it found that unit, found again once that unit is out of reach of it (half the type's longest attack
+  distance, or its weapons' reach, or 800, and no more than Space_Guard_Range, 750). An idle ship keeps the place its
+  order found it as its home: armed, no structure and with a target, it chases a target beyond 0.8 of its reach and
+  within its reach past the type's idle chase range of home (stretched where the target is after it) to within 0.7 of
+  its reach, where its type stops for targets on a move; with no target and no goal, it goes home once it strays 150
+  from it. A guard at its spot, an attack move halted and an idle ship not chasing face their target only where the ship
+  turns to targets by itself: it has no hardpoints, or Auto_Rotate_For_Space_Targeting says every ship does.
+- **Steering.** Its speed is its type's, by its bonuses and mods, Engines_Disabled_Speed_Modifier with no engine
+  standing and its order's pace. It steers by the path finder's next point, at that leg's speed; where it gives none, or
+  one outside the map, straight for its goal, but where it gives none past the last point of a route onto a move's
+  facing, the ship arrives once that point is behind it, else heads on along the facing. Short of its goal it turns at
+  its rate, at full speed facing the goal, slower the further off, 0.3 of it a radian off; stopping to turn where it is
+  near and 0.6 off, and braking so as to stop there. With no goal it turns where it stands, at its rate slowed by its
+  layer (TurnInPlaceSlowdown, 2 for a corvette, 3 a frigate, 4 a capital ship), to face its target, once 10° off, or its
+  idle order's facing. It speeds up at its acceleration and slows at half again, leans into its turns at no more than
+  its rate of roll, and goes no further than the map's edges.
+- **The hunt** (`updateHunt`), once a second while a unit's HUNT ability is on and it idles, guards or hunts: it attacks
+  the nearest enemy its team sees, a structure counted twice as far, of equals the first, keeping a live target it
+  hunts; else it searches a point drawn at random on the map, each coordinate times 0.85, and another once it is within
+  400 of it or has come no 100 nearer in 5 seconds.
+- **Facing to fire** (`attackFacing`): at its target, turned where its type's own AI does so (UNIT_AI) to bring its
+  strongest broadside to bear: its type's AI combat power, shared among its weapon hardpoints by their projectiles' own,
+  counted on each side a standing one's fire cone reaches, where it does hitpoint damage; a quarter turn to the side
+  that carries most, to port where the two are as strong and that is the nearer turn. The firepower is worked out the
+  first time it is asked.
+
+What comes with later slices: a ship a player flies (`pilot`, from `hangar.js`) and one steered directly (`direct`);
+the Space Battlefront director's height and turning (`altitude`, `turnWeight`); a retreat's pursuit, 1 until then;
+the hardpoint a player aims at, with weapons; squadrons hunted by their squadron and fighters' own flight; the fields
+ships steer round and the points clear of them (`clearOf`), until then fields none and every point clear; units in
+hyperspace, until then none; and the orders the player and the AI give (`orderMove`, `orderAttack`, `orderGuard`,
+formations, wings and attack slots in `orders.js`), which make the orders a ship follows here. Until models, a
+hardpoint's fire is straight ahead (`fireYaw`, read from the model's bones; 0 headless), so a ship faces its target;
+and a unit's extent for the path finder is taken from its type, without the model's box.
+
+Claude's calls, for the owner to change:
+
+- An order is numbered as it is given (from the world's count), where the reference tells orders apart by identity: an
+  idle ship's home and the path finder's keeping a route found for the order a ship is still under compare the number.
+- A ship's turn slowdown is read from the database each time, where the reference keeps it on the unit once read: the
+  same, as a battle's database does not change.
 
 ## Checked
 

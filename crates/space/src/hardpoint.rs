@@ -55,8 +55,10 @@ pub struct Hardpoint {
     pub fire_index: usize,
     pub forward: bool,
     pub random_between_bones: bool,
-    /// The way it faces, in radians.
+    /// The way it faces, and the way it fires, from its model's bones (`fireYaw`), in radians: 0 until models come
+    /// with their slice.
     pub facing: f64,
+    pub fire_yaw: f64,
 }
 
 impl Hardpoint {
@@ -121,6 +123,7 @@ impl Hardpoint {
             forward: definition.bool("Fires_Forward").unwrap_or(false),
             random_between_bones: definition.bool("Randomize_Between_Fire_Bones").unwrap_or(true),
             facing: 0.0,
+            fire_yaw: 0.0,
         }
     }
 

@@ -11,7 +11,7 @@ use crate::abilities::{abilities, automatic_abilities};
 use crate::hardpoint::Hardpoint;
 use crate::income::IncomeModAbility;
 use crate::numbers::{STEPS_PER_SECOND, truthy};
-use crate::scan::Order;
+use crate::orders::Order;
 use crate::sides::{Adjust, Player};
 use crate::sight::{Sighting, Spotting};
 use crate::status::Status;
@@ -20,7 +20,7 @@ use crate::unit_parts::{
     weapons,
 };
 use crate::unit_type::{
-    build_list_for, is_build_pad_type, number_or, size_class, space_hull_health, space_pop, text_or,
+    build_list_for, is_build_pad_type, is_field_type, number_or, size_class, space_hull_health, space_pop, text_or,
 };
 
 const DEGREE: f64 = std::f64::consts::PI / 180.0;
@@ -145,6 +145,8 @@ pub struct Unit {
     /// enemies its last scan listed, by number, and when it may next pick a target (`pickAt`).
     pub target: Option<u32>,
     pub order: Order,
+    /// The orders to take once this one is over (`queue`).
+    pub queue: Vec<Order>,
     pub enemies: Vec<u32>,
     pub pick_at: Option<f64>,
     /// Whether a script keeps it from opening fire and others from picking it (`noOpportunity`).
@@ -187,6 +189,30 @@ pub struct Unit {
     /// ([`IncomeModAbility`]).
     pub pad_owner: Option<i32>,
     pub income_mod_abilities: Vec<IncomeModAbility>,
+    /// How it moves under its orders ([`World::update_ship`](crate::World::update_ship)): where it stood when its idle
+    /// order found it, by the order's number (`home`, `homeOf`); the way it is turning to face where it stands
+    /// (`tip`); whether it is under way (`going`); the speed it may go at, 0 until it first moves (`cruise`); the unit
+    /// it follows on guard (`guardFollow`), and the spot it guards by and the unit it was set by (`guardAt`,
+    /// `guardOf`); and the seconds until its hunt next looks for prey (`huntTimer`).
+    pub home: [f64; 2],
+    pub home_of: Option<u64>,
+    pub tip: Option<f64>,
+    pub going: bool,
+    pub cruise: f64,
+    pub guard_follow: Option<u32>,
+    pub guard_at: Option<[f64; 2]>,
+    pub guard_of: Option<u32>,
+    pub hunt_timer: f64,
+    /// How much of its firepower bears ahead, to port, to starboard and astern, as first worked out (`sides`), and
+    /// whether its type's own AI turns it to bring its broadsides to bear (`UNIT_AI`).
+    pub sides: Option<[f64; 4]>,
+    pub unit_ai: bool,
+    /// Whether ships pass through it, as fields and structures that are no obstacle (`isField`), and how far it
+    /// reaches and where its obstacle stands off its centre for the path finder, as first worked out (`pathExt`,
+    /// `pathOff`).
+    pub flown_through: bool,
+    pub path_extent: Option<paths::Extent>,
+    pub path_offset: Option<[f64; 2]>,
 }
 
 impl Unit {
@@ -301,7 +327,8 @@ impl Unit {
             statuses: Vec::new(),
             cloaked: false,
             target: None,
-            order: Order::Idle,
+            order: Order::default(),
+            queue: Vec::new(),
             enemies: Vec::new(),
             pick_at: None,
             no_opportunity: false,
@@ -327,6 +354,20 @@ impl Unit {
             fly_timer: None,
             pad_owner: None,
             income_mod_abilities: Vec::new(),
+            home: [0.0; 2],
+            home_of: None,
+            tip: None,
+            going: false,
+            cruise: 0.0,
+            guard_follow: None,
+            guard_at: None,
+            guard_of: None,
+            hunt_timer: 0.0,
+            sides: None,
+            unit_ai: behaves("UNIT_AI"),
+            flown_through: is_field_type(kind) || (!is_mobile && !behaves("SPACE_OBSTACLE")),
+            path_extent: None,
+            path_offset: None,
         };
         let ring = number_or(kind, "Select_Box_Scale", 0.0);
         let scale_factor = number_or(kind, "Scale_Factor", 1.0);

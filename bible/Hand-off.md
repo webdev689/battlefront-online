@@ -8,7 +8,7 @@ Where the port stands.
   and the Port Map, format, lints, tests, the WebAssembly build, and a quick run of the comparisons with the
   reference) and CI running it on every pull request and on `main`, with the reference checked out. The comparisons
   themselves, in `tools/compare`, run in full from a seed by `cargo xtask compare` ([[Porting]], step 6): so far
-  those of `paths`, of `js::number`, of space abilities' reading, of bounties and of the space world's first six
+  those of `paths`, of `js::number`, of space abilities' reading, of bounties and of the space world's first seven
   slices.
 - `crates/meg`: an archive's index and its files, ported from `readMegIndex` in the reference's `tools/megfs.mjs`,
   with damaged archives refused rather than read past. Tested offline.
@@ -107,7 +107,12 @@ Where the port stands.
   sixth, sight and the scan (the unit grid and its lookups, `updateVisibility` short of what the page is shown,
   `firedOn`, `scan`, `holdScan` and `scanjobs.js`'s `ScanAhead`): the same on 25,000 random databases and setups with
   targeting priority sets and fog, whose units scan in their turns and out of them, are ordered to attack, held from
-  fire and calmed, are shown by firing and looked for about points, 26,277,612 checks. Tested offline.
+  fire and calmed, are shown by firing and looked for about points, 26,277,612 checks. And the seventh, orders and
+  ships' movement (`setOrder`, `arrived`, `guardSpot`, `updateHunt`, `updateShip` and what it calls, `orders.js`'s
+  `leadPoint`, and the path finder filing the units in ships' way as the step begins and asked each ship's way): the
+  same on 25,000 random databases and setups whose ships are given orders of every kind, queued and kept, in
+  formations, at targets, friends and points, guard, hunt and idle among the other steps, 30,002,229 checks. Tested
+  offline.
 - `crates/paths`, path search and routes ([[Paths]]), begun with the geometry the space search stands on, from
   `pathcore.js`: whether two ships' outlines meet along their steps, where a run meets the circle onto a final facing,
   the time to change speed, the states a search may spend, and the route read back from the search's nodes: the same
@@ -156,21 +161,23 @@ the crate next changes, and each new port brings its own.
    ported, and `bounty.js`. The objects' plan is [[Architecture]], The battle's objects: space first, the rows its world
    calls before it (`hitgrid.js`, `shots.js`, `fighterdecide.js`, `fighterflight.js`, `pathcore.js`, `pathfind.js`,
    `bounty.js` and the reading of `abilities.js`, all ported), then the world in slices, each checked against the
-   reference's headless battle thread run in Node (`space-world` in `tools/compare`). The first six, teams, players and
-   spawning, then damage and kills, then bonuses, then a unit's own turn short of moving and firing, then abilities in
-   play, then sight and the scan, are done ([[Space]], The world); next is moving and firing. Projectiles come with
-   firing, and with them what abilities set off and the shots that show their firer or home ([[Space]], The world:
-   abilities in play, sight and the scan). Squadrons and companies,
-   the units a unit keeps and launches (`updateGarrison`) with them, the shape a unit takes from its model and what
-   [[Space]] lists as coming with later slices (building, orders, a retreat's and a jump's cover, fields, ion storms)
-   come with the slices that first need them. The world calls the path finder as `sim.js` does: `sync` once a step, just
-   after it rebuilds its list of solid objects, `next` as each ship moves (`updateShip`), and `trackOf` from
-   `orders.js`; it keeps the ships in its own order, which the path finder reads through `Solids`, and lets a ship's
-   route go (`forget`) when the ship leaves the battle. Mending what [[Paths]] found in the reference was measured: the
-   loop at the goal changes no search seen, the short distance timed from rest 4% of them; both stay as the reference
-   has them while the world is checked against it. `spacegunner.js`, `superweapon.js`, `orders.js` and
-   `tacticalobjects.js` act on the world's own objects (its firing arcs, time, players, units, launches and the map's
-   placed objects), so they come with the slices that make those.
+   reference's headless battle thread run in Node (`space-world` in `tools/compare`). The first seven, teams, players
+   and spawning, then damage and kills, then bonuses, then a unit's own turn short of moving and firing, then abilities
+   in play, then sight and the scan, then orders and ships' movement, are done ([[Space]], The world); next is weapons
+   and shots. Projectiles come with them, and with them what abilities set off, the shots that show their firer or home
+   and the hardpoint a player aims at ([[Space]], The world: abilities in play, sight and the scan, orders and ships'
+   movement). Squadrons and companies, the units a unit keeps and launches (`updateGarrison`) with them, the shape a
+   unit takes from its model and what [[Space]] lists as coming with later slices (building, orders, a retreat's and a
+   jump's cover, fields, ion storms) come with the slices that first need them. The world calls the path finder as
+   `sim.js` does: `sync` once a step, just after it rebuilds its list of solid objects, `next` as each ship moves
+   (`updateShip`), and `trackOf` for a formation's attack; it keeps the ships in its own order, which the path finder
+   reads through `Solids`. Letting a ship's route go (`forget`) as the step's end drops the dead comes with the step
+   that runs them. Mending what [[Paths]] found in the reference was measured: the loop at the goal changes no search
+   seen, the short distance timed from rest 4% of them; both stay as the reference has them while the world is checked
+   against it. `spacegunner.js`, `superweapon.js`, `orders.js` and `tacticalobjects.js` act on the world's own objects
+   (its firing arcs, time, players, units, launches and the map's placed objects), so they come with the slices that
+   make those; of `orders.js`, `leadPoint` is ported, the orders the player and the AI give to come with the room's
+   commands and the AI.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
 memory. The first check against the operator's copy comes with the bake.

@@ -89,6 +89,11 @@ pub struct World {
     pub sight_timer: f64,
     /// The teams whose units list no enemies and fire only where ordered (`calmTeams`), by number.
     pub calm_teams: Vec<i32>,
+    /// The number of the last order given (each order is told apart by its own), the path finder, and the places of
+    /// the units that stand in ships' way as the step began (`solid`).
+    pub next_order: u64,
+    pub paths: paths::Pathfinder,
+    pub solid: Vec<usize>,
     /// The team that won, once one has.
     pub winner: Option<i32>,
     /// What has happened, in order, for the room to take.
@@ -136,6 +141,9 @@ impl World {
             fog_lifted: 0,
             sight_timer: 0.0,
             calm_teams: Vec::new(),
+            next_order: 0,
+            paths: paths::Pathfinder::read(&database.constants()),
+            solid: Vec::new(),
             winner: None,
             events: Vec::new(),
         })

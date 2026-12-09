@@ -18,7 +18,9 @@ mod heal;
 mod hit_grid;
 mod income;
 mod kill;
+mod moving;
 mod numbers;
+mod orders;
 mod scan;
 mod setup;
 mod shots;
@@ -33,6 +35,7 @@ mod unit_grid;
 mod unit_parts;
 mod unit_type;
 mod world;
+mod world_paths;
 
 pub use abilities::{Ability, Target, abilities, automatic_abilities};
 pub use ability_use::Refusal;
@@ -46,7 +49,8 @@ pub use fighter_flight::{
 pub use hardpoint::Hardpoint;
 pub use hit_grid::{Found, HitGrid, Hitter};
 pub use income::{IncomeMod, IncomeModAbility};
-pub use scan::{Order, ScanAhead};
+pub use orders::{Order, OrderKind};
+pub use scan::ScanAhead;
 pub use setup::{MapObject, PlayerEntry, Setup, TeamSetup};
 pub use shots::{Launch, STEPS_BEFORE_REUSE, ShotKind, ShotRow, ShotStore};
 pub use sides::{Adjust, Player, PlayerSetup, Stats, Team};
@@ -59,7 +63,8 @@ pub use unit_parts::{
     Weapon, attach_abilities, weapons,
 };
 pub use unit_type::{
-    SIZE_CLASSES, build_list_for, created_team, inaccuracy, is_build_pad_type, is_company_type, is_squadron_type,
-    number_or, size_class, space_health_multiplier, space_hull_health, space_pop, team_leader_type, text_or,
+    SIZE_CLASSES, build_list_for, created_team, inaccuracy, is_build_pad_type, is_company_type, is_field_type,
+    is_squadron_type, number_or, size_class, space_health_multiplier, space_hull_health, space_pop, team_leader_type,
+    text_or,
 };
 pub use world::{Refused, World};
