@@ -2,10 +2,12 @@
 // (`sim.js`), on random databases read by its `loadGameData` and random setups set up as its battle thread's `setUp`
 // (`spacebattleworker.js`) does, its steps that need no model, map or save copied here: teams, then players, then the
 // map's objects, then each team's main station. Then steps: units hit, killed and made, time passing, the map's
-// objects coming back, bounties bought, bonus sources offered, the step's turn for bonuses and story powers switched;
-// and every unit with its combat modifiers, player and team written with the world's events, the holders of bonuses
-// and the random stream's draws. No type is a squadron or company, which come with their slices; the world's effects
-// and sounds go nowhere.
+// objects coming back, bounties bought, bonus sources offered, the step's turn for bonuses, story powers switched,
+// upgrades taking effect, projectiles' mods running out and, where the case is quiet, the units' own turns (its
+// `updateSome`); and every unit with its combat modifiers, player and team written with the world's events, the
+// holders of bonuses and the random stream's draws. No type is a squadron or company, which come with their slices;
+// in a unit's turn, the scan, moving, firing and the units a station keeps do nothing, as they come with theirs. The
+// world's effects and sounds go nowhere.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, write } from '../common.mjs';
@@ -41,8 +43,10 @@ function setUp(m) {
   w.modelOpts = { headless: true };
   w.artReady = () => true;
   const events = [];
-  w.onEvent = (name, e) => events.push({ name, unit: id(e.unit ?? e.entity), killer: id(e.killer), team: id(e.team),
-    winner: id(e.winner), level: e.level === undefined ? null : encode(e.level) });
+  w.onEvent = (name, e) => events.push({ name, unit: id(e.unit ?? e.entity ?? e.pad), killer: id(e.killer),
+    team: id(e.team), winner: id(e.winner), level: e.level === undefined ? null : encode(e.level),
+    player: id(e.player), by: id(e.by) });
+  w.scan = w.updateShip = w.updateWeapons = w.updateTurret = w.updateGarrison = () => {};
   w.fog = !!m.fog;
   w.autofire = m.autofire;
   w.skirmish = !!m.skirmish;
@@ -119,6 +123,19 @@ function take(w, step, byId) {
   else if (step.offer !== undefined) w.bonusSource(db.type(step.offer), byId(step.owner), at(step.host), step.alias,
     step.carried);
   else if (step.tick) w.tickBonuses();
+  else if (step.turn !== undefined) {
+    for (let count = 0; count < step.times; count++) {
+      w.time += step.turn;
+      w.stepDt = step.turn;
+      w.stepAt = 0;
+      w.updateSome(Infinity);
+    }
+  } else if (step.expire) w.projectileMods.tick(w.time, (u, pm) => {
+    if (u.cmods && u.cmods.drop(pm)) u.applyBonuses();
+  });
+  else if (step.upgrade !== undefined) {
+    if (byId(step.player)) w.applyUpgrade(byId(step.player), db.type(step.upgrade));
+  }
   else if (step.power !== undefined) {
     const ty = db.type(step.type);
     if (setBattlePower(w, step.power, ty.name, step.ability, step.disabled) || step.always) w.refreshBonuses(ty);
@@ -152,6 +169,7 @@ const heal = h => ({
   single: h.single, categories: h.cats, types: h.types, excluded: h.excluded,
   numbers: encoded([h.range, h.percent, h.amount, h.interval, h.timer])
 });
+const incomeMod = m => ({ stack: m.stack, source: m.source, numbers: encoded([m.mult, m.add]) });
 // A unit the map did not place has no pitch, which the reference reads as 0 wherever it reads one; the port's is 0.
 const unit = u => ({
   id: u.id, type: u.type.name, player: u.player.id, unitName: u.unitName, sizeClass: u.sizeClass, armor: u.armor,
@@ -168,12 +186,16 @@ const unit = u => ({
   weapons: u.weapons ? u.weapons.map(weapon) : null,
   weaponIndex: u.weaponIndex, weapon: u.weapons ? u.weapons.indexOf(u.weapon) : null,
   income: u.income && {
-    skirmish: u.income.skirmish, numbers: encoded([u.income.value, u.income.interval, u.income.timer])
+    skirmish: u.income.skirmish,
+    numbers: encoded([u.income.value, u.income.interval, u.income.timer, u.income.rate ?? NaN])
   },
   heals: (u.heals || []).map(heal),
   buildList: u.buildList.map(t => t.name),
   garrison: u.garrison.map(g => ({ type: g.type.name, want: encode(g.want), remaining: encode(g.remaining) })),
-  capture: u.capture && numbers({ radius: u.capture.radius, time: u.capture.time, progress: u.capture.progress }),
+  capture: u.capture && { by: id(u.capture.by),
+    numbers: encoded([u.capture.radius, u.capture.time, u.capture.progress]) },
+  padOwner: id(u.padOwner),
+  turn: encoded([u.shieldTick, u.flyTimer ?? NaN]),
   abilities: u.abilities.map(ability), passives: (u.passives || []).map(ability), bonus: numbers(u.bonus),
   mods: [u.cmods ? u.cmods.size : 0, ...Object.values(MOD).map(kind => encode(u.cmods ? u.cmods.sum(kind) : 0))],
   scripted: [!!u.invulnerable, !!u.limbo, !!u.cannotDie],
@@ -198,7 +220,8 @@ const holder = h => ({
 const team = t => ({
   id: t.id, factionName: t.factionName, players: t.players.map(p => p.id), station: t.station ? t.station.id : null,
   firstStation: t.firstStation ? t.firstStation.id : null, spawnPoints: t.spawnPoints.map(s => encoded([s.x, s.y])),
-  upgrades: [...t.upgrades], defeated: t.defeated, bit: t.bit, mapSide: t.mapSide
+  upgrades: [...t.upgrades], incomeMods: t.incomeMods.map(incomeMod), defeated: t.defeated, bit: t.bit,
+  mapSide: t.mapSide
 });
 // The setup as the port reads it: its numbers as JSON keeps them, its absent values absent.
 const present = object => Object.entries(object).filter(([, value]) => value !== undefined);
@@ -210,12 +233,14 @@ const kept = value =>
 
 const cases = [];
 const tally = { units: 0, hardpoints: 0, weapons: 0, garrisons: 0, heals: 0, stations: 0, refused: 0, spawnedAfter: 0,
-  events: 0, respawns: 0, dead: 0, hurt: 0, bounties: 0, holders: 0, groups: 0, given: 0, modded: 0 };
+  events: 0, respawns: 0, dead: 0, hurt: 0, bounties: 0, holders: 0, groups: 0, given: 0, modded: 0, quiet: 0,
+  turns: 0, healed: 0, captured: 0, neutralised: 0, earning: 0, teamIncomeMods: 0, flying: 0 };
 const id = entity => (entity ? entity.id : null);
 for (let made = 0; made < Number(given.count); made++) {
+  const quiet = random.chance(0.4);
   const projectiles = Array.from({ length: random.whole(0, 3) }, (_, index) => `Shot${index}`);
   const hardpoints = hardpointFile(projectiles);
-  const units = unitFile(projectiles, hardpoints.names);
+  const units = unitFile(projectiles, hardpoints.names, quiet);
   const texts = {
     'Data/XML/GameObjectFiles.xml': '<Files><File>Units.xml</File></Files>',
     'Data/XML/HardPointDataFiles.xml': '<Files><File>HardPoints.xml</File></Files>',
@@ -230,7 +255,7 @@ for (let made = 0; made < Number(given.count); made++) {
   for (const table of [db.types, db.typesByCrc, db.hardpoints, db.factions, db.armorMod, db.sfx, db.music])
     table.clear();
   await loadGameData();
-  const setup = setupOf(units.ships, units.upgrades, projectiles);
+  const setup = setupOf(units.ships, units.upgrades, projectiles, quiet);
   let answer;
   try {
     const { w, made: after, events } = setUp(setup);
@@ -251,6 +276,12 @@ for (let made = 0; made < Number(given.count); made++) {
     tally.groups += w.bonusHolders.filter(h => h.hosts && h.hosts.size > 1).length;
     tally.given += w.bonusHolders.reduce((sum, h) => sum + (h.hit ? new Set(h.hit).size : 0), 0);
     tally.modded += w.units.filter(u => u.cmods && u.cmods.size).length;
+    tally.quiet += quiet ? 1 : 0;
+    tally.turns += setup.afterwards.filter(step => step.turn !== undefined).length;
+    for (const name of ['healed', 'captured', 'neutralised']) tally[name] += events.filter(e => e.name === name).length;
+    tally.earning += w.units.filter(u => u.income && u.income.rate).length;
+    tally.teamIncomeMods += w.teams.reduce((sum, t) => sum + t.incomeMods.length, 0);
+    tally.flying += w.units.filter(u => u.flyTimer !== undefined).length;
     tally.units += w.units.length;
     tally.spawnedAfter += after.filter(id => id !== null).length;
     for (const u of w.units) {

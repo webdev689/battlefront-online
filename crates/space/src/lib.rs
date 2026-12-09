@@ -5,12 +5,15 @@
 
 mod abilities;
 mod bonuses;
+mod capture;
 mod damage;
 mod events;
 mod fighter_decide;
 mod fighter_flight;
 mod hardpoint;
+mod heal;
 mod hit_grid;
+mod income;
 mod kill;
 mod numbers;
 mod setup;
@@ -18,6 +21,7 @@ mod shots;
 mod sides;
 #[cfg(test)]
 mod tests;
+mod turn;
 mod unit;
 mod unit_parts;
 mod unit_type;
@@ -33,6 +37,7 @@ pub use fighter_flight::{
 };
 pub use hardpoint::Hardpoint;
 pub use hit_grid::{Found, HitGrid, Hitter};
+pub use income::{IncomeMod, IncomeModAbility};
 pub use setup::{MapObject, PlayerEntry, Setup, TeamSetup};
 pub use shots::{Launch, STEPS_BEFORE_REUSE, ShotKind, ShotRow, ShotStore};
 pub use sides::{Adjust, Player, PlayerSetup, Stats, Team};

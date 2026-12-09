@@ -13,7 +13,7 @@ const ODD = ['0', '-0', '1e3', '.5', '5.', '+7', '1e400', '-1e400', '1e306', '-1
   '0x1A', '1,5', ' '];
 const BEHAVIORS = ['SELECTABLE', 'REVEAL', 'SIMPLE_SPACE_LOCOMOTOR', 'STARSHIP_LOCOMOTOR', 'BUZZ_DROIDS', 'POWERED',
   'ASTEROID_FIELD_DAMAGE', 'TACTICAL_UNDER_CONSTRUCTION', 'CAPTURE_POINT', 'TACTICAL_BUILD_OBJECTS', 'selectable',
-  'Starship_Locomotor', 'HUNT'];
+  'Starship_Locomotor', 'HUNT', 'AMBIENT_SFX', 'AMBIENT_SFX', 'CAPTURE_POINT'];
 const LAYERS = ['Fighter', 'Frigate', 'Capital', 'SuperCapital', 'frigate | capital', 'Other', '', ' '];
 const CATEGORIES = ['Fighter', 'Bomber', 'Transport', 'Corvette', 'Frigate', 'Capital', 'Super', 'Structure',
   'Other', 'corvette | Capital'];
@@ -28,6 +28,8 @@ const TAGS = ['SpaceUnit', 'StarBase', 'starbase', 'SpaceStructure', 'UniqueUnit
 const HARDPOINT_NUMBERS = ['Health', 'Fire_Range_Distance', 'Fire_Min_Range_Distance', 'Fire_Cone_Width',
   'Fire_Cone_Height', 'Turret_Rotate_Extent_Degrees', 'Fire_Min_Recharge_Seconds', 'Fire_Max_Recharge_Seconds',
   'Fire_Pulse_Count', 'Fire_Pulse_Delay_Seconds', 'Projectile_Damage', 'Fire_Weapon_Delay_Normal'];
+// The names of the special abilities hardpoints enable and units' income modifiers are named by.
+const SPECIALS = ['Mod', 'mod', ' Mod', 'Other'];
 const HARDPOINT_FLAGS = ['Is_Targetable', 'Is_Destroyable', 'Is_Turret', 'Fires_Forward',
   'Randomize_Between_Fire_Bones', 'Fire_When_In_Normal_Attack_Mode', 'Fire_When_In_Power_To_Weapons_Mode'];
 const UNIT_NUMBERS = ['Layer_Z_Adjust', 'Scale_Factor', 'Max_Speed', 'Min_Speed', 'Max_Rate_Of_Turn',
@@ -35,9 +37,11 @@ const UNIT_NUMBERS = ['Layer_Z_Adjust', 'Scale_Factor', 'Max_Speed', 'Min_Speed'
   'Energy_Capacity', 'Energy_Refresh_Rate', 'Targeting_Max_Attack_Distance', 'Population_Value',
   'Space_Override_Population_Value', 'Additional_Population_Capacity', 'Space_FOW_Reveal_Range', 'Select_Box_Scale',
   'Select_Box_Z_Adjust', 'Tactical_Health', 'Spawned_Squadron_Delay_Seconds', 'Capture_Point_Radius',
-  'Capture_Point_Transition_Time_Seconds', 'Base_Level', 'Projectile_Damage'];
+  'Capture_Point_Transition_Time_Seconds', 'Base_Level', 'Projectile_Damage', 'SFXEvent_Ambient_Moving_Min_Delay_Seconds',
+  'SFXEvent_Ambient_Moving_Max_Delay_Seconds'];
 const UNIT_FLAGS = ['Disregard_Space_Layer_For_Guard_Attack_Move', 'Collidable_By_Projectile_Living',
-  'Is_Valid_Target', 'Should_Be_Destroyed_When_All_Hardpoints_Destroyed', 'Tactical_Buildable_Constructed'];
+  'Is_Valid_Target', 'Should_Be_Destroyed_When_All_Hardpoints_Destroyed', 'Tactical_Buildable_Constructed',
+  'Influences_Capture_Point'];
 const MODS = ['COMBAT_MOD_DEFENSE', 'Combat_Mod_Damage', 'COMBAT_MOD_HEALTH', 'COMBAT_MOD_SHIELD', 'COMBAT_MOD_ENERGY',
   'COMBAT_MOD_SPEED', 'COMBAT_MOD_FIRE_RATE', 'COMBAT_MOD_SIGHT', 'COMBAT_MOD_FIRE_RANGE', 'COMBAT_MOD_NONE'];
 const ARMORS = ['Armor_Frigate', 'Armor_Capital', 'Armor_Default', 'Shield_Frigate', 'Shield_Default'];
@@ -77,6 +81,7 @@ export function hardpointFile(projectiles) {
     for (const tag of HARDPOINT_NUMBERS) inner += some(0.4, tag, positive);
     inner += some(0.6, 'Collision_Mesh', () => random.pick(MESHES));
     inner += some(0.6, 'Fire_Projectile_Type', () => cased(random.pick([...projectiles, 'Missing', ''])));
+    inner += some(0.3, 'Special_Ability_Name', () => random.pick(SPECIALS));
     for (const tag of HARDPOINT_FLAGS) inner += some(0.3, tag, () => random.pick(WORDS));
     inner += some(0.4, 'Damage_Type', () => random.pick(DAMAGE));
     inner += some(0.3, 'Fire_Inaccuracy_Distance', () => `${cased(random.pick(CATEGORIES))}, ${numberText()}`);
@@ -116,21 +121,41 @@ function bonuses(ships) {
   return inner;
 }
 
-function abilities(ships) {
+// What a unit or upgrade does to its side's income, for earners of the types it names.
+function incomeMods(ships, chance) {
+  let inner = '';
+  const many = () => random.pick(['2', '0.5', '1', '1.5', '0', '-1', 'x']);
+  const stack = () => random.pick(['', 'A', 'B', ' a ']);
+  for (let count = random.chance(chance) ? random.whole(1, 3) : 0; count > 0; count--) {
+    let modifier = some(0.7, 'Income_Multiplier', many) + some(0.5, 'Income_Additive_Value', numberText);
+    modifier += some(0.4, 'Interval_Multiplier', many) + some(0.6, 'Stacking_Category', stack);
+    modifier += some(0.8, 'Target_Stream_Source', () => random.chance(0.8) ? cased(random.pick(ships))
+      : list(ships, 0, 2));
+    for (const tag of ['Initially_Enabled', 'Affects_All_Allied_Sources', 'Reverse_Application_Logic'])
+      modifier += some(0.5, tag, () => random.pick(WORDS));
+    const name = random.chance(0.9) ? ` Name="${random.pick(SPECIALS)}"` : '';
+    inner += `<Income_Stream_Mod_Ability${name}>${modifier}</Income_Stream_Mod_Ability>`;
+  }
+  return inner;
+}
+
+// A type's abilities; none that are in play where the case is quiet.
+function abilities(ships, quiet) {
   let inner = bonuses(ships);
   if (random.chance(0.3)) {
     const income = some(0.7, 'Base_Income_Value', numberText) + some(0.5, 'Base_Interval_In_Secs', positive);
     const style = some(0.6, 'Activation_Style', () => random.pick(STYLES));
     inner += `<Income_Stream_Ability>${income}${style}</Income_Stream_Ability>`;
   }
-  const modifier = '<Income_Multiplier>2</Income_Multiplier>';
-  if (random.chance(0.15)) inner += `<Income_Stream_Mod_Ability Name="Mod">${modifier}</Income_Stream_Mod_Ability>`;
+  inner += incomeMods(ships, 0.2);
   for (let count = random.pick([0, 0, 1, 2]); count > 0; count--) {
     let heal = '';
-    for (const tag of ['Heal_Range', 'Heal_Percent', 'Heal_Amount', 'Heal_Interval_In_Secs'])
-      heal += some(0.5, tag, numberText);
+    const reach = () => (random.chance(0.6) ? String(random.whole(100, 3000)) : numberText());
+    heal += some(0.6, 'Heal_Range', reach);
+    for (const tag of ['Heal_Percent', 'Heal_Amount', 'Heal_Interval_In_Secs'])
+      heal += some(0.5, tag, () => (random.chance(0.5) ? random.pick(['0.1', '0.5', '25', '1']) : numberText()));
     heal += some(0.4, 'Single_Target_Heal', () => random.pick(['No', 'false', 'FALSE', 'Yes', '', 'nope']));
-    heal += some(0.4, 'Applicable_Unit_Categories', () => list(CATEGORIES, 0, 3));
+    heal += some(0.4, 'Applicable_Unit_Categories', () => list([...CATEGORIES, 'All', 'Hero'], 0, 3));
     heal += some(0.4, 'Applicable_Unit_Types', () => list(ships, 0, 3));
     heal += some(0.3, 'Excluded_Unit_Types', () => list(ships, 0, 2));
     inner += `<Force_Healing_Ability>${heal}</Force_Healing_Ability>`;
@@ -140,7 +165,7 @@ function abilities(ships) {
     swap += some(0.3, 'Must_Be_Bought_On_Black_Market', () => random.pick(WORDS));
     inner += `<Permanent_Weapon_Swap_Ability Name="Swap${count}">${swap}</Permanent_Weapon_Swap_Ability>`;
   }
-  for (let count = random.pick([0, 0, 0, 1, 2]); count > 0; count--) {
+  for (let count = quiet ? 0 : random.pick([0, 0, 0, 1, 2]); count > 0; count--) {
     const defense = some(0.8, 'Activation_Style', () => random.pick(STYLES))
       + some(0.3, 'Initially_Enabled', () => random.pick(WORDS));
     inner += `<Laser_Defense_Ability Name="${random.pick(DEFENSES)}">${defense}</Laser_Defense_Ability>`;
@@ -155,7 +180,8 @@ function abilities(ships) {
   return inner ? `<Abilities SubObjectList="Yes">${inner}</Abilities>` : '';
 }
 
-function unitAbilities() {
+function unitAbilities(quiet) {
+  if (quiet) return '';
   let inner = '';
   for (let count = random.pick([0, 0, 1, 2]); count > 0; count--) {
     const kind = field('Type', () => random.pick(ABILITY_KINDS));
@@ -188,8 +214,9 @@ const tier = (prefix, names) => {
   return field(`${prefix}${level}`, () => rows.join(', '));
 };
 
-// A database's unit file: ships, stations and pads, projectiles, upgrades, and squadrons a station may keep.
-export function unitFile(projectileNames, hardpoints) {
+// A database's unit file: ships, stations and pads, projectiles, upgrades, and squadrons a station may keep. Where
+// the case is quiet, no type has abilities in play.
+export function unitFile(projectileNames, hardpoints, quiet) {
   const ship = index => (random.chance(0.15) ? `Ship${index}_Pad` : `Ship${index}`);
   const ships = Array.from({ length: random.whole(2, 6) }, (_, index) => ship(index));
   const upgrades = ['Upgrade0', 'Upgrade1'];
@@ -203,9 +230,11 @@ export function unitFile(projectileNames, hardpoints) {
     inner += some(0.2, 'SpaceBehavior', () => list(BEHAVIORS, 0, 2));
     for (const tag of UNIT_NUMBERS) inner += some(0.3, tag, numberText);
     inner += some(0.4, 'Space_Layer', () => random.pick(LAYERS));
-    inner += some(0.5, 'CategoryMask', () => list([...CATEGORIES, 'All'], 1, 2));
+    inner += some(0.5, 'CategoryMask', () => list([...CATEGORIES, 'All', 'Hero', 'SpaceHero'], 1, 2));
     inner += some(0.1, 'Unique_Space_Unit', () => cased(random.pick(ships)));
     inner += some(0.3, 'Apply_Special_Ability_To_Self_On_Creation', () => random.pick(WORDS));
+    inner += some(0.6, 'SFXEvent_Ambient_Moving', () => random.pick(['Unit_Fly_By', 'Unit_Fly_By', '', ' ']));
+    inner += some(0.3, 'Affiliation', () => list([...FACTIONS, 'Nobody'], 0, 2));
     inner += some(0.2, 'Ship_Class', () => cased(random.pick(CATEGORIES)));
     for (const tag of UNIT_FLAGS) inner += some(0.2, tag, () => random.pick(WORDS));
     inner += some(0.3, 'Armor_Type', () => random.pick(['Armor_Frigate', '', 'Armor_Capital']));
@@ -220,7 +249,7 @@ export function unitFile(projectileNames, hardpoints) {
     inner += some(0.3, 'Tactical_Buildable_Objects_Campaign', built);
     if (random.chance(0.4)) inner += tier('Starting_Spawned_Units_Tech_', [...ships, ...squadrons, 'Missing']);
     if (random.chance(0.3)) inner += tier('Reserve_Spawned_Units_Tech_', [...ships, ...squadrons]);
-    inner += death(ships) + abilities(ships) + unitAbilities();
+    inner += death(ships) + abilities(ships, quiet) + unitAbilities(quiet);
     const tag = random.pick(TAGS);
     text += `<${tag} Name="${ship}">${inner}</${tag}>`;
   }
@@ -243,7 +272,12 @@ export function unitFile(projectileNames, hardpoints) {
   for (const name of upgrades) {
     let inner = some(0.7, 'Tactical_Build_Increments_Tech_Level', () => random.pick(WORDS));
     inner += some(0.5, 'CategoryMask', () => list([...CATEGORIES, 'All'], 1, 2));
-    const offered = bonuses(ships);
+    let offered = bonuses(ships) + incomeMods(ships, 0.5);
+    for (let count = random.pick([0, 0, 1]); count > 0; count--) {
+      const share = some(0.8, 'Bounty_Percentage_Amount', () => random.pick(['0.25', '1', '.5']));
+      offered += `<Bounty_On_Faction_Ability>${share}${some(0.8, 'Target_Faction_Names', () => list(FACTIONS, 0, 2))}`
+        + '</Bounty_On_Faction_Ability>';
+    }
     if (offered) inner += `<Abilities SubObjectList="Yes">${offered}</Abilities>`;
     text += `<UpgradeObject Name="${name}">${inner}</UpgradeObject>`;
   }
@@ -270,6 +304,11 @@ export function constantsFile() {
   const pair = () => `${random.pick(['0', '0.5', '1', '2', '5', 'x'])}, ${random.pick(['1', '0.5', '0.25', '0', '2'])}`;
   inner += some(0.5, 'Diminishing_Firepower', () => Array.from({ length: random.whole(1, 4) }, pair).join(', '));
   inner += some(0.3, 'Depleted_Shield_Disable_Time', numberText);
+  const share = () => random.pick(['0.25', '0', '0.5', '1', '0.05', 'x', '-0.2']);
+  for (const tag of ['Depleted_Shield_Regen_Cap', 'Hull_Vs_Hard_Points_Health_Constraint', 'AI_SpaceThreatDecayStep'])
+    inner += some(0.3, tag, share);
+  inner += some(0.3, 'EnergyToShieldExchangeRate', () => random.pick(['5', '0', '1', '0.5', 'x']));
+  inner += some(0.3, 'Space_Capture_Allowed_Countdown_Seconds', () => random.pick(['30', '0', '5', 'x']));
   inner += some(0.3, 'Depleted_Shield_Damage_Increment', () => random.pick(['0.25', '0.01', '0', '1', numberText()]));
   for (let count = random.whole(0, 4); count > 0; count--)
     inner += field('Damage_To_Armor_Mod', () => `${random.pick(DAMAGE)}, ${random.pick(ARMORS)}, ${numberText()}`);
@@ -287,7 +326,7 @@ const kinds = [
   [0.08, () => ({ kill: unitAt() })],
   [0.12, (ships, projectiles, owners) => ({ type: random.pick(ships), player: random.pick(owners),
     x: random.number(-3000, 3000), y: 0, heading: 0 })],
-  [0.3, (ships, projectiles, owners) => ({ hit: unitAt(), amount: random.number(0, 600, 0.05, [NaN, -5, 0, Infinity]),
+  [0.23, (ships, projectiles, owners) => ({ hit: unitAt(), amount: random.number(0, 600, 0.05, [NaN, -5, 0, Infinity]),
     damageType: random.pick([...DAMAGE, 'Damage_Normal']), hp: maybe(0.4, () => [unitAt(), random.whole(0, 4)]),
     attacker: maybe(0.7, () => random.pick(owners)), from: maybe(0.6, unitAt),
     proj: maybe(0.5, () => random.pick([...projectiles, 'Missing'])), shields: maybe(0.2, () => random.chance(0.3)),
@@ -306,10 +345,16 @@ const kinds = [
   [0.06, () => ({ tick: true })],
   [0.04, (ships, projectiles, owners, upgrades) => ({ power: cased(random.pick([...FACTIONS, ''])),
     type: random.pick([...ships, ...upgrades]), ability: random.pick([...BOOSTS, '']), disabled: random.chance(0.6),
-    always: random.chance(0.2) })]
+    always: random.chance(0.2) })],
+  // An upgrade taking effect; projectiles' mods running out.
+  [0.04, (ships, projectiles, owners, upgrades) => ({ upgrade: random.pick(upgrades), player: random.pick(owners) })],
+  [0.03, () => ({ expire: true })]
 ];
+// Turns of the units, each of a step's length, only where the case is quiet.
+const turn = () => ({ turn: random.pick([1 / 30, 0.25, 0.5, 1, 3]), times: random.whole(1, 12) });
 // A step taken once the world is set up, its units by their places among the world's.
-function step(ships, projectiles, owners, upgrades) {
+function step(ships, projectiles, owners, upgrades, quiet) {
+  if (quiet && random.chance(0.3)) return turn();
   let roll = random.next();
   for (const [chance, make] of kinds) {
     if (roll < chance) return make(ships, projectiles, owners, upgrades);
@@ -319,7 +364,7 @@ function step(ships, projectiles, owners, upgrades) {
 }
 
 // What a battle's host sends: its teams, players, the map's objects and their owners, and its options.
-export function setupOf(ships, upgrades, projectiles) {
+export function setupOf(ships, upgrades, projectiles, quiet) {
   const teams = Array.from({ length: random.whole(1, 3) }, () => ({
     faction: cased(random.chance(0.03) ? 'Nobody' : random.pick(FACTIONS)),
     mapSide: random.chance(0.2),
@@ -345,11 +390,12 @@ export function setupOf(ships, upgrades, projectiles) {
     upgrades: maybe(0.3, () => Array.from({ length: random.whole(0, 3) }, () => random.pick([...upgrades, 'Missing'])))
   }));
   const owners = [-1, -1, ...ids, ...ids, 42];
+  // Near enough to each other, often, to heal and take capture points.
   const mapObjects = Array.from({ length: random.whole(0, 10) }, (_, mapIndex) => ({
     type: cased(random.chance(0.05) ? 'Missing' : random.pick(ships)),
     player: random.pick(owners),
-    x: random.number(-3000, 3000),
-    y: random.number(-3000, 3000),
+    x: random.number(-1500, 1500),
+    y: random.number(-1500, 1500),
     z: random.pick([0, 0, 50, -20]),
     heading: random.number(-4, 4),
     roll: random.pick([0, 0, 0.1]),
@@ -363,7 +409,7 @@ export function setupOf(ships, upgrades, projectiles) {
     for (const id of ids) bought.push({ bounty: id, type: random.pick(ships) }, { bounty: id, type: random.pick(ships) });
     for (let count = random.whole(1, 4); count > 0; count--) bought.push({ die: unitAt(), attacker: random.pick(ids) });
   }
-  const steps = Array.from({ length: random.whole(0, 20) }, () => step(ships, projectiles, owners, upgrades));
+  const steps = Array.from({ length: random.whole(0, 20) }, () => step(ships, projectiles, owners, upgrades, quiet));
   const afterwards = [...bought, ...steps];
   return {
     seed: random.whole(0, 4294967295),

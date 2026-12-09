@@ -15,6 +15,8 @@ const FIRST_KEY: f64 = 1_000_000.0;
 /// What a projectile's hit puts on a unit.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProjectileMod {
+    /// The projectile type it comes from, by its place in the database's types.
+    pub projectile: usize,
     pub kind: Mod,
     pub value: f64,
     /// How long it lasts, in seconds.
@@ -157,6 +159,7 @@ fn read(database: &Database, projectile: &Object<'_>, key: f64) -> Option<Projec
         })
     };
     Some(ProjectileMod {
+        projectile: projectile.place(),
         kind,
         value,
         duration,

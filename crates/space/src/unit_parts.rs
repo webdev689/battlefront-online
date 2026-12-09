@@ -104,6 +104,8 @@ pub struct Income {
     pub timer: f64,
     /// Whether it pays only in a skirmish (its Activation_Style is `Skirmish_Automatic`).
     pub skirmish: bool,
+    /// What it earns a second with its side's modifiers, as its last turn found it; none before its first.
+    pub rate: Option<f64>,
 }
 
 impl Income {
@@ -115,6 +117,7 @@ impl Income {
             interval: ability.num("Base_Interval_In_Secs").unwrap_or(10.0),
             timer: 0.0,
             skirmish: style.eq_ignore_ascii_case("skirmish_automatic"),
+            rate: None,
         }
     }
 }

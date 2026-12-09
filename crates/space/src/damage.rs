@@ -56,7 +56,7 @@ impl Default for Hit {
 
 /// The share of a unit's shield generators standing (`shieldGenerators`): those alive or that cannot fall, 1 where it
 /// has none.
-fn shield_generators(unit: &Unit) -> f64 {
+pub(crate) fn shield_generators(unit: &Unit) -> f64 {
     let generators = unit.hardpoints.iter().filter(|hardpoint| hardpoint.kind == "HARD_POINT_SHIELD_GENERATOR");
     let (count, up) = generators.fold((0.0, 0.0), |(count, up), hardpoint| {
         (count + 1.0, if hardpoint.alive || !hardpoint.destroyable { up + 1.0 } else { up })

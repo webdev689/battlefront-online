@@ -5,17 +5,46 @@
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
     /// A station of a team with a human player was hit, told at most once in 30 seconds a team (`baseAttacked`).
-    BaseAttacked { unit: u32 },
+    BaseAttacked {
+        unit: u32,
+    },
     /// A station's level fell with its hardpoints (`stationLevelLost`).
-    StationLevelLost { unit: u32, level: f64 },
+    StationLevelLost {
+        unit: u32,
+        level: f64,
+    },
     /// A unit was killed, by a player where one did it (`killed`).
-    Killed { unit: u32, killer: Option<i32> },
+    Killed {
+        unit: u32,
+        killer: Option<i32>,
+    },
     /// A unit left the battle (`died`).
-    Died { unit: u32 },
+    Died {
+        unit: u32,
+    },
     /// A team lost its main station while others stand, the first of them named (`teamDefeated`).
-    TeamDefeated { team: i32, winner: i32 },
+    TeamDefeated {
+        team: i32,
+        winner: i32,
+    },
     /// Only one team stands (`gameover`).
-    GameOver { winner: i32 },
+    GameOver {
+        winner: i32,
+    },
+    /// A healer that mends one unit at a time mended one (`healed`).
+    Healed {
+        unit: u32,
+        by: u32,
+    },
+    /// A capture point went to a player (`captured`), or its holder lost it to nobody (`neutralised`).
+    Captured {
+        pad: u32,
+        player: i32,
+    },
+    Neutralised {
+        pad: u32,
+        player: i32,
+    },
 }
 
 /// One of the map's objects killed, to come back where it stood (`respawns`' rows).

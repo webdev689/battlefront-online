@@ -3,6 +3,8 @@
 
 use indexmap::IndexSet;
 
+use crate::income::IncomeMod;
+
 /// A team (`Team`): its faction, its players, its station and where its reinforcements come in.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Team {
@@ -15,8 +17,10 @@ pub struct Team {
     pub first_station: Option<u32>,
     /// Where its reinforcements may come in, as the setup gives them.
     pub spawn_points: Vec<[f64; 2]>,
-    /// The upgrades its players hold, by name, in the order first given.
+    /// The upgrades its players hold, by name, in the order first given, and what they do to its income, in the
+    /// order given (`incomeMods`).
     pub upgrades: IndexSet<String>,
+    pub income_mods: Vec<IncomeMod>,
     pub defeated: bool,
     /// Its bit among the teams' (`1 << id`, as JavaScript shifts a 32-bit number), none for the neutral team.
     pub bit: i32,
@@ -36,6 +40,7 @@ impl Team {
             first_station: None,
             spawn_points: Vec::new(),
             upgrades: IndexSet::new(),
+            income_mods: Vec::new(),
             defeated: false,
             bit,
             map_side: false,
