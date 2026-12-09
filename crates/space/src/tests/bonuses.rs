@@ -252,6 +252,28 @@ fn a_carried_source_gives_its_host_too_and_stops_with_it() {
 }
 
 #[test]
+fn carried_sources_of_one_type_are_told_apart_by_their_units_and_a_dead_ones_refresh_only_takes_back() {
+    let database = database();
+    let mut world = world(&database);
+    let first = spawn(&mut world, &database, "Frigate", 1);
+    let second = spawn(&mut world, &database, "Frigate", 1);
+    let third = spawn(&mut world, &database, "Frigate", 1);
+    let flagship = database.object_type("Flagship").unwrap();
+    world.bonus_source(&database, &flagship, 1, Some(first), false, true);
+    world.bonus_source(&database, &flagship, 1, Some(second), false, true);
+    assert_eq!(bonus(&world, third), (1.25, 1.5, 150.0, 4));
+    kill(&mut world, first);
+    world.tick_bonuses(&database);
+    for id in [second, third] {
+        assert_eq!(bonus(&world, id), COMMANDED);
+    }
+    kill(&mut world, second);
+    assert!(world.powers.set("Empire", "Flagship", "Command", false));
+    world.refresh_bonuses(&database, flagship.place());
+    assert_eq!(bonus(&world, third), PLAIN);
+}
+
+#[test]
 fn nothing_is_offered_by_a_type_without_sources_or_to_a_player_the_world_lacks() {
     let database = database();
     let mut world = world(&database);

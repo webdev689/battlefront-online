@@ -334,3 +334,15 @@ abilities in play set (hits that do not diminish, the damage a unit takes); a sh
 counted as standing only while alive, which it always is; the world's own check that bounties are on, which the
 bounty book makes again; a neutral killer's bounties, which pay no one, as no player is of the neutral side's team;
 and combat mods' factor asked of none, which is 1.
+
+25,000 random databases and setups through the reference's own `World`'s `bonusSource`, `takeBonuses`, `giveBonus`,
+`refreshBonuses` and `tickBonuses`, made as the second slice's are with combat bonus abilities and sight modifiers on
+ships and upgrades, in every way the reference reads them (each bonus, stacking categories, activation styles,
+Initially_Enabled, the types and categories they apply to and exclude, a faction of their own, a unit unique to its
+type, sources that apply to themselves), then up to 20 steps among which sources are offered, held by units there and
+not, as aliases and carried, story powers are switched and the step's turn for bonuses is taken. Each unit's combat
+modifiers, their count and each kind's sum, and each holder with its hosts and the live units it gave to: 22,241,801
+checks, no difference. Each of 53 changes to the port was caught: 47 by the comparison (39 by its quick run), and six
+more by the crate's tests alone, as few random cases reach them or none: a unit made, or a story power switched, while a
+holder's unit lies dead and the step has yet to forget it; a story power looked up by the faction a bonus reaches rather
+than its giver's; two units carrying one type's sources told apart; and a holder whose unit died keeping what it gave.
