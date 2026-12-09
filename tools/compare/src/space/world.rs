@@ -6,6 +6,7 @@
 //! bonuses, the random stream's draws and its state.
 
 mod check;
+mod fire;
 mod moves;
 mod play;
 mod sight;
@@ -137,18 +138,19 @@ struct After {
     held: Vec<Held>,
     looks: Vec<sight::Looked>,
     scans: Vec<sight::Scanned>,
+    fires: Vec<fire::Fired>,
 }
 
 /// The steps taken once the world is set up, as the reference took them.
 fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
     let mut after = After::default();
-    let After { made, uses, held, looks, scans } = &mut after;
+    let After { made, uses, held, looks, scans, fires } = &mut after;
     for (index, step) in list(steps).iter().enumerate() {
         let at =
             |world: &World, key: &str| given(&step[key]).and_then(|at| world.units.get(whole(at))).map(|unit| unit.id);
         // A player the world has: the reference finds none by another number.
         let player = |world: &World, key: &str| given(&step[key]).map(integer).filter(|&id| world.player(id).is_some());
-        if moves::take(world, step) || sight::take(database, world, step, looks) {
+        if moves::take(world, step) || sight::take(database, world, step, looks) || fire::take(world, step) {
         } else if let Some(kill) = given(&step["kill"]) {
             if let Some(unit) = world.units.get_mut(whole(kill)) {
                 unit.dead = true;
@@ -237,6 +239,7 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
         }
         play::record(world, index, held);
         sight::record(world, index, step, scans);
+        fire::record(world, index, step, fires);
     }
     after
 }
@@ -312,7 +315,8 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         };
         world.priority_sets = priority_sets;
         world.fog_lifted = integer(&case["setup"]["fogLifted"]);
-        let After { made, uses, held, looks, scans } = afterwards(&database, &mut world, &case["setup"]["afterwards"]);
+        let After { made, uses, held, looks, scans, fires } =
+            afterwards(&database, &mut world, &case["setup"]["afterwards"]);
         check.text("refused", "false", &answer["refused"]);
         let made: Vec<String> = made.iter().map(|id| optional(*id)).collect();
         let reference: Vec<String> = list(&answer["made"]).iter().map(|id| optional(id.as_u64())).collect();
@@ -324,12 +328,15 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         play::held(&mut check, &held, &answer["held"]);
         sight::looks(&mut check, &looks, &answer["looks"]);
         sight::scans(&mut check, &scans, &answer["scans"]);
+        fire::fires(&mut check, &fires, &answer["fires"]);
+        fire::shots(&mut check, &database, &world, &answer["shots"]);
         let units = list(&answer["units"]);
         check.number("units", world.units.len() as f64, &Value::from(units.len()));
         for (port, reference) in world.units.iter().zip(units) {
             unit(&mut check, &database, port, reference);
             sight::unit(&mut check, port, reference);
             moves::unit(&mut check, &world, port, reference);
+            fire::unit(&mut check, port, reference);
         }
         let players = list(&answer["players"]);
         check.number("players", world.players.len() as f64, &Value::from(players.len()));

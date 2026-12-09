@@ -1,10 +1,10 @@
 //! Using a space unit's abilities (`abilities.js`'s `useAbility`, `recharge`, `retarget`, `start` and `stop`): the
 //! checks before one starts, and what each kind does as it starts and stops. A squadron's abilities, moving into
 //! reach to use one, a nebula's and an ion storm's hold on abilities and an ion stun's on a defence come with
-//! squadrons, orders and fields. The kinds that fire projectiles or bombs (`CLUSTER_BOMB`, `ION_CANNON_SHOT`,
-//! `LUCKY_SHOT` and a blast of a projectile on its owner), set off a spec's swarm or deploy a squadron come with
-//! projectiles and squadrons: until then they start and do nothing more. Its sounds, animations and effects are the
-//! client's.
+//! squadrons, orders and fields. The kinds that drop bombs or blast a projectile on their owner (`CLUSTER_BOMB` and
+//! the kinds with no handler of their own), set off a spec's swarm or deploy a squadron come with shots' flight and
+//! squadrons: until then they start and do nothing more. A squadron's lucky shot is its leader's alone, with
+//! squadrons. Its sounds, animations and effects are the client's.
 
 use tactical::{Mod, swapped};
 use xml::Database;
@@ -12,6 +12,7 @@ use xml::Database;
 use crate::abilities::{Ability, Target};
 use crate::events::{Event, Reveal};
 use crate::hardpoint::Hardpoint;
+use crate::launch::{Firing, Gun};
 use crate::numbers::{or_zero, truthy};
 use crate::status::{Status, StatusSource, definitions};
 use crate::unit::Unit;
@@ -318,7 +319,8 @@ impl World {
     /// What an ability's kind does as it starts: a reveal shows its point to the team; a weakening and a focus of
     /// fire put their statuses on the enemies about the point and on the target, a focus of fire then recharging;
     /// a corruption drains the target's shields; buzz droids go to the nearest enemy a shot can hit about the point;
-    /// a beam's and a super laser's owner is set on its target.
+    /// an ion cannon shot and a lucky shot launch their projectile from the unit at the target, a lucky shot's damage
+    /// multiplied by its own multiplier; a beam's and a super laser's owner is set on its target.
     fn act(
         &mut self,
         database: &Database,
@@ -409,6 +411,18 @@ impl World {
                 if let Some(victim) = victim {
                     self.add_status(database, victim, status);
                 }
+            }
+            "ION_CANNON_SHOT" | "LUCKY_SHOT" => {
+                let projectile = database.object_type(definition.node.val("Projectile_Types_Override").unwrap_or(""));
+                let Some((projectile, aimed)) = projectile.zip(aimed.and_then(|aimed| self.place_of(aimed))) else {
+                    return;
+                };
+                let unit = &self.units[place];
+                let lucky = definition.kind == "LUCKY_SHOT";
+                let named = definition.mods.iter().find(|(name, _)| name == "CAUSE_DAMAGE_MULTIPLIER");
+                let mult = if lucky { named.map_or(1.0, |&(_, mult)| mult) } else { 0.0 };
+                let firing = Firing { mult, ..Firing::new(Gun::Ability, [unit.x, unit.y, unit.z]) };
+                self.launch(database, &projectile, place, aimed, firing);
             }
             "SUPER_LASER" | "TRACTOR_BEAM" | "ENERGY_WEAPON" | "LEECH_SHIELDS" => self.units[place].target = aimed,
             _ => {}

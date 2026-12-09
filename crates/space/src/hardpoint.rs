@@ -59,6 +59,40 @@ pub struct Hardpoint {
     /// with their slice.
     pub facing: f64,
     pub fire_yaw: f64,
+    /// Where it sits on its unit, forward, left and up (`local`): at the centre until models come with their slice.
+    pub local: [f64; 3],
+    /// The unit it aims at, and the hardpoint of that unit, by number and place (`target`, `targetHp`).
+    pub target: Option<u32>,
+    pub target_hardpoint: Option<(u32, usize)>,
+    /// The unit it fires at only, where it fires only where set (`manual`), and the player who set it there
+    /// (`manualBy`), by number: commands, and a player's wait to set another, come with their slice.
+    pub manual: Option<u32>,
+    pub manual_by: Option<i32>,
+    /// When it fires at will, as first needed (`rules`), and when it next looks for a target of its own (`lookAt`).
+    pub rules: Option<FireRules>,
+    pub look_at: Option<f64>,
+}
+
+/// When a hardpoint fires at will (`rules`): whether only where a player sets it, and whether at what it meets while
+/// its unit is idle, and while it attacks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FireRules {
+    pub manual: bool,
+    pub idle: bool,
+    pub busy: bool,
+}
+
+impl FireRules {
+    /// A hardpoint definition's (`Requires_Manual_Target_Assignment`, `Allow_Opportunity_Fire_When_Idle`,
+    /// `Allow_Opportunity_Fire_When_Targeting`).
+    #[must_use]
+    pub fn of(definition: &Object<'_>) -> Self {
+        Self {
+            manual: definition.bool("Requires_Manual_Target_Assignment").unwrap_or(false),
+            idle: definition.bool("Allow_Opportunity_Fire_When_Idle").unwrap_or(true),
+            busy: definition.bool("Allow_Opportunity_Fire_When_Targeting").unwrap_or(true),
+        }
+    }
 }
 
 impl Hardpoint {
@@ -124,6 +158,13 @@ impl Hardpoint {
             random_between_bones: definition.bool("Randomize_Between_Fire_Bones").unwrap_or(true),
             facing: 0.0,
             fire_yaw: 0.0,
+            local: [0.0; 3],
+            target: None,
+            target_hardpoint: None,
+            manual: None,
+            manual_by: None,
+            rules: None,
+            look_at: None,
         }
     }
 

@@ -213,6 +213,14 @@ pub struct Unit {
     pub flown_through: bool,
     pub path_extent: Option<paths::Extent>,
     pub path_offset: Option<[f64; 2]>,
+    /// Where it stood as each of the last two steps began, the latest first, which leading it reads; none before its
+    /// first turn (`l1`, `l2`).
+    pub history: Option<[[f64; 3]; 2]>,
+    /// Whether its player holds its fire (`holdFire`); the hardpoint its attack aims at, by its unit's number and its
+    /// place (`orderHp`); and the way its own weapon last aimed (`aim`).
+    pub hold_fire: bool,
+    pub order_hardpoint: Option<(u32, usize)>,
+    pub aim: Option<f64>,
 }
 
 impl Unit {
@@ -368,6 +376,10 @@ impl Unit {
             flown_through: is_field_type(kind) || (!is_mobile && !behaves("SPACE_OBSTACLE")),
             path_extent: None,
             path_offset: None,
+            history: None,
+            hold_fire: false,
+            order_hardpoint: None,
+            aim: None,
         };
         let ring = number_or(kind, "Select_Box_Scale", 0.0);
         let scale_factor = number_or(kind, "Scale_Factor", 1.0);

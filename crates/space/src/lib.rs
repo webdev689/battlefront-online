@@ -14,10 +14,12 @@ mod events;
 mod fighter_decide;
 mod fighter_flight;
 mod hardpoint;
+mod hardpoint_aim;
 mod heal;
 mod hit_grid;
 mod income;
 mod kill;
+mod launch;
 mod moving;
 mod numbers;
 mod orders;
@@ -34,6 +36,7 @@ mod unit;
 mod unit_grid;
 mod unit_parts;
 mod unit_type;
+mod weapons;
 mod world;
 mod world_paths;
 
@@ -46,9 +49,11 @@ pub use fighter_decide::{Decision, Direct, Fighter, Fire, Route, SideErrors, Squ
 pub use fighter_flight::{
     Airspace, Course, Flight, Obstacle, PROBE_CELL, ProbeGrid, fly_toward, move_fighter, wrap_angle,
 };
-pub use hardpoint::Hardpoint;
+pub use hardpoint::{FireRules, Hardpoint};
+pub use hardpoint_aim::{Arc, bears_from, can_bear, hardpoint_place, nearest_hardpoint, pick_hardpoint, place_on_unit};
 pub use hit_grid::{Found, HitGrid, Hitter};
 pub use income::{IncomeMod, IncomeModAbility};
+pub use launch::Shot;
 pub use orders::{Order, OrderKind};
 pub use scan::ScanAhead;
 pub use setup::{MapObject, PlayerEntry, Setup, TeamSetup};

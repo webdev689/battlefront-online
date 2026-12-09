@@ -1,7 +1,7 @@
-//! A unit's own turn in the step (`sim.js`'s `updateSome` and `updateUnit`), short of firing: its abilities in play,
-//! its energy and shields coming back, its hull drawn to its hardpoints, its heals, income and capture point, the
-//! sound it makes flying by, its scan and a ship's movement; with the fading of who hurt it (`decayAttackers`) and the end of
-//! projectiles' mods (`updateEnd`).
+//! A unit's own turn in the step (`sim.js`'s `updateSome` and `updateUnit`): its abilities in play, its energy and
+//! shields coming back, its hull drawn to its hardpoints, its heals, income and capture point, the sound it makes
+//! flying by, its scan, a ship's movement and its firing; with the fading of who hurt it (`decayAttackers`), the last
+//! places it was at (`shiftHistory`) and the end of projectiles' mods (`updateEnd`).
 
 use xml::{Database, Object};
 
@@ -23,8 +23,9 @@ fn ambient_delay(kind: &Object<'_>, random: &mut game::Random) -> f64 {
 }
 
 impl World {
-    /// Every live unit's turn of a step of `dt` seconds, in order (`updateSome`): who hurt it fades where due, then
-    /// [`World::update_unit`]. Hyperspace and retreats come with their slices.
+    /// Every live unit's turn of a step of `dt` seconds, in order (`updateSome`): who hurt it fades where due, all but
+    /// a fighter keep where they were at their last two turns, then [`World::update_unit`]. Hyperspace and retreats
+    /// come with their slices.
     pub fn update_units(&mut self, database: &Database, dt: f64) {
         let mut place = 0;
         while place < self.units.len() {
@@ -33,19 +34,27 @@ impl World {
                 if unit.hurt_by_next.is_some_and(|next| self.time >= next) {
                     self.decay_attackers(database, place);
                 }
+                // `shiftHistory`: a fighter's moves shift its own, in their slice.
+                let unit = &mut self.units[place];
+                let now = [unit.x, unit.y, unit.z];
+                let [last, _] = *unit.history.get_or_insert([now, [f64::NAN; 3]]);
+                if !unit.is_fighter {
+                    unit.history = Some([now, last]);
+                }
                 self.update_unit(database, place, dt);
             }
             place += 1;
         }
     }
 
-    /// A unit's own turn (`updateUnit`), short of firing: its abilities and statuses take their turn
-    /// ([`World::tick_abilities`]), and where it lives on, its energy refills and its shields recharge, paying in
-    /// energy, by its intervals; its hull is held to its hardpoints; its heals, income and capture point take their
-    /// turns; one that flies by draws when it may next be heard; one of a player that fires counts down to its next
-    /// scan, which draws the scan after, and scans ([`World::scan`]); and a ship of a player moves
-    /// ([`World::update_ship`]). Swarms, building, the units a station keeps, fields, ion storms and stuns, fighters'
-    /// flight, firing and scripts' holding units still come with their slices.
+    /// A unit's own turn (`updateUnit`): its abilities and statuses take their turn ([`World::tick_abilities`]), and
+    /// where it lives on, its energy refills and its shields recharge, paying in energy, by its intervals; its hull is
+    /// held to its hardpoints; its heals, income and capture point take their turns; one that flies by draws when it
+    /// may next be heard; one of a player that fires counts down to its next scan, which draws the scan after, and
+    /// scans ([`World::scan`]); a ship of a player moves ([`World::update_ship`]); and one of a player, a fighter
+    /// aside, fires ([`World::update_weapons`], [`World::update_turret`]). Swarms, building, the units a station keeps,
+    /// fields, ion storms and stuns, fighters' flight and firing and scripts' holding units still come with their
+    /// slices.
     pub fn update_unit(&mut self, database: &Database, place: usize, dt: f64) {
         let unit = &self.units[place];
         if !unit.abilities.is_empty() || !unit.statuses.is_empty() || !unit.passives.is_empty() {
@@ -90,8 +99,15 @@ impl World {
             }
         }
         let unit = &self.units[place];
-        if unit.is_mobile && !unit.is_fighter {
+        if unit.is_fighter {
+            return;
+        }
+        if unit.is_mobile {
             self.update_ship(database, place, dt);
+        }
+        self.update_weapons(database, place, dt);
+        if self.units[place].weapon.is_some() {
+            self.update_turret(database, place, dt);
         }
     }
 
