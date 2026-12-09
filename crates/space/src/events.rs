@@ -1,0 +1,36 @@
+//! What happens in a space battle that the room tells its scripts and clients (`sim.js`'s `onEvent`), and the map's
+//! objects waiting to come back.
+
+/// Something that happened in a battle, as the reference names it to `onEvent`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Event {
+    /// A station of a team with a human player was hit, told at most once in 30 seconds a team (`baseAttacked`).
+    BaseAttacked { unit: u32 },
+    /// A station's level fell with its hardpoints (`stationLevelLost`).
+    StationLevelLost { unit: u32, level: f64 },
+    /// A unit was killed, by a player where one did it (`killed`).
+    Killed { unit: u32, killer: Option<i32> },
+    /// A unit left the battle (`died`).
+    Died { unit: u32 },
+    /// A team lost its main station while others stand, the first of them named (`teamDefeated`).
+    TeamDefeated { team: i32, winner: i32 },
+    /// Only one team stands (`gameover`).
+    GameOver { winner: i32 },
+}
+
+/// One of the map's objects killed, to come back where it stood (`respawns`' rows).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Respawn {
+    /// When, and of what type by its place.
+    pub at: f64,
+    pub kind: usize,
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub heading: f64,
+    pub map_index: usize,
+    /// Its owner's number: the neutral side's where it was a capture point.
+    pub owner: i32,
+    /// The unit it was.
+    pub old: u32,
+}

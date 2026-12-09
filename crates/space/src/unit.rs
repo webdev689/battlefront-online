@@ -4,7 +4,7 @@
 //! offers and the income modifiers it gives come with their slices.
 
 use game::{Random, RuleMode, UnitNames};
-use tactical::starting_weapon;
+use tactical::{CombatMods, Mod, starting_weapon};
 use xml::{Database, Object};
 
 use crate::abilities::{abilities, automatic_abilities};
@@ -12,7 +12,8 @@ use crate::hardpoint::Hardpoint;
 use crate::numbers::{STEPS_PER_SECOND, truthy};
 use crate::sides::{Adjust, Player};
 use crate::unit_parts::{
-    AbilityState, Bonus, Capture, Energy, Garrison, Heal, Income, Weapon, attach_abilities, weapons,
+    AbilityState, Bonus, Capture, Energy, Garrison, Heal, Hurt, Income, ModSource, Mods, Weapon, attach_abilities,
+    weapons,
 };
 use crate::unit_type::{
     build_list_for, is_build_pad_type, number_or, size_class, space_hull_health, space_pop, text_or,
@@ -130,8 +131,30 @@ pub struct Unit {
     pub abilities: Vec<AbilityState>,
     pub passives: Vec<AbilityState>,
     pub bonus: Bonus,
+    /// What its abilities and statuses scale, and the combat modifiers it holds.
+    pub mods: Mods,
+    pub combat_mods: CombatMods<ModSource>,
     /// Its place among the map's objects, where the map placed it.
     pub map_index: Option<usize>,
+    /// Seconds until its shields come back after falling, 0 while they are up.
+    pub shield_down_timer: f64,
+    /// When it last took a normal hit, which diminishes the next (`lastNormalHit`).
+    pub last_normal_hit: Option<f64>,
+    /// The damage it was taking when last hit, by the second, which fades by a factor of e every 2 seconds.
+    pub loss_rate: f64,
+    pub loss_at: f64,
+    /// Who has hurt it, in the order first hurt, and when the step next fades their records (`hurtByNext`).
+    pub hurt_by: Vec<Hurt>,
+    pub hurt_by_next: Option<f64>,
+    /// When it was last hit, for the room's clients.
+    pub last_hit_time: f64,
+    /// What scripts make of it: whether damage passes it by, whether it is out of the battle for now, and whether it
+    /// cannot die.
+    pub invulnerable: bool,
+    pub limbo: bool,
+    pub cannot_die: bool,
+    /// A station's level as its fallen hardpoints last left it (`stationLevel`), none until one falls.
+    pub station_level: Option<f64>,
 }
 
 impl Unit {
@@ -241,7 +264,20 @@ impl Unit {
             abilities: Vec::new(),
             passives: Vec::new(),
             bonus: Bonus::default(),
+            mods: Mods::default(),
+            combat_mods: CombatMods::new(),
             map_index: None,
+            shield_down_timer: 0.0,
+            last_normal_hit: None,
+            loss_rate: 0.0,
+            loss_at: 0.0,
+            hurt_by: Vec::new(),
+            hurt_by_next: None,
+            last_hit_time: -100.0,
+            invulnerable: false,
+            limbo: false,
+            cannot_die: false,
+            station_level: None,
         };
         let ring = number_or(kind, "Select_Box_Scale", 0.0);
         let scale_factor = number_or(kind, "Scale_Factor", 1.0);
@@ -336,12 +372,26 @@ impl Unit {
         self.weapons.as_ref()?.get(self.weapon?)?.as_ref()
     }
 
-    /// Takes its player's adjustment to its health and shields (`applyBonuses`, where it holds no combat modifiers):
-    /// a change in the health adjustment scales its hull and hardpoints alike.
+    /// Takes its combat modifiers and its player's adjustment (`applyBonuses`): a change in the health adjustment
+    /// scales its hull and hardpoints alike, and a change in a modifier scales its health, shields, energy, sight or
+    /// reach by the change.
     pub fn apply_bonuses(&mut self, kind: &Object<'_>, adjust: Option<Adjust>) {
-        let bonus = Bonus::default();
+        let factor = |kind: Mod| if self.combat_mods.is_empty() { 1.0 } else { self.combat_mods.factor(kind, None) };
+        let old = self.bonus;
         let health_adjust = adjust.map_or(1.0, |adjust| adjust.health);
-        let was = if truthy(self.bonus.health_adjust) { self.bonus.health_adjust } else { 1.0 };
+        let bonus = Bonus {
+            damage: factor(Mod::Damage),
+            defense: 2.0 - factor(Mod::Defense),
+            speed: factor(Mod::Speed),
+            health: factor(Mod::Health),
+            shield: factor(Mod::Shield),
+            energy: factor(Mod::Energy),
+            range: factor(Mod::Range),
+            health_adjust,
+            fire_rate: factor(Mod::FireRate),
+            sight: factor(Mod::Sight),
+        };
+        let was = if truthy(old.health_adjust) { old.health_adjust } else { 1.0 };
         if health_adjust != was {
             let ratio = health_adjust / was;
             self.max_health *= ratio;
@@ -351,6 +401,9 @@ impl Unit {
                 hardpoint.health *= ratio;
             }
         }
+        if bonus.health != old.health {
+            self.rescale_health(bonus.health / old.health);
+        }
         let old_max = self.max_shield;
         let shield_adjust = adjust.map_or(1.0, |adjust| adjust.shield);
         self.max_shield = number_or(kind, "Shield_Points", 0.0) * bonus.shield * shield_adjust;
@@ -359,7 +412,57 @@ impl Unit {
         } else if self.shield > self.max_shield {
             self.shield = self.max_shield;
         }
-        self.bonus = Bonus { health_adjust, ..bonus };
+        if let Some(energy) = &mut self.energy
+            && bonus.energy != old.energy
+        {
+            let cap = energy.cap * (bonus.energy / old.energy);
+            if cap > energy.cap {
+                energy.value += cap - energy.cap;
+            }
+            energy.cap = cap;
+            if energy.value > cap {
+                energy.value = cap;
+            }
+        }
+        if bonus.sight != old.sight {
+            self.reveal_range *= bonus.sight / old.sight;
+        }
+        if bonus.range != old.range {
+            let ratio = bonus.range / old.range;
+            self.attack_range *= ratio;
+            for hardpoint in &mut self.hardpoints {
+                hardpoint.range *= ratio;
+            }
+            for weapon in self.weapons.iter_mut().flatten().flatten() {
+                weapon.range *= ratio;
+            }
+            self.max_range *= ratio;
+            self.engage_range *= ratio;
+        }
+        self.bonus = bonus;
+    }
+
+    /// Scales its health and its hardpoints' by a change in its health modifier (`rescaleHealth`): raised, it gains
+    /// what its limit gains, and its live hardpoints the same share; lowered, each is held to its new limit.
+    fn rescale_health(&mut self, ratio: f64) {
+        let raise = ratio > 1.0;
+        let next = self.max_health * ratio;
+        for hardpoint in &mut self.hardpoints {
+            hardpoint.max_health *= ratio;
+            if raise {
+                if hardpoint.health > 0.0 && hardpoint.destroyable {
+                    hardpoint.health = js::min(hardpoint.health * ratio, hardpoint.max_health);
+                }
+            } else if hardpoint.health > hardpoint.max_health {
+                hardpoint.health = hardpoint.max_health;
+            }
+        }
+        if raise {
+            self.health = js::min(next, js::max(0.0, self.health + next - self.max_health));
+        } else if self.health > next {
+            self.health = next;
+        }
+        self.max_health = next;
     }
 }
 

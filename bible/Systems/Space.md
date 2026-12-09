@@ -1,8 +1,8 @@
 # Space
 
 Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
-decisions and flight, units' abilities as their types give them, and the world's first slice: its sides and the units
-made from their types ([[Architecture]], The battle's objects).
+decisions and flight, units' abilities as their types give them, and the world's first two slices: its sides and the
+units made from their types, then damage and kills ([[Architecture]], The battle's objects).
 
 ## The hit grid
 
@@ -143,6 +143,53 @@ until then it is as the reference makes a unit without a model. The bonus source
 bonuses, the income modifiers' effects with building, and map markers, fields, superweapons, saved battles and units
 jumping in with their slices.
 
+## The world: damage and kills
+
+`damage` is `sim.js`'s `damage` and `applyDamage`, `kill` its `kill`, with `removeUnit`, `collectBounty`,
+`respawnLater` and `checkVictory`, and `respawn_due` its `respawnDue`. A `Hit` says what a hit is: its damage type,
+the hardpoint struck, the player whose fire it is, the unit that fired it and its projectile, whether it may strike the
+shields and the hull, and whether a script deals it.
+
+- **What a hit is worth.** A dead unit, one out of the battle (`limbo`) and an invulnerable one that no script hits
+  take nothing. A normal hit from a unit whose hits diminish is worth what Diminishing_Firepower gives for the seconds
+  since the target's last such hit ([[Tactical]]); then the target's damage taken and defense scale it. A projectile's
+  combat mod is set on the target ([[Tactical]], its projectile mods) and its bonuses worked out again
+  (`applyBonuses`), and the attacker's damage adjustment scales a hit on another player's unit. A hit worth 0 or less
+  ends there.
+- **What it leaves.** The rate the unit is losing health, fading by e^(-t/2); who hurt it, where the unit that fired
+  lives, fading by e^(-t/6), all forgotten once more than 12 are kept; when the step next fades them, every 150 steps
+  at a phase by the unit's number; and when it was hit. A team with a human player hears that its station is under
+  attack, once in 30 seconds.
+- **Shields** take it first where it may strike them, by its damage type against their armour (Damage_To_Armor_Mod).
+  Emptied, they are down for Depleted_Shield_Disable_Time (5 seconds); a hit while they are down holds them down
+  Depleted_Shield_Damage_Increment longer (0.25 seconds, in whole steps), to that time at most. What passes them goes
+  on as it was before their armour.
+- **Energy.** A projectile with Projectile_Does_Energy_Damage drains a powered unit's energy next.
+- **The hull** takes the rest, by its damage type against the hull's armour, or the hardpoint struck does where the
+  first of its collision mesh can fall. A unit dies at 0 health, or with the last of its hardpoints that can fall
+  where its type says it falls with them. A hardpoint falling (`destroyHardpoint`) takes the shields down with the
+  last shield generator, and a station's level with its share of its hardpoints (`stationLevel`).
+- **A kill.** A unit that cannot die keeps 1 health at least. Otherwise it is dead, its map object gone and kept to
+  come back after Tactical_Respawn_Time_In_Secs, a capture point the neutral side's. Its survivors are made around it
+  ([[Tactical]], `survivorPicks`), each at an angle drawn, its hit radius (or 20) and 20 more away; its hardpoints
+  die; its wreck's type is drawn from its Death_Clone pairs for normal damage, and a wreck that spins away draws
+  whether it does. Its owner's loss and its killer's kill are counted, the bounties it earns are paid ([[Tactical]],
+  bounties) times each player's credit adjustment, within their credit cap, and outside a campaign a team whose main
+  station falls is beaten, the one left standing winning (`checkVictory`). Then population is counted again.
+- **Coming back** (`respawnDue`): each map object whose time has come is made again where it stood, its owner's, or the
+  neutral side's where its owner's team is beaten, and takes its place among the map's objects.
+
+What the reference tells its page (`onEvent`) the world keeps as `Event`s, in order: a base attacked, a station's
+level lost, a unit killed and died, a team beaten and the battle won.
+
+A unit's cover while it jumps or retreats, the defense a reinforcement lacks as it arrives, an ion storm's hold on
+shields, the abilities a hit turns off (a defend ability when shields fall), a status a hit puts on (engines off
+when its power is drained), Space Battlefront's hook on hits, and a squadron's and a pad's part in a kill come with
+their slices, as do the mods that stop a unit's hits diminishing or change the damage it takes, which abilities set.
+The hull's share against its hardpoints (`pullPools`) and the fading of who hurt a unit (`decayAttackers`) come with
+the step. Hits' and kills' effects, sounds, alarms and voices, a shield's flash and where it was struck, the radar's
+mark, the parts a model shows damaged, the wreck and the music's sense of battle are the client's.
+
 Claude's calls, for the owner to change:
 
 - A unit whose centre or reach is not a number is filed nowhere. The reference counts it nowhere, then files it in
@@ -182,6 +229,13 @@ Claude's calls, for the owner to change:
 - A unit's pitch and its spawn delay start as 0 and none, where the reference leaves them unset and reads unset as 0;
   a player's population room starts at 0, where the reference leaves it unset until counted, as it never counts the
   neutral side's.
+- A hit names the hardpoint struck by its unit's number and its place on it, and its attacker by player number, where
+  the reference passes the objects. The unit the reference last saw attack a unit (`lastAttacker`) and the time of
+  the last hit by a player (`lastCombat`) are not kept: nothing reads them.
+- The keys of the mods projectiles put on are counted by each world, where the reference counts them across every
+  battle on the page; only their order is read, which is the same.
+- A unit never hit diminishingly has no time of its last such hit, where the reference keeps -1; both read it as long
+  ago.
 
 ## Checked
 
@@ -230,3 +284,13 @@ reaches them: the craft scale, 1 in every battle until Space Battlefront; a buil
 past 31; and a map object's height not a number. The three missed cannot change a result: trimming again two values the
 reader has already trimmed, and holding to 180° the half of a cone whose width is held to 360°. The comparison is kept
 in `tools/compare` (`space-world`).
+
+25,000 random databases and setups through the reference's own `World`'s `damage`, `kill` and `respawnDue`, made as
+the first slice's are with constants for diminishing firepower, depleted shields, armour and bounties added, then up
+to 16 steps, in some cases after bounties bought and kills by players: hits of every damage type on units and their
+hardpoints, worth 0, less, not a number and without end, by players and units there and not, by projectiles that
+diminish, drain energy and put on combat mods, held off the shields or the hull, dealt by scripts; kills by players,
+the neutral side and nobody; units invulnerable, out of the battle and that cannot die; time passing, map objects
+coming back, bounties bought and turned off. Each unit with what hits left on it, each player's credits, bounty and
+counts, the world's events, the map objects waiting and gone, the winner, the alerts and the random stream:
+18,791,364 checks, no difference.

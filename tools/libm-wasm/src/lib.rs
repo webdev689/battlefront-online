@@ -21,3 +21,8 @@ pub extern "C" fn atan2(y: f64, x: f64) -> f64 {
 pub extern "C" fn acos(x: f64) -> f64 {
     libm::acos(x)
 }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn exp(x: f64) -> f64 {
+    libm::exp(x)
+}
