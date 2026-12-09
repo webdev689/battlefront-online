@@ -70,7 +70,11 @@ pub fn squads(check: &mut Check<'_>, database: &Database, world: &World, referen
         match port.replenish {
             Some(replenish) => {
                 check.number("squad replenish leader", f64::from(replenish.leader), &reference["replenish"]["leader"]);
-                check.numbers("squad replenish", &[replenish.every, replenish.timer], &reference["replenish"]["numbers"]);
+                check.numbers(
+                    "squad replenish",
+                    &[replenish.every, replenish.timer],
+                    &reference["replenish"]["numbers"],
+                );
             }
             None => check.text("squad replenish", "null", &reference["replenish"]),
         }

@@ -25,9 +25,9 @@ pub struct ScanAhead {
 
 impl ScanAhead {
     /// Gathers, for each unit due to scan in a step of `dt` seconds (live, of a player, with weapons or in a squadron,
-    /// not a fighter, its scan's timer running out), the units it may list as the unit grid filed them: live, of a player, a target, of
-    /// another team, seen by its team and within its reach and 250 more on the plane, in their order. None past 32,768
-    /// units, and at most 32,768 scans.
+    /// not a fighter, its scan's timer running out), the units it may list as the unit grid filed them: live, of a
+    /// player, a target, of another team, seen by its team and within its reach and 250 more on the plane, in their
+    /// order. None past 32,768 units, and at most 32,768 scans.
     #[must_use]
     pub fn gather(world: &World, grid: &UnitGrid, dt: f64) -> Self {
         let units = &world.units;
@@ -84,9 +84,9 @@ impl Unit {
 
 impl World {
     /// What the step does for its units' turns as it begins (`updateBegin`), as far as ported: its launches are counted
-    /// from none, the live units are filed by cell, the enemies of the scans due are gathered, what waits and is due happens, the places abilities
-    /// revealed whose time is up go, and the units that stand in ships' way are filed for the path finder
-    /// ([`World::file_solids`]).
+    /// from none, the live units are filed by cell, the enemies of the scans due are gathered, what waits and is due
+    /// happens, the places abilities revealed whose time is up go, and the units that stand in ships' way are filed
+    /// for the path finder ([`World::file_solids`]).
     pub fn begin_turns(&mut self, database: &Database, dt: f64) {
         self.launches = 0;
         self.file_units();
@@ -125,16 +125,15 @@ impl World {
         }
     }
 
-    /// The unit an attack order is on where it lives (`resolveTarget`: a squadron's first fighter), and whether what
-    /// the order names is a friend: of a player on the unit's team (`befriended`).
+    /// The unit an attack order is on where it lives (`resolveTarget`: a live squadron's first fighter, even one
+    /// dead), and whether it is a friend (`befriended`): live, of a player on the unit's team.
     pub(crate) fn ordered_target(&self, place: usize) -> Option<(usize, bool)> {
         let order = self.units[place].order;
         let id = order.target.filter(|_| order.kind == OrderKind::Attack)?;
         let target = self.resolve_target(id)?;
         let (own, _) = self.team_and_bit(self.units[place].player);
-        let other = self.units[target].player;
-        let ordered = self.squad(id).map_or(other, |squad| squad.player);
-        Some((target, ordered >= 0 && self.team_and_bit(ordered).0 == own))
+        let other = &self.units[target];
+        Some((target, !other.dead && other.player >= 0 && self.team_and_bit(other.player).0 == own))
     }
 
     /// A unit's scan (`scan`). A unit of a team held calm lists no enemies and targets only what it is ordered to

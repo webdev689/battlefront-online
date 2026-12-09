@@ -133,7 +133,8 @@ impl World {
             .is_none_or(|wing| self.squad(wing.squad).is_some_and(|squad| squad.fighters.first() == Some(&unit.id)))
     }
 
-    /// The unit a target stands for (`resolveTarget`): a live unit itself, a live squadron its first fighter.
+    /// The unit a target stands for (`resolveTarget`): a live unit itself, a live squadron its first fighter, alive
+    /// or not.
     #[must_use]
     pub fn resolve_target(&self, id: u32) -> Option<usize> {
         if let Some(place) = self.place_of(id) {

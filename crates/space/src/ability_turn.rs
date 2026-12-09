@@ -157,8 +157,8 @@ impl World {
     /// What an ability in play does this step by its kind, `held` the place of the unit it is set on: a barrage fires
     /// at its point; a blast fires once charged, readying the unit's guns; a tractor beam holds its target and a
     /// shield leech drains it while in reach, and end once not; a laser defence shoots a shot down each time it is
-    /// ready; a squadron's leader's lure draws the enemy squadrons about it each second; a sensor jammer jams the moving enemies about it; an interdiction holds them. Whether
-    /// it goes on to run out.
+    /// ready; a squadron's leader's lure draws the enemy squadrons about it each second; a sensor jammer jams the
+    /// moving enemies about it; an interdiction holds them. Whether it goes on to run out.
     fn act_in_play(
         &mut self,
         database: &Database,
@@ -312,11 +312,13 @@ impl World {
         let shot = self.projectiles.iter().find(|shot| {
             let row = &self.shots[shot.row];
             let away = [row.x - at[0], row.y - at[1], or_zero(row.z) - at[2]];
+            // A shot whose place is NaN is not out of reach: the reference passes over only one farther away.
+            let distance = away[0] * away[0] + away[1] * away[1] + away[2] * away[2];
             let projectile = database.types.at(shot.projectile);
             let category =
                 || projectile.map(|kind| kind.str("Projectile_Category").trim().to_uppercase()).unwrap_or_default();
             !row.dead
-                && away[0] * away[0] + away[1] * away[1] + away[2] * away[2] <= reach * reach
+                && (distance.is_nan() || distance <= reach * reach)
                 && self.player(shot.owner).is_some_and(|owner| Some(owner.team) != team)
                 && (if kinds.is_empty() { shot.missile } else { kinds.contains(&category()) })
                 && or_zero(row.flown) > least

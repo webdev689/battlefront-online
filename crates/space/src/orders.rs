@@ -190,8 +190,9 @@ impl World {
     }
 
     /// A unit's hunt (`updateHunt`): while its hunt is on and it idles, guards or hunts, once a second it orders
-    /// itself to attack the nearest enemy it sees (a fighter's squadron), keeping a hunt's attack on one still alive; else, where its hunt
-    /// is not already searching and getting nearer its point, to search a point drawn within the map's middle 85%.
+    /// itself to attack the nearest enemy it sees (a fighter's squadron), keeping a hunt's attack on one still alive;
+    /// else, where its hunt is not already searching and getting nearer its point, to search a point drawn within the
+    /// map's middle 85%.
     pub(crate) fn update_hunt(&mut self, database: &Database, place: usize, dt: f64) {
         let unit = &self.units[place];
         let order = unit.order;
