@@ -19,6 +19,17 @@ const UNITS: &str = r#"
   <Behavior>STARSHIP_LOCOMOTOR, POWERED</Behavior><Tactical_Health>100</Tactical_Health>
   <Energy_Capacity>100</Energy_Capacity><Energy_Refresh_Rate>-150</Energy_Refresh_Rate>
 </SpaceUnit>
+<SpaceUnit Name="Gunship">
+  <Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>400</Tactical_Health><CategoryMask>Frigate</CategoryMask>
+  <HardPoints>HP_Fixed</HardPoints>
+</SpaceUnit>
+<SpaceUnit Name="Field_Medic">
+  <Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>300</Tactical_Health>
+  <Abilities SubObjectList="Yes">
+    <Force_Healing_Ability><Heal_Range>1000</Heal_Range><Heal_Amount>10</Heal_Amount>
+      <Applicable_Unit_Categories>All</Applicable_Unit_Categories></Force_Healing_Ability>
+  </Abilities>
+</SpaceUnit>
 <SpaceUnit Name="Carrier">
   <Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>1000</Tactical_Health>
   <Shield_Points>300</Shield_Points><Shield_Refresh_Rate>30</Shield_Refresh_Rate>
@@ -324,6 +335,21 @@ fn a_healer_mends_the_most_hurt_unit_it_may_each_interval_and_says_so() {
     let hero = world.units[places[1]].id;
     let healed = Event::Healed { unit: hero, by: world.units[medic].id };
     assert_eq!(world.events, [healed.clone(), healed]);
+    // A hardpoint that cannot fall is not mended: the hull is.
+    let mut world = self::world(&database);
+    spawn(&mut world, &database, "Medic", 1, 0.0);
+    let gunship = spawn(&mut world, &database, "Gunship", 1, 300.0);
+    world.units[gunship].health = 200.0;
+    world.units[gunship].hardpoints[0].health = 30.0;
+    turn(&mut world, &database, 1.0, 1);
+    assert_eq!((world.units[gunship].health, world.units[gunship].hardpoints[0].health), (245.0, 30.0));
+    // `ALL` names every category.
+    let mut world = self::world(&database);
+    spawn(&mut world, &database, "Field_Medic", 1, 0.0);
+    let cruiser = spawn(&mut world, &database, "Cruiser", 1, 300.0);
+    world.units[cruiser].health = 500.0;
+    turn(&mut world, &database, 1.0, 1);
+    assert_eq!(world.units[cruiser].health, 510.0);
 }
 
 #[test]
