@@ -378,6 +378,29 @@ fn a_healer_of_many_mends_each_it_may_and_one_without_reach_mends_itself_weakest
     turn(&mut world, &database, 1.0, 1);
     let healths: Vec<f64> = world.units[repair].hardpoints.iter().map(|point| point.health).collect();
     assert_eq!((healths, world.units[repair].health), (vec![88.875, 72.5], 500.0));
+    // A whole hull is not whole health where a hardpoint it dies with is hurt.
+    let mut world = self::world(&database);
+    let repair = spawn(&mut world, &database, "Self_Repair", 1, 0.0);
+    world.units[repair].hardpoints[1].health = 70.0;
+    turn(&mut world, &database, 1.0, 1);
+    let healths: Vec<f64> = world.units[repair].hardpoints.iter().map(|point| point.health).collect();
+    assert_eq!((healths, world.units[repair].health), (vec![100.0, 90.0], 1000.0));
+}
+
+#[test]
+fn a_heal_finds_a_units_standing_hardpoints_and_neither_share_passes_whole() {
+    let database = database();
+    let mut world = world(&database);
+    let frigate = spawn(&mut world, &database, "Frigate", 1, 0.0);
+    let carrier = spawn(&mut world, &database, "Carrier", 1, 0.0);
+    world.units[frigate].health = 600.0;
+    let unit = &mut world.units[carrier];
+    unit.hardpoints[1].alive = false;
+    unit.hardpoints[1].health = 0.0;
+    unit.hardpoints[0].health = 50.0;
+    unit.health = 900.0;
+    let shares = |place: usize| (world.units[place].heal_share(), world.units[place].health_fraction());
+    assert_eq!((shares(frigate), shares(carrier)), ((1.0, 1.0), (0.5, 0.25)));
 }
 
 #[test]
