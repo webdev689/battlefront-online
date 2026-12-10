@@ -42,7 +42,8 @@ After the eleventh slice the code base was audited for determinism, robustness, 
 found was fixed, each in its own pull request:
 
 - A far cell's count overflowed in `paths` (#69); a deeply nested XML file overflowed the stack (#70); the nearest
-  unit's search stopped a cell early (#71); the platform's float `min` and `max` are barred (#72).
+  unit's search stopped a cell early (#71); the platform's float `min` and `max` are barred (#72); `cargo xtask
+  check` run in one worktree could check another that shares its build folder (#80).
 - The space comparison now brings squadrons' wingmen back (#68); reading XML is compared with the reference (#74).
 - Tests reach only public items, held there by the compiler (#75), and the reference's own tests' cases come over
   where all their code is ported (#76, #77, #78).
