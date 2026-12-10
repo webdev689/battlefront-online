@@ -61,7 +61,7 @@ fn bonus(teams: usize, neutral: bool, change: impl FnOnce(&mut World, &Database,
         ..Setup::default()
     };
     let mut world = World::set_up(&database, &setup).unwrap();
-    let mut earner = |world: &mut World, player: i32, value: f64, interval: f64, rate: Option<f64>| {
+    let earner = |world: &mut World, player: i32, value: f64, interval: f64, rate: Option<f64>| {
         let place = unit(world, &database, "Frigate", player, [f64::from(player) * 1000.0, 0.0, 0.0]);
         world.units[place].income = Some(Income { value, interval, timer: 0.0, skirmish: false, rate });
         place
