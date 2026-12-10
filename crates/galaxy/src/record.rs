@@ -219,6 +219,11 @@ pub struct Planet {
     pub corruption_pending: Option<i32>,
     pub corruption_start: f64,
     pub corruption_end: f64,
+    /// When its corruption last changed, whether a story bars corrupting it, and whether its siphon was found
+    /// (`corruptionLast`, `corruptionRestricted`, `creditSiphonFound`).
+    pub corruption_last: f64,
+    pub corruption_restricted: bool,
+    pub credit_siphon_found: bool,
     /// How many times it was sabotaged (`sabotageCount`).
     pub sabotage_count: f64,
     /// The heroes killed here, due back (`killedHeroes`).

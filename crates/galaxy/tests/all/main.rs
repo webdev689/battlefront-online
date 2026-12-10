@@ -4,6 +4,7 @@
 #![cfg(test)]
 
 mod battles;
+mod corruption;
 mod economy;
 mod fleets;
 mod fog;

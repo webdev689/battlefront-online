@@ -153,7 +153,8 @@ story (`ScriptHost`) are left for their own slices.
 - Built: the slicer (`galacticslicer.js`, with production's `raiseTech` and `engineRoll`), compared with the
   reference (`galaxy-slicer`).
 - Built: sabotage (`galacticsabotage.js`), compared with the reference (`galaxy-sabotage`).
-- Next: the rest of the galactic abilities (slice 10): corruption, then hack and spy;
+- Built: the rest of corruption (`galacticcorruption.js`), compared with the reference (`galaxy-corruption`).
+- Next: the rest of the galactic abilities (slice 10): hack and spy;
   those that call victory (`galactichack.js`, `galacticspy.js`, `planetdestruction.js`) wait for or come with it.
 
 ## Open questions
