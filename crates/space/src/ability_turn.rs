@@ -42,8 +42,8 @@ impl World {
     }
 
     /// A unit's statuses take their turn, the last first: one ends when its time is up or the unit or squadron that
-    /// put it on is dead (or let go, as only the dead are); else it drains the unit's shields and deals its damage past them, and its sparks may fly, which
-    /// draws where they land. Whether the unit lives.
+    /// put it on is dead (or let go, as only the dead are); else it drains the unit's shields and deals its damage
+    /// past them, and its sparks may fly, which draws where they land. Whether the unit lives.
     fn tick_statuses(&mut self, database: &Database, place: usize, dt: f64) -> bool {
         let mut changed = false;
         let mut which = self.units[place].statuses.len();

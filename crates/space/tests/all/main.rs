@@ -4,6 +4,7 @@
 #![cfg(test)]
 
 mod abilities;
+mod abilities_auto;
 mod abilities_in_play;
 mod ability_shots;
 mod arrivals;
@@ -36,6 +37,7 @@ mod squads_pick;
 mod squads_turn;
 mod squads_turn_edges;
 mod step;
+mod step_bonus;
 mod turn;
 mod unit_grid;
 mod world;

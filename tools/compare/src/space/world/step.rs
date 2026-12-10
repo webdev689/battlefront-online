@@ -60,8 +60,8 @@ pub fn close(database: &Database, world: &mut World, step: &Value, uses: &mut Ve
     true
 }
 
-/// The two sides a campaign battle weighs for an overrun, as its battle thread sets them: the teams the setup names that
-/// the world has.
+/// The two sides a campaign battle weighs for an overrun, as its battle thread sets them: the teams the setup names
+/// that the world has.
 pub fn sides(world: &mut World, setup: &Value) {
     if given(&setup["overrunSides"]).is_some() {
         let teams = world.teams.len();
