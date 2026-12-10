@@ -16,13 +16,15 @@
 // unit grid filed (its lines copied here), the scans due gathered (`ScanAhead`), what waits and is due run, the
 // reveals ended dropped, the units in ships' way filed for the path finder, run as its lockstep mode runs it
 // (`deterministic`), each live squadron's turn (`updateSquad`), the shots in flight stepped (`updateProjectiles`), and
-// sight worked out every quarter second. Fighters neither fly nor fight (`moveFighters`), and abilities' swarms do
-// nothing, as they come with their slices. The world's effects and sounds go nowhere.
+// sight worked out every quarter second, and before the squadrons' turns the fighters' decisions and flight
+// (`moveFighters`, its lines copied but the firing, and the obstacles `updateBegin` files for it, its lines copied).
+// Fighters do not fire, and abilities' swarms do nothing, as they come with their slices. The world's effects and
+// sounds go nowhere.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, write } from '../common.mjs';
 import { constantsFile, factionFile, hardpointFile, priorityFile, setupOf, unitFile, useRandom } from './world-files.mjs';
-import { keeping, squadOf, takeSquads, tallySquadTurns, tallySquads } from './world-squads.mjs';
+import { ENDLESS, endIdleCells, keeping, squadOf, takeSquads, tallySquadTurns, tallySquads } from './world-squads.mjs';
 
 const given = options();
 const random = new Random(given.seed);
@@ -58,6 +60,7 @@ async function setUp(m) {
   const w = new sim.World({ scene: new THREE.Scene(), fx: nowhere, audio: nowhere, map });
   w.modelOpts = { headless: true };
   w.artReady = () => true;
+  endIdleCells(w);
   const events = [];
   w.onEvent = (name, e) => events.push({ name, unit: id(e.unit ?? e.entity ?? e.pad), killer: id(e.killer),
     team: id(e.team), winner: id(e.winner), level: e.level === undefined ? null : encode(e.level),
@@ -178,6 +181,47 @@ function fileUnits(w) {
   w.unitGridHitReach = hitReach;
 }
 
+// Whether fighters steer round a type (`sim.js`'s `inLookTree`, copied).
+const LOOK_LAYERS = new Set(['CAPITAL', 'FRIGATE', 'CORVETTE', 'STATICOBJECT', 'SUPERCAPITAL']);
+const inLookTree = t =>
+  (t._look ??= !isFieldType(t) && t.str('Space_Layer').toUpperCase().split(/[|,\s]+/).some(k => LOOK_LAYERS.has(k)));
+const PROBE_CELL = 1024,
+  PROBE_PAD = 80;
+
+// The units fighters steer round, filed as `updateBegin` files them, its lines copied.
+function fileObstacles(w) {
+  w.obstacles = w.units.filter(o => !o.dead && !o.hyper && inLookTree(o.type));
+  const grid = w.obstacleGrid || (w.obstacleGrid = new Map());
+  for (const l of grid.values()) l.length = 0;
+  for (const o of w.obstacles) {
+    const c = w.cullOf(o),
+      r = Math.max(o.radius || 0, o.hitRadius || 0, o.collR || 0,
+        c ? Math.hypot(c[0] - o.x, c[1] - o.y) + Math.hypot(c[3], c[4]) : 0) + PROBE_PAD;
+    if (r <= PROBE_PAD) continue;
+    const x0 = Math.floor((o.x - r) / PROBE_CELL),
+      x1 = Math.floor((o.x + r) / PROBE_CELL),
+      y0 = Math.floor((o.y - r) / PROBE_CELL),
+      y1 = Math.floor((o.y + r) / PROBE_CELL);
+    for (let ix = x0; ix <= x1; ix++)
+      for (let iy = y0; iy <= y1; iy++) {
+        const k = ix * 65536 + iy;
+        let l = grid.get(k);
+        if (!l) grid.set(k, (l = []));
+        l.push(o);
+      }
+  }
+}
+
+// The last two places a unit had before its moves (`sim.js`'s `shiftHistory`, copied).
+function shiftHistory(u) {
+  u.l2x = u.l1x;
+  u.l2y = u.l1y;
+  u.l2z = u.l1z;
+  u.l1x = u.x;
+  u.l1y = u.y;
+  u.l1z = u.z;
+}
+
 // A turn of the units, with what `updateBegin` and `updateEnd` do about it that is ported.
 function turn(w, dt) {
   w.time += dt;
@@ -185,6 +229,7 @@ function turn(w, dt) {
   w.stepDt = dt;
   w.stepAt = 0;
   w.interdictors.length = 0;
+  fileObstacles(w);
   fileUnits(w);
   (w.ahead ||= new ScanAhead()).prepare(w.units, dt);
   if (w.timers.length) {
@@ -201,8 +246,14 @@ function turn(w, dt) {
     w.solid.push(u);
   w.paths.sync();
   w.updateSome(Infinity);
-  // The fighters' decisions, which `moveFighters` takes, come with its slice.
-  w.fighterDecisions.fighters.length = 0;
+  // `moveFighters`, but the firing, which comes with its slice.
+  w.fighterDecisions.run(dt);
+  for (const u of w.units) if (u.isFighter && !u.dead && !u.hyper && u.l1x !== undefined) shiftHistory(u);
+  tally.decidedWhole += w.fighterDecisions.kernelSquads.length;
+  const flown = w.fighterMoves.run(dt);
+  tally.flown += flown.length;
+  tally.tailing += flown.filter(u => u.fstate.partner).length;
+  tally.looping += flown.filter(u => u.fstate.loop !== undefined).length;
   w.ahead.clear();
   const before = w.squads.map(s => s.fighters.length);
   for (const s of w.squads) if (!s.dead) w.updateSquad(s, dt);
@@ -493,7 +544,8 @@ const kept = value =>
         : value;
 
 const cases = [];
-const tally = { units: 0, hardpoints: 0, weapons: 0, garrisons: 0, heals: 0, stations: 0, refused: 0, spawnedAfter: 0,
+const tally = { flown: 0, decidedWhole: 0, tailing: 0, looping: 0,
+  units: 0, hardpoints: 0, weapons: 0, garrisons: 0, heals: 0, stations: 0, refused: 0, endless: 0, spawnedAfter: 0,
   events: 0, respawns: 0, dead: 0, hurt: 0, bounties: 0, holders: 0, groups: 0, given: 0, modded: 0, played: 0,
   turns: 0, healed: 0, captured: 0, neutralised: 0, earning: 0, teamIncomeMods: 0, flying: 0, uses: 0, used: 0,
   statuses: 0, held: 0, inPlay: 0, reveals: 0, interdictors: 0, interdicts: 0, jammed: 0,
@@ -611,7 +663,11 @@ for (let made = 0; made < Number(given.count); made++) {
       tally.heals += u.heals ? u.heals.length : 0;
     }
     tally.stations += w.teams.filter(t => t.station).length;
-  } catch {
+  } catch (error) {
+    if (error === ENDLESS) {
+      tally.endless++;
+      continue;
+    }
     // Where a faction is unknown: the port refuses the setup.
     answer = { refused: true };
     tally.refused++;

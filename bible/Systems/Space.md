@@ -1,11 +1,11 @@
 # Space
 
 Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
-decisions and flight, units' abilities as their types give them, and the world's first eleven slices: its sides and
+decisions and flight, units' abilities as their types give them, and the world's first twelve slices: its sides and
 the units made from their types, then damage and kills, then the bonuses units give each other, then a unit's own turn
 short of moving and firing, then abilities in play, then sight and the scan, then orders and ships' movement, then
 weapons and the shots they launch, then shots in flight and blasts, then squadrons and what units keep, then squadrons'
-turns ([[Architecture]], The battle's objects).
+turns, then squadrons' flight ([[Architecture]], The battle's objects).
 
 ## The hit grid
 
@@ -773,9 +773,7 @@ takes its turn, as `updateEnd` has it.
   stood before. A squadron leaves its dogfight when it dies. Squadrons join and answer as the fighters' `dogfight` has
   them, which comes with their flight.
 
-What comes with later slices: with squadrons' flight, a fighter's own turn (`updateFighter`), who flies to a dogfight
-cell and tails whom (`dogfight`, `tail`) and the fighters' moves (`moveFighters`); with groups' orders, escorts and
-wings (`escortGoal`, a wing's pace) and guarding a ship after a move (`guardAfter`); an attack order's own hardpoint;
+What comes with later slices: with groups' orders, escorts and wings (`escortGoal`, a wing's pace) and guarding a ship after a move (`guardAfter`); an attack order's own hardpoint;
 players' direct control (`direct`), Space Battlefront's pilots (`pilot`), and squadrons in hyperspace (`hyper`) and
 units in a jump passed over in the pick (`inJump`).
 
@@ -786,7 +784,58 @@ Claude's calls, for the owner to change:
   number, as the reference's object stays itself; a chase is numbered the same way. The order an automatic attack goes
   back to is kept by the squadron, read only while it is on that attack.
 - Where an idle cell has no point to look from (one not a number), it keeps about the point, not a cell; the reference
-  looks for a cell for ever. The comparison's slots are numbers so that no squadron's first fighter stands nowhere.
+  looks for a cell for ever. The comparison's slots are numbers so that no squadron's first fighter stands nowhere,
+  and a case in which fighters flying infinitely fast come to stand nowhere, and the reference looks for ever, is
+  left out.
+
+## The world: squadrons' flight
+
+`decide_fighters` is `fighterdecisions.js`'s `FighterDecisions.run` with `fitsKernel`, `pack` and `unpack`;
+`update_fighter`, `dogfight` and `tail` are `sim.js`'s `updateFighter`, `dogfight` and `tail`, and `handling` its
+`flight`; `file_obstacles` and `move_fighters` are the obstacles `updateBegin` files and its `moveFighters`, short of
+firing, with `fightermoves.js`'s `FighterMoves.run`. A fighter of a player, in its turn, waits to decide with the
+others; once the units' turns are over and before the squadrons take theirs, the fighters decide and fly, as
+`updateEnd` has it.
+
+- **Obstacles.** As the step begins, each live unit of a type fighters look ahead at (no field, on the capital,
+  frigate, corvette, structure or supercapital layer) is filed in every probe cell within its reach (its radius or
+  hit radius, the greater) and 80 past; one of no reach is not.
+- **Deciding.** The fighters that waited are taken a squadron at a time, in the order the first of each waited. A
+  squadron is decided whole by the decision kernel ([[#Fighter decisions]]) where all its fighters waited, live and
+  in formation, it fights no squadron out of formation, it has an aim where it fights and a route or goal where it
+  moves; otherwise one fighter at a time, its first fighter leading, as the kernel decides it but where it fights
+  another squadron out of formation. The fighters decided one at a time ask to fly first, then those decided whole.
+  What the first fighter sets its squadron's travel speed to is kept.
+- **A dogfight.** Where the enemy squadron fights in no cell, its first fighter takes its own out of any cell, sets
+  it on the cell about the enemy's first fighter (the squadron's place where it has none) and flies there at full
+  speed; its wingmen keep their slots. Within about 283 of its cell's middle a fighter has its squadron join the
+  cell and the enemy answer it. It tails the one it keeps to for ten seconds while that lives and stands in its
+  quarter-turn cone, across and up, within its reach, else flies at it at full speed; its time up, it takes up the
+  first live fighter of another team in the cell, free of its own, in that cone, which for the same time can
+  neither take one up nor be taken; with none, and farther out (where the squadron joins the cell), the first
+  fighter flies at the cell's middle at full speed and the wingmen keep their slots.
+- **Tailing.** A fighter on another's tail flies at it, at its own least speed where nearer than its type's
+  Minimum_Follow_Distance, else at the other's speed.
+- **Flying.** Every live fighter that has taken a turn keeps where it stood before it flies. Each that asked flies
+  its course ([[#Fighter flight]]) in the order asked, round the obstacles as they stand, with its type's lift, roll
+  (5 degrees a step where none), thrust and bank, its loop, steering clear and turn kept from step to step.
+
+What comes with later slices: fighters' firing (`fireFighterWeapons`) and Space Battlefront's keeping out
+(`keepOut`); players' direct control (`direct`), Space Battlefront's pilots and steering (`pilot`, `smoothTail`,
+`flightWing`, `detour`, `evade`); squadrons in hyperspace; and `centerSquad` and `splitSquad`, which nothing ported
+calls. With models, the boxes and meshes fighters look ahead at, and the reach a unit is filed by.
+
+Claude's calls, for the owner to change:
+
+- A fighter in no squadron, which the reference fails on, is passed over. None is made.
+- A pitch the flight leaves not a number is held as 0, as the reference's is read back as none.
+- An enemy squadron with no fighters stands for its own place, which has no height. Decided one fighter at a time,
+  the course of a first fighter flying at it to start a dogfight, or of one closing on it out of formation, has no
+  height (NaN) and the fighter flies level; decided whole, one closing on it flies at its own height. Both are the
+  reference's: its kernel reads the height as not a number, its `updateFighter` as none. Closing is decided one
+  fighter at a time only where a fighter takes no turn, which comes with hyperspace and retreats.
+- Until models, no obstacle has a box or mesh, so fighters steer round none, as the reference's do without models;
+  the steering itself was compared alone ([[#Fighter flight]]).
 
 ## Checked
 
@@ -1108,3 +1157,30 @@ recharge, and kills live fighters among its steps (Claude's calls, under The wor
 five seeds, 25,000 cases: 42,747,242 checks, 129 wingmen brought back, no difference. Four changes to the port's
 replenishing (a member made off the leader's height, the population not counted again, the recharge set wrong, and the
 wait at exactly 0 not yet over) were each caught on the first seed's first 1,000 cases.
+
+25,000 random databases and setups through the reference's own `World`'s `updateFighter`, `dogfight`, `tail` and
+`flight` (`sim.js`), its `FighterDecisions` and `FighterMoves` (`fighterdecisions.js`, `fightermoves.js`) and the
+obstacles its `updateBegin` files, made as the eleventh slice's are, with map objects now and then within 300 of each
+other, half of them squadrons, fighters kept as often as not, fighters' types given lift, thrust and a follow distance,
+and two squadrons set on each other among the steps. Each step the fighters decide and fly as `updateEnd` has them;
+after each, each fighter's flight (its partner, attack, what it fires on, lock, loop, steering clear, turn and the move
+it asked for), and at the end of each case each squadron and unit as the earlier slices compare them: 45,741,621 checks,
+no difference. 869,829 fighters' turns were flown, 7,913 on another's tail and 33,348 in a loop; 612,276 squadrons'
+turns were decided whole, and 27,083 were in a dogfight. Two differences were mended: a fighter of a squadron set on an
+empty squadron, decided one at a time, was given a height to fly to where the reference's has none and flies level; and
+a status set by a squadron (buzz droids) ended at once, as the port looked for a unit by its number. Three cases of the
+25,000 are left out: fighters flying infinitely fast came to stand nowhere and the reference then looked for an idle
+cell for ever. Of 161 changes to the port, 135 were caught: 107 by the comparison (85 by its quick run), and 28 more by
+the crate's tests alone, as few random cases reach them or none: tailing at the other's speed out to the follow distance
+and a pairing's end at its very time; obstacles by any of their layers however written, filed by the greater reach and
+the pad; a fighter dead after the units' turns, and a fire target dead by then; braking onto a route by the type's
+deceleration at its own speed; closing on an empty squadron decided whole; and the dogfight, the loop and a hollow
+squadron's height. 23 of the 26 missed cannot change a result: the order fighters fly in; a squadron's fighters dead or
+out of it (twice); a fighting squadron's aim and a moving one's goal, which it always has (five times); a cruise only
+escorts set; an empty squadron in a dogfight cell, which it never is; the dead in their cell and squadron (twice); a
+negative reach, passed over either way; an obstacle's heading and scale, read only with models (twice); a dead fighter
+flown; steering clear, as no obstacle is seen until models; the yaw rate, read only with a spin time (twice); the order
+obstacles and units are filed in; a dogfight given to a squadron with no target; and closing decided one fighter at a
+time (twice), which comes with hyperspace and retreats. The other three change a result only where no case reached: a
+formation error not a number, which only a slot not a number makes, and a first fighter's wanted speed not a number
+(twice).

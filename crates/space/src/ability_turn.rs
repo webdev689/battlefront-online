@@ -41,8 +41,8 @@ impl World {
         }
     }
 
-    /// A unit's statuses take their turn, the last first: one ends when its time is up or the unit that put it on
-    /// is dead; else it drains the unit's shields and deals its damage past them, and its sparks may fly, which
+    /// A unit's statuses take their turn, the last first: one ends when its time is up or the unit or squadron that
+    /// put it on is dead; else it drains the unit's shields and deals its damage past them, and its sparks may fly, which
     /// draws where they land. Whether the unit lives.
     fn tick_statuses(&mut self, database: &Database, place: usize, dt: f64) -> bool {
         let mut changed = false;
@@ -51,7 +51,9 @@ impl World {
             which -= 1;
             let status = self.units[place].statuses[which];
             let source_dead = match status.source {
-                StatusSource::Unit(source) => self.unit(source).is_some_and(|source| source.dead),
+                StatusSource::Unit(source) => self
+                    .unit(source)
+                    .map_or_else(|| self.squad(source).is_some_and(|squad| squad.dead), |source| source.dead),
                 StatusSource::None | StatusSource::Team(_) => false,
             };
             if self.time >= status.until || source_dead {

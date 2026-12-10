@@ -16,6 +16,8 @@ mod dogfight;
 mod events;
 mod fighter_decide;
 mod fighter_flight;
+mod fighter_moves;
+mod fighter_turn;
 mod garrison;
 mod hardpoint;
 mod hardpoint_aim;
@@ -56,10 +58,14 @@ pub use bonuses::{BonusHolder, Giver};
 pub use damage::Hit;
 pub use dogfight::DogCells;
 pub use events::{Event, Interdictor, Respawn, Reveal};
-pub use fighter_decide::{Decision, Direct, Fighter, Fire, Route, SideErrors, Squadron, SquadronMode, decide_squadron};
+pub use fighter_decide::{
+    Decision, Direct, Dogfight, Fighter, Fire, Route, SideErrors, Squadron, SquadronMode, decide_fighter,
+    decide_squadron,
+};
 pub use fighter_flight::{
     Airspace, Course, Flight, Obstacle, PROBE_CELL, ProbeGrid, fly_toward, move_fighter, wrap_angle,
 };
+pub use fighter_turn::{Handling, handling};
 pub use hardpoint::{FireRules, Hardpoint};
 pub use hardpoint_aim::{Arc, bears_from, can_bear, hardpoint_place, nearest_hardpoint, pick_hardpoint, place_on_unit};
 pub use hit_grid::{Found, HitGrid, Hitter};
@@ -72,7 +78,7 @@ pub use setup::{MapObject, PlayerEntry, Setup, TeamSetup};
 pub use shots::{Launch, STEPS_BEFORE_REUSE, ShotKind, ShotRow, ShotStore};
 pub use sides::{Adjust, Player, PlayerSetup, Stats, Team};
 pub use sight::{SIGHT_EVERY, Sighting, Spotting};
-pub use squad::{Replenish, Squad, Wing};
+pub use squad::{FighterState, Replenish, Squad, Wing};
 pub use squad_plan::{About, Chase, Goal, RouteKey, SquadPlan, SquadRoute};
 pub use status::{Status, StatusSource, definitions};
 pub use strike::HitTargets;

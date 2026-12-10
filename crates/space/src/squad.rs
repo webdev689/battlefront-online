@@ -6,6 +6,7 @@ use tactical::{SPACE, bonus_sources};
 use xml::{Database, Node, Object};
 
 use crate::abilities::{Ability, abilities, automatic_abilities};
+use crate::fighter_flight::Course;
 use crate::numbers::{or_zero, truthy};
 use crate::orders::{Order, OrderKind};
 use crate::squad_plan::SquadPlan;
@@ -30,6 +31,39 @@ pub struct Wing {
     pub abilities_of: [Option<usize>; 3],
     /// Whether it was launched from a carrier, rising from the carrier's height (`launchZ`).
     pub launched: bool,
+    /// What it keeps from step to step as it flies (`fstate`).
+    pub flight: FighterState,
+}
+
+/// What a fighter keeps from step to step as it flies (`fstate`): the fighter it tails in a dogfight and until when
+/// it keeps to that one, 0 before any (`partner`, `lock`); whether it attacks (`mode`) and what it fires at
+/// (`fireAt`), as last decided; the course it asked for (`move`); the way it is looping and how long it goes on
+/// steering clear of an obstacle, NaN where it is not (`loop`, `avoid`); and how fast it is turning (`yawRate`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FighterState {
+    pub partner: Option<u32>,
+    pub lock: f64,
+    pub attacking: bool,
+    pub fire_at: Option<u32>,
+    pub course: Option<Course>,
+    pub looping: f64,
+    pub avoiding: f64,
+    pub yaw_rate: f64,
+}
+
+impl Default for FighterState {
+    fn default() -> Self {
+        Self {
+            partner: None,
+            lock: 0.0,
+            attacking: false,
+            fire_at: None,
+            course: None,
+            looping: f64::NAN,
+            avoiding: f64::NAN,
+            yaw_rate: 0.0,
+        }
+    }
 }
 
 /// A squadron's leader that brings back its lost wingmen (`replenish`), by its REPLENISH_WINGMEN ability's recharge.
@@ -244,7 +278,7 @@ impl World {
         let fighter = self.make_unit(database, &fighter_kind, player, at)?;
         let unit = &mut self.units[fighter];
         let abilities_of = [None; 3];
-        unit.wing = Some(Wing { squad, slot, member, abilities_of, launched: false });
+        unit.wing = Some(Wing { squad, slot, member, abilities_of, launched: false, flight: FighterState::default() });
         if stacked {
             unit.z += 35.0 + slot[2];
         }

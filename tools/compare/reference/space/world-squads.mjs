@@ -57,7 +57,7 @@ const hardpointOf = (unit, hp) => (hp ? [unit.id, unit.hardpoints.indexOf(hp)] :
 const plan = (s, order) => ({
   mode: s.mode ?? null, fireTarget: id(s.fireTarget), dogKey: encode(s.dogKey),
   flags: [!!s.approach, !!s.routed, !!s.runIn, !!s.noOpportunity],
-  numbers: encoded([s.huntTimer ?? 0, s.cruise ?? NaN, s.err ?? NaN]),
+  numbers: encoded([s.huntTimer ?? 0, s.cruise ?? NaN, s.err ?? NaN, s.travel ?? NaN]),
   home: point(s.home), homeIsOrder: s.homeOf === s.order,
   aim: s.aim ? encoded([s.aim.x, s.aim.y, s.aim.z ?? NaN]) : null, aimHp: s.aimHp ? hardpointOf(s.aimHp.unit, s.aimHp)
     : null,
@@ -72,11 +72,20 @@ const plan = (s, order) => ({
   resume: s.order.auto && s.order.resume ? order(s.order.resume) : null
 });
 
+// What a fighter keeps as it flies: whom it tails, whether it attacks, what it fires at, until when it keeps to whom
+// it tails, its loop, its steering clear and its turn, and the course it last asked for.
+const flightOf = st => ({
+  partner: id(st.partner), attacking: st.mode === 'attack', fireAt: id(st.fireAt),
+  numbers: encoded([st.lock ?? 0, st.loop ?? NaN, st.avoid ?? NaN, st.yawRate]),
+  move: st.move ? { numbers: encoded([st.move.goalX, st.move.goalY, st.move.goalZ ?? NaN, st.move.goalZDefault,
+    st.move.want, st.move.wantIfHit, st.move.turnFactor]), flags: [!!st.move.loopAllowed, !!st.move.leader] } : null
+});
+
 // A unit's place in its squadron (its slot's missing offsets not numbers), whether a carrier launched it, what
 // launched it, and what it keeps, with those it launched still kept, and whether it has set down those it starts with.
 export const keeping = u => ({
   wing: u.squad ? { squad: u.squad.id, member: u.member, launched: !!u.launchZ,
-    slot: encoded([u.slot.x ?? NaN, u.slot.y ?? NaN, u.slot.z]) } : null,
+    slot: encoded([u.slot.x ?? NaN, u.slot.y ?? NaN, u.slot.z]), flight: flightOf(u.fstate) } : null,
   carrier: id(u.carrier), placed: u.startingPlaced,
   garrison: u.garrison.map(g => ({ type: g.type.name, want: encode(g.want), remaining: encode(g.remaining),
     spawned: encode(g.spawned || 0), live: g.live.map(id) }))
@@ -107,3 +116,32 @@ const SQUAD_TALLY = [['idling', s => s.mode === 'idle'], ['moving', s => s.mode 
   ['autoAttacks', s => s.order.auto], ['resuming', s => s.order.auto && s.order.resume],
   ['aimingAtHardpoints', s => s.aimHp], ['idleCells', s => s.about?.cell], ['squadsGuarding', s => s.guardAt],
   ['homes', s => s.home], ['squadsHunting', s => s.order.hunt], ['routesDone', s => s.route?.done]];
+
+// A case the reference never ends, left out of the comparison: `idleCell` looks for ever for a cell from a point not
+// a number where another idle squadron keeps about a cell not a number, as one does once its fighters fly infinitely
+// fast. `idleCell`'s lines that find the two are copied; any other call is the reference's own.
+export const ENDLESS = Symbol('endless');
+const IDLE_CELL = 120;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+export function endIdleCells(w) {
+  const look = w.idleCell;
+  w.idleCell = function (s, p) {
+    const C = IDLE_CELL,
+      mn = this.map.playMin,
+      mx = this.map.playMax,
+      ox = mn[0],
+      oy = mn[1];
+    const cols = Math.max(1, Math.floor((mx[0] - ox) / C)),
+      rows = Math.max(1, Math.floor((mx[1] - oy) / C));
+    const lost = this.squads.some(q => {
+      if (q === s || q.dead || q.mode !== 'idle' || !q.about || !q.about.cell) return false;
+      const r = Math.round((q.about.y - oy - C / 2) / C);
+      return Number.isNaN(r * cols + Math.round((q.about.x - ox - C / 2 - (r & 1 ? C / 2 : 0)) / C));
+    });
+    const r0 = Math.floor((p.y - oy) / C),
+      row = clamp(r0, 0, rows - 1);
+    const col = clamp(Math.floor((Math.max(p.x - (r0 & 1 ? C / 2 : 0), ox) - ox) / C), 0, cols - 1);
+    if (lost && Number.isNaN(row * cols + col)) throw ENDLESS;
+    return look.call(this, s, p);
+  };
+}

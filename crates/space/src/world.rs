@@ -11,6 +11,7 @@ use xml::{Database, Object, PrioritySets};
 use crate::blast::Timer;
 use crate::bonuses::BonusHolder;
 use crate::events::{Event, Interdictor, Respawn, Reveal};
+use crate::fighter_flight::ProbeGrid;
 use crate::launch::Shot;
 use crate::scan::ScanAhead;
 use crate::shots::ShotStore;
@@ -102,6 +103,12 @@ pub struct World {
     pub next_order: u64,
     pub paths: paths::Pathfinder,
     pub solid: Vec<usize>,
+    /// The units fighters steer round, by place, as the step began (`obstacles`), filed by the map cells their reach
+    /// touches (`obstacleGrid`); and the fighters that came to their steering decision in their turns this step, by
+    /// place, in turn order (`fighterDecisions`).
+    pub obstacles: Vec<usize>,
+    pub probe_grid: ProbeGrid,
+    pub deciding: Vec<usize>,
     /// The shots in flight, in the order fired (`projectiles`), the rows of the store that holds where each is
     /// (`shots`), and the number the next takes, from 1 in each world (the reference counts across worlds).
     pub projectiles: Vec<Shot>,
@@ -164,6 +171,9 @@ impl World {
             next_order: 0,
             paths: paths::Pathfinder::read(&database.constants()),
             solid: Vec::new(),
+            obstacles: Vec::new(),
+            probe_grid: ProbeGrid::new(),
+            deciding: Vec::new(),
             projectiles: Vec::new(),
             shots: ShotStore::new(),
             next_shot: 1,

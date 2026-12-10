@@ -134,6 +134,14 @@ pub struct Decision {
     pub attacking: bool,
 }
 
+/// What its dogfight asks of a fighter whose squadron fights another out of formation (`World.dogfight`): nothing,
+/// for a wingman not yet at the fight, which keeps its slot; or where to fly and how fast.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Dogfight {
+    Out,
+    Toward { goal: [f64; 3], want: f64 },
+}
+
 /// Decides each fighter of a squadron, leader first (`decideSquad`), adding each decision to `decisions`.
 pub fn decide_squadron(
     squadron: &mut Squadron,
@@ -145,7 +153,7 @@ pub fn decide_squadron(
         return;
     };
     for (index, fighter) in fighters.iter().enumerate() {
-        decisions.push(decide_fighter(squadron, fighter, lead, index == 0, sides));
+        decisions.push(decide_fighter(squadron, fighter, lead, index == 0, sides, None));
     }
 }
 
@@ -216,13 +224,16 @@ fn slot_place(fighter: &Fighter, lead: &Fighter) -> (f64, f64) {
     (lead.x + cosine * x - sine * y, lead.y + sine * x + cosine * y)
 }
 
-/// The reference's `decideFighter`, in its order.
-fn decide_fighter(
+/// A fighter's decision (`decideFighter`, and `World.updateFighter` short of pilots, direct control and Space
+/// Battlefront's steering), in their order; with what its dogfight asks, where its squadron fights another squadron
+/// out of formation, which the reference decides only in `updateFighter`.
+pub fn decide_fighter(
     squadron: &mut Squadron,
     fighter: &Fighter,
     lead: &Fighter,
     is_lead: bool,
     sides: SideErrors,
+    dogfight: Option<Dogfight>,
 ) -> Decision {
     let mode = squadron.mode;
     let factor = fighter.speed_factor;
@@ -237,6 +248,13 @@ fn decide_fighter(
         form = false;
         [goal_x, goal_y, goal_z] = squadron.aim;
         fire = Fire::Target;
+    } else if let Some(dogfight) = dogfight.filter(|_| targeting) {
+        fire = Fire::Target;
+        if let Dogfight::Toward { goal, want: speed } = dogfight {
+            form = false;
+            [goal_x, goal_y, goal_z] = goal;
+            want = speed;
+        }
     } else if targeting {
         fire = Fire::Target;
         let rise = if !is_lead && squadron.stacked { fighter.slot[2] - lead.slot[2] } else { 0.0 };
