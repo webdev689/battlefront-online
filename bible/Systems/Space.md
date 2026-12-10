@@ -687,10 +687,11 @@ ability together and a lure's pull are `abilities.js`'s `useAbility` and `tickAb
   space model or a squadron's units. The last made carries the bonuses of the company's type and its units' that it
   did not make, and stands for the company.
 - **Orders and targets.** A squadron is ordered as a unit is. An attack on a squadron is on its first fighter, alive
-  or not, while the squadron lives, and a friend is only a live one. A guard on a squadron stands by its first fighter,
-  or the squadron where it has none, follows at twice its speed and keeps its reach (60). A fighter in a squadron
-  lists the enemies it may fire on but picks no target, as its squadron picks. A hunt's prey that is a fighter is
-  attacked as its squadron.
+  or not, while the squadron lives. The scan takes no target of an attack on a live friend's squadron, whatever its
+  first fighter; a ship's attack ends on a friend only where that fighter is a live one, so it holds on a friend's
+  squadron whose first fighter lies dead. A guard on a squadron stands by its first fighter, or the squadron where it
+  has none, follows at twice its speed and keeps its reach (60). A fighter in a squadron lists the enemies it may fire
+  on but picks no target, as its squadron picks. A hunt's prey that is a fighter is attacked as its squadron.
 - **Kills.** A fighter killed leaves its squadron, paying its bounty; the squadron dies with its last. A fighter is no
   map object, so none comes back.
 - **Abilities.** A squadron's ability is its fighters': the first is checked (its reach from the squadron's place, and
@@ -967,3 +968,32 @@ and a shot at a point fired at its own place, which goes off before it moves. Ev
 radius turns nothing away, and the turn of nothing it puts a homing shot with nothing to home on through changed no
 result in the comparison or the tests. Two change a result only on exact ties no case reached: an aim off the centre
 where a random spread comes out exactly 0 on one axis, and a deflector exactly level with a shot across its way.
+
+25,000 random databases and setups through the reference's own `World`'s `Squad`, `spawn`, `kill`, `updateGarrison`
+and `deploySquad` (`sim.js`) and `useAbility` and `tickAbilities` (`abilities.js`), made as the ninth slice's are with
+fighters among the ships; three squadrons of up to four ships that keep nothing, some missing, their slots placed in
+every way the reference reads one and now and then none, some bombers, some flying as a team, a container or another
+squadron; two companies of ships, squadrons, a hero and missing types, some with transports; and units that start
+with and hold in reserve ships, squadrons and companies, with delays, bones and flyout distances; then steps among
+which squadrons are ordered, with queues, and units told to launch. At the end of each case, each squadron (its
+fighters, order and queue, target, carrier, place and numbers, and its replenishing), each unit's place in its
+squadron, what launched it and what it keeps, what each launch by hand answered, and each unit as the earlier slices
+compare it: 42,447,653 checks over 42,662 squadrons (3,071 dead) of 56,116 fighters, 9,253 units and squadrons a unit
+launched (884 fighters from bays), 9,190 kept alive, and 2,509 launches by hand (1,245 launching), no difference. Of
+179 changes to the port, 168 were caught: 138 by the comparison (72 by its quick run), and 30 more by the crate's tests
+alone, as few random cases reach them or none: a squadron's number gone where the world has none; a squadron's name and
+a team of itself; a dock setting ships down over a squadron's ship and a supercapital, and its bay's flyout ahead and
+round from its heading; a loss's wait where a kind before was not full or the lost one was not; a ship set down on a
+ring past 1,500, launched on its bay's last ring with no flyout named, at its flyout point where clear, by eighths, and
+none where none is clear, waiting; a lone fighter launched at its unit, sent out held within the map; a hero's space
+unit made before it; a story's switch for a squadron's type; an ability aimed at a squadron's first fighter; a super
+laser firing, not ready; a fighter recharging that sits out its squadron's use; a lure passing over squadrons that move;
+a laser defence shooting down a shot at a place not a number; a friend judged by the squadron ordered against in the
+scan and by its first fighter in an attack; and a guard held to twice a moving squadron's speed. The 11 missed cannot
+change a result: an ability's kind trimmed again where the reader trims it; a dead squadron's fighters, which it has
+none of; a fighter not counted in the way of a set-down, as every fighter is in a squadron; the last bearing of a ring,
+the first again; the wait set again where it already was; none left to set down, which placing never reaches; a
+fighter's map object, as no fighter is one (twice); a respawned type taken as a squadron, which none is; the host's own
+type among those made, which always is; and a squadron's radius of 0, which also comes to 60. The friend check's faults
+were made afresh after the scan was set right: it judged a friend by the squadron's first fighter, where `scan` and
+`holdScan` judge the squadron (found by the tests, which no random case reached).

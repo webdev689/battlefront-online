@@ -62,14 +62,52 @@ const UNITS: &str = r#"<Units>
 <SpaceUnit Name="Big"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Space_Layer>SuperCapital</Space_Layer>
 <Custom_Hard_XExtent>50</Custom_Hard_XExtent><Custom_Hard_YExtent>50</Custom_Hard_YExtent></SpaceUnit>
 <Squadron Name="Frigate_Wing"><Squadron_Units>Frigate</Squadron_Units></Squadron>
+<SpaceUnit Name="Pod_A"><Behavior>STARSHIP_LOCOMOTOR</Behavior></SpaceUnit>
+<SpaceUnit Name="Pod_B"><Behavior>STARSHIP_LOCOMOTOR</Behavior></SpaceUnit>
+<SpaceUnit Name="Pod_C"><Behavior>STARSHIP_LOCOMOTOR</Behavior></SpaceUnit>
+<SpaceStructure Name="Keeper"><Starting_Spawned_Units_Tech_1>Pod_A, 2, Pod_B, 1, Pod_C, 1</Starting_Spawned_Units_Tech_1>
+<Spawned_Squadron_Delay_Seconds>4</Spawned_Squadron_Delay_Seconds></SpaceStructure>
+<SpaceUnit Name="Huge"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Space_Layer>Frigate</Space_Layer>
+<Custom_Hard_XExtent>700</Custom_Hard_XExtent><Custom_Hard_YExtent>700</Custom_Hard_YExtent></SpaceUnit>
+<SpaceUnit Name="Colossal"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Space_Layer>Frigate</Space_Layer>
+<Custom_Hard_XExtent>900</Custom_Hard_XExtent><Custom_Hard_YExtent>900</Custom_Hard_YExtent></SpaceUnit>
+<SpaceStructure Name="Yard"><HardPoints>HP_Plain</HardPoints>
+<Starting_Spawned_Units_Tech_1>Huge, 1</Starting_Spawned_Units_Tech_1>
+<Reserve_Spawned_Units_Tech_1>Huge, -1</Reserve_Spawned_Units_Tech_1></SpaceStructure>
+<SpaceStructure Name="Big_Yard"><HardPoints>HP_Plain</HardPoints>
+<Starting_Spawned_Units_Tech_1>Colossal, 1</Starting_Spawned_Units_Tech_1>
+<Reserve_Spawned_Units_Tech_1>Colossal, -1</Reserve_Spawned_Units_Tech_1>
+<Spawned_Squadron_Delay_Seconds>3</Spawned_Squadron_Delay_Seconds></SpaceStructure>
+<SpaceStructure Name="Slip"><HardPoints>HP_Plain</HardPoints>
+<Starting_Spawned_Units_Tech_1>Frigate, 1</Starting_Spawned_Units_Tech_1>
+<Reserve_Spawned_Units_Tech_1>Frigate, -1</Reserve_Spawned_Units_Tech_1></SpaceStructure>
+<SpaceStructure Name="Hive"><HardPoints>HP_Bay</HardPoints><Starting_Spawned_Units_Tech_1>Tie, 1</Starting_Spawned_Units_Tech_1>
+<Spawned_Squadron_Location_Flyout_Distances>Infinity</Spawned_Squadron_Location_Flyout_Distances></SpaceStructure>
+<HeroUnit Name="Hero2"><Unique_Space_Unit>Frigate</Unique_Space_Unit><Space_Model_Name>Hero2.alo</Space_Model_Name>
+</HeroUnit>
+<GroundCompany Name="Company2"><Company_Units>Hero2</Company_Units></GroundCompany>
+<SpaceUnit Name="Gui_Tie"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Unit_Abilities_Data SubObjectList="Yes">
+<Unit_Ability><Type>TURBO</Type><GUI_Activated_Ability_Name>Turbo_Gui</GUI_Activated_Ability_Name>
+<Mod_Multiplier>SPEED_MULTIPLIER, 2</Mod_Multiplier></Unit_Ability>
+</Unit_Abilities_Data></SpaceUnit>
+<Squadron Name="Gui_Squadron"><Squadron_Units>Gui_Tie, Gui_Tie</Squadron_Units></Squadron>
+<SpaceUnit Name="Focuser"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Unit_Abilities_Data SubObjectList="Yes">
+<Unit_Ability><Type>CONCENTRATE_FIRE</Type><Effective_Radius>300</Effective_Radius></Unit_Ability>
+<Unit_Ability><Type>SUPER_LASER</Type><Effective_Radius>300</Effective_Radius></Unit_Ability>
+</Unit_Abilities_Data></SpaceUnit>
+<SpaceUnit Name="Lurer"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Unit_Abilities_Data SubObjectList="Yes">
+<Unit_Ability><Type>LURE</Type></Unit_Ability></Unit_Abilities_Data></SpaceUnit>
+<Squadron Name="Lure_Squadron"><Squadron_Units>Lurer</Squadron_Units></Squadron>
+<SpaceUnit Name="Guard_Ship"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Max_Speed>50</Max_Speed></SpaceUnit>
 </Units>"#;
 
 const HARDPOINTS: &str = r#"<HardPoints>
 <HardPoint Name="HP_Bay"><Type>HARD_POINT_FIGHTER_BAY</Type><Health>50</Health>
 <Fighter_Bay_Flyout_Distance>200</Fighter_Bay_Flyout_Distance></HardPoint>
+<HardPoint Name="HP_Plain"><Type>HARD_POINT_FIGHTER_BAY</Type><Health>50</Health></HardPoint>
 </HardPoints>"#;
 
-fn database() -> Database {
+pub(super) fn database() -> Database {
     let files: BTreeMap<String, Vec<u8>> = [
         ("GameConstants.xml", "<GameConstants/>"),
         (
@@ -87,23 +125,29 @@ fn database() -> Database {
     Database::load(&|path| files.get(path).cloned()).unwrap()
 }
 
-fn spawn(world: &mut World, database: &Database, name: &str, player: i32, at: [f64; 3]) -> u32 {
+pub(super) fn spawn(world: &mut World, database: &Database, name: &str, player: i32, at: [f64; 3]) -> u32 {
     world.spawn(database, &database.object_type(name).unwrap(), player, at).unwrap()
 }
 
 /// What a unit keeps: each kind's type, want, those left, those launched and those launched still alive.
-fn kept(world: &World, database: &Database, place: usize) -> Vec<(String, f64, f64, f64, Vec<u32>)> {
+pub(super) fn kept(world: &World, database: &Database, place: usize) -> Vec<(String, f64, f64, f64, Vec<u32>)> {
     let kept = world.units[place].garrison.iter();
     let name = |kind: usize| database.types.at(kind).unwrap().name().to_owned();
     kept.map(|kept| (name(kept.kind), kept.want, kept.remaining, kept.spawned, kept.live.clone())).collect()
 }
 
-fn kept_of(name: &str, want: f64, left: f64, launched: f64, live: &[u32]) -> (String, f64, f64, f64, Vec<u32>) {
+pub(super) fn kept_of(
+    name: &str,
+    want: f64,
+    left: f64,
+    launched: f64,
+    live: &[u32],
+) -> (String, f64, f64, f64, Vec<u32>) {
     (name.to_owned(), want, left, launched, live.to_vec())
 }
 
 /// A step's turn for what a unit keeps, the step's launches counted afresh.
-fn launch_step(world: &mut World, database: &Database, place: usize, dt: f64) {
+pub(super) fn launch_step(world: &mut World, database: &Database, place: usize, dt: f64) {
     world.launches = 0;
     world.update_garrison(database, place, dt, false);
 }

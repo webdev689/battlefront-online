@@ -177,7 +177,9 @@ impl World {
     /// distance), chasing a target that moves half its weapons' reach. Once there it faces its target and has
     /// reached it, as long as it stays between its least attack distance and its weapons' reach past the hit radius.
     fn plan_attack(&mut self, database: &Database, place: usize, order: Order, plan: &mut Plan) {
-        let Some((target, false)) = self.ordered_target(place) else {
+        let ordered = self.ordered_target(place).map(|(target, _)| target);
+        // An attack judges a friend by its target's first fighter, where the scan judges the squadron.
+        let Some(target) = ordered.filter(|&target| !self.befriended(place, self.units[target].id)) else {
             self.set_order(place, Order::of(OrderKind::Idle), false);
             return;
         };

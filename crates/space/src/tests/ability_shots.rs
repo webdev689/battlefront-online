@@ -45,7 +45,7 @@ fn defended(name: &str, shooter: &str, from: f64, lift: f64) -> (Vec<(usize, usi
     for count in 1..=40 {
         let before = world.projectiles.len();
         turn(&mut world, &database, Some(shooter));
-        if world.projectiles.len() > before && lift > 0.0 {
+        if world.projectiles.len() > before && lift != 0.0 {
             let row = world.projectiles[world.projectiles.len() - 1].row;
             world.shots[row].z = lift;
         }
@@ -65,6 +65,12 @@ fn a_laser_defence_of_no_radius_named_reaches_500_measured_in_three_dimensions_a
     // Naming lasers, it shoots down the ion bolts fired at it.
     let lasers = defended("Laser_Defender", "Ioner", 500.0, 0.0);
     assert_eq!(lasers, (vec![(4, 1), (8, 0), (15, 1), (20, 0), (26, 1), (30, 0), (37, 1)], 100.0));
+}
+
+#[test]
+fn a_laser_defence_shoots_down_a_shot_whose_height_is_nan_as_within_its_reach() {
+    let lost = defended("Defender", "Launcher", 500.0, f64::NAN);
+    assert_eq!(lost, (vec![(4, 1), (8, 0), (15, 1), (20, 0), (26, 1), (30, 0), (37, 1)], 100.0));
 }
 
 #[test]

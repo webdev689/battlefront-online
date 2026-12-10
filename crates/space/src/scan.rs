@@ -126,14 +126,30 @@ impl World {
     }
 
     /// The unit an attack order is on where it lives (`resolveTarget`: a live squadron's first fighter, even one
-    /// dead), and whether it is a friend (`befriended`): live, of a player on the unit's team.
-    pub(crate) fn ordered_target(&self, place: usize) -> Option<(usize, bool)> {
+    /// dead), and the unit or squadron the order names.
+    pub(crate) fn ordered_target(&self, place: usize) -> Option<(usize, u32)> {
         let order = self.units[place].order;
         let id = order.target.filter(|_| order.kind == OrderKind::Attack)?;
-        let target = self.resolve_target(id)?;
+        Some((self.resolve_target(id)?, id))
+    }
+
+    /// Whether the unit or squadron a number names is a unit's friend (`befriended`): live, of a player on the
+    /// unit's team.
+    pub(crate) fn befriended(&self, place: usize, id: u32) -> bool {
+        let (live, player) = match (self.unit(id), self.squad(id)) {
+            (Some(other), _) => (!other.dead, other.player),
+            (None, Some(squad)) => (!squad.dead, squad.player),
+            (None, None) => return false,
+        };
         let (own, _) = self.team_and_bit(self.units[place].player);
-        let other = &self.units[target];
-        Some((target, !other.dead && other.player >= 0 && self.team_and_bit(other.player).0 == own))
+        live && player >= 0 && self.team_and_bit(player).0 == own
+    }
+
+    /// What a unit's scan targets of what it is ordered to attack: that where it lives and the unit or squadron the
+    /// order names is no friend (`scan` and `holdScan` judge a squadron, not its first fighter).
+    fn ordered_foe(&self, place: usize) -> Option<u32> {
+        let (target, named) = self.ordered_target(place)?;
+        (!self.befriended(place, named)).then_some(self.units[target].id)
     }
 
     /// A unit's scan (`scan`). A unit of a team held calm lists no enemies and targets only what it is ordered to
@@ -152,8 +168,7 @@ impl World {
             if self.units[place].wing.is_some() {
                 return;
             }
-            let ordered = self.ordered_target(place).filter(|&(_, friend)| !friend);
-            self.units[place].target = ordered.map(|(target, _)| self.units[target].id);
+            self.units[place].target = self.ordered_foe(place);
             return;
         }
         let enemies = self.enemies_of(place, own, bit);
@@ -161,8 +176,8 @@ impl World {
         if self.units[place].wing.is_some() {
             return;
         }
-        if let Some((target, false)) = self.ordered_target(place) {
-            self.units[place].target = Some(self.units[target].id);
+        if let Some(target) = self.ordered_foe(place) {
+            self.units[place].target = Some(target);
             return;
         }
         if self.units[place].no_opportunity {

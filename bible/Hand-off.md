@@ -126,8 +126,10 @@ Where the port stands.
   `placeStartingSpawns`, `bayFlyoutSpot` and `freeSpot`, and a squadron's part in kills, the population, the scan,
   hunts, abilities and lures): the same on 25,000 random databases and setups whose types make squadrons, lone
   fighters, teams and companies, whose units keep them, launch them from their bays and deploy them by hand, and whose
-  squadrons are ordered, attacked, guarded and use their abilities among the other steps, 42,447,653 checks. Tested
-  offline.
+  squadrons are ordered, attacked, guarded and use their abilities among the other steps, 42,447,653 checks; 168 of
+  179 changes to the port caught, the 11 missed unable to change a result. A test whose values the reference gave
+  found the scan judging a friend by a squadron's first fighter, where the reference judges the squadron; set right.
+  Tested offline.
 - `crates/paths`, path search and routes ([[Paths]]), begun with the geometry the space search stands on, from
   `pathcore.js`: whether two ships' outlines meet along their steps, where a run meets the circle onto a final facing,
   the time to change speed, the states a search may spend, and the route read back from the search's nodes: the same
