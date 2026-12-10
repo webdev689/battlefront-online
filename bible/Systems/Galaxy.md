@@ -1,7 +1,7 @@
 # Galaxy
 
 Galactic conquest's rules: `crates/galaxy`, the room a conquest's galaxy runs in ([[Architecture]], Rooms). So far the
-galaxy's record and its leaves, then stealth and relations, then the economy, then politics; this note holds the order the reference's
+galaxy's record and its leaves, then stealth and relations, then the economy, then politics, then the starting galaxy; this note holds the order the reference's
 rows come over in, and a section for each slice ported.
 
 ## What the galaxy rows call
@@ -224,6 +224,56 @@ and who holds it by presence. Factions are compared in capitals, as written.
   Control moves towards the goal by the step's seconds over Political_Control_Change_Time_Seconds (7 where none, at
   least 0.001) times its rate (at least 10⁻⁶), unless protected from falling.
 
+## The starting galaxy
+
+`starting_galaxy` is `galaxy.js`'s `startingGalaxy`: the galaxy a campaign (`CampaignData`) starts with.
+
+- **Planets**: each Locations type the database has, once, in order, by its type's name: its Galactic_Position's first
+  three numbers (0 where missing or not a number), in the background where In_Background or no Behavior is PLANET,
+  selectable where one is SELECTABLE, uncorrupted, of radius Scale_Factor (1 where none) times 4.92, owned by the
+  neutral faction. A Corruption_Level_Override of 1 or more corrupts a planet with the fourth kind (3), else none.
+  Special_Case_Production rows note, in capitals, the types needing Build_Requires_Initial_Placement a planet alone may
+  build. Planets are named trimmed in any case; a row's missing value reads as JavaScript's `undefined`.
+- **Trade routes**: each of Trade_Routes the campaign data has whose Point_A and Point_B are planets.
+- **Starting forces**: planet by planet, in the order of the planets, each Starting_Forces row there whose faction and
+  type the database has: the planet notes it among its forces, is the faction's, and the type is placed.
+- **Players**: each faction named by Starting_Credits, AI_Player_Control or Home_Location (in that order, in capitals,
+  a later row taking an earlier's values) that the database has: its AI, credits and technology (each a number, else
+  0), most technology (5 where not named), home planet (or -1), and the advisor's hints on.
+- **Jumps** (`links`): between each two planets not in the background, along a trade route between them at their
+  distance over its HS_Speed_Factor (1 where none or 0), else where they lie within MaximumFleetMovementDistance (100
+  where none) at their distance.
+- Then each planet of a faction that benefits from corruption, uncorrupted, takes the fourth kind; each player
+  unlocks the types below its technology; and the galaxy keeps the campaign's Starting_Active_Player, its
+  Planet_Auto_Reveal where given, and the constants' Initially_Enable_AI_Fleet_Pathfinder.
+
+## Forces placed
+
+`place_starting_force` is `placeStartingForce`, as the campaign, production, stories and respawns place a type. What a
+type becomes (`force_kind`) is the first of its behaviours, in capitals, among a ground base (passed over), a station,
+a ground or orbital structure, a company, a squadron and a starship.
+
+- A station takes the planet's station, its owner and its Base_Level. A ground structure joins the planet's where its
+  surface can be reached and its ground level is not above 5; an orbital one where its station's level is not above 5.
+  A ground base or ground structure on a surface out of reach is passed over.
+- A company lands in the garrison where the surface can be reached, it need not wait in orbit (a member
+  Always_Spawn_In_Orbit, the company stealthed or no live, unhidden fleet of a faction it is not allied to there) and
+  the garrison's live, unhidden companies are fewer than Max_Ground_Forces_On_Planet (10 where none). Else it waits in
+  orbit, in a fleet of its own, on its first Company_Transport_Unit (itself where none), carrying itself: a stealthed
+  company on a transport not stealthed takes the first slot, 1 or 2, no other fleet there holds (else 0).
+- A squadron or starship makes a fleet of its own. Each placed unit in a fleet takes the planet's next group.
+- The type's Create_Additional_Object is then placed for the same faction, each type once.
+- Fleets that entered orbit (`OrbitEntry`) are told to the caller, for the story.
+- `replace_first_fleet` moves the first fleet in orbit at a planet with units, or the units of its first unit's group,
+  to a fleet of its own at the end, in its old slot where free of the owner's other fleets there, else 1, 2 or 0.
+- `stamp_ids` gives each fleet and unit (fleets with their units, then each planet's garrison, ground and orbital
+  structures) an id: one with none or one taken takes the next; the next is past every id kept. `name_galactic_units`
+  gives each unit, in that order, its name from the deal (`game`'s `UnitNames`), once.
+- `is_human_faction`: a faction among the galaxy's humans, or else its active player, in capitals.
+- **Technology** (`set_tech_level`, `unlock_below_tech`, `tech_advance`, `galacticproduction.js`): a player's level is
+  held between 0 and its most, as a whole number; types that start locked, a slicer may unlock and its faction (in any
+  case) may build unlock below it, in the database's order, each once.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -247,6 +297,9 @@ its place among the trade routes.
   credits after and `step_income` the payments.
 - Politics' listeners (`onControllerChange`, the captured callback) are the turn's: `change_controller` gives the
   owner before, whether it changed and the bonus paid, and `step_politics` the captures.
+- The deal of units' names is the room's, handed to `name_galactic_units`, as one deal runs through a conquest and its
+  battles.
+- The story's hook on fleets entering orbit (`onOrbit`) is the caller's: `place_starting_force` gives the entries.
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
@@ -343,3 +396,22 @@ a Force_Strength of 0 read as some, which moves nothing; the leaning held to 0 t
 ability is named empty, which groups never read; passing over a route that gains nothing; the least change time,
 which moves control past any goal in a tenth of a second either way; and leaving out fleets with no units, which
 hold nothing.
+
+`galaxy-start` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galaxy.js` (its
+`loadCampaignData` made to read each case afresh, and its own `onOrbit` listened to), `galacticproduction.js`'s
+`setTechLevel` and `unitnames.js`'s names: databases of planets placed every way, in the background and selectable or
+not, scaled, out of reach; forces of every kind, with two kinds named, in any case, placing others and themselves, of
+companies on transports, in orbit, stealthed; types locked by technology; factions neutral, allied and benefiting from
+corruption; constants of every kind and none; campaigns of locations named twice, in any case and missing, overrides,
+routes, credits, technology, AI, homes, special production and starting forces written every way; then up to ten
+steps of forces placed with the fleets entering orbit, garrisons filled, units killed, first fleets moved, ids
+stamped over kept ones, units named, technology set and humans asked after; and the galaxy at the start and the end,
+whole. 711,842 checks, each a whole part of the galaxy, no difference.
+
+Sixty-eight faults put in on purpose: sixty-one caught by the comparison (some by the port failing outright where
+its galaxy lost a fleet or loops without end), fifty-four by seed 1's quick run, after the cases were widened for
+three first missed (two kinds named, dead units, full garrisons); one more by the crate's tests (a first unit with no
+group). Six cannot change a result: a ground structure's own check that the surface can be reached, which placing has
+made; a slot above 2, which no fleet holds; trimming behaviours and planet names, which lists and values already are;
+reading a missing value as `undefined`, unless a type or planet is so named; and corrupting a planet already of the
+fourth kind.

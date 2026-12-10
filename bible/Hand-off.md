@@ -133,8 +133,10 @@ story (`ScriptHost`) are left for their own slices.
 - Built: the economy (`planetabilities.js`, `galacticeconomy.js`), and `xml`'s `CampaignData`, `galaxy.js`'s
   `loadCampaignData`, compared with the reference (`galaxy-economy`).
 - Built: politics (`galacticpolitics.js`), compared with the reference (`galaxy-politics`).
-- Next: the starting galaxy (`galaxy.js`'s `startingGalaxy` and `placeStartingForce`, with `galacticproduction.js`'s
-  tech levels).
+- Built: the starting galaxy (`galaxy.js`'s `startingGalaxy`, `placeStartingForce`, `replaceFirstFleet`, `stampIds`,
+  `nameGalacticUnits`, `isHumanFaction`) and technology levels (`galacticproduction.js`'s `setTechLevel`,
+  `unlockBelowTech`), compared with the reference (`galaxy-start`).
+- Next: production (the rest of `galacticproduction.js`, with `invasion.js`'s `planetAllowsCompany`).
 
 ## Open questions
 

@@ -55,6 +55,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: galaxy::politics::compare,
     },
     Comparison {
+        name: "galaxy-start",
+        script: "galaxy/start.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::start::compare,
+    },
+    Comparison {
         name: "galaxy-stealth",
         script: "galaxy/stealth.mjs",
         quick: 200,
