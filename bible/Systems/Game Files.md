@@ -2,6 +2,16 @@
 
 How the port finds a file of the game: `crates/gamefs`, over `crates/meg`.
 
+## Archives
+
+`crates/meg` reads a MEG archive as the reference's `readMegIndex` (`tools/megfs.mjs`) does. It opens with two
+little-endian `u32`: how many names it holds, then how many files. The names follow, each a `u16` length and that many
+Latin-1 bytes; then a 20-byte record for each file: a checksum, its place, its size, its offset from the archive's
+start, and the place of its name among the names. A file is found by its path as the game looks one up (`key`): each
+run of slashes, either way, one backslash, and the whole in capitals; a later record of a name is the one found. An
+archive whose counts it cannot hold, a record naming no name or a file running past the end is refused rather than
+read past.
+
 ## Sources
 
 A source is one folder tree: the install, or one mod's folder. It lists a folder and reads a run of a file's bytes,
@@ -52,7 +62,8 @@ becomes `Data\Fonts\<name>.ttf` and `Data\Fonts\Game\<name>.ttf`.
 ## Completeness
 
 `missing_archives` lists the archives each part's MegaFiles.xml names that a copy lacks, leaving out those named for a
-language. A complete install can miss one or two; more than `MISSING_IN_A_BROKEN_COPY` means lost files.
+language. A complete install can miss one or two; `MISSING_IN_A_BROKEN_COPY` (3) or more means lost files, as the
+desktop app's setup counts them.
 `most_complete` picks the copy missing fewest, the first on a tie. The desktop app's setup uses them.
 
 ## Where the reference's copies differ
