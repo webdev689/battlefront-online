@@ -3,7 +3,7 @@
 //! dropped. Group orders' wings and forces (`mergeWings`, `recheckForces`) come with group orders (`orders.js`), and
 //! special weapons and tactical superweapons with theirs; beams are the page's, and the path finder answers at once.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use xml::Database;
 
@@ -128,14 +128,25 @@ impl World {
         }
     }
 
-    /// The dead units and squadrons are let go (`updateEnd`), with the units whose income modifiers count, and the
-    /// unit grid is held stale until the next step files it, its lookups reading every unit.
+    /// The dead units and squadrons are let go (`updateEnd`), with the units whose income modifiers count and the
+    /// dead's routes, which the reference keeps on the units, and the unit grid is held stale until the next step
+    /// files it, its lookups reading every unit. A unit whose target is let go has none: the reference keeps the dead
+    /// one until its next scan, an idle ship turning to where it died.
     fn drop_dead(&mut self) {
         self.gc_timer = 0.0;
         let units = &self.units;
         self.income_mod_units.retain(|&id| units.iter().any(|unit| unit.id == id && !unit.dead));
+        for unit in self.units.iter().filter(|unit| unit.dead) {
+            self.paths.forget(u64::from(unit.id));
+        }
         self.units.retain(|unit| !unit.dead);
         self.squads.retain(|squad| !squad.dead);
+        let kept: HashSet<u32> = self.units.iter().map(|unit| unit.id).collect();
+        for unit in &mut self.units {
+            if unit.target.is_some_and(|target| !kept.contains(&target)) {
+                unit.target = None;
+            }
+        }
         self.unit_grid = None;
     }
 

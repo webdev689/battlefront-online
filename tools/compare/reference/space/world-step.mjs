@@ -56,6 +56,9 @@ export function endDead(w, dt) {
       }
     w.dropped = (w.dropped || 0) + units.filter(u => u.dead).length;
     w.units = units.filter(u => !u.dead);
+    // A unit whose target is let go has none, as the port mends: the reference keeps the dead one until its next
+    // scan, an idle ship turning to where it died.
+    for (const u of w.units) if (u.target && u.target.dead) u.target = null;
     if (w.incomeModUnits) w.incomeModUnits = w.incomeModUnits.filter(u => !u.dead);
     w.squads = w.squads.filter(s => !s.dead);
     w.unitGridN = Infinity;

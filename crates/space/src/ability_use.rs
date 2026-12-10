@@ -155,8 +155,8 @@ impl World {
     /// unit, or the squadron's first fighter, is checked. To start, it may not be held back by a campaign's black
     /// market nor switched off by a story; one in play that runs for a time and needs no new target is left as it
     /// is; an interdiction needs its gravity well, and one recharging waits. Its target is checked as its kind needs
-    /// ([`World::aim`]). Then, for each, one in play takes a new target where it runs for a time; else it starts, or
-    /// stops, where not already so and not recharging. Not ready where none did.
+    /// ([`World::aim`]). Then, for each, one in play takes a new target where the checked one's runs for a time; else
+    /// it starts, or stops, where not already so (that one's timed) and not recharging. Not ready where none did.
     pub fn use_ability(
         &mut self,
         database: &Database,
@@ -200,17 +200,18 @@ impl World {
             target = self.aim(database, lead, from, definition, target)?;
         }
         let aimed = definition.target != Target::None && target.is_some();
+        // Whether each one's runs for a time is the checked one's to say; each starts or stops by its own.
+        let lasting = !definition.toggle && definition.duration > 0.0;
         let mut any = false;
         for place in members {
             let definitions = crate::status::definitions(database, &self.units[place]);
             let Some(index) = definitions.iter().position(|definition| definition.kind == kind) else { continue };
-            let (definition, state) = (&definitions[index], self.units[place].abilities[index]);
-            let timed = definition.toggle || definition.duration > 0.0;
+            let (own, state) = (&definitions[index], self.units[place].abilities[index]);
             if on && state.active && kind == "SUPER_LASER" {
                 continue;
             }
-            if on && state.active && !definition.toggle && definition.duration > 0.0 && aimed {
-                self.retarget(place, index, definition, target);
+            if on && state.active && lasting && aimed {
+                self.retarget(place, index, own, target);
                 any = true;
                 continue;
             }
