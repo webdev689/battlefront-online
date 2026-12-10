@@ -3,9 +3,11 @@
 
 use indexmap::IndexMap;
 
+use crate::stealth::EffectsCache;
+
 /// A conquest's galaxy. What the reference keeps module-wide for the page is the galaxy's own here: the relations a
 /// story set (`galacticrelation.js`'s overrides) and whether a story has switched an ability (`abilityoverride.js`'s
-/// `overrideState`).
+/// `overrideState`), and what types' abilities make them (`galacticfog.js`'s cache).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Galaxy {
     pub planets: Vec<Planet>,
@@ -24,6 +26,8 @@ pub struct Galaxy {
     pub diplomacy: IndexMap<String, i32>,
     /// Whether any story has switched a unit's ability on or off for a player (`overrideState.any`).
     pub ability_overridden: bool,
+    /// What each type's abilities and members make it, as worked out so far (`galacticfog.js`'s `typeEffects`).
+    pub effects: EffectsCache,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
