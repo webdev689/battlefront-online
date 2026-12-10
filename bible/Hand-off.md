@@ -136,7 +136,9 @@ story (`ScriptHost`) are left for their own slices.
 - Built: the starting galaxy (`galaxy.js`'s `startingGalaxy`, `placeStartingForce`, `replaceFirstFleet`, `stampIds`,
   `nameGalacticUnits`, `isHumanFaction`) and technology levels (`galacticproduction.js`'s `setTechLevel`,
   `unlockBelowTech`), compared with the reference (`galaxy-start`).
-- Next: production (the rest of `galacticproduction.js`, with `invasion.js`'s `planetAllowsCompany`).
+- Built: production (the rest of `galacticproduction.js`, with `invasion.js`'s `planetAllowsCompany`), compared with
+  the reference (`galaxy-production`).
+- Next: fleets (`galacticbribe.js`, `humanroute.js`, `fleetretreat.js`, then `fleets.js`; `airoute.js` is the AI's).
 
 ## Open questions
 
