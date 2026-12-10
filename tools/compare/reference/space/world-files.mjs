@@ -15,7 +15,8 @@ const BEHAVIORS = ['SELECTABLE', 'REVEAL', 'SIMPLE_SPACE_LOCOMOTOR', 'STARSHIP_L
   'ASTEROID_FIELD_DAMAGE', 'TACTICAL_UNDER_CONSTRUCTION', 'CAPTURE_POINT', 'TACTICAL_BUILD_OBJECTS', 'selectable',
   'Starship_Locomotor', 'HUNT', 'AMBIENT_SFX', 'AMBIENT_SFX', 'CAPTURE_POINT', 'UNIT_AI', 'SPACE_OBSTACLE',
   'STARSHIP_LOCOMOTOR', 'STARSHIP_LOCOMOTOR', 'ION_STUN_EFFECT', 'Ion_Stun_Effect'];
-const LAYERS = ['Fighter', 'Frigate', 'Capital', 'SuperCapital', 'frigate | capital', 'Other', '', ' '];
+const LAYERS = ['Fighter', 'Frigate', 'Capital', 'SuperCapital', 'frigate | capital', 'Other', '', ' ', 'StaticObject',
+  'corvette', 'Capital, StaticObject'];
 const CATEGORIES = ['Fighter', 'Bomber', 'Transport', 'Corvette', 'Frigate', 'Capital', 'Super', 'Structure',
   'Other', 'corvette | Capital'];
 const KINDS = ['HARD_POINT_WEAPON_LASER', 'hard_point_engine', 'HARD_POINT_SHIELD_GENERATOR',
@@ -191,6 +192,8 @@ function bonuses(ships) {
     modifier += some(0.4, 'Activation_Style', () => random.pick(BONUS_STYLES));
     modifier += some(0.2, 'Initially_Enabled', () => random.pick(WORDS));
     modifier += some(0.2, 'Reverse_Application_Logic', () => random.pick(WORDS));
+    modifier += some(0.3, 'Disable_Reinforcement_Vulnerability', () => random.pick(WORDS));
+    modifier += some(0.3, 'Apply_To_All_Allies', () => random.pick(WORDS));
     inner += `<Battlefield_Modifier_Ability Name="Field">${modifier}</Battlefield_Modifier_Ability>`;
   }
   return inner;
@@ -365,6 +368,10 @@ export function unitFile(projectileNames, hardpoints, played) {
     for (const tag of SIZES) inner += some(0.3, tag, size);
     inner += some(0.2, 'Space_Obstacle_Offset', () => `${offset()}${random.pick([', ', ' ', ','])}${offset()}`);
     inner += some(0.4, 'Space_Layer', () => random.pick(LAYERS));
+    // What keeps reinforcements out, and the fields an arrival lane names.
+    inner += some(0.15, 'Reinforcement_Prevention_Radius', () => random.pick(['300', '900', '2500', '0', 'x']));
+    for (const tag of ['Is_Interdictor', 'Is_Nebula', 'Is_Ion_Storm', 'Is_Asteroid_Field'])
+      inner += some(0.08, tag, () => random.pick(WORDS));
     inner += some(0.5, 'CategoryMask', () => list([...CATEGORIES, 'All', 'Hero', 'SpaceHero'], 1, 2));
     inner += some(0.1, 'Unique_Space_Unit', () => cased(random.pick([...kept, 'Missing'])));
     inner += some(0.5, 'Space_Model_Name', () => random.pick(['Ship.alo', '']));
@@ -543,6 +550,9 @@ export function constantsFile() {
   inner += some(0.3, 'SpaceFOWRegrowTime', () => random.pick(['6', '0', '1', '30', 'x']));
   inner += some(0.3, 'Health_Low_Percent_Threshold', share);
   inner += some(0.3, 'Sensor_Jamming_Time', () => random.pick(['0.5', '0', '3', 'x']));
+  inner += some(0.3, 'Space_Elevated_Vulnerability_Duration', () => random.pick(['15', '0', '3', '-1', 'x']));
+  inner += some(0.3, 'Space_Elevated_Vulnerability_Factor', () => random.pick(['-3', '-2', '0', '0.5', 'x']));
+  inner += some(0.3, 'Space_Reinforcement_Collision_Check_Distance', () => random.pick(['200', '0', '800', 'x']));
   inner += some(0.3, 'Hardpoint_Recharge_Cutoff_For_Opportunity_Fire', () => random.pick(['3', '0', '1', '10', 'x']));
   inner += some(0.3, 'Auto_Rotate_For_Space_Targeting', () => random.pick(WORDS));
   for (const tag of ['Engines_Disabled_Speed_Modifier', 'TurnInPlaceSlowdownCorvette', 'TurnInPlaceSlowdownFrigate',
@@ -563,7 +573,8 @@ const unitAt = () => random.whole(0, 12);
 const kinds = [
   [0.08, () => ({ kill: unitAt() })],
   [0.12, (ships, projectiles, owners, upgrades, flown) => ({ type: random.pick([...ships, ...ships, ...flown]),
-    player: random.pick(owners), x: random.number(-3000, 3000), y: 0, heading: 0 })],
+    player: random.pick(owners), x: random.number(-3000, 3000), y: 0, heading: random.pick([0, 0, 1.2, -2.5]),
+    jump: random.chance(0.4) })],
   // A unit told to launch what it keeps, by its place among those that keep any.
   [0.04, () => ({ deploy: random.whole(0, 5) })],
   [0.19, (ships, projectiles, owners) => ({ hit: unitAt(), amount: random.number(0, 600, 0.05, [NaN, -5, 0, Infinity]),
@@ -674,8 +685,31 @@ const squadStep = places => random.pick([
   () => ({ dogLeave: random.whole(0, 3) }),
   () => ({ lose: random.whole(0, 7) })
 ])();
+// A reinforcement waited on and called in, now and then for another player or of another type, near the map's
+// objects (often) and facing a way or none; why one cannot come, of a type or none; a company's bonuses left for a
+// type to carry; and jumps held or let go.
+const callIn = (ships, owners, flown, places) => {
+  const types = [...ships, ...flown],
+    player = random.pick(owners),
+    type = random.pick(types),
+    where = () => (random.chance(0.15) ? { x: random.number(-5000, 5000), y: random.number(-5000, 5000) } : near(places)),
+    facing = () => maybe(0.6, () => random.pick([0, 1.5, -2, NaN, random.number(-4, 4)]));
+  // Turns after a call-in, now and then, for what came to show and be fired on.
+  const after = () => (random.chance(0.5) ? [{ turn: random.pick([1 / 30, 0.1]), times: random.whole(15, 60) }] : []);
+  return random.pick([
+    () => [{ wait: player, type }, { reinforce: random.chance(0.9) ? player : random.pick(owners),
+      type: random.chance(0.9) ? type : random.pick(types), ...where(), heading: facing() }, ...after()],
+    () => [{ wait: player, type }, { wait: player, type: random.pick(types) }],
+    () => ({ reinforce: player, type, ...where(), heading: facing() }),
+    () => ({ cant: player, type: maybe(0.7, () => random.pick(types)), ...where(), heading: facing() }),
+    () => ({ carry: player, type, company: random.pick(ships) }),
+    () => ({ holdJumps: random.chance(0.4) })
+  ])();
+};
+
 // A step taken once the world is set up, its units and squadrons by their places among the world's.
 function step(ships, projectiles, owners, upgrades, played, places, flown) {
+  if (random.chance(0.1)) return callIn(ships, owners, flown, places);
   if (played && random.chance(0.15)) return squadStep(places);
   if (played && random.chance(0.12)) return ordered(places);
   if (played && random.chance(0.3)) return turn();
@@ -694,7 +728,8 @@ export function setupOf(ships, upgrades, projectiles, played, flown) {
   const teams = Array.from({ length: random.whole(played ? 2 : 1, 3) }, () => ({
     faction: cased(random.chance(0.03) ? 'Nobody' : random.pick(FACTIONS)),
     mapSide: random.chance(0.2),
-    spawnPoints: Array.from({ length: random.whole(0, 2) }, point),
+    spawnPoints: Array.from({ length: random.whole(0, 2) },
+      () => ({ ...point(), heading: maybe(0.7, () => random.pick([random.number(-4, 4), 0, NaN])) })),
     station: null
   }));
   // Where units play abilities, at least two players, on teams in turn, so that units have enemies.

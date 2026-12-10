@@ -9,7 +9,7 @@ use xml::Database;
 
 use crate::fighter_decide::SquadronMode;
 use crate::hardpoint_aim::{pick_hardpoint, place_on_unit};
-use crate::numbers::or_zero;
+use crate::numbers::{or_zero, truthy};
 use crate::orders::{Order, OrderKind};
 use crate::squad::{Replenish, SQUAD_RADIUS};
 use crate::squad_pick::in_cone;
@@ -25,10 +25,20 @@ const IDLE_NEAR: f64 = 90.0;
 const GUARD_KEEP: f64 = 150.0;
 
 impl World {
-    /// A squadron's turn (`updateSquad`): it brings back lost wingmen and hunts; it settles what it attacks and
+    /// A squadron's turn (`updateSquad`): one jumping in counts its jump down and stands at the middle of its fighters
+    /// ([`World::center_squad`]). Any other brings back lost wingmen and hunts; it settles what it attacks and
     /// fires on; with a fighter left, it stands where its first fighter does, at its slowest fighter's speed, and
     /// sets where it goes, then how far its wingmen are out of formation; with none, it leaves its dogfight.
     pub fn update_squad(&mut self, database: &Database, place: usize, dt: f64) {
+        let squad = &mut self.squads[place];
+        if truthy(squad.hyper) {
+            squad.hyper -= dt;
+            if squad.hyper <= 0.0 {
+                squad.hyper = 0.0;
+            }
+            self.center_squad(place);
+            return;
+        }
         self.replenish_wingmen(database, place, dt);
         self.update_squad_hunt(database, place, dt);
         let target = self.squad_target(database, place, dt);

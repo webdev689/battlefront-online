@@ -10,7 +10,8 @@ use crate::world::World;
 impl World {
     /// A capture point's turn (`updateCapture`). Its holder is the player holding it, for a build pad, else its own
     /// player unless neutral; a held point cannot be taken before the battle's countdown has passed. The units that
-    /// count stand within its reach in three dimensions, live, not pads, not neutral, of a faction it lets take it
+    /// count stand within its reach in three dimensions, live, out of hyperspace, not pads, not neutral, of a faction it
+    /// lets take it
     /// and of a type that influences capture points. A held point is kept while only its holder's team stands, and a
     /// held capture point, as against a build pad, with none either; one not held goes to the one team that stands.
     /// Progress towards where it goes builds by the turn, and falls while it stays as it is. The units looked at are
@@ -33,7 +34,7 @@ impl World {
         let height = |z: f64| if z.is_nan() { 0.0 } else { z };
         let (mut side, mut mixed, mut kept) = (None, false, !pad.is_pad);
         for other in self.near(pad.x, pad.y, capture.radius).into_iter().map(|place| &self.units[place]) {
-            if other.id == pad.id || other.dead || other.is_pad || other.player < 0 {
+            if other.id == pad.id || other.dead || other.hyper.is_some() || other.is_pad || other.player < 0 {
                 continue;
             }
             let influences =

@@ -104,6 +104,8 @@ pub struct Squad {
     pub is_bomber: bool,
     /// Whether it stands as one that has arrived, chasing what comes near (`alone`).
     pub alone: bool,
+    /// The seconds left of its jump in from hyperspace, 0 once it has none (`hyper`).
+    pub hyper: f64,
     /// Whether its slots rise apart (`stacked`).
     pub stacked: bool,
     pub replenish: Option<Replenish>,
@@ -237,6 +239,7 @@ impl World {
             pop: space_pop(kind),
             is_bomber: kind.bool("Is_Bomber").unwrap_or(false),
             alone: true,
+            hyper: 0.0,
             stacked: false,
             replenish: None,
             size: 1.0,

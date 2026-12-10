@@ -189,3 +189,33 @@ fn a_type_holds_its_abilities_bonuses() {
     assert_eq!([space[0].fits_owner("empire", false), space[0].fits_owner("Rebel", true)], [true, false]);
     assert_eq!([space[1].fits_owner("Rebel", true), space[1].fits_owner("Empire", false)], [true, false]);
 }
+
+#[test]
+fn an_arrival_s_defense_takes_one_more_modifier_in_its_category_with_the_side_s_held_to_the_ceiling() {
+    // Every value is the reference's `arrivalDefense` on the same modifiers.
+    let (mut mine, mut side) = (CombatMods::new(), CombatMods::new());
+    assert_eq!(mine.defense_with(0.0, -3.0, None), 4.0);
+    mine.set(Mod::Defense, 0.0, 'a', -1.0);
+    assert_eq!(mine.defense_with(0.0, -3.0, None), 2.0, "its category's highest");
+    mine.set(Mod::Defense, 0.0, 'a', -5.0);
+    assert_eq!(mine.defense_with(0.0, -3.0, None), 4.0);
+    mine.set(Mod::Defense, 1.0, 'b', 0.5);
+    assert_eq!(mine.defense_with(0.0, -3.0, None), 3.5);
+    mine.set(Mod::Defense, 1.0, 'c', 0.75);
+    assert_eq!(mine.defense_with(0.0, -3.0, None), 3.25);
+    assert_eq!(mine.defense_with(2.0, -0.5, None), 5.75, "a category of its own");
+    assert_eq!(mine.defense_with(0.0, -3.0, Some(&side)), 3.25, "an empty side");
+    side.set(Mod::Defense, 2.0, 'p', 0.25);
+    assert_eq!(mine.defense_with(0.0, -3.0, Some(&side)), 3.0);
+    side.set(Mod::Defense, 0.0, 'p', -2.0);
+    assert_eq!(mine.defense_with(0.0, -3.0, Some(&side)), 2.0);
+    assert_eq!(mine.defense_with(0.0, 0.5, Some(&side)), 0.25, "held to 0.75");
+    mine.set(Mod::Defense, 3.0, 'd', f64::NAN);
+    assert_eq!(mine.defense_with(0.0, -3.0, Some(&side)), f64::INFINITY, "a NaN is never the highest");
+    assert!(mine.defense_with(0.0, f64::NAN, Some(&side)).is_nan());
+    let mut mods = CombatMods::new();
+    mods.set(Mod::Defense, 0.0, 'a', 9_007_199_254_740_992.0);
+    mods.set(Mod::Defense, 1.0, 'b', 1.0);
+    mods.set(Mod::Defense, 2.0, 'c', -(9_007_199_254_740_992.0));
+    assert_eq!(mods.defense_with(1.0, 0.5, None), 1.0, "added in the categories' order");
+}

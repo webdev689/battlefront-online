@@ -6,6 +6,7 @@
 //! compared with the world's events, what abilities answered and left on it, the holders of bonuses, the random
 //! stream's draws and its state.
 
+mod arrive;
 mod check;
 mod fire;
 mod moves;
@@ -52,6 +53,11 @@ fn database(texts: &Value) -> (Database, PrioritySets) {
     (database, PrioritySets::load(&read))
 }
 
+fn spawn_point(value: &Value) -> [f64; 3] {
+    let [x, y] = place(value);
+    [x, y, given(&value["heading"]).map_or(f64::NAN, number)]
+}
+
 fn place(value: &Value) -> [f64; 2] {
     [number(&value["x"]), number(&value["y"])]
 }
@@ -96,7 +102,7 @@ fn setup(value: &Value) -> Setup {
     let teams = list(&value["teams"]).iter().map(|team| TeamSetup {
         faction: text(&team["faction"]).to_owned(),
         map_side: flag(&team["mapSide"]),
-        spawn_points: list(&team["spawnPoints"]).iter().map(place).collect(),
+        spawn_points: list(&team["spawnPoints"]).iter().map(spawn_point).collect(),
         station: given(&team["station"]).map(whole),
     });
     let objects = list(&value["mapObjects"]).iter().map(|object| MapObject {
@@ -143,12 +149,13 @@ struct After {
     looks: Vec<sight::Looked>,
     scans: Vec<sight::Scanned>,
     fires: Vec<fire::Fired>,
+    calls: Vec<Option<String>>,
 }
 
 /// The steps taken once the world is set up, as the reference took them.
 fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
     let mut after = After::default();
-    let After { made, deploys, uses, held, looks, scans, fires } = &mut after;
+    let After { made, deploys, uses, held, looks, scans, fires, calls } = &mut after;
     for (index, step) in list(steps).iter().enumerate() {
         let at =
             |world: &World, key: &str| given(&step[key]).and_then(|at| world.units.get(whole(at))).map(|unit| unit.id);
@@ -158,6 +165,7 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
             || moves::take(world, step)
             || sight::take(database, world, step, looks)
             || fire::take(world, step)
+            || arrive::take(database, world, step, calls)
         {
         } else if let Some(kill) = given(&step["kill"]) {
             if let Some(unit) = world.units.get_mut(whole(kill)) {
@@ -244,7 +252,12 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
             let kind = database.object_type(text(&step["type"])).unwrap_or_else(|| panic!("no type: {step}"));
             let place = [number(&step["x"]), number(&step["y"]), number(&step["heading"])];
             let known = world.player(player).is_some();
-            made.push(if known { world.spawn(database, &kind, player, place) } else { None });
+            let jump = given(&step["jump"]).is_some_and(flag);
+            made.push(match (known, jump) {
+                (false, _) => None,
+                (true, false) => world.spawn(database, &kind, player, place),
+                (true, true) => world.spawn_from_hyperspace(database, &kind, player, place),
+            });
         }
         play::record(world, index, held);
         sight::record(world, index, step, scans);
@@ -330,7 +343,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         };
         world.priority_sets = priority_sets;
         world.fog_lifted = integer(&case["setup"]["fogLifted"]);
-        let After { made, deploys, uses, held, looks, scans, fires } =
+        let After { made, deploys, uses, held, looks, scans, fires, calls } =
             afterwards(&database, &mut world, &case["setup"]["afterwards"]);
         check.text("refused", "false", &answer["refused"]);
         let made: Vec<String> = made.iter().map(|id| optional(*id)).collect();
@@ -368,6 +381,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
             team(&mut check, port, reference);
         }
         check::world(&mut check, &database, &world, answer);
+        arrive::check(&mut check, &database, &world, &calls, &answer["arrivals"]);
         sight::world(&mut check, &world, answer);
         let income: Vec<f64> = world.income_mod_units.iter().map(|&id| f64::from(id)).collect();
         check.numbers("income modifying units", &income, &answer["incomeModUnits"]);

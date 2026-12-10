@@ -41,7 +41,7 @@ impl Check<'_> {
         self.tally.text(self.case, what, &format!("{port:?}"), &format!("{reference:?}"));
     }
 
-    fn texts(&mut self, what: &str, port: &[String], reference: &Value) {
+    pub fn texts(&mut self, what: &str, port: &[String], reference: &Value) {
         let reference: Vec<&str> = list(reference).iter().map(text).collect();
         self.tally.text(self.case, what, &format!("{port:?}"), &format!("{reference:?}"));
     }
@@ -336,6 +336,9 @@ fn event(port: &Event) -> (&'static str, [Option<f64>; 7], Option<bool>) {
         Event::GameOver { winner } => ("gameover", [None, None, None, player(winner), None, None, None]),
         Event::Healed { unit, by } => ("healed", [id(unit), None, None, None, None, None, id(by)]),
         Event::Captured { pad, player: taker } => ("captured", [id(pad), None, None, None, None, player(taker), None]),
+        Event::Built { player: by, unit, .. } => {
+            ("built", [unit.and_then(id), None, None, None, None, player(by), None])
+        }
         Event::Neutralised { pad, player: holder } => {
             ("neutralised", [id(pad), None, None, None, None, player(holder), None])
         }

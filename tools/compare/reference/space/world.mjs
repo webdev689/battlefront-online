@@ -25,6 +25,7 @@ import { Random, encode, options, useLibm, write } from '../common.mjs';
 import { constantsFile, factionFile, hardpointFile, priorityFile, setupOf, unitFile, useRandom } from './world-files.mjs';
 import { ENDLESS, endIdleCells, endSpawnLoops, endWideSweeps, endedBy } from './world-endless.mjs';
 import { keeping, mendAimedHardpoints, squadOf, takeSquads, tallySquadTurns, tallySquads } from './world-squads.mjs';
+import { arrivalsOf, countArrivals, mendArrivalLists, takeArrivals, tallyArrivals } from './world-arrive.mjs';
 
 const given = options();
 const random = new Random(given.seed);
@@ -64,6 +65,7 @@ async function setUp(m) {
   endSpawnLoops(w, tally);
   endWideSweeps(w, tally);
   mendAimedHardpoints(w);
+  countArrivals(w);
   const events = [];
   w.onEvent = (name, e) => events.push({ name, unit: id(e.unit ?? e.entity ?? e.pad), killer: id(e.killer),
     team: id(e.team), winner: id(e.winner), level: e.level === undefined ? null : encode(e.level),
@@ -78,9 +80,11 @@ async function setUp(m) {
   };
   // How often shots are launched, strike, end and stun, blasts and shots at points are set off, and something is set
   // to wait, for the tally.
-  w.counts = { launched: 0, struck: 0, ended: 0, blasts: 0, atPoints: 0, stunned: 0, timers: 0 };
+  w.counts = { launched: 0, struck: 0, ended: 0, blasts: 0, atPoints: 0, stunned: 0, timers: 0, jumps: 0,
+    arrivalFires: 0 };
   for (const [name, key] of [['addShot', 'launched'], ['shotStruck', 'struck'], ['shotEnded', 'ended'],
-    ['areaDamage', 'blasts'], ['launchPoint', 'atPoints'], ['ionStun', 'stunned'], ['delayed', 'timers']]) {
+    ['areaDamage', 'blasts'], ['launchPoint', 'atPoints'], ['ionStun', 'stunned'], ['delayed', 'timers'],
+    ['startHyperspace', 'jumps'], ['arrivalFire', 'arrivalFires']]) {
     const counted = w[name].bind(w);
     w[name] = (...given) => {
       w.counts[key]++;
@@ -136,9 +140,10 @@ async function setUp(m) {
     held = [],
     looks = [],
     scans = [],
-    fires = [];
+    fires = [],
+    calls = [];
   m.afterwards.forEach((step, index) => {
-    made.push(...take(w, step, byId, uses, looks, deploys));
+    made.push(...take(w, step, byId, uses, looks, deploys, calls));
     for (const u of w.units)
       if (u.statuses.length)
         held.push({ step: index, unit: u.id, statuses: u.statuses.map(status), abilityMods: abilityMods(u) });
@@ -147,7 +152,7 @@ async function setUp(m) {
       fires.push({ step: index, units: w.units.map(firing), shots: w.projectiles.length,
         flying: w.projectiles.map(flying(w)), timers: w.timers.length });
   });
-  return { w, made, deploys, events, uses, held, looks, scans, fires };
+  return { w, made, deploys, events, uses, held, looks, scans, fires, calls };
 }
 
 // Whether ships pass through a unit (`sim.js`'s `flownThrough`, copied): a field, or a structure that is no obstacle.
@@ -234,7 +239,7 @@ function turn(w, dt) {
   w.interdictors.length = 0;
   fileObstacles(w);
   fileUnits(w);
-  (w.ahead ||= new ScanAhead()).prepare(w.units, dt);
+  (w.ahead ||= mendArrivalLists(new ScanAhead())).prepare(w.units, dt);
   if (w.timers.length) {
     const due = w.timers.filter(t => t.at <= w.time);
     if (due.length) {
@@ -307,9 +312,10 @@ const orderMade = (w, at) => given => {
 };
 
 // A step once the world is set up: the number of a unit it made, if it makes one. What a use answers is kept.
-function take(w, step, byId, uses, looks, deploys) {
+function take(w, step, byId, uses, looks, deploys, calls) {
   const at = index => (index === undefined ? null : w.units[index] ?? null);
   if (takeSquads(w, step, orderMade(w, at), deploys)) return [];
+  if (takeArrivals(w, step, byId, db, calls)) return [];
   if (step.kill !== undefined) {
     if (w.units[step.kill]) w.units[step.kill].dead = true;
   } else if (step.hit !== undefined) {
@@ -383,7 +389,8 @@ function take(w, step, byId, uses, looks, deploys) {
     if (setBattlePower(w, step.power, ty.name, step.ability, step.disabled) || step.always) w.refreshBonuses(ty);
   } else {
     const owner = byId(step.player);
-    const u = owner ? w.spawn(db.type(step.type), owner, step.x, step.y, step.heading) : null;
+    const opts = { hyperspace: !!step.jump },
+      u = owner ? w.spawn(db.type(step.type), owner, step.x, step.y, step.heading, opts) : null;
     return [u ? u.id : null];
   }
   return [];
@@ -543,7 +550,7 @@ const holder = h => ({
 });
 const team = t => ({
   id: t.id, factionName: t.factionName, players: t.players.map(p => p.id), station: t.station ? t.station.id : null,
-  firstStation: t.firstStation ? t.firstStation.id : null, spawnPoints: t.spawnPoints.map(s => encoded([s.x, s.y])),
+  firstStation: t.firstStation ? t.firstStation.id : null, spawnPoints: t.spawnPoints.map(s => encoded([s.x, s.y, s.heading ?? NaN])),
   upgrades: [...t.upgrades], incomeMods: t.incomeMods.map(incomeMod), defeated: t.defeated, bit: t.bit,
   mapSide: t.mapSide
 });
@@ -567,7 +574,7 @@ const tally = { flown: 0, decidedWhole: 0, tailing: 0, looping: 0, fightersSet: 
   queued: 0, guarding: 0, hunting: 0, moved: 0, going: 0, routed: 0, facing: 0, shots: 0, homing: 0, rockets: 0,
   aimedAtHardpoints: 0, aiming: 0, pulsing: 0, launched: 0, struck: 0, ended: 0, blasts: 0, atPoints: 0, stunned: 0,
   timers: 0, squads: 0, deadSquads: 0, fighters: 0, carried: 0, launchedFromBays: 0, replenishing: 0, replenished: 0,
-  stacked: 0,
+  stacked: 0, jumps: 0, arrivalFires: 0,
   deploys: 0, deployed: 0, kept: 0 };
 const id = entity => (entity ? entity.id : null);
 for (let made = 0; made < Number(given.count); made++) {
@@ -596,7 +603,7 @@ for (let made = 0; made < Number(given.count); made++) {
   const setup = setupOf(units.ships, units.upgrades, projectiles, played, units.flown);
   let answer;
   try {
-    const { w, made: after, deploys, events, uses, held, looks, scans, fires } = await setUp(setup);
+    const { w, made: after, deploys, events, uses, held, looks, scans, fires, calls } = await setUp(setup);
     const first = (w.firstShot ?? 1) - 1;
     for (const fired of fires) for (const shot of fired.flying) shot[0] -= first;
     const respawns = w.respawns.map(r => ({ type: r.type.name, owner: r.owner.id, old: r.old.id, mapIndex: r.mapIndex,
@@ -612,8 +619,9 @@ for (let made = 0; made < Number(given.count); made++) {
         w.unitGridCells.minY, w.unitGridCells.maxY]) : null,
       reveals: w.reveals.map(r => ({ team: r.team.id, numbers: encoded([r.x, r.y, r.r, r.until]) })),
       interdictors: w.interdictors.map(i => ({ team: i.team.id, numbers: encoded([i.x, i.y]) })),
-      draws: simRandomDraws(), state: simRandomState() };
+      arrivals: arrivalsOf(w, calls), draws: simRandomDraws(), state: simRandomState() };
     tallySquads(tally, w, deploys);
+    tallyArrivals(tally, w, calls);
     tally.events += events.length;
     tally.respawns += respawns.length;
     tally.dead += w.units.filter(u => u.dead).length;

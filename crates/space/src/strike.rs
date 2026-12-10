@@ -70,7 +70,7 @@ impl World {
         !unit.dead && unit.wing.is_none() && unit.map_index.is_some() && respawns > 0.0
     }
 
-    /// Files the units the step's shots can hit (`makeHitGrid`): the live targets that projectiles collide with, of a
+    /// Files the units the step's shots can hit (`makeHitGrid`): the live targets in the battle projectiles collide with, of a
     /// player or of the map's that would come back. With one to seven teams among them each team's shots get a list of
     /// their own, and a shot of a team with none filed looks through the whole list, filed only where one does.
     pub(crate) fn make_hit_grid(&mut self, database: &Database) {
@@ -78,7 +78,11 @@ impl World {
         let mut teams = Vec::new();
         for place in 0..self.units.len() {
             let unit = &self.units[place];
-            if unit.dead || !unit.targetable_unit || (unit.player < 0 && !self.razable(database, place)) {
+            if unit.dead
+                || unit.in_jump()
+                || !unit.targetable_unit
+                || (unit.player < 0 && !self.razable(database, place))
+            {
                 continue;
             }
             let kind = database.types.at(unit.kind);

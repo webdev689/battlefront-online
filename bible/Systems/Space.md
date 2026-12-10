@@ -1,11 +1,12 @@
 # Space
 
 Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
-decisions and flight, units' abilities as their types give them, and the world's first twelve slices: its sides and
+decisions and flight, units' abilities as their types give them, and the world's first fourteen slices: its sides and
 the units made from their types, then damage and kills, then the bonuses units give each other, then a unit's own turn
 short of moving and firing, then abilities in play, then sight and the scan, then orders and ships' movement, then
 weapons and the shots they launch, then shots in flight and blasts, then squadrons and what units keep, then squadrons'
-turns, then squadrons' flight ([[Architecture]], The battle's objects).
+turns, then squadrons' flight, then fighters' firing, then hyperspace and reinforcing ([[Architecture]], The battle's
+objects).
 
 ## The hit grid
 
@@ -143,8 +144,8 @@ deals ([[Game]]), where the reference keeps these for the page.
 Squadrons and companies are made as The world: squadrons and what units keep says. A unit's model's
 shape (its radius, hit and collision shapes, hardpoints' and muzzles' places) comes with the slice that first reads it;
 until then it is as the reference makes a unit without a model. The bonus sources a type offers and takes came with
-bonuses and the income modifiers' effects with a unit's turn; map markers, fields, superweapons, saved battles and units
-jumping in come with their slices.
+bonuses and the income modifiers' effects with a unit's turn; map markers, fields, superweapons and saved battles come
+with their slices; units jumping in are in The world: hyperspace and reinforcing.
 
 ## The world: damage and kills
 
@@ -185,8 +186,9 @@ shields and the hull, and whether a script deals it.
 What the reference tells its page (`onEvent`) the world keeps as `Event`s, in order: a base attacked, a station's
 level lost, a unit killed and died, a team beaten and the battle won.
 
-A unit's cover while it jumps or retreats, the defense a reinforcement lacks as it arrives, an ion storm's hold on
-shields, Space Battlefront's hook on hits, and a pad's part in a kill come with their slices.
+A unit's cover while it jumps and the defense a reinforcement lacks as it arrives are in The world: hyperspace and
+reinforcing. Its cover while it retreats, an ion storm's hold on shields, Space Battlefront's hook on hits, and a pad's
+part in a kill come with their slices.
 The hull's share against its hardpoints (`pullPools`) and the fading of who hurt a unit (`decayAttackers`) came with a
 unit's turn. Hits' and kills' effects, sounds, alarms and voices, a shield's flash and where it was struck, the radar's
 mark, the parts a model shows damaged, the wreck and the music's sense of battle are the client's.
@@ -267,7 +269,7 @@ key that names the holder, the type, the ability and the source.
 
 The bonuses a squadron's fighters hold and take and a company's carried by the unit it makes (`carryBonuses`) came
 with squadrons, and the upgrade bought that offers its own (`applyUpgrade`) with a unit's turn; a reinforcement's as it
-arrives (`bonusArrival`) comes with its slice, and a saved battle's carried bonuses (`carry`, `carriedBy`) with saves.
+arrives (`bonusArrival`) is in The world: hyperspace and reinforcing, and a saved battle's carried bonuses (`carry`, `carriedBy`) with saves.
 
 ## The world: a unit's turn
 
@@ -320,7 +322,8 @@ bonuses), and gives the team its income modifiers and bounties ([[Tactical]], bo
 
 A unit's turn starts with its abilities and statuses (The world: abilities in play); while ions stun it its shields hold
 (The world: shots in flight and blasts). Swarms, building and build queues, a pad with a building on it, fields and ion
-storms come with their slices; so does a unit in hyperspace or retreating, which the turn passes over. A capture point
+storms come with their slices; so does a unit retreating, which the turn passes over. A unit jumping in takes its jump's
+turn in its place (The world: hyperspace and reinforcing). A capture point
 looks through the unit grid (The world: sight and the scan). A heal's look and sound, the shields' flash and bar, an
 income's floating text, a capture's and a pad's sounds and a fly-by's sound are the client's.
 
@@ -380,7 +383,7 @@ What abilities fire and set off is in The world: shots in flight and blasts; an 
 come with models, and buzz droids that swarm from a spec's Object_Type with swarms. A squadron's fighters using one
 together, a lure's pull and deploying are in The world: squadrons and what units keep. With the room's commands comes
 closing on a target out of reach (`approach`), checked as each step begins (`checkPending`); with fields and ion storms,
-a nebula's lock and what holds shields down; with hyperspace, a unit in a jump, whose abilities wait; with the battle's
+a nebula's lock and what holds shields down; a unit in a jump, whose abilities wait, is in The world: hyperspace and reinforcing; with the battle's
 step, clearing the interdictors (`updateBegin`); with scripts, telling them an ability ended; and with the AI, its use
 of them (`aiUseAbilities`). Beams, flashes, particles and sounds are the client's.
 
@@ -513,7 +516,7 @@ unit the story suspends, which stands still (`suspended`); orders refused while 
 overlord holds a unit (`held`) or by the director's gate (`orderGate`); the Space Battlefront director's height and
 turning (`altitude`, `turnWeight`); a retreat's pursuit, 1 until then; the hardpoint a player aims at, with commands,
 let go by an order other than an attack; squadrons' flight; the fields ships steer round and the points clear of them
-(`clearOf`), until then fields none and every point clear; units in hyperspace, until then none; and the orders the
+(`clearOf`), until then fields none and every point clear; and the orders the
 player and the AI give (`orderMove`, `orderAttack`, `orderGuard`, formations, wings and attack slots in `orders.js`),
 which make the orders a ship follows here. Until models, a hardpoint's fire is straight ahead (`fireYaw`, read from the
 model's bones; 0 headless), so a ship faces its target; and a unit's extent for the path finder is taken from its type,
@@ -645,7 +648,7 @@ blast are `abilities.js`'s.
 What comes with later slices: with models, the hit boxes, collision meshes and spheres units are struck as, the
 hardpoint a mesh tells was struck, the edge a blast meets on a mesh and a hardpoint's own share of a hull (until then a
 unit is a sphere of its hit radius, and what falls on a hardpoint falls on its hull), beams and an energy weapon's and a
-super laser's fire; with hyperspace, units in a jump, which nothing strikes, blasts or stuns; a squadron's leader alone
+super laser's fire; a squadron's leader alone
 setting off its blast; with the rest of the step's end (`updateEnd`), superweapons, the losing team's bonus, overrun and
 dropping the dead. What draws, sounds or hides a shot, a blast, a stun or a heal is the client's.
 
@@ -709,8 +712,8 @@ ability together and a lure's pull are `abilities.js`'s `useAbility` and `tickAb
 
 What comes with later slices: a squadron's splitting (`splitSquad`) and centring (`centerSquad`); with models, where a
 bay sits and faces, a bone's place and a type's extents (until then a bay is at its unit's centre facing ahead, and a
-type's extents are its custom hard ones); with swarms, the squadrons a spec's swarm sends; with hyperspace, squadrons
-jumping in. What a squadron shows, its selection and its health bar are the client's.
+type's extents are its custom hard ones); with swarms, the squadrons a spec's swarm sends. Squadrons jumping in are in
+The world: hyperspace and reinforcing. What a squadron shows, its selection and its health bar are the client's.
 
 Claude's calls, for the owner to change:
 
@@ -770,8 +773,8 @@ takes its turn, as `updateEnd` has it.
   them, which comes with their flight.
 
 What comes with later slices: with groups' orders, escorts and wings (`escortGoal`, a wing's pace) and guarding a ship after a move (`guardAfter`); an attack order's own hardpoint;
-players' direct control (`direct`), Space Battlefront's pilots (`pilot`), and squadrons in hyperspace (`hyper`) and
-units in a jump passed over in the pick (`inJump`).
+players' direct control (`direct`) and Space Battlefront's pilots (`pilot`). Squadrons in hyperspace (`hyper`) and
+units in a jump passed over in the pick (`inJump`) are in The world: hyperspace and reinforcing.
 
 Claude's calls, for the owner to change:
 
@@ -816,8 +819,8 @@ units' turns are over and before the squadrons take theirs, the fighters decide 
   (5 degrees a step where none), thrust and bank, its loop, steering clear and turn kept from step to step.
 
 What comes with later slices: Space Battlefront's keeping out (`keepOut`); players' direct control (`direct`), Space
-Battlefront's pilots and steering (`pilot`, `smoothTail`, `flightWing`, `detour`, `evade`); squadrons in hyperspace; and
-`centerSquad` and `splitSquad`, which nothing ported calls. With models, the boxes and meshes fighters look ahead at,
+Battlefront's pilots and steering (`pilot`, `smoothTail`, `flightWing`, `detour`, `evade`); and `splitSquad`, which
+nothing ported calls. Squadrons in hyperspace and `centerSquad` are in The world: hyperspace and reinforcing. With models, the boxes and meshes fighters look ahead at,
 and the reach a unit is filed by.
 
 Claude's calls, for the owner to change:
@@ -828,7 +831,8 @@ Claude's calls, for the owner to change:
   the course of a first fighter flying at it to start a dogfight, or of one closing on it out of formation, has no
   height (NaN) and the fighter flies level; decided whole, one closing on it flies at its own height. Both are the
   reference's: its kernel reads the height as not a number, its `updateFighter` as none. Closing is decided one
-  fighter at a time only where a fighter takes no turn, which comes with hyperspace and retreats.
+  fighter at a time only where a fighter takes no turn, which comes with retreats: a squadron's fighters jump in and
+  land together.
 - Until models, no obstacle has a box or mesh, so fighters steer round none, as the reference's do without models;
   the steering itself was compared alone ([[#Fighter flight]]).
 
@@ -872,6 +876,66 @@ Claude's calls, for the owner to change:
   the map, so a target standing at the centre could never be fired on by a turreted fighter. Mended as a fault
   ([[Perfect, and Better Than the Source]]); an aim not a number is still refused, by the cone.
 - Until models, a fighter fires its own weapon from 8 ahead of it, as the reference's does without one.
+
+## The world: hyperspace and reinforcing
+
+`start_hyperspace`, `update_hyper`, `arrival_fire` and `center_squad` are `sim.js`'s `HYPER`, `startHyperspace`,
+`updateHyper`, `arrivalFire` and `centerSquad`, with `elevatedVulnerability`, `elevateVulnerability`, `defenseOf`,
+`reinforcementVulnerabilityOff` and `disablesReinforcementVulnerability`; `cant_reinforce`, `deploy_reinforcement`,
+`pop_room`, `inside_prevention`, `start_facing` and `carry_on_arrival` are its `cantReinforce`, `laneFor`, `laneHits`,
+`segSeg2`, `laneLayers`, `laneExtentsOf`, `obstacleCircleOf`, `deployReinforcement`, `popRoom`, `insidePrevention`,
+`startFacing`, `carryOnArrival` and `bonusArrival`. `arrivalDefense` is `crates/tactical`'s `defense_with`.
+
+- **A jump.** What is made from hyperspace (`spawn_from_hyperspace`), a squadron or a unit that moves, starts
+  10,803.76 behind where it is made along its heading and flies there over 150 frames, 30 to the second: still for
+  25, 750 a frame to 35, slowing to 8.125 by 45, steady to 120 and slowing to a stop at 150, where it lands. It takes
+  its jump's turn in place of its own: no abilities, shields, heals, movement or scan of its own. Until it shows, at
+  frame 35, it is out of the battle: nothing hurts, blasts, strikes, homes on, hunts, picks or lists it, and a unit
+  aiming at it lets it go. While it finishes, a ship of a player with weapons fires as on arrival: it scans when its
+  timer runs out, drawing the next in 0.4 to 0.6 seconds, then fires and turns its turret. For the whole jump it is
+  none of ships' solids, of the units fighters steer round, of a capture point's, of those healed, ion-stunned or set
+  down clear of, nor stands in a reinforcement's lane. A squadron counts its jump's five seconds down standing at the
+  middle of its fighters, and stands as one arrived (`alone`). The world can hold every jump where it is
+  (`hold_hyperspace`, a campaign's opening).
+- **Arrival vulnerability.** What jumps in, each live fighter of a squadron, takes more damage for
+  Space_Elevated_Vulnerability_Duration seconds (15 where unset): its defense counts one more modifier,
+  Space_Elevated_Vulnerability_Factor (-3 where unset), in category 0 with its own defense modifiers, each category's
+  highest, the sum held to 0.75; once the time is up it is forgotten. None where either constant is 0, nor where a live
+  unit of the player's team is of a type with a Battlefield_Modifier_Ability whose Disable_Reinforcement_Vulnerability
+  is yes or true, in any case, and it is the player's own or such an ability of its says Apply_To_All_Allies.
+- **Calling in.** A player brings in a type waiting among their reinforcements (`deploy_reinforcement`) where their
+  population has room for it (its population rounded; their cap less what they field, which outside a campaign does
+  not count what waits) and nothing keeps it out (`cant_reinforce`, in the reference's words, `Barred`): it must be
+  within the battle's bounds; no live unit out of hyperspace may stand in its lane; no live unit of another team,
+  neutral ones too, may keep it out within its Reinforcement_Prevention_Radius (an interdictor's a gravity well, any
+  other's an enemy structure); and where the battle has fog its team must see the point, within the reveal range of
+  one of its live units, those jumping in too, or of a place shown to it. It leaves the waiting list, jumps in facing
+  the way given (0 where none), takes the bonuses its company left for it (`carry_on_arrival`), and the room is told it
+  was built. It faces the way given where finite as it is checked, else as its side's reinforcements face: its team's
+  first spawn point's way, where finite, else 0 (`start_facing`).
+- **The lane.** A type comes in along a lane from Space_Reinforcement_Collision_Check_Distance (200 where unset) plus
+  its length past its breadth behind the point to that length ahead, as wide as its breadth; a squadron's reach is its
+  members' hard extents, each out by its offset. The lane is on the type's own layers (Space_Layer's capital, frigate,
+  corvette, static object and supercapital, in any case, between bars, commas and white space), a squadron's with none
+  the corvettes'; a type on none has no lane. A unit stands in it where it is on the static layer, or on one of the
+  lane's but a corvette in a squadron's, and no fighter: an obstacle by the circle it keeps clear (its soft footprint
+  radius, else its obstacle radius, scaled, set off by its obstacle offset turned with it), any other by the greater of
+  its hard extents, reckoned on along its heading for 115 frames where it is not static and moves faster than 0.5. An
+  ion storm, a nebula or an asteroid field in the lane is named; anything else is in the way.
+
+What comes with later slices: building, which calls in what it builds at a spawn point (the next slice); the AI's own
+call-ins (`reinforceStep`, whose pool is the AI's); with scripts, a tactical superweapon's unit, which does not jump
+(`tacticalSuperweapons`), and a campaign's and scripts' hooks (`buildGate`, `reinforcementsOff`, `onReinforce`); with the
+step's start, abilities fired by themselves, which pass over a unit jumping; with fields, asteroids' damage, which
+passes over it too; and retreats. A jump's streak, its scale and sounds, and a reinforcement's sound are the client's.
+
+Claude's calls, for the owner to change:
+
+- A ship that shows while it finishes its jump is listed by the scan ahead (`ScanAhead`) as by the scan itself. The
+  reference's scan-ahead job passes over every unit with a jump (`scanjobs.js`, `!o.hyper`), its scan over only those
+  not yet shown, so such a ship was a target or not by which of the two a scan used. Mended as a fault
+  ([[Perfect, and Better Than the Source]]); the comparison mirrors the mend (`mendArrivalLists`).
+- `cantReinforce`'s footprint, which it no longer reads, is not ported.
 
 ## Checked
 
@@ -1217,7 +1281,7 @@ escorts set; an empty squadron in a dogfight cell, which it never is; the dead i
 negative reach, passed over either way; an obstacle's heading and scale, read only with models (twice); a dead fighter
 flown; steering clear, as no obstacle is seen until models; the yaw rate, read only with a spin time (twice); the order
 obstacles and units are filed in; a dogfight given to a squadron with no target; and closing decided one fighter at a
-time (twice), which comes with hyperspace and retreats. The other three change a result only where no case reached: a
+time (twice), which comes with retreats. The other three change a result only where no case reached: a
 formation error not a number, which only a slot not a number makes, and a first fighter's wanted speed not a number
 (twice).
 

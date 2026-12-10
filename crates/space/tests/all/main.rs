@@ -6,6 +6,7 @@
 mod abilities;
 mod abilities_in_play;
 mod ability_shots;
+mod arrivals;
 mod blasts;
 mod bonuses;
 mod damage;
@@ -18,6 +19,7 @@ mod flight;
 mod hit_grid;
 mod moving;
 mod moving_edges;
+mod reinforcing;
 mod scan;
 mod shot_ends;
 mod shots;

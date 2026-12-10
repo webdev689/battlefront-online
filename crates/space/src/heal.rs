@@ -74,7 +74,8 @@ impl Unit {
 
 impl World {
     /// One of a unit's heals takes its turn (`updateHeal`), once its interval has passed. Without reach it mends the
-    /// unit itself, where hurt. With reach it mends the hurt units of its team in reach, but itself and structures,
+    /// unit itself, where hurt. With reach it mends the hurt units of its team in reach, but itself, those jumping in
+    /// and structures,
     /// that its types and categories allow: each of them, or the one with the least standing, which the room is told
     /// of.
     pub(crate) fn heal(&mut self, database: &Database, place: usize, which: usize, dt: f64) {
@@ -97,7 +98,7 @@ impl World {
         let (mut best, mut least) = (None, 1.0);
         for target in 0..self.units.len() {
             let other = &self.units[target];
-            if other.dead || other.id == healer || other.is_structure {
+            if other.dead || other.id == healer || other.hyper.is_some() || other.is_structure {
                 continue;
             }
             if self.player(other.player).map(|owner| owner.team) != team {

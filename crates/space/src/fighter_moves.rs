@@ -29,14 +29,18 @@ fn in_look_tree(kind: &xml::Object<'_>) -> bool {
 }
 
 impl World {
-    /// Files the units fighters steer round as the step begins (`updateBegin`): each live one of a type they look
+    /// Files the units fighters steer round as the step begins (`updateBegin`): each live one out of hyperspace of a
+    /// type they look
     /// ahead at, in every probe cell within its reach and 80 past, its reach its radius or its hit radius, the
     /// greater; one of no reach is passed over. With models, the reach of its collision mesh and its box on the map.
     pub(crate) fn file_obstacles(&mut self, database: &Database) {
         self.obstacles.clear();
         self.probe_grid.clear();
         for (place, unit) in self.units.iter().enumerate() {
-            if !unit.dead && database.types.at(unit.kind).is_some_and(|kind| in_look_tree(&kind)) {
+            if !unit.dead
+                && unit.hyper.is_none()
+                && database.types.at(unit.kind).is_some_and(|kind| in_look_tree(&kind))
+            {
                 self.obstacles.push(place);
             }
         }
@@ -63,13 +67,14 @@ impl World {
     }
 
     /// The fighters' part of the step's end (`moveFighters`, Space Battlefront's keeping out still to come): each
-    /// that came to its decision decides ([`World::decide_fighters`]); every live fighter that has taken a turn
-    /// keeps where it was before it moves (`shiftHistory`); each live one that asked flies, and then fires.
+    /// that came to its decision decides ([`World::decide_fighters`]); every live fighter out of hyperspace that has
+    /// taken a turn keeps where it was before it moves (`shiftHistory`); each live one that asked flies, then fires.
     pub(crate) fn move_fighters(&mut self, database: &Database, dt: f64) {
         let asked = self.decide_fighters(database);
         for unit in &mut self.units {
             if unit.is_fighter
                 && !unit.dead
+                && unit.hyper.is_none()
                 && let Some([last, _]) = unit.history
             {
                 unit.history = Some([[unit.x, unit.y, unit.z], last]);

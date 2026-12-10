@@ -130,7 +130,10 @@ impl World {
             return true;
         }
         let (homing, target, scan, team) = (shot.homing, shot.target, shot.scan, shot.team);
-        let gone = target.and_then(|target| self.place_of(target)).is_none_or(|target| self.units[target].dead);
+        let gone = target.and_then(|target| self.place_of(target)).is_none_or(|target| {
+            let unit = &self.units[target];
+            unit.dead || unit.in_jump()
+        });
         if homing && gone {
             let found = if scan > 0.0 { self.seek_target(database, at, scan, Some(team)) } else { None };
             let found = found.map(|found| self.units[found].id);

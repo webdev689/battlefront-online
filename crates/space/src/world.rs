@@ -13,6 +13,7 @@ use crate::bonuses::BonusHolder;
 use crate::events::{Event, Interdictor, Respawn, Reveal};
 use crate::fighter_flight::ProbeGrid;
 use crate::launch::Shot;
+use crate::reinforce::Carried;
 use crate::scan::ScanAhead;
 use crate::shots::ShotStore;
 use crate::sides::{Player, PlayerSetup, Team};
@@ -56,6 +57,8 @@ pub struct World {
     pub skirmish: bool,
     pub campaign: bool,
     pub fog: bool,
+    /// Whether jumps in from hyperspace wait, as a campaign's opening scene holds them (`holdHyperspace`).
+    pub hold_hyperspace: bool,
     /// Whether human players' abilities fire by themselves, where their own setting does not say.
     pub autofire: Option<bool>,
     /// How many times their size fighters and bombers are made (`craftScale`); 1 in this mode.
@@ -84,6 +87,8 @@ pub struct World {
     /// The places abilities show teams (`reveals`), and where units interdicted this step (`interdictors`).
     pub reveals: Vec<Reveal>,
     pub interdictors: Vec<Interdictor>,
+    /// The bonuses companies left for their types to carry once those come in (`carried`).
+    pub carried: Vec<Carried>,
     /// The live units filed by cell as the step began, none before the first step (`unitGrid`), and the enemies
     /// gathered then for the scans due (`ahead`).
     pub unit_grid: Option<UnitGrid>,
@@ -146,6 +151,7 @@ impl World {
             skirmish: false,
             campaign: false,
             fog: true,
+            hold_hyperspace: false,
             autofire: None,
             craft_scale: 1.0,
             held_back: IndexMap::new(),
@@ -160,6 +166,7 @@ impl World {
             bonus_holders: Vec::new(),
             powers: BattlePowers::new(),
             reveals: Vec::new(),
+            carried: Vec::new(),
             interdictors: Vec::new(),
             unit_grid: None,
             scan_ahead: ScanAhead::default(),
@@ -266,11 +273,34 @@ impl World {
     /// and takes what every live holder gives; a station made for a team whose main station is gone or dead takes
     /// its place. Nothing for a player the world lacks.
     pub fn spawn(&mut self, database: &Database, kind: &Object<'_>, player: i32, place: [f64; 3]) -> Option<u32> {
+        self.spawn_as(database, kind, player, place, false)
+    }
+
+    /// Makes a unit or a squadron as [`World::spawn`] does, jumping in from hyperspace to where it is made where it
+    /// moves (`spawn`'s `hyperspace`): what cannot move is set down at once ([`World::start_hyperspace`]).
+    pub fn spawn_from_hyperspace(
+        &mut self,
+        database: &Database,
+        kind: &Object<'_>,
+        player: i32,
+        place: [f64; 3],
+    ) -> Option<u32> {
+        self.spawn_as(database, kind, player, place, true)
+    }
+
+    fn spawn_as(
+        &mut self,
+        database: &Database,
+        kind: &Object<'_>,
+        player: i32,
+        place: [f64; 3],
+        hyperspace: bool,
+    ) -> Option<u32> {
         if is_company_type(kind) {
             let made = company_space_units(database, kind);
             let mut last = None;
             for unit_kind in &made {
-                last = self.spawn(database, unit_kind, player, place);
+                last = self.spawn_as(database, unit_kind, player, place, hyperspace);
             }
             if let Some(host) = last {
                 self.carry_bonuses(database, kind, player, host, &made);
@@ -286,6 +316,9 @@ impl World {
             self.squads.push(squad);
             if is_squadron_type(&kind) && !bonus_sources(&kind, SPACE).is_empty() {
                 self.bonus_source(database, &kind, player, Some(id), false, false);
+            }
+            if hyperspace {
+                self.start_hyperspace(database, id);
             }
             self.recount_pop(database);
             return Some(id);
@@ -303,6 +336,9 @@ impl World {
             if gone && let Some(team) = team.and_then(|team| self.team_mut(team)) {
                 team.station = Some(id);
             }
+        }
+        if hyperspace && self.units[at].is_mobile {
+            self.start_hyperspace(database, id);
         }
         self.recount_pop(database);
         Some(id)

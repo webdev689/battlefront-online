@@ -259,14 +259,19 @@ impl World {
     }
 
     /// The enemy nearest a homing shot in three dimensions, within its scan, that it may home on (`seekTarget`): live,
-    /// a target, not neutral, not of the shot's team and not jammed; of equals, the first.
+    /// in the battle, a target, not neutral, not of the shot's team and not jammed; of equals, the first.
     #[must_use]
     pub fn seek_target(&self, database: &Database, at: [f64; 3], scan: f64, team: Option<i32>) -> Option<usize> {
         let (mut best, mut best_distance) = (None::<usize>, scan * scan);
         let mut take = |place: usize| {
             let unit = &self.units[place];
             let unit_team = self.player(unit.player).map(|player| player.team);
-            if unit.dead || !unit.targetable_unit || unit.player < 0 || (unit_team.is_some() && unit_team == team) {
+            if unit.dead
+                || unit.in_jump()
+                || !unit.targetable_unit
+                || unit.player < 0
+                || (unit_team.is_some() && unit_team == team)
+            {
                 return;
             }
             let (dx, dy, dz) = (unit.x - at[0], unit.y - at[1], unit.z - at[2]);

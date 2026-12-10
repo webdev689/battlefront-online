@@ -196,6 +196,27 @@ impl<S: Copy + PartialEq> CombatMods<S> {
         total.clamp(LOW[index], HIGH[index])
     }
 
+    /// The defense factor, one less the defense sum, with one more defense modifier of `value` in category `key`
+    /// (`sim.js`'s `arrivalDefense`): in each category the highest of the unit's, its side's where that holds any,
+    /// and the one more where it is that category, a NaN never the highest; the sum held to the defense ceiling.
+    #[must_use]
+    pub fn defense_with(&self, key: f64, value: f64, side: Option<&Self>) -> f64 {
+        let index = Mod::Defense.index();
+        let mine = &self.lists[index];
+        let other = side.filter(|side| !side.is_empty()).map(|side| &side.lists[index]);
+        let key = Stack::new(key);
+        let mut keys: BTreeSet<Stack> = mine.keys().copied().collect();
+        keys.insert(key);
+        keys.extend(other.into_iter().flat_map(BTreeMap::keys).copied());
+        let sum = keys.into_iter().fold(0.0, |sum, category| {
+            let start = if category == key { value } else { f64::NEG_INFINITY };
+            let lists = [mine.get(&category), other.and_then(|other| other.get(&category))];
+            let values = lists.into_iter().flatten().flatten().map(|&(_, value)| value);
+            sum + values.fold(start, |best, value| if value > best { value } else { best })
+        });
+        1.0 - js::min(sum, HIGH[index])
+    }
+
     /// One more than its sum (`factor`): what the kind multiplies by.
     #[must_use]
     pub fn factor(&self, kind: Mod, side: Option<&Self>) -> f64 {

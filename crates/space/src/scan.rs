@@ -24,10 +24,11 @@ pub struct ScanAhead {
 }
 
 impl ScanAhead {
-    /// Gathers, for each unit due to scan in a step of `dt` seconds (live, of a player, with weapons or in a squadron,
-    /// not a fighter, its scan's timer running out), the units it may list as the unit grid filed them: live, of a
-    /// player, a target, of another team, seen by its team and within its reach and 250 more on the plane, in their
-    /// order. None past 32,768 units, and at most 32,768 scans.
+    /// Gathers, for each unit due to scan in a step of `dt` seconds (live, out of hyperspace, of a player, with weapons
+    /// or in a squadron, not a fighter, its scan's timer running out), the units it may list as the unit grid filed
+    /// them: live, in the battle, of a player, a target, of another team, seen by its team and within its reach and
+    /// 250 more on the plane, in their order. None past 32,768 units, and at most 32,768 scans. The reference passes
+    /// over a ship that shows while it finishes its jump, which its scans list; that fault is mended.
     #[must_use]
     pub fn gather(world: &World, grid: &UnitGrid, dt: f64) -> Self {
         let units = &world.units;
@@ -37,7 +38,8 @@ impl ScanAhead {
         }
         let due = |unit: &Unit| {
             let armed = unit.has_weapons || unit.wing.is_some();
-            !unit.dead && unit.player >= 0 && armed && !unit.is_fighter && unit.scan_timer - dt <= 0.0
+            let waits = unit.dead || unit.hyper.is_some();
+            !waits && unit.player >= 0 && armed && !unit.is_fighter && unit.scan_timer - dt <= 0.0
         };
         for (place, unit) in units.iter().enumerate().filter(|(_, unit)| due(unit)).take(MOST_SCANS) {
             let (team, bit) = world.team_and_bit(unit.player);
@@ -47,7 +49,8 @@ impl ScanAhead {
                 for &other_place in grid.filed(cell_x, cell_y) {
                     let other = &units[other_place];
                     let (other_team, _) = world.team_and_bit(other.player);
-                    if other.player < 0 || !other.targetable_unit || other_team == team || other.seen_by & bit == 0 {
+                    let out = other.player < 0 || !other.targetable_unit || other.in_jump();
+                    if out || other_team == team || other.seen_by & bit == 0 {
                         continue;
                     }
                     let (dx, dy) = (unit.x - other.x, unit.y - other.y);
@@ -213,6 +216,7 @@ impl World {
                 || world.team_and_bit(other.player).0 == own
                 || other.player < 0
                 || !other.targetable_unit
+                || other.in_jump()
                 || other.limbo
                 || other.no_opportunity
                 || other.seen_by & bit == 0)
@@ -223,7 +227,9 @@ impl World {
             return (0..self.units.len()).filter(|&other| lists(self, &self.units[other])).collect();
         };
         let mut enemies: Vec<usize> = match gathered {
-            Some(gathered) => gathered.into_iter().filter(|&other| !self.units[other].dead).collect(),
+            Some(gathered) => {
+                gathered.into_iter().filter(|&other| !self.units[other].dead && !self.units[other].in_jump()).collect()
+            }
             None => {
                 let mut near = Vec::new();
                 for [cell_x, cell_y] in grid.cells_near(x, y, reach + UNIT_PAD) {
@@ -257,7 +263,7 @@ impl World {
         };
         let current = unit.target.and_then(|id| self.place_of(id)).filter(|&target| {
             let other = &self.units[target];
-            !other.dead && other.targetable_unit && other.seen_by & bit != 0 && in_reach(other)
+            !other.dead && !other.in_jump() && other.targetable_unit && other.seen_by & bit != 0 && in_reach(other)
         });
         if let Some(current) = current {
             let other = &self.units[current];

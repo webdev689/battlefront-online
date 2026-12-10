@@ -32,7 +32,7 @@ pub struct Setup {
 pub struct TeamSetup {
     pub faction: String,
     pub map_side: bool,
-    pub spawn_points: Vec<[f64; 2]>,
+    pub spawn_points: Vec<[f64; 3]>,
     /// The map object that is its main station, by its place among the map's objects.
     pub station: Option<usize>,
 }
