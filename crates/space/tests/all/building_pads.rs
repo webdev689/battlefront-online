@@ -9,7 +9,7 @@ use space::{Adjust, Construction, Event, World};
 use crate::building::{database, kind, queues, turns, unit, world};
 
 /// A player's credits and the count of each type they ever bought.
-fn bought(world: &World, player: i32) -> (f64, Vec<(usize, f64)>) {
+pub(super) fn bought(world: &World, player: i32) -> (f64, Vec<(usize, f64)>) {
     let owner = world.player(player).unwrap();
     (owner.credits, owner.ever_bought.iter().map(|(&kind, &count)| (kind, count)).collect())
 }

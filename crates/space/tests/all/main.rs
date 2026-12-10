@@ -10,6 +10,7 @@ mod arrivals;
 mod blasts;
 mod bonuses;
 mod building;
+mod building_edges;
 mod building_pads;
 mod damage;
 mod fighter_decide;

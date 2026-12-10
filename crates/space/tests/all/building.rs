@@ -87,6 +87,32 @@ Lifer, Ally_Lifer, Escort_Company, Gunship, Wing_Squadron, Rebel, Corvette</Tact
 <SpaceUnit Name="Wing"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Tactical_Health>10</Tactical_Health></SpaceUnit>
 <Squadron Name="Wing_Squadron"><Squadron_Units>Wing</Squadron_Units><Population_Value>1</Population_Value>
 <Build_Cost_Credits>50</Build_Cost_Credits></Squadron>
+<SpaceUnit Name="Works"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>500</Tactical_Health>
+<Tactical_Buildable_Objects_Multiplayer>Empire, Frigate, Crew_Tech, Loud_Tech</Tactical_Buildable_Objects_Multiplayer>
+</SpaceUnit>
+<UpgradeObject Name="Crew_Tech"><Population_Value>3</Population_Value><Build_Cost_Credits>10</Build_Cost_Credits>
+</UpgradeObject>
+<UPGRADEOBJECT Name="Loud_Tech"><Build_Cost_Credits>10</Build_Cost_Credits></UPGRADEOBJECT>
+<SpaceUnit Name="Mixed_Company"><Company_Units>Frigate, Wing_Squadron, Frigate</Company_Units></SpaceUnit>
+<SpaceUnit Name="Ferry"><Company_Transport_Unit>Frigate</Company_Transport_Unit></SpaceUnit>
+<SpaceUnit Name="Ace"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Tactical_Health>10</Tactical_Health>
+<Create_Team>Yes</Create_Team><Create_Team_Type> ace_squadron </Create_Team_Type></SpaceUnit>
+<Squadron Name="Ace_Squadron"><Squadron_Units>Ace, Wing</Squadron_Units></Squadron>
+<StarBase Name="Tier_1"><Tactical_Health>500</Tactical_Health><Next_Level_Base>Tier_2</Next_Level_Base>
+<Tactical_Buildable_Objects_Multiplayer>Empire, Station_Upgrade, Rise_Tech</Tactical_Buildable_Objects_Multiplayer>
+</StarBase>
+<StarBase Name="Tier_2"><Tactical_Health>500</Tactical_Health><Next_Level_Base>Tier_3</Next_Level_Base></StarBase>
+<StarBase Name="Tier_3"><Tactical_Health>500</Tactical_Health></StarBase>
+<UpgradeObject Name="Rise_Tech"><Build_Cost_Credits>100</Build_Cost_Credits>
+<Tactical_Build_Time_Seconds>2</Tactical_Build_Time_Seconds>
+<Tactical_Production_Queue>Upgrades</Tactical_Production_Queue>
+<Abilities SubObjectList="Yes"><Starbase_Upgrade_Ability/></Abilities></UpgradeObject>
+<SpaceUnit Name="Plain_Pad"><Behavior>CAPTURE_POINT</Behavior>
+<Tactical_Respawn_Time_In_Secs>20</Tactical_Respawn_Time_In_Secs>
+<Tactical_Buildable_Objects_Multiplayer>Empire, Mine_Frame</Tactical_Buildable_Objects_Multiplayer></SpaceUnit>
+<SpaceUnit Name="Outpost"><Behavior>CAPTURE_POINT</Behavior><Tactical_Health>500</Tactical_Health>
+<Capture_Point_Transition_Time_Seconds>1</Capture_Point_Transition_Time_Seconds>
+<Tactical_Buildable_Objects_Multiplayer>Empire, Frigate</Tactical_Buildable_Objects_Multiplayer></SpaceUnit>
 </Units>"#;
 
 const HARDPOINTS: &str = r#"<HardPoints><HardPoint Name="HP_Gen"><Type>HARD_POINT_SHIELD_GENERATOR</Type>
