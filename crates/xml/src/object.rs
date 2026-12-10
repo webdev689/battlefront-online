@@ -22,9 +22,9 @@ impl Record {
     /// An element's values and blocks. A block that wraps a value list in one more copy of its own tag (as Thrawn's
     /// Revenge does for the Eclipse: `<HardPoints><HardPoints>HP_A, HP_B</HardPoints></HardPoints>`) gives the list
     /// as values too, as the game reads it.
-    pub(crate) fn read(node: Node, name: String) -> Self {
-        let mut record = Self::named(node.tag, name);
-        for child in node.children {
+    pub(crate) fn read(mut node: Node, name: String) -> Self {
+        let mut record = Self::named(core::mem::take(&mut node.tag), name);
+        for child in core::mem::take(&mut node.children) {
             let key = child.tag.to_lowercase();
             if child.children.is_empty() {
                 record.values.entry(key).or_default().push(trim(&child.text).to_owned());

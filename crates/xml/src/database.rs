@@ -100,9 +100,9 @@ impl Database {
             db.sfx.set_parent(at, parent);
         }
 
-        let constants = text("GameConstants.xml").and_then(|root| root.children.into_iter().next());
+        let constants = text("GameConstants.xml").and_then(|mut root| children(&mut root).into_iter().next());
         let mut record = Record::named("GameConstants".to_owned(), "GameConstants".to_owned());
-        for value in constants.ok_or(Error::NoConstants)?.children {
+        for value in children(&mut constants.ok_or(Error::NoConstants)?) {
             record.push(value.tag.to_lowercase(), trim(&value.text).to_owned());
         }
         db.constants.insert(record);
@@ -125,8 +125,9 @@ impl Database {
                 db.factions.insert(record);
             }
         }
-        let categories = text("Enum/GameObjectCategoryType.xml").and_then(|root| root.children.into_iter().next());
-        for category in categories.map(|list| list.children).unwrap_or_default() {
+        let categories =
+            text("Enum/GameObjectCategoryType.xml").and_then(|mut root| children(&mut root).into_iter().next());
+        for category in categories.map(|mut list| children(&mut list)).unwrap_or_default() {
             if let Some(bits) = parse_big_int(&category.text) {
                 db.categories.insert(category.tag.to_uppercase(), bits);
             }
@@ -193,27 +194,31 @@ impl Database {
 
 /// The files a list file of the data folder names (`loadFileList`): the text of each `File` element, at any depth.
 pub fn file_list(read: &dyn Fn(&str) -> Option<Vec<u8>>, list: &str) -> Vec<String> {
-    fn walk(node: &Node, files: &mut Vec<String>) {
-        for child in &node.children {
-            if child.tag.to_lowercase() == "file" {
-                files.push(trim(&child.text).to_owned());
-            } else {
-                walk(child, files);
-            }
-        }
-    }
     let mut files = Vec::new();
-    if let Some(bytes) = read(&format!("{FOLDER}{list}")) {
-        walk(&parse(&bytes), &mut files);
+    let Some(bytes) = read(&format!("{FOLDER}{list}")) else { return files };
+    let root = parse(&bytes);
+    // The reference's walk, in its order, with a stack of its own: a file can nest deeper than the stack goes.
+    let mut pending: Vec<&Node> = root.children.iter().rev().collect();
+    while let Some(node) = pending.pop() {
+        if node.tag.to_lowercase() == "file" {
+            files.push(trim(&node.text).to_owned());
+        } else {
+            pending.extend(node.children.iter().rev());
+        }
     }
     files
 }
 
+/// A node's children, taken from it.
+fn children(node: &mut Node) -> Vec<Node> {
+    core::mem::take(&mut node.children)
+}
+
 /// The objects of a data file: each element, inside each top-level element, that has a `Name`.
-pub fn records(root: Node) -> Vec<Record> {
+pub fn records(mut root: Node) -> Vec<Record> {
     let mut found = Vec::new();
-    for group in root.children {
-        for node in group.children {
+    for mut group in children(&mut root) {
+        for node in children(&mut group) {
             if let Some(name) = node.attr("Name").filter(|name| !name.is_empty()).map(str::to_owned) {
                 found.push(Record::read(node, name));
             }
