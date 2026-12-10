@@ -22,13 +22,22 @@ pub(super) const UNITS: &str = r#"<Units>
 </SpaceUnit>
 <Squadron Name="Wing_Squadron"><Squadron_Units>Wing, Wing</Squadron_Units><Squadron_Offsets>0, 0</Squadron_Offsets>
 <Squadron_Offsets>-20, 20</Squadron_Offsets></Squadron>
+<SpaceUnit Name="Crawl"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Max_Speed>0.00001</Max_Speed></SpaceUnit>
+<Squadron Name="Crawl_Squadron"><Squadron_Units>Crawl, Crawl</Squadron_Units><Squadron_Offsets>0, 0</Squadron_Offsets>
+<Squadron_Offsets>-20, 20</Squadron_Offsets></Squadron>
 <Squadron Name="Fast_Squadron"><Squadron_Units>Fast, Fast</Squadron_Units><Squadron_Offsets>0, 0</Squadron_Offsets>
 <Squadron_Offsets>-20, 20</Squadron_Offsets></Squadron>
 </Units>"#;
 
 pub(super) fn database() -> Database {
+    database_with("")
+}
+
+/// The orders tests' database, with game constants given.
+fn database_with(constants: &str) -> Database {
+    let constants = format!("<GameConstants>{constants}</GameConstants>");
     let files: BTreeMap<String, Vec<u8>> = [
-        ("GameConstants.xml", "<GameConstants/>"),
+        ("GameConstants.xml", constants.as_str()),
         (
             "Factions.xml",
             r#"<Factions><Faction Name="Empire"/><Faction Name="Rebel"/><Faction Name="Neutral"/></Factions>"#,
@@ -258,4 +267,67 @@ fn a_group_guards_a_unit_or_its_spots_about_a_point_and_stops() {
     let attacking = (OrderKind::Attack, None, Some(enemy), None, None, 0.0, None, None, None, 0);
     assert_eq!([first, buoy, squadron].map(|id| order(&world, id)), [idle, attacking, idle]);
     assert_eq!((world.units[0].target, world.units[buoy_place].target), (None, None));
+}
+
+#[test]
+fn ships_standing_on_the_point_itself_are_placed_out_along_the_first_way_and_go_at_full_pace() {
+    let database = database();
+    let mut world = world(&database);
+    let first = spawn(&mut world, &database, "Frigate", 1, 0.0, 0.0);
+    let second = spawn(&mut world, &database, "Frigate", 1, 0.0, 0.0);
+    world.order_move(&database, &[first, second], [0.0, 0.0], MoveOptions::default());
+    let moved =
+        |point: [f64; 2], start: f64| (Move, Some(point), None, Some(1.0), Some(start), 2.0, None, None, None, 0);
+    assert_eq!(order(&world, first), moved([58.918_311_805_232_93, 0.0], 0.0));
+    assert_eq!(order(&world, second), moved([200.0, 0.0], 0.066_666_666_666_666_67));
+}
+
+#[test]
+fn a_ship_near_the_point_goes_no_slower_than_the_idle_movement_speed() {
+    let database = database_with("<SpaceIdleMovementSpeed>60</SpaceIdleMovementSpeed>");
+    let mut world = world(&database);
+    let far = spawn(&mut world, &database, "Frigate", 1, 0.0, 0.0);
+    let near = spawn(&mut world, &database, "Frigate", 1, 900.0, 0.0);
+    world.order_move(&database, &[far, near], [1000.0, 0.0], MoveOptions::default());
+    let moved = |point: [f64; 2], pace: f64, start: f64| {
+        (Move, Some(point), None, Some(pace), Some(start), 2.0, None, None, None, 0)
+    };
+    assert_eq!(order(&world, far), moved([941.081_688_194_767, 0.0], 1.0, 0.066_666_666_666_666_67));
+    assert_eq!(order(&world, near), moved([1100.0, 0.0], 0.5, 0.0));
+}
+
+#[test]
+fn a_guard_is_kept_from_a_move_that_kept_one_and_on_a_waypoint_but_not_of_a_dead_ship() {
+    let database = database();
+    let mut world = world(&database);
+    let first = spawn(&mut world, &database, "Frigate", 1, 0.0, 0.0);
+    let guarding = spawn(&mut world, &database, "Wing_Squadron", 1, 0.0, -200.0);
+    let place = world.squad_place(guarding).unwrap();
+    world.set_squad_order(place, Order { target: Some(first), ..Order::of(Guard) }, false);
+    let rush = MoveOptions { rush: true, ..MoveOptions::default() };
+    world.order_move(&database, &[first, guarding], [800.0, 0.0], rush);
+    world.order_move(&database, &[first, guarding], [1600.0, 0.0], rush);
+    let second = spawn(&mut world, &database, "Frigate", 1, 0.0, 1000.0);
+    let queued = spawn(&mut world, &database, "Wing_Squadron", 1, 0.0, 800.0);
+    let ship = world.place_of(second).unwrap();
+    world.set_order(ship, Order { point: Some([500.0, 1000.0]), ..Order::of(Move) }, false);
+    let place = world.squad_place(queued).unwrap();
+    world.set_squad_order(place, Order { target: Some(second), ..Order::of(Guard) }, false);
+    let waypoint = MoveOptions { waypoint: true, ..MoveOptions::default() };
+    world.order_move(&database, &[second, queued], [2000.0, 1000.0], waypoint);
+    let third = spawn(&mut world, &database, "Frigate", 1, 0.0, 2000.0);
+    let bereft = spawn(&mut world, &database, "Wing_Squadron", 1, 0.0, 1800.0);
+    let place = world.squad_place(bereft).unwrap();
+    world.set_squad_order(place, Order { target: Some(third), ..Order::of(Guard) }, false);
+    world.kill(&database, third, None);
+    world.order_move(&database, &[third, bereft], [800.0, 2000.0], MoveOptions::default());
+    assert_eq!([first, guarding, second, queued, third, bereft], [1, 2, 5, 6, 9, 10]);
+    let moved = |point: [f64; 2], wing: Option<u32>, guard: Option<u32>| {
+        (Move, Some(point), None, Some(1.0), None, 2.0, wing, guard, None, 0)
+    };
+    assert_eq!(order(&world, guarding), moved([1600.0, 0.0], None, Some(1)));
+    assert_eq!(order(&world, queued), moved([2000.0, 1000.0], None, Some(5)));
+    let plain = (Move, Some([500.0, 1000.0]), None, None, None, 0.0, None, None, None, 0);
+    assert_eq!((order(&world, second), queue(&world, second)), (plain, vec![moved([2000.0, 1000.0], None, None)]));
+    assert_eq!(order(&world, bereft), moved([800.0, 2000.0], Some(1), None));
 }

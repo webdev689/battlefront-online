@@ -1565,3 +1565,39 @@ and asking whether it would be of use changes nothing; a draw equal to the chanc
 point given the unit, which `use_ability` takes as where it stands; a blank chance, which reads as 1 either way; a
 toggle counted as lasting, as toggles are never aimed; and a projectile's mod kept on a unit let go until its time,
 which ends it unread.
+
+25,000 random databases and setups through the reference's own `World` and its `orders.js`, made as the step's are,
+with groups of units and squadrons moved to points (on attack moves, after moves under way, and as rushes), sent to
+points of their own, set to guard a unit or the spots about a point, and stopped: 76,010,074 checks, no difference.
+6,984 group orders were given and 3,451 wings made; at the ends of the cases 176 wings still escorted a ship, 70 of
+them following it, 246 squadrons kept a place fixed beside one, and 894 guarded a ship. The comparison found two
+places the port had not followed: a squadron's goal set to its escort point was a copy of the point, where the
+reference's is the one object it writes the point into again each time (`escortAt`); and a station an upgrade
+replaced kept building into its old queues, where the reference hands the new station the queues themselves (mended
+in its own change). Both now follow the reference. Of 229 changes to the port, 199 were caught: 142 by the comparison
+(118 by its quick run), 14 by the crate's first tests, and 43 by those written once both had run: ships standing on
+the point itself; the idle movement speed as the least pace; a guard kept from a move that kept one and on a
+waypoint, and not of a dead ship; wings joined only going to the same point on the same order (a point of no number
+as one), by boxes counting the fighters' radii each way and their heights, into the first going their way that can
+take them even after one that could not, not where the wing to join has orders queued, nor of types too slow to
+count; a leader taking in those within twice its box each way; a squadron on an attack of its own kept in its wing,
+the wing it goes back to carried over as wings join; a wing's pace worked out once a time, of its living squadrons
+still in it, and anew once another joins it; a ship let go stopped near its goal (its radius counted), jumping, dead,
+on another order to a point, or within reach on an attack; the first squadron still in the wing leading its look;
+places lined up among the living still in the wing, fixed only by a ship moving to a point, done where its way was
+within 1, and kept for their own wing; following within reach and not at it, looking where the ship heads, at the
+ship's cruise; a squadron come where it waits keeping to the point it was routed to; and an escort on an attack move
+taking no enemy from its dogfight cell. The thirty missed cannot change a result: a unit's radius of 40 where it has
+none, and a fighter's hit radius where it has no radius, as every unit's radius is a number above 0; squadrons kept
+apart from units of layer 0, as no unit's layer mask is 0; a squadron's death checked beside its fighters, as one in a
+wing dies with its last fighter; its fighters checked beside its life, as a live one with none is of a type that names
+no units and is never in a wing; an escort's turn without a fighter, as only live squadrons take turns; the box, top
+speed and type speeds of a squadron with no live fighters, which joins nothing; the other's top speed checked for 0,
+where its least over it fails then anyway; a wing letting go of no ship, as it lets go only while it escorts one; a
+squadron checked again as it goes over to another wing, among those just kept, which joining changes nothing of; the
+ship last escorted read where one is still escorted, as a squadron's move ends only once its wing has let its ship
+go; an order counted reached other than on an attack, as only an attack's is; where a wing waits set where none was,
+as one escorting always has it; a place kept for its wing whatever the ship, as a wing escorts only the ship it was
+made with; a guard order's wing, as a guard carries none; and the eleven that come with attacks in wings (a wing's
+target, an attack order's wing, and what an escort on an attack keeps, picks and fires on), as only `orderAttack`
+gives an attack a wing.

@@ -16,7 +16,7 @@ use SquadronMode::{Idle as Idling, Move as Moving};
 /// A wing as the tests give it: its number, squadrons, order and point, the ship it escorts and the one it let go,
 /// where it waits, whether it follows the ship and has reached where it waits, when it next looks, how many looks the
 /// ship has been still, and its speed and when that was reckoned; no target.
-fn wing(
+pub(super) fn wing(
     id: u32,
     squads: Vec<u32>,
     to: [f64; 2],
@@ -44,19 +44,19 @@ fn wing(
 }
 
 /// The squadrons of each wing, by number.
-fn members(world: &World) -> Vec<(u32, Vec<u32>)> {
+pub(super) fn members(world: &World) -> Vec<(u32, Vec<u32>)> {
     world.wings.iter().map(|wing| (wing.id, wing.squads.clone())).collect()
 }
 
 /// A route: its point, whether it was set for the squadron's order, and the wing it was set for.
-type Route = Option<([f64; 2], bool, Option<u32>)>;
+pub(super) type Route = Option<([f64; 2], bool, Option<u32>)>;
 
 /// What a squadron's turn left it set on: its order and that order's target, its mode, goal, speed, whether it goes by
 /// its route, the route, and where it keeps about.
-type Plan =
+pub(super) type Plan =
     (OrderKind, Option<u32>, Option<SquadronMode>, Option<[f64; 2]>, Option<f64>, bool, Route, Option<[f64; 2]>);
 
-fn plan(world: &World, id: u32) -> Plan {
+pub(super) fn plan(world: &World, id: u32) -> Plan {
     let squad = &world.squads[world.squad_place(id).unwrap()];
     let plan = &squad.plan;
     let route = plan.route.map(|route| {
@@ -77,21 +77,41 @@ fn plan(world: &World, id: u32) -> Plan {
 }
 
 /// A squadron's place beside its ship: its wing and ship, whether it is fixed, where it starts and ends, and its span.
-type Place = (u32, u32, bool, [f64; 2], [f64; 2], f64);
+pub(super) type Place = (u32, u32, bool, [f64; 2], [f64; 2], f64);
 
-fn place(world: &World, id: u32) -> Option<Place> {
+pub(super) fn place(world: &World, id: u32) -> Option<Place> {
     let plan = &world.squads[world.squad_place(id).unwrap()].plan;
     plan.escort_place.map(|place| (place.wing, place.ship, place.fixed, place.start, place.end, place.span))
 }
 
-fn turn(world: &mut World, database: &Database, id: u32) {
+pub(super) fn turn(world: &mut World, database: &Database, id: u32) {
     let place = world.squad_place(id).unwrap();
     world.update_squad(database, place, 0.1);
 }
 
 /// The first fighter of a squadron, by its place among the world's units.
-fn lead(world: &World, id: u32) -> usize {
+pub(super) fn lead(world: &World, id: u32) -> usize {
     world.place_of(world.squads[world.squad_place(id).unwrap()].fighters[0]).unwrap()
+}
+
+/// Puts a squadron's fighters where given, each `[x, y, z]`.
+pub(super) fn put(world: &mut World, id: u32, at: &[[f64; 3]]) {
+    for (&fighter, &[x, y, z]) in world.squads[world.squad_place(id).unwrap()].fighters.clone().iter().zip(at) {
+        let place = world.place_of(fighter).unwrap();
+        (world.units[place].x, world.units[place].y, world.units[place].z) = (x, y, z);
+    }
+}
+
+/// Moves each squadron alone to a point of its own.
+fn each_to(world: &mut World, database: &Database, squads: &[u32], to: &[[f64; 2]]) {
+    for (&squad, &at) in squads.iter().zip(to) {
+        world.order_move(database, &[squad], at, MoveOptions::default());
+    }
+}
+
+/// A squadron's two fighters, the second 20 back and 20 to the side of the first, at no height.
+fn pair([x, y]: [f64; 2]) -> [[f64; 3]; 2] {
+    [[x, y, 0.0], [x - 20.0, y + 20.0, 0.0]]
 }
 
 fn moved(point: [f64; 2], group: f64, wing: Option<u32>) -> Given {
@@ -347,4 +367,115 @@ fn a_squadron_moved_with_the_ship_it_guards_guards_it_again_once_there() {
     let guards = (Guard, Some(1), Some(Idling), Some(point), None, false, route(false), Some([820.0, -20.0]));
     assert_eq!(plan(&world, squadron), guards);
     assert!(!world.squads[place].alone);
+}
+
+#[test]
+fn wings_join_only_going_to_the_same_point_on_the_same_order_a_point_of_no_number_counting_as_one() {
+    let database = database();
+    let mut world = world(&database);
+    let squads: Vec<u32> =
+        (0..5).map(|k| spawn(&mut world, &database, "Wing_Squadron", 1, 0.0, 30.0 * f64::from(k))).collect();
+    each_to(&mut world, &database, &squads[..2], &[[1500.0, 0.0], [1500.0, 500.0]]);
+    let attack_move = MoveOptions { attack_move: true, ..MoveOptions::default() };
+    world.order_move(&database, &[squads[2]], [1500.0, 0.0], attack_move);
+    each_to(&mut world, &database, &squads[3..], &[[f64::NAN; 2], [f64::NAN; 2]]);
+    for (k, &squad) in (0..5).zip(&squads) {
+        put(&mut world, squad, &pair([0.0, 30.0 * f64::from(k)]));
+    }
+    world.merge_wings(&database);
+    assert_eq!(squads, [1, 4, 7, 10, 13]);
+    assert_eq!(members(&world), [(1, vec![1]), (2, vec![4]), (3, vec![7]), (4, vec![10, 13])]);
+}
+
+#[test]
+fn wings_join_by_their_squadrons_boxes_counting_the_fighters_radii_each_way_and_their_heights() {
+    let database = database();
+    let mut world = world(&database);
+    let squads: Vec<u32> = (0..6).map(|_| spawn(&mut world, &database, "Wing_Squadron", 1, 0.0, 0.0)).collect();
+    let to = [[1500.0, 0.0], [1500.0, 0.0], [0.0, 3000.0], [0.0, 3000.0], [3000.0, 3000.0], [3000.0, 3000.0]];
+    each_to(&mut world, &database, &squads, &to);
+    for (&squad, at) in squads.iter().zip([[0.0, 0.0], [150.0, 0.0], [0.0, 500.0], [0.0, 650.0], [0.0, 1000.0]]) {
+        put(&mut world, squad, &pair(at));
+    }
+    put(&mut world, squads[5], &[[0.0, 1000.0, 200.0], [-20.0, 1020.0, 200.0]]);
+    world.merge_wings(&database);
+    let fighter = lead(&world, squads[0]);
+    assert_eq!((squads.clone(), world.units[fighter].radius), (vec![1, 4, 7, 10, 13, 16], 30.0));
+    assert_eq!(members(&world), [(1, vec![1, 4]), (3, vec![7, 10]), (5, vec![13]), (6, vec![16])]);
+}
+
+#[test]
+fn a_leader_takes_into_its_wing_those_within_twice_its_box_each_way() {
+    let database = database();
+    let mut world = world(&database);
+    let squads: Vec<u32> =
+        (0..3).map(|k| spawn(&mut world, &database, "Wing_Squadron", 1, 0.0, 1000.0 * f64::from(k))).collect();
+    put(&mut world, squads[0], &[[1000.0, 0.0, 0.0], [800.0, 20.0, 0.0]]);
+    put(&mut world, squads[1], &pair([1160.0, 0.0]));
+    put(&mut world, squads[2], &pair([910.0, 200.0]));
+    world.order_move(&database, &squads, [1000.0, 0.0], MoveOptions::default());
+    let made = |id, squads, check| {
+        wing(id, squads, [1000.0, 0.0], (None, None), (None, false, false), (check, 0), (0.0, -1.0))
+    };
+    assert_eq!(squads, [1, 4, 7]);
+    assert_eq!(world.wings, [made(1, vec![1, 4], 1.066_666_666_666_666_7), made(2, vec![7], 1.1)]);
+}
+
+#[test]
+fn a_wing_joins_the_first_going_its_way_that_can_take_it_even_after_one_that_could_not_but_not_one_with_orders_queued()
+{
+    let database = database();
+    let mut world = world(&database);
+    let squads: Vec<u32> = (0..8).map(|_| spawn(&mut world, &database, "Wing_Squadron", 1, 0.0, 0.0)).collect();
+    let to = [[1500.0, 0.0], [1500.0, 0.0], [1500.0, 0.0], [1500.0, 5000.0], [1500.0, 5000.0], [1500.0, 5000.0]];
+    each_to(&mut world, &database, &squads, &[to.as_slice(), &[[1500.0, 9000.0]; 2]].concat());
+    let at = [[0.0, 0.0], [200.0, 0.0], [100.0, 0.0], [0.0, 3000.0], [3000.0, 3000.0], [3000.0, 3030.0]];
+    for (&squad, &at) in squads.iter().zip(&[at.as_slice(), &[[0.0, 6000.0], [0.0, 6030.0]]].concat()) {
+        put(&mut world, squad, &pair(at));
+    }
+    let place = world.squad_place(squads[6]).unwrap();
+    world.squads[place].queue = vec![Order { point: Some([0.0, 0.0]), ..Order::of(Move) }];
+    world.merge_wings(&database);
+    assert_eq!(squads, [1, 4, 7, 10, 13, 16, 19, 22]);
+    let joined = [(1, vec![1, 7]), (2, vec![4]), (4, vec![10]), (5, vec![13, 16]), (7, vec![19]), (8, vec![22])];
+    assert_eq!(members(&world), joined);
+}
+
+#[test]
+fn a_squadron_on_an_attack_of_its_own_keeps_its_wing_as_wings_join_and_leaves_it_on_another_order() {
+    let database = database();
+    let mut world = world(&database);
+    let first = spawn(&mut world, &database, "Wing_Squadron", 1, 0.0, 0.0);
+    let second = spawn(&mut world, &database, "Wing_Squadron", 1, 0.0, 30.0);
+    let enemy = spawn(&mut world, &database, "Frigate", 2, 500.0, 500.0);
+    each_to(&mut world, &database, &[first, second], &[[1500.0, 0.0]; 2]);
+    put(&mut world, first, &pair([0.0, 0.0]));
+    put(&mut world, second, &pair([0.0, 30.0]));
+    let place = world.squad_place(second).unwrap();
+    world.auto_attack(place, enemy);
+    world.merge_wings(&database);
+    assert_eq!([first, second, enemy], [1, 4, 7]);
+    let squad = &world.squads[place];
+    let resumes = squad.plan.resume.and_then(|resume| resume.wing);
+    assert_eq!((members(&world), squad.order.kind, resumes), (vec![(1, vec![1, 4])], OrderKind::Attack, Some(1)));
+    world.merge_wings(&database);
+    assert_eq!(members(&world), [(1, vec![1, 4])]);
+    world.set_squad_order(place, Order { point: Some([0.0, 0.0]), ..Order::of(Move) }, false);
+    world.merge_wings(&database);
+    assert_eq!(members(&world), [(1, vec![1])]);
+}
+
+#[test]
+fn squadrons_too_slow_to_count_do_not_join() {
+    let database = database();
+    let mut world = world(&database);
+    let first = spawn(&mut world, &database, "Crawl_Squadron", 1, 0.0, 0.0);
+    let second = spawn(&mut world, &database, "Crawl_Squadron", 1, 0.0, 30.0);
+    each_to(&mut world, &database, &[first, second], &[[1500.0, 0.0]; 2]);
+    put(&mut world, first, &pair([0.0, 0.0]));
+    put(&mut world, second, &pair([0.0, 30.0]));
+    world.merge_wings(&database);
+    let fighter = lead(&world, first);
+    assert_eq!(([first, second], world.units[fighter].max_speed), ([1, 4], 0.000_300_000_000_000_000_03));
+    assert_eq!(members(&world), [(1, vec![1]), (2, vec![4])]);
 }

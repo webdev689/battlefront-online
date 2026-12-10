@@ -25,6 +25,7 @@ mod jumping;
 mod moving;
 mod moving_edges;
 mod orders;
+mod orders_escort;
 mod orders_wings;
 mod reinforcing;
 mod scan;
