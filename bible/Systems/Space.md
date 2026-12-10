@@ -1220,3 +1220,25 @@ obstacles and units are filed in; a dogfight given to a squadron with no target;
 time (twice), which comes with hyperspace and retreats. The other three change a result only where no case reached: a
 formation error not a number, which only a slot not a number makes, and a first fighter's wanted speed not a number
 (twice).
+
+25,000 random databases and setups through the reference's own `World`'s `fireFighterWeapons`, `pulseDone`,
+`updateFighterHardpoints`, `fireFighter` and `nearestOf` (`sim.js`), made as the twelfth slice's are, but with what
+squadrons are made of armed more often, now and then with hardpoints alone, and projectiles given more often. Each step
+the fighters fire as `moveFighters` has them once they have flown: 46,818,707 checks, no difference. Fighters were set
+to fire 197,783 times; their own weapons fired 2,170 shots and their hardpoints 2,809, in 1,653 volleys. No case reached
+either mend: the comparison mirrors the aimed hardpoint's (`mendAimedHardpoints`), the centre's lying inside `launch`
+and `canFire`. LEFTOUT Two such steps are new: survivors that blast in their first turn and kill a unit whose survivors
+do the same, all in one `updateSome`, found past 1,000 spawned in one (the most in a case kept was 44); and a ship
+routed far off the map, whose path finder's sweep would look through more than 100,000,000 cells (the widest in a case
+kept, 327,488). Of 98 changes to the port, 78 were caught: 60 by the crate's tests, 21 of them by those written once the
+first tests and the comparison had run (pulse counts not whole, waits to recharge not a number, slower weapons and a
+faster fire rate, hardpoints' modes and their delays, the hardpoint aimed at and the mend, a squadron moved off, the
+fighter nearest the muzzle, a dead gun, a bomb past its turret and the map's centre); and 18 more by the comparison, run
+on what the tests missed (4 by its quick run). 15 of the 20 missed cannot change a result: a fighter dead between flying
+and firing, and a unit dead that it was set on (twice), as none dies there; a dead fighter in its squadron, a dead
+squadron with fighters, and what it was set on gone from the world, none of which is kept; hardpoints fired by a fighter
+none of whose hardpoints fire; the muzzle's offset to the left, 0 until models; energy above its capacity; a fighter of
+no squadron; a hardpoint's target dead, and its aimed hardpoint left set, which a fighter's never are (twice); a cone
+given to a fighter firing ahead, which it never is; and a turret's extents where unset, each of which already reaches
+every way (three times). The other five change a result only where no case reached: reach and the least range at their
+very edges (three times), a least range below 0, and a volley going on as its fighter is set on a squadron made hollow.
