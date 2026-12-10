@@ -21,6 +21,7 @@ mod sight;
 mod squads;
 mod squads_edges;
 mod squads_turn;
+mod squads_turn_edges;
 mod turn;
 mod unit_grid;
 mod world;

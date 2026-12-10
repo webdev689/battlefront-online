@@ -65,32 +65,32 @@ pub(super) fn database() -> Database {
 }
 
 /// A squadron of a type for a player, where it stands and heads, by its place.
-fn squadron(world: &mut World, database: &Database, name: &str, player: i32, at: [f64; 3]) -> usize {
+pub(super) fn squadron(world: &mut World, database: &Database, name: &str, player: i32, at: [f64; 3]) -> usize {
     let id = spawn(world, database, name, player, at);
     world.squad_place(id).unwrap()
 }
 
 /// A ship of a player both teams see, on the plane, by its id.
-fn ship(world: &mut World, database: &Database, player: i32, x: f64, y: f64) -> u32 {
+pub(super) fn ship(world: &mut World, database: &Database, player: i32, x: f64, y: f64) -> u32 {
     let place = unit(world, database, "Ship", player, [x, y, 0.0]);
     world.units[place].seen_by = 3;
     world.units[place].id
 }
 
-fn turn(world: &mut World, database: &Database, place: usize, dt: f64) {
+pub(super) fn turn(world: &mut World, database: &Database, place: usize, dt: f64) {
     world.update_squad(database, place, dt);
 }
 
-fn move_unit(world: &mut World, id: u32, x: f64, y: f64) {
+pub(super) fn move_unit(world: &mut World, id: u32, x: f64, y: f64) {
     let place = world.place_of(id).unwrap();
     (world.units[place].x, world.units[place].y) = (x, y);
 }
 
 /// What a squadron is set on after its turn: its order's kind and target, whether it stands alone, its target and
 /// what it fires on, its mode, and whether it closes out of formation, follows its route and runs in.
-type SetOn = (OrderKind, Option<u32>, bool, Option<u32>, Option<u32>, Option<SquadronMode>, [bool; 3]);
+pub(super) type SetOn = (OrderKind, Option<u32>, bool, Option<u32>, Option<u32>, Option<SquadronMode>, [bool; 3]);
 
-fn set_on(world: &World, place: usize) -> SetOn {
+pub(super) fn set_on(world: &World, place: usize) -> SetOn {
     let squad = &world.squads[place];
     let plan = &squad.plan;
     let flags = [plan.approach, plan.routed, plan.run_in];
@@ -98,22 +98,22 @@ fn set_on(world: &World, place: usize) -> SetOn {
 }
 
 /// What a squadron chases, where its chase goes for, and when it looks again.
-fn chase(world: &World, place: usize) -> Option<(u32, [f64; 2], f64)> {
+pub(super) fn chase(world: &World, place: usize) -> Option<(u32, [f64; 2], f64)> {
     world.squads[place].plan.chase.map(|chase| (chase.of, chase.at, chase.look_at))
 }
 
 /// A route's goal, start, way and whether it is done.
-type RouteOf = ([f64; 2], [f64; 2], [f64; 2], bool);
+pub(super) type RouteOf = ([f64; 2], [f64; 2], [f64; 2], bool);
 
-fn route(world: &World, place: usize) -> Option<RouteOf> {
+pub(super) fn route(world: &World, place: usize) -> Option<RouteOf> {
     world.squads[place].plan.route.map(|route| (route.goal, route.from, route.way, route.done))
 }
 
 /// The point a squadron keeps about and whether that is a cell, and where it was found from.
 /// A point and whether it is a cell.
-type Cell = Option<([f64; 2], bool)>;
+pub(super) type Cell = Option<([f64; 2], bool)>;
 
-fn about(world: &World, place: usize) -> (Cell, Option<[f64; 2]>) {
+pub(super) fn about(world: &World, place: usize) -> (Cell, Option<[f64; 2]>) {
     let plan = &world.squads[place].plan;
     (plan.about.map(|about| (about.at, about.cell)), plan.idle_from)
 }
@@ -650,83 +650,4 @@ fn a_squadron_keeps_within_150_and_the_guarded_one_s_width_of_its_spot_and_twice
     turn(&mut world, &database, idle, 0.1);
     let plan = &world.squads[idle].plan;
     assert_eq!((plan.mode, plan.goal_point()), (Some(Move), Some([0.0, 3000.0])));
-}
-
-#[test]
-fn a_squadron_aims_at_the_nearest_live_hardpoint_of_a_unit_whose_hardpoints_carry_its_health_and_keeps_it() {
-    let database = database();
-    let mut world = world(&database);
-    let wing = squadron(&mut world, &database, "Wing_Squadron", 1, [0.0; 3]);
-    let cruiser = |world: &mut World, x: f64, locals: [[f64; 3]; 2]| {
-        let place = unit(world, &database, "Cruiser", 2, [x, 0.0, 0.0]);
-        world.units[place].seen_by = 3;
-        for (hardpoint, local) in world.units[place].hardpoints.iter_mut().zip(locals) {
-            hardpoint.local = local;
-        }
-        place
-    };
-    let first = cruiser(&mut world, 250.0, [[60.0, 40.0, 5.0], [-60.0, -40.0, 0.0]]);
-    let aimed = |world: &World| {
-        let plan = &world.squads[wing].plan;
-        (plan.aim_hp, plan.pick, plan.aim)
-    };
-    world.squads[wing].scan_timer = 0.0;
-    turn(&mut world, &database, wing, 0.1);
-    let unit = &world.units[first];
-    assert_eq!((unit.id, unit.hardpoints_driven, world.squads[wing].plan.mode), (5, true, Some(Move)));
-    let nearest = (Some((5, 1)), Some((5, Some(1))), Some([190.0, -40.0, 0.0]));
-    assert_eq!(aimed(&world), nearest);
-    move_unit(&mut world, 2, 400.0, 100.0);
-    turn(&mut world, &database, wing, 0.1);
-    assert_eq!(aimed(&world), nearest);
-    world.units[first].hardpoints[1].alive = false;
-    turn(&mut world, &database, wing, 0.1);
-    assert_eq!(aimed(&world), (Some((5, 0)), Some((5, Some(0))), Some([310.0, 40.0, 5.0])));
-    let second = cruiser(&mut world, -250.0, [[60.0, -40.0, 0.0], [-60.0, 40.0, 0.0]]);
-    move_unit(&mut world, 2, 0.0, 0.0);
-    world.units[first].hardpoints[1].alive = true;
-    world.set_squad_order(wing, attack(world.units[second].id), false);
-    turn(&mut world, &database, wing, 0.1);
-    assert_eq!(aimed(&world), (Some((6, 0)), Some((6, Some(0))), Some([-190.0, -40.0, 0.0])));
-}
-
-#[test]
-fn squadrons_in_the_same_dogfight_cell_fight_there_however_far_apart() {
-    let database = database();
-    let mut world = world(&database);
-    let ours = squadron(&mut world, &database, "Wing_Squadron", 1, [-19_950.0, -19_950.0, 0.0]);
-    let theirs = squadron(&mut world, &database, "Wing_Squadron", 2, [-19_650.0, -19_950.0, 0.0]);
-    for fighter in world.squads[theirs].fighters.clone() {
-        let place = world.place_of(fighter).unwrap();
-        world.units[place].seen_by = 3;
-    }
-    for place in [ours, theirs] {
-        world.dog_join(place, 0.0);
-    }
-    (world.squads[ours].target, world.squads[ours].scan_timer) = (Some(world.squads[theirs].id), 5.0);
-    turn(&mut world, &database, ours, 0.1);
-    let fights = (OrderKind::Idle, None, true, Some(5), None, Some(Combat), [false; 3]);
-    let plan = &world.squads[ours].plan;
-    assert_eq!((set_on(&world, ours), plan.dog_key, plan.aim), (fights, 0.0, Some([-19_650.0, -19_950.0, 0.0])));
-}
-
-#[test]
-fn a_squadron_idle_again_finds_its_cell_afresh_where_another_took_it_meanwhile() {
-    let database = database();
-    let mut world = world(&database);
-    let first = squadron(&mut world, &database, "Wing_Squadron", 1, [0.0; 3]);
-    turn(&mut world, &database, first, 0.1);
-    world.set_squad_order(first, moving_to(1000.0, 0.0), false);
-    turn(&mut world, &database, first, 0.1);
-    let second = squadron(&mut world, &database, "Wing_Squadron", 1, [0.0; 3]);
-    turn(&mut world, &database, second, 0.1);
-    assert_eq!(world.squads[first].plan.mode, Some(Move));
-    assert_eq!(
-        (about(&world, first).0, about(&world, second).0),
-        (Some(([-20.0, -20.0], true)), Some(([-20.0, -20.0], true)))
-    );
-    world.set_squad_order(first, moving_to(0.0, 0.0), false);
-    turn(&mut world, &database, first, 0.1);
-    assert_eq!(world.squads[first].plan.mode, Some(Idle));
-    assert_eq!(about(&world, first), (Some(([100.0, -20.0], true)), Some([0.0, 0.0])));
 }
