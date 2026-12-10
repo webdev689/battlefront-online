@@ -219,6 +219,8 @@ pub struct Planet {
     pub corruption_pending: Option<i32>,
     pub corruption_start: f64,
     pub corruption_end: f64,
+    /// How many times it was sabotaged (`sabotageCount`).
+    pub sabotage_count: f64,
     /// The heroes killed here, due back (`killedHeroes`).
     pub killed_heroes: Vec<KilledHero>,
     /// Its owner's ground and space levels when production last stepped, to drop what a fall in them bars.
@@ -396,6 +398,8 @@ pub struct Player {
     pub locked_types: Vec<String>,
     pub disabled_types: Vec<String>,
     pub tech_unlocked: Vec<String>,
+    /// Whether it plays the tutorial, where sabotage has its own prices.
+    pub tutorial: bool,
     /// How many of each type it has built (`builtCounts`).
     pub built_counts: IndexMap<String, f64>,
     /// The black market's items it holds.
