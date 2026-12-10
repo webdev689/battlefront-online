@@ -101,9 +101,17 @@ A parallel session ports the script bridge into `crates/scripts` ([[Scripts]]), 
   gained a host value its natives reach (`set_host`) and userdata the host makes, kept in saved states.
   Engine objects on those userdata, with the engine's functions (`scripts-engine`): `lua.js` is ported.
   The campaign's global values (`globalvalues.js`, `scripts-global-values`).
-- Next: `scripts.js`'s pieces that stand on what is ported.
-- `scripts.js` imports the orders, abilities, AI and world, not yet ported: only what stands on what is ported comes
-  with it, and the rest is listed here when it does.
+- `scripts.js` (`ScriptHost`) waits. It is one class bound to the battle: its constructor builds the engine's
+  commands on `orders.js` and `abilities.js`, the AI's plans (`aiplans.js`, `spacebrain.js`) and its persistence
+  (`tacticalsave.js`); unit, player and type objects (`unitWrap`, `playerWrap`, `typeWrap`) read the world,
+  `galacticforces.js` and `tacticalrules.js`; running scripts (`start`, `service`, `update`) runs on the world's time.
+  What needs none of these is small and hangs on the host's running script and threads: `Thread`, `GameRandom`,
+  `DiscreteDistribution`, `StringCompare`, `GetThreadID`, `_ScriptExit`, `_CustomScriptMessage`, `GlobalValue`, the
+  `NATIVES` stubs, `absent`, `tell`, `drop`, `storyCallback`, `storyEscape`. It comes with the host, once the space
+  world's step (`updateBegin`, `updateEnd`), `orders.js` and the AI are ported; porting it before would invent the
+  host's shape.
+- Not ported, as the room does not need them: `luaTrace` (a debugging log), and the reference's waits for models
+  while a script spawns (`whenArt`), which only the browser has.
 
 ## Open questions
 
