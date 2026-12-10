@@ -5,16 +5,16 @@ use std::sync::Arc;
 use crate::chunk::{Constant, Proto, SIGNATURE};
 
 /// How a chunk is laid out: the letter after its signature, its version, its byte order and its numbers' size.
-#[derive(Clone, Copy)]
-pub(crate) struct Layout {
-    pub(crate) letter: u8,
-    pub(crate) version: u8,
-    pub(crate) big_endian: bool,
-    pub(crate) number_size: usize,
+#[derive(Clone, Copy, Debug)]
+pub struct Layout {
+    pub letter: u8,
+    pub version: u8,
+    pub big_endian: bool,
+    pub number_size: usize,
 }
 
 /// 5.0's own layout on the game's machine: little-endian, with numbers of 8 bytes.
-pub(crate) const LUA_5_0: Layout = Layout { letter: b'a', version: 0x50, big_endian: false, number_size: 8 };
+pub const LUA_5_0: Layout = Layout { letter: b'a', version: 0x50, big_endian: false, number_size: 8 };
 
 /// A function's chunk as 5.0 writes it on the game's machine, which [`read_chunk`](crate::read_chunk) reads back.
 #[must_use]
@@ -23,7 +23,7 @@ pub fn write_chunk(proto: &Proto) -> Vec<u8> {
 }
 
 /// A function's chunk in this layout; the reader reads the others the reference reads.
-pub(crate) fn write_chunk_as(proto: &Proto, layout: Layout) -> Vec<u8> {
+pub fn write_chunk_as(proto: &Proto, layout: Layout) -> Vec<u8> {
     let mut writer = Writer { out: SIGNATURE.to_vec(), layout };
     // The sizes of C's `int`, `size_t` and `Instruction`, and of an instruction's fields.
     writer.out.extend([layout.letter, layout.version, u8::from(!layout.big_endian), 4, 4, 4, 6, 8, 9, 9]);

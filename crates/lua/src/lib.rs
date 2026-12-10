@@ -29,14 +29,12 @@ mod registry;
 mod slots;
 mod state;
 mod table;
-#[cfg(test)]
-mod tests;
 mod thread;
 mod value;
 
 pub use chunk::{ChunkError, Constant, Local, MAX_DEPTH, Proto, SIGNATURE, read_chunk};
 pub use compile::{CompileError, compile};
-pub use dump::write_chunk;
+pub use dump::{LUA_5_0, Layout, write_chunk, write_chunk_as};
 pub use error::LuaError;
 pub use function::{Closure, Code, Function, NativeClosure, NativeFunction, NativeId, Outcome};
 pub use heap::Heap;

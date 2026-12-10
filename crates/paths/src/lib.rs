@@ -18,8 +18,6 @@ mod scene;
 mod search;
 mod steer;
 mod sweep;
-#[cfg(test)]
-mod tests;
 
 pub use find::{Found, LOOSE_START, Searched};
 pub use gather::Gathered;

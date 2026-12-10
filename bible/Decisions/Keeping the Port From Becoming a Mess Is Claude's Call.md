@@ -13,6 +13,7 @@
 - The [[Rules]] hold without exceptions, as they say. Three Lua tests whose listings ran past eight lines were split,
   each listing within eight.
 - A rule checked only by review, which slipped, is checked by machine where it can be: a comment's eight lines are
-  now a repo check of `cargo xtask check`.
+  now a repo check of `cargo xtask check`. Each crate's tests sit outside it, in `tests/all/`, so the compiler
+  holds them to the crate's public items, as *Tests Check Behaviour* asks.
 - The comparisons with the reference are kept in the repository and run by `xtask`, so a check a note records can be
   run again by any later session ([[Porting]], step 6).

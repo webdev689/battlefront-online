@@ -6,9 +6,6 @@
 //! a `u16` length and that many Latin-1 bytes; then a 20-byte record for each file: a checksum, its place, its size,
 //! its offset from the archive's start, and the place of its name among the names, each a `u32`.
 
-#[cfg(test)]
-mod tests;
-
 use std::collections::BTreeMap;
 use std::fmt;
 use std::io::{self, BufReader, Read, Seek, SeekFrom};

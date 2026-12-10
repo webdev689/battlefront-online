@@ -27,7 +27,7 @@ const SPARKS_PER_SECOND: f64 = 6.0;
 impl World {
     /// A unit's statuses, then its abilities and automatic abilities in their order, take their turn of `dt` seconds
     /// (`tickAbilities`), until it dies.
-    pub(crate) fn tick_abilities(&mut self, database: &Database, place: usize, dt: f64) {
+    pub fn tick_abilities(&mut self, database: &Database, place: usize, dt: f64) {
         if !self.tick_statuses(database, place, dt) {
             return;
         }

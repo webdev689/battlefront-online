@@ -86,7 +86,7 @@ pub(crate) fn bank_into_turn(unit: &mut Unit, turn: f64, turn_rate: f64, dt: f64
 /// How much of a ship's firepower bears ahead, to port, to starboard and astern (`sideFirepower`): its type's AI
 /// combat power shared among its weapon hardpoints by their projectiles' own, each standing one that does hitpoint
 /// damage counted on each side its fire cone, 180° at most, reaches from the way it fires.
-pub(crate) fn side_firepower(database: &Database, unit: &Unit) -> [f64; 4] {
+pub fn side_firepower(database: &Database, unit: &Unit) -> [f64; 4] {
     let mut sides = [0.0; 4];
     let Some(kind) = database.types.at(unit.kind) else { return sides };
     let power = number_or(&kind, "AI_Combat_Power", 0.0);
@@ -285,7 +285,7 @@ impl World {
 
     /// The way a ship faces to fire on a target (`attackFacing`): at it, turned where its type's own AI does so to
     /// bring its strongest broadside to bear (`facingOffset`). The hardpoint a player aims at comes with weapons.
-    pub(crate) fn attack_facing(&mut self, database: &Database, place: usize, target: usize) -> f64 {
+    pub fn attack_facing(&mut self, database: &Database, place: usize, target: usize) -> f64 {
         let (unit, other) = (&self.units[place], &self.units[target]);
         let want = libm::atan2(other.y - unit.y, other.x - unit.x);
         if !unit.unit_ai {

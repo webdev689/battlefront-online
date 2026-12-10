@@ -4,8 +4,6 @@
 mod names;
 mod random;
 mod rules;
-#[cfg(test)]
-mod tests;
 
 pub use names::{DealState, ListState, Named, UnitNames, roman_numeral};
 pub use random::Random;
