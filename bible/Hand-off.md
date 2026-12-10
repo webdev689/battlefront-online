@@ -143,7 +143,10 @@ story (`ScriptHost`) are left for their own slices.
   viewer may know of units, owners, incomes and fleets in hyperspace), compared with the reference (`galaxy-fog`).
 - Built: invasion (`invasion.js`, `galacticbounty.js`, `raid.js`, `fleetmanagement.js`'s rules, and
   `galacticcorruption.js`'s `ownerChanged`, which invasion calls), compared with the reference (`galaxy-invasion`).
-- Next: battles' bookkeeping (`galacticbattles.js`'s finding of conflicts), then the galactic abilities.
+- Built: the battles found (`galacticbattles.js`'s bookkeeping: arrivals, the step's pairs, battles engaged,
+  retreats, saves), compared with the reference (`galaxy-battles`). Fighting them waits: auto-resolve
+  (`galacticautoresolve.js`) needs `galacticforces.js`'s `strategicPower`, which the Port Map gives to `ai`.
+- Next: the galactic abilities (slice 10).
 
 ## Open questions
 

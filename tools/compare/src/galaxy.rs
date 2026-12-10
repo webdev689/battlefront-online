@@ -1,5 +1,6 @@
 //! The galaxy comparisons (`reference/galaxy/`).
 
+pub mod battles;
 pub mod economy;
 pub mod fleets;
 pub mod fog;

@@ -4,6 +4,8 @@
 //! ([`prerequisite`], [`queue_unit`], [`step_production`]); bribes, routes and fleets ([`order_move`], [`step_fleets`]);
 //! and the fog ([`step_visibility`], [`unit_visible`]).
 
+mod battles;
+mod battles_turn;
 mod bounty;
 mod bribe;
 mod corruption;
@@ -31,6 +33,9 @@ mod stats;
 mod stealth;
 mod tech;
 
+pub use battles::{
+    BattleRequest, BattleTurn, Battles, Engagement, TurnState, battle_hostile, defender_of, land_forces, land_records,
+};
 pub use bounty::galactic_bounty;
 pub use bribe::{
     BribeRun, FLEET_PRESENCE, allied, bribe_run, can_bribe, controller_of, credits_of, hostile_presence, hud_quote,
