@@ -165,27 +165,22 @@ fn a_fighter_dead_after_the_units_turns_takes_up_no_one_and_a_fire_target_dead_b
 #[test]
 fn a_fighter_off_to_the_side_of_its_route_brakes_onto_it_by_its_type_s_deceleration_at_its_own_speed() {
     let database = database();
-    let mut world = world(&database);
-    let squad = squadron(&mut world, &database, "Skiff_Squadron", 1, [0.0; 3]);
-    world.set_squad_order(squad, Order { pace: Some(0.2), ..moving_to(3000.0, 0.0) }, false);
-    turn(&mut world, &database);
-    let place = world.place_of(2).unwrap();
-    world.units[place].mods.speed = 0.5;
-    world.units[place].y += 20.0;
-    turn(&mut world, &database);
-    assert_eq!(
-        asked(&world, 2),
-        Some((
-            [58.678_976_338_631_91, 17.250_509_638_521_375],
-            None,
-            59.0,
-            18.000_068_053_948_645,
-            None,
-            1.0,
-            true,
-            true
-        ))
-    );
+    // Slowed by half, a fifth of the way 20 off where braking does not bind, and at four tenths 300 off where it does.
+    let cases = [
+        (20.0, 0.2, [58.678_976_338_631_91, 17.250_509_638_521_375], 18.000_068_053_948_645),
+        (-300.0, 0.4, [58.671_415_646_494_07, -292.089_495_725_640_86], 67.069_289_941_885_64),
+    ];
+    for (off, pace, goal, want) in cases {
+        let mut world = world(&database);
+        let squad = squadron(&mut world, &database, "Skiff_Squadron", 1, [0.0; 3]);
+        world.set_squad_order(squad, Order { pace: Some(pace), ..moving_to(3000.0, 0.0) }, false);
+        turn(&mut world, &database);
+        let place = world.place_of(2).unwrap();
+        world.units[place].mods.speed = 0.5;
+        world.units[place].y += off;
+        turn(&mut world, &database);
+        assert_eq!(asked(&world, 2), Some((goal, None, 59.0, want, None, 1.0, true, true)));
+    }
 }
 
 #[test]

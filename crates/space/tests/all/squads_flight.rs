@@ -34,7 +34,7 @@ const UNITS: &str = r#"<Units>
 <Squadron Name="Lancer_Squadron"><Squadron_Units>Lancer, Lancer</Squadron_Units>
 <Squadron_Offsets>0, 0</Squadron_Offsets><Squadron_Offsets>-30, 30</Squadron_Offsets></Squadron>
 <SpaceUnit Name="Skiff"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Max_Speed>5</Max_Speed>
-<Max_Rate_Of_Turn>4</Max_Rate_Of_Turn><OverrideAcceleration>0.2</OverrideAcceleration><OverrideDeceleration>0.05</OverrideDeceleration></SpaceUnit>
+<Max_Rate_Of_Turn>4</Max_Rate_Of_Turn><OverrideAcceleration>0.2</OverrideAcceleration><OverrideDeceleration>0.005</OverrideDeceleration></SpaceUnit>
 <Squadron Name="Skiff_Squadron"><Squadron_Units>Skiff</Squadron_Units></Squadron>
 <SpaceUnit Name="Glider"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Max_Speed>4</Max_Speed>
 <Max_Rate_Of_Turn>2</Max_Rate_Of_Turn></SpaceUnit>
