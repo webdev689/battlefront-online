@@ -11,6 +11,7 @@ description = "Galactic conquest's rules: the galaxy a conquest's room runs, as 
 game = { path = "../game" }
 indexmap.workspace = true
 js = { path = "../js" }
+tactical = { path = "../tactical" }
 xml = { path = "../xml" }
 
 [lints]

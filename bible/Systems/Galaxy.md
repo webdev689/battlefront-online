@@ -65,7 +65,8 @@ reference's own functions on random galaxies built from random databases, as the
    until it is ported, a fleet the AI moves takes the route it is given.
 8. **Fog:** the rest of `galacticfog.js`, the intelligence each player holds and what a viewer may know.
 9. **Invasion and battles' bookkeeping:** `invasion.js`, `galacticbounty.js`, `raid.js`, `fleetmanagement.js`'s rules,
-   `galacticbattles.js`'s finding of conflicts.
+   with `galacticcorruption.js`'s `ownerChanged`, which invasion calls; then `galacticbattles.js`'s finding of
+   conflicts, a pull request of its own.
 10. **The galactic abilities:** corruption, hero respawns, detection, slicer, sabotage, hack, spy, the black market,
     planet destruction, ability slots, selling, obliteration, `panelside.js`.
 11. **Victory:** `galacticvictory.js`, `campaignsettings.js`'s rules.
@@ -398,6 +399,35 @@ The rest of `galacticfog.js`. Factions are compared in capitals, untrimmed.
   (Hyperspace_Fleet_Reveal_Range) or of a planet of corruption 5 (Bribery_Fleet_Reveal_Range) for a side that gains
   from corruption.
 
+## Invasion
+
+`invasion.js`, `galacticbounty.js`, `raid.js`, `fleetmanagement.js`'s rules and `galacticcorruption.js`'s
+`ownerChanged`. Owners in `invasion.js` and `fleetmanagement.js` are compared exactly, as the reference does.
+
+- **Companies in space** (`carried_company`, `company_transport`, `space_battle_type`): a transport carries a company;
+  a company's transport is its first Company_Transport_Unit; in a space battle it is its members' first
+  Unique_Space_Unit, else its transport.
+- **Embarking and raising** (`embark_ground`, `raise_ground`): the owner's live companies with a transport go aboard,
+  into the fleet or slot given, else its first fleet there, else a new one that enters orbit.
+- **Landing** (`can_land`, `land_friendly`): a fleet in orbit at a planet not in the background, its own or open to
+  invasion, its surface reachable, carrying a company the planet allows; but for a raid, no enemy station or fleet
+  not hidden there. On its own planet companies land while the garrison has room (Max_Ground_Forces_On_Planet, 10).
+- **A land battle's result** (`invasion_forces`, `apply_invasion_result`): the attacker's dead go; where it won, its
+  living come down, the defender's living companies with a transport take off and are ordered, free, to where it
+  would retreat, the planet changes hands (with its capture bonus), the garrison and structures keep only the
+  attacker's, and another's station and orbital structures go; the planet keeps the battle's structures of its owner.
+- **Corruption as a planet changes hands** (`owner_changed`): a side that gains from corruption starts racketeering
+  there over 10 seconds; one that takes it from such a side starts removing it; a siphon the new owner held ends.
+- **Raids** (`is_raid_force`, `raid_capable`): a fleet of live companies only, of Raid_Force_Required_Faction where
+  named, with no more than Raid_Force_Max_Heros heroes, each of the free categories or of the limited ones up to
+  Raid_Force_Max_Limited_Objects, at least one limited; to a planet elsewhere, reachable, not a friend's, that allows
+  them all.
+- **Bounties** (`galactic_bounty`): a killer that gains from corruption is paid at a planet of corruption 3; one that
+  holds a NalHutta is paid for killing such a side's units; the bounty value (`tactical`'s `bounty_value`), rounded.
+- **Fleets in orbit** (`transfer_fleet_units`, `orbital_fleet`, `ai_pathfinder`, `mark_pathfinder`,
+  `reachable_fleet_planets`): units move between the owner's fleets at a planet, into a slot's fleet or a new one;
+  the AI's pathfinder is the first of Preferred_Pathfinder_Types, not a hero before a hero.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -441,6 +471,11 @@ its place among the trade routes.
 - `visible_transit` tests stealth as the reference's `every` does, handing each unit its place as owner: the first by
   its type, the rest as for an owner no player is. Kept, as the reference does it.
 - A viewer is a name, never none; the reference's never is either.
+- The listeners for fleets entering orbit and companies landing (`onOrbit`, `onLanded`) are the turn's:
+  `embark_ground`, `raise_ground`, `land_friendly` and `apply_invasion_result` give what entered and landed, in order.
+- A unit chosen from a garrison or fleet is named by its place there, as the reference names it by the record.
+- A siphon cleared has no owner, where the reference's is -1; no faction is either.
+- Dragging units in the overview (`dropOverviewUnits`, `pathfinderCell`) and the raid slot's label are the client's.
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
@@ -609,3 +644,24 @@ grants expiring at the galaxy's time, heroes asked about for another side); thre
 whose cloak a story switched in orbit and by place in hyperspace, and a fleet at exactly the reveal range, are caught
 by the crate's tests; three cannot change a result: neighbours and spies reaching planets in the background, which are
 found anyway, and a fleet's watch past the delay without the sum past it, which it then always is.
+
+`galaxy-invasion` at seeds 1 to 3, 10,000 random cases each, through the reference's own `invasion.js`,
+`galacticbounty.js`, `raid.js`, `fleetmanagement.js` and `galacticcorruption.js`'s `ownerChanged` (relations and
+switches cleared for each case; its orbit and landing listeners heard): companies whose kind, transports and members
+are written every way, members with ships and heroes, ships cloaked; planets restricting companies by type and
+category, closed to invasion and unreachable, worth a capture bonus, NalHutta among them; factions that gain from
+corruption, playable, allied, enemies and neutral; raids' and pathfinders' constants written every way; galaxies of
+planets held, corrupted, at work on corruption, siphoned, with stations, garrisons, structures and battles' structures;
+fleets in orbit and in jumps of transports, companies and ships, dead, raiding, named and leading; humans and AI
+pathfinders; then up to 10 steps of types asked, companies embarked, raised, landed and sent to invade, land battles'
+results won and lost with forces living and dying, raids, bounties, owners changed, corruption started and removed,
+pathfinders chosen and marked, planets reached, orbital fleets found and units moved between fleets; with what
+entered orbit and landed, and the galaxy after each. 386,893 checks, no difference.
+
+A hundred and four faults put in on purpose: ninety-four caught by the comparison, eighty-four by seed 1's quick run,
+after the cases were widened for one first missed (playable factions, for the capture bonus); three more, a fleet
+wholly cloaked in orbit, the garrison's room where no constant sets it, and the free order that sends a defender's
+survivors from an unowned planet, are caught by the crate's tests; seven cannot change a result: three for fleets in
+jumps, which are at no planet; an empty fleet, which the galaxy never keeps; an order to the planet a fleet is at,
+which does nothing; the dead mark on units the planet drops; and moving a fleet's units into itself, which keeps
+their order. The catches before the last widening were on the cases as they then were.
