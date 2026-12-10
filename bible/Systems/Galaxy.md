@@ -506,6 +506,31 @@ build cost, whole (`sell_price`); it reports at least 1.
   pay. Done, the hero leaves to respawn by the ability's time. `sabotage_structure` destroys one chosen, paid or free
   (`sabotage_reward`).
 
+## Corruption
+
+The rest of `galacticcorruption.js`. Factions compare trimmed, in capitals.
+
+- **Choices** (`choices_of`, `type_named`): a planet type's Corruption_1 to 3, each naming one of eight kinds, with
+  its cost, the units, missions and planets it needs, its mission's map, script and mode, its speeches, bonus and
+  unlock.
+- **Who may corrupt** (`can_corrupt`): a planet controlled by a side not neutral and not the actor's ally, not barred,
+  destroyed or in the background, of a type keeping residual influence and offering a way, clean and with no work
+  under way. **Requirements** (`requirements`): credits, missions done of a kind, a planet of a type named, and units
+  of the types named (those in jumps only where the type is not spent, Destroy_When_Used_As_Corruption_Prereq).
+- **Corrupting** (`activate_corruption`, `execute_corruption`, `ai_pick`): a human's panel is offered the choices;
+  the AI picks one it meets by weight, by a draw. A choice is paid for; a named hero it needs leaves to respawn and
+  goes, other units are despawned by draws; a human's choice with a map and mode fights a tactical mission where
+  missions may be (`CorruptionMission`, `mission_result`), else corruption begins over 5 seconds and the player
+  counts a mission of the kind. The actor leaves to respawn.
+- **The step** (`step_corruption`, `set_corruption_now`): work due completes; the side that gains from corruption
+  loses the old kind's unlock and is paid the new kind's bonus and unlock. Corrupt militia leaving (4 to none) starts
+  a revolt: other factions' companies rise into orbit, their fleets retreat, their garrison, structures and station
+  go, and the neutral faction takes the planet.
+- **Removal and siphons** (`activate_removal`, `activate_siphon`): removal costs the planet's
+  Planet_Corruption_Removal_Base_Cost (2000) times the ability's multiplier, over its time (10); a siphon takes a share
+  between the ability's least and most, by a draw, for its cycles of Fiscal_Cycle_Time_In_Secs (45), vigilance
+  catching a generic hero.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -566,6 +591,9 @@ its place among the trade routes.
   sabotage's vigilance; the slicer's vigilance reads the unit's own type, as the reference reads the object's.
 - Sabotage's messages, particle effects, sounds, menu and the story's signals and caches are the turn's:
   `activate_sabotage` says what it did (`Sabotaged`).
+- Corruption's speeches, holograms, sounds, messages, dialog, the story's signals and despawns, and the tactical
+  mission's launch are the turn's: corrupting says what it did (`Corrupted`, `CorruptionMission`), and the step what
+  changed and revolted (`CorruptionChanged`, `Revolt`).
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
@@ -830,3 +858,22 @@ Fifty-one faults put in on purpose: forty-nine caught by the comparison, forty-s
 cases were widened for three first missed (dead structures, a level above 5 reached by lowering, saboteurs carried);
 two cannot change a result: a yes not trimmed, which the database already trims; and a halt already past kept, which
 the new end, from now, passes anyway.
+
+`galaxy-corruption` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticcorruption.js`
+(its random stream seeded for each case; battles' retreats by its `GalacticBattles`; the story heard despawning):
+planet types offering up to three kinds of corruption named every way, with costs, units, missions, planets, maps,
+modes, bonuses and unlocks, worth a capture bonus; companies, squadrons, heroes and units spent or not; factions that
+gain from corruption, allied, neutral and playable; abilities that remove and siphon; galaxies of planets
+controlled, corrupted, at work ending on and just after a step, barred, siphoned, with stations, garrisons and
+structures; fleets in orbit and in jumps; players with credits whole and not, missions done and types unlocked; then
+up to 10 steps of choices, kinds named, checks, requirements, the AI's picks, corruption activated and executed by
+units in the galaxy and out of it for the AI and humans with missions allowed, barred or under way, the step,
+corruption set at once, missions' results, removal and siphons; with the units despawned, the mission queued and the
+galaxy and random stream after each. 488,375 checks, no difference.
+
+Sixty-nine faults put in on purpose: sixty-two caught by the comparison, fifty-three by seed 1's quick run, after the
+cases were widened for six first missed (work ending a hair after a step, credits not a single's, a playable neutral
+faction, squadrons needed, fleets in jumps holding what is needed); two more, a dead actor and a fleet emptied by its
+hero's spending, are caught by the crate's tests; five cannot change a result: work under way with no kind pending,
+which work never lacks; a dead unit's side raised, which raises none; a cost below 0 against credits never below 0; a
+pick on a weight's very edge; and a removal multiplier below 0, which costs nothing either way.

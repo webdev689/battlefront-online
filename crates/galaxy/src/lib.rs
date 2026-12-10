@@ -9,6 +9,8 @@ mod battles_turn;
 mod bounty;
 mod bribe;
 mod corruption;
+mod corruption_act;
+mod corruption_step;
 mod economy;
 mod fleet_management;
 mod fleets;
@@ -46,7 +48,15 @@ pub use bribe::{
     BribeRun, FLEET_PRESENCE, allied, bribe_run, can_bribe, controller_of, credits_of, hostile_presence, hud_quote,
     human_penalty, human_reach, order_cost, pass_by_bribe, pay_bribes, retreat_destination,
 };
-pub use corruption::{clear_siphon, owner_changed, start_corruption, start_removal};
+pub use corruption::{
+    CORRUPTION_TYPES, CorruptionChoice, beneficiary, can_corrupt, choice_of_type, choices_of, clear_siphon,
+    owner_changed, start_corruption, start_removal, type_named,
+};
+pub use corruption_act::{
+    Corrupted, CorruptionActivation, CorruptionMission, CorruptionTurn, Requirements, Siphoned, activate_corruption,
+    activate_removal, activate_siphon, ai_pick, can_remove, execute_corruption, mission_result, requirements,
+};
+pub use corruption_step::{CorruptionChanged, Revolt, set_corruption_now, step_corruption};
 pub use economy::{
     Payment, Term, adjust_credits, credit_cap, cycle_number, fiscal_cycle_seconds, income_breakdown, net_income,
     orbit_fleets, planet_breakdown, planet_income, player_income, step_income,
