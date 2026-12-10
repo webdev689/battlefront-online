@@ -17,6 +17,7 @@ mod error;
 mod execute;
 mod function;
 mod heap;
+mod host;
 mod library;
 mod machine;
 mod memory;

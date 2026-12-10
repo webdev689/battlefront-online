@@ -5,6 +5,7 @@ use crate::collect::code_size;
 use crate::error::{LuaError, position, register_name};
 use crate::function::{Closure, Code, Function, NativeClosure, NativeFunction, NativeId};
 use crate::heap::{Heap, size};
+use crate::host::Host;
 use crate::library::Draws;
 use crate::memory::MEMORY_MESSAGE;
 use crate::meta::Event;
@@ -62,6 +63,8 @@ pub struct Machine {
     pub(crate) natives_under_way: Vec<UnderWay>,
     /// What the host's calls and resumes under way were given, held for the collector until each returns.
     pub(crate) held: Vec<Value>,
+    /// What the host gives its natives.
+    pub(crate) host: Host,
 }
 
 /// A native running: the thread it runs in, where its arguments end there, and whether it holds values on Rust's
@@ -131,6 +134,7 @@ impl Machine {
             calling_boundary: false,
             natives_under_way: Vec::new(),
             held: Vec::new(),
+            host: Host::default(),
         }
     }
 
