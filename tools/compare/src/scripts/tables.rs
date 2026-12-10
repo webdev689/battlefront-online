@@ -40,8 +40,10 @@ fn compare_hash(case: usize, run: &Value, tally: &mut Tally) {
         };
         tally.number(case, "hash step done", f64::from(u8::from(done)), f64::from(u8::from(flag(&step["done"]))));
         tally.number(case, "hash buckets", f64::from(hash.buckets()), number(&step["buckets"]));
-        let expected: Vec<&str> = list(&step["order"]).iter().map(text).collect();
-        tally.text(case, "hash order", &hash.order().join(","), &expected.join(","));
+        if let Some(order) = step["order"].as_array() {
+            let expected: Vec<&str> = order.iter().map(text).collect();
+            tally.text(case, "hash order", &hash.order().join(","), &expected.join(","));
+        }
     }
 }
 

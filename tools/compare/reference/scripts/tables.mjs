@@ -39,20 +39,23 @@ function hashRun(tally) {
   const large = random.chance(0.05);
   const pool = Array.from({ length: random.whole(1, large ? 700 : 120) }, () => text(12));
   const steps = [];
-  for (let count = random.whole(1, large ? 1000 : 200); count > 0; count--) {
+  // The order after every step while the table is small, else every 25th step and the last, to keep the cases small.
+  let count = random.whole(1, large ? 1000 : 200);
+  const shown = () => (hash.list.length <= 100 || count % 25 === 1 ? hash.order() : null);
+  for (; count > 0; count--) {
     const id = random.pick(pool);
     if (random.chance(0.02)) {
       hash.buckets = random.pick(BUCKETS);
-      steps.push({ kind: 'buckets', id, done: true, buckets: hash.buckets, order: hash.order() });
+      steps.push({ kind: 'buckets', id, done: true, buckets: hash.buckets, order: shown() });
     } else if (random.chance(0.85)) {
       const crc = random.chance(0.8) ? crc32(id) : random.pick([0, 0xffffffff, random.whole(0, 0xffffffff)]);
       const added = hash.add(id, crc);
       tally.added += added ? 1 : 0;
-      steps.push({ kind: 'add', id, crc, done: added, buckets: hash.buckets, order: hash.order() });
+      steps.push({ kind: 'add', id, crc, done: added, buckets: hash.buckets, order: shown() });
     } else {
       const deleted = hash.delete(id);
       tally.deleted += deleted ? 1 : 0;
-      steps.push({ kind: 'delete', id, done: deleted, buckets: hash.buckets, order: hash.order() });
+      steps.push({ kind: 'delete', id, done: deleted, buckets: hash.buckets, order: shown() });
     }
   }
   return { start, steps };

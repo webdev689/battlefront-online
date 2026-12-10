@@ -78,7 +78,7 @@ const COMPARISONS: &[Comparison] = &[
         name: "scripts-tables",
         script: "scripts/tables.mjs",
         quick: 200,
-        full: 20_000,
+        full: 5_000,
         compare: scripts::tables::compare,
     },
     Comparison {

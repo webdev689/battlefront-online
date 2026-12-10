@@ -40,16 +40,16 @@ flash, slots, ship classes, regions). Rewards read 0 for a name it lacks.
 
 ## Checked
 
-Tested offline: 3,000 random cases of `scripts-tables` (seed 7) through the reference's own `enginehash.js`,
-`storyflags.js` and `storyenums.js`: 30,000 CRCs of text from ASCII names to any character; hash runs of up to 1,000
-steps, ids added with their own CRCs or any, added again, deleted, tables set to any bucket count at the start and
-midway (137,913 adds, 31,122 deletes), order and size after every step; flag runs restored from saved lists with
-repeated keys and long names' keys, names set, read and incremented in any case and length, values whole, decimal,
-out of range or not numbers; and every parameter by name. 1,216,396 checks, no difference. The reference's
-`test-engine-hash.mjs` cases came over as tests.
+Tested offline: `scripts-tables` at seeds 1 to 5, 5,000 random cases each, through the reference's own
+`enginehash.js`, `storyflags.js` and `storyenums.js`: CRCs of text from ASCII names to any character; hash runs of up
+to 1,000 steps, ids added with their own CRCs or any, added again, deleted, tables set to any bucket count at the
+start and midway, the size after every step and the order after every step of a small table and every 25th of a large
+one (1,095,079 adds, 249,668 deletes); flag runs restored from saved lists with repeated keys and long names' keys,
+names set, read and incremented in any case and length, values whole, decimal, out of range or not numbers; and every
+parameter by name. 9,461,849 checks, no difference. The reference's `test-engine-hash.mjs` cases came over as tests.
 
-Thirteen faults put in on purpose, each caught: CRCs over UTF-8 bytes; the scramble's correction off by one; equal
-CRCs placed after; no break after a bucket's first run; growth eightfold below 256; growing one entry early; the
-bucket count not set; flags keyed by 32 bytes; an increment keyed as `set` keys; capitals of ASCII alone; a saved
-list's first value kept; not-numbers incremented by 1; a parameter's value changed. Three of these were first missed
-(growth below 256, the break, the increment's key), and the cases were widened until each was caught.
+Thirteen faults put in on purpose, each caught by seed 1's run: CRCs over UTF-8 bytes; the scramble's correction off
+by one; equal CRCs placed after; no break after a bucket's first run; growth eightfold below 256; growing one entry
+early; the bucket count not set; flags keyed by 32 bytes; an increment keyed as `set` keys; capitals of ASCII alone; a
+saved list's first value kept; not-numbers incremented by 1; a parameter's value changed. Three of these were first
+missed (growth below 256, the break, the increment's key), and the cases were widened until each was caught.
