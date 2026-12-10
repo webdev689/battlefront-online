@@ -132,7 +132,9 @@ story (`ScriptHost`) are left for their own slices.
   relations (`galacticrelation.js`), compared with the reference (`galaxy-stealth`).
 - Built: the economy (`planetabilities.js`, `galacticeconomy.js`), and `xml`'s `CampaignData`, `galaxy.js`'s
   `loadCampaignData`, compared with the reference (`galaxy-economy`).
-- Next: politics (`galacticpolitics.js`).
+- Built: politics (`galacticpolitics.js`), compared with the reference (`galaxy-politics`).
+- Next: the starting galaxy (`galaxy.js`'s `startingGalaxy` and `placeStartingForce`, with `galacticproduction.js`'s
+  tech levels).
 
 ## Open questions
 

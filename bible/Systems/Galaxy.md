@@ -1,7 +1,7 @@
 # Galaxy
 
 Galactic conquest's rules: `crates/galaxy`, the room a conquest's galaxy runs in ([[Architecture]], Rooms). So far the
-galaxy's record and its leaves, then stealth and relations, then the economy; this note holds the order the reference's
+galaxy's record and its leaves, then stealth and relations, then the economy, then politics; this note holds the order the reference's
 rows come over in, and a section for each slice ported.
 
 ## What the galaxy rows call
@@ -187,6 +187,43 @@ blocks whose tag in capitals is the tag and whose Initially_Enabled is not `no`,
   Max (1 each where none; else 1), and the next cycle begins: Fiscal_Cycle_Time_In_Secs (45 where none), in whole
   thirtieths of a second, at least one.
 
+## Politics
+
+`galacticpolitics.js`: how firmly a planet's owner holds it (its control, up to MaximumPoliticalControl, 5 where none),
+and who holds it by presence. Factions are compared in capitals, as written.
+
+- **Presence** (`presence_controller`): the owner of its first live ground structure; else of its first live company;
+  else its station's (or the planet's) where the station stands, of level above 0; else whoever queued its first space
+  production, then ground; else, where its surface cannot be reached (destroyed, or Planet_Surface_Accessible no), the
+  first fleet in orbit with an owner and a live unit; else its owner, where it is not destroyed and keeps residual
+  influence (Planet_Retains_Residual_Influence not no); else the Political_Faction it leans to, where its political
+  control, held to 0 to 5, is above 0; else the neutral faction.
+- **The goal** (`political_goal`): for a planet with an owner, the sum of its type's political control (held to 0 and
+  the most, against it where it leans to another faction); the owner's level there (the most of its ground structures
+  up to 5, 1 for a company, its station's level, 1 held by orbit or residual influence, 1 for ships whose control sums
+  above 0), less 1 where ships' control sums below 0 (each ship's or company's Political_Control, for or against by its
+  own owner or its fleet's); its structures' Political_Control; each trade route's Political_Control_Gain to a planet
+  of the same owner, where both are held at least 1 (or not yet run); and the strongest effect of each group. Held
+  between 1 (0 for a holder only by leaning or neutrality, or with no presence known a neutral faction) and the
+  faction's most (Planet_Max_Political_Control_For_Faction, as a whole number, 5 where none or below the least). It
+  moves slower by the Force (1 less, or more, Force_Strength times MaxInfluenceTransitionAlignmentBonus or Penalty),
+  times the least Time_Reduction_Percentage of each Stacking_Category of the owner's Political Transition Bonus
+  abilities there; a Political Control Protection ability keeps it from falling.
+- **Effects** (`political_effects`, `political_groups`, `add_political_effect`): an ability puts its Political_Change
+  (at least 1, against) on a planet for Change_Duration_In_Seconds or for good, in place of the same group's from the
+  same source; one sabotage (group 14) at a time. Heroes there bring theirs by themselves: each live company or ship,
+  and its company's members, with Political Control Bonus abilities on (strictly yes, by Initially_Enabled), not
+  ground activated, for the planet's owner (group 3), and Sabotage Political Control ones against it (group 14).
+- **Changing hands** (`change_controller`): unless the faction holds it already, the planet is the faction's, the
+  structures left from battles not its own go, its political holders are forgotten and its control starts from 0;
+  where the reference is given the galaxy, a playable faction is paid the planet's Planet_Capture_Bonus_Reward, as a
+  whole number, the first time it takes it.
+- **The step** (`step_politics`): each planet not in the background is looked at every quarter second, or at once
+  when asked or time ran back. Its holder by presence takes it: outright where politics has not run there, else as a
+  capture. A planet with an owner then has its goal set, held to the most, and control starts there where it had none.
+  Control moves towards the goal by the step's seconds over Political_Control_Change_Time_Seconds (7 where none, at
+  least 0.001) times its rate (at least 10⁻⁶), unless protected from falling.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -208,6 +245,8 @@ its place among the trade routes.
 - The calls the reference makes as credits change and cycles end (`victoryCreditChange`, `storyCreditChange`,
   `budgetCreditChange`, `victoryCycle`) are the turn's to make, with victory and the story: `adjust_credits` gives the
   credits after and `step_income` the payments.
+- Politics' listeners (`onControllerChange`, the captured callback) are the turn's: `change_controller` gives the
+  owner before, whether it changed and the bonus paid, and `step_politics` the captures.
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
@@ -285,3 +324,22 @@ campaign names, a second routes file). Six cannot change a result: trimming a co
 never holds with spaces; a draw equal to the chance to win; a curve's span of 0, which its earlier pairs rule out;
 checking a planet has an owner before its corruption pays, where an unowned planet earns nothing; checking a siphon
 still holds after it is worked out, where one ended took nothing; and passing over an empty file, which holds nothing.
+
+`galaxy-politics` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticpolitics.js`, on
+databases read by its `loadGameData` and trade routes by `galaxy.js`'s `loadCampaignData`: planet types leaning to
+factions named every way, unreachable, keeping influence or not, aligned with the Force, paying for capture, with
+most control for factions written every way; heroes, saboteurs, builders and protectors with abilities written every
+way, companies naming members; factions playable, neutral and aligned; constants of every kind and none; galaxies of
+planets held by structures (up to seven), companies, stations, production, fleets and leanings, with politics run and
+not, effects, political holders and structures left from battles; then up to 16 steps of claims, goals, groups,
+effects added, planets given to factions with and without a reward, most control read, time passing and politics
+stepped by any time, 0, below 0 and not a number; and each planet's owner, control, goal, rate, protection, last look,
+effects, holder and structures, and each player's credits and rewards after. 1,917,536 checks, no difference.
+
+Seventy-eight faults put in on purpose: seventy-one caught by the comparison, sixty-seven by seed 1's quick run, after
+the cases were widened for two first missed (a sixth structure, a political holder set). Seven cannot change a result:
+a Force_Strength of 0 read as some, which moves nothing; the leaning held to 0 to 5 before it is asked whether above
+0; trimming the faction a planet leans to, which the database trims; naming an automatic effect by its type where its
+ability is named empty, which groups never read; passing over a route that gains nothing; the least change time,
+which moves control past any goal in a tenth of a second either way; and leaving out fleets with no units, which
+hold nothing.

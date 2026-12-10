@@ -116,6 +116,50 @@ pub struct Planet {
     pub credit_siphon_type: Option<String>,
     /// Credits pirates took here for the faction that benefits from corruption, paid at the next cycle.
     pub piracy: f64,
+    /// The control its owner works towards and how slowly, whether it is kept from falling, and when politics last
+    /// looked at it (below 0 to look again at once), where politics has run (`politicalTarget` and the rest).
+    pub political_target: Option<f64>,
+    pub political_rate: Option<f64>,
+    pub political_protected: bool,
+    pub political_checked: Option<f64>,
+    /// The faction politics is turning it to, where any.
+    pub political_target_owner: Option<String>,
+    /// Abilities' effects on its control.
+    pub political_effects: Vec<PoliticalEffect>,
+    /// What it is building, space and ground.
+    pub production: Production,
+    /// Structures a land battle left on it.
+    pub tactical_structures: Vec<GalacticUnit>,
+}
+
+/// An ability's effect on a planet's control: its group (3 for a bonus, 14 for sabotage), its value, until when (below
+/// 0 for good) and the ability or unit it came from, in capitals.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PoliticalEffect {
+    pub group: i32,
+    pub value: f64,
+    pub until: f64,
+    pub source: String,
+}
+
+/// A planet's production queues.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Production {
+    pub space: Vec<ProductionItem>,
+    pub ground: Vec<ProductionItem>,
+}
+
+/// A type being built: for whom, what it cost, its time in all and left, and whether it is paid as it goes and how much
+/// is paid.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ProductionItem {
+    pub kind: usize,
+    pub owner: Option<String>,
+    pub cost: f64,
+    pub total: f64,
+    pub left: f64,
+    pub pay_as_you_go: bool,
+    pub paid: f64,
 }
 
 /// A unit, company or structure of the galaxy (the reference's unit record).
@@ -186,6 +230,8 @@ pub struct Player {
     pub credits: f64,
     /// What credits it gains are multiplied by, where a campaign sets it.
     pub credit_multiplier: Option<f64>,
+    /// The planets it was paid for taking, by type name (`captureRewards`).
+    pub capture_rewards: Vec<String>,
     /// Units' abilities a story switched off (true) or on (false), by the type's and ability's names in capitals
     /// joined by `|` (`abilityOverrides`). None until a story switches one.
     pub ability_overrides: Option<IndexMap<String, bool>>,
