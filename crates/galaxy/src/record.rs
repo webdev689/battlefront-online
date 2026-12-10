@@ -51,6 +51,8 @@ pub struct Galaxy {
     pub visibility_by_faction: Option<IndexMap<String, Visibility>>,
     /// Whether the galaxy is watched by an observer, who sees everything.
     pub observer: bool,
+    /// The frame the next hero is due back, where one is (`heroRespawnNext`).
+    pub hero_respawn_next: Option<f64>,
 }
 
 /// What a viewer knows of the planets (`visibility`): each by its place, none for a planet not yet looked at; the
@@ -120,6 +122,7 @@ impl Default for Galaxy {
             visibility: None,
             visibility_by_faction: None,
             observer: false,
+            hero_respawn_next: None,
         }
     }
 }
@@ -216,6 +219,8 @@ pub struct Planet {
     pub corruption_pending: Option<i32>,
     pub corruption_start: f64,
     pub corruption_end: f64,
+    /// The heroes killed here, due back (`killedHeroes`).
+    pub killed_heroes: Vec<KilledHero>,
     /// Its owner's ground and space levels when production last stepped, to drop what a fall in them bars.
     pub production_levels: Option<BaseLevels>,
     /// Who holds its ground base, where a land battle set it (`groundBaseOwner`).
@@ -288,6 +293,18 @@ pub struct GalacticUnit {
     /// Whether it leads its fleet through hyperspace lanes (`pathfinder`), or raids a planet (`raiding`).
     pub pathfinder: bool,
     pub raiding: bool,
+    /// The faction whose blow killed it, where a battle said (`finalBlowOwner`).
+    pub final_blow_owner: Option<String>,
+}
+
+/// A hero killed at a planet, due back: its type's name, owner, killer, and the frames it died and is due.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct KilledHero {
+    pub kind: String,
+    pub owner: Option<String>,
+    pub killer: Option<String>,
+    pub start: f64,
+    pub due: f64,
 }
 
 /// A structure a land battle left on a planet: its type's place, owner and place on the map.

@@ -11,6 +11,7 @@ mod invasion;
 mod leaves;
 mod politics;
 mod production;
+mod respawn;
 mod start;
 mod stealth;
 

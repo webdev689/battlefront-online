@@ -146,7 +146,10 @@ story (`ScriptHost`) are left for their own slices.
 - Built: the battles found (`galacticbattles.js`'s bookkeeping: arrivals, the step's pairs, battles engaged,
   retreats, saves), compared with the reference (`galaxy-battles`). Fighting them waits: auto-resolve
   (`galacticautoresolve.js`) needs `galacticforces.js`'s `strategicPower`, which the Port Map gives to `ai`.
-- Next: the galactic abilities (slice 10).
+- Built: heroes respawning (`galacticherorespawn.js`) and panels (`panelside.js`), compared with the reference
+  (`galaxy-respawn`).
+- Next: the galactic abilities (slice 10): `galacticsell.js`, then corruption, the slicer, sabotage, hack and spy;
+  those that call victory (`galactichack.js`, `galacticspy.js`, `planetdestruction.js`) wait for or come with it.
 
 ## Open questions
 

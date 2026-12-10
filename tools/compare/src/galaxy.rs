@@ -8,6 +8,7 @@ pub mod invasion;
 pub mod leaves;
 pub mod politics;
 pub mod production;
+pub mod respawn;
 pub mod start;
 pub mod stealth;
 

@@ -23,7 +23,7 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 | `public/js/game/galacticeconomy.js` | Planet and player income, fiscal cycles, credit caps and credit changes. | rules | crates/galaxy | ported |
 | `public/js/game/galacticfog.js` | Galactic fog of war: per-player planet intelligence, stealth, unit visibility and what each viewer may know. | rules | crates/galaxy | ported |
 | `public/js/game/galactichack.js` | Hack superweapon ability: who can hack, its cost, and its effect on the planet. | rules | crates/galaxy | to port |
-| `public/js/game/galacticherorespawn.js` | Schedules and performs hero respawns after death or ability use. | rules | crates/galaxy | to port |
+| `public/js/game/galacticherorespawn.js` | Schedules and performs hero respawns after death or ability use. | rules | crates/galaxy | ported |
 | `public/js/game/galacticlogdata.js` | Droid log state, faction history samples, summary rows and tech tree data for the galactic log. | split | sampleHistory/updateHistory (every faction's power and economy) -> crates/galaxy; logState/appendLog/logRows/logLegend/historyChart/techTreeDialog -> client/src/interface | to port |
 | `public/js/game/galacticobliterate.js` | Story effects that wipe a faction's forces at a planet or hand the planet to another faction. | rules | crates/galaxy | to port |
 | `public/js/game/galacticowner.js` | Changes a galactic unit's owner in place, and gives a ship's owner within its fleet. | rules | crates/galaxy | ported |
@@ -45,7 +45,7 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 | `public/js/game/linkednet.js` | In multiplayer, auto-resolves a linked mission nobody plays, applying the story flags its tactical plot sets on victory. | rules | crates/galaxy | to port |
 | `public/js/game/linktactical.js` | Turns a story's linked tactical request into a battle setup from the galaxy, then applies the result back. | rules | crates/galaxy | to port |
 | `public/js/game/orbitpanes.js` | Decides which fleets at a planet a viewer can see (stealth, starbase stealth) and groups them into orbit display slots. | split | fleetsVisibleAt, fleetStealthed, orbitController -> crates/galaxy (per-player visibility); orbitPanes slot grouping -> client/src/interface | to port |
-| `public/js/game/panelside.js` | Routes a galactic ability's choice to the AI or a human's panel, recording the offer a pick must match. | rules | crates/galaxy | to port |
+| `public/js/game/panelside.js` | Routes a galactic ability's choice to the AI or a human's panel, recording the offer a pick must match. | rules | crates/galaxy | ported |
 | `public/js/game/planetabilities.js` | Planet abilities: technology price cuts, galaxy-wide and corruption upgrades carried into battles, free upgrades, gambling income rolls. | rules | crates/galaxy | ported |
 | `public/js/game/planetdestruction.js` | Planet destruction and ground-activated hero abilities: checks, wipes the planet, story events, dispatches market, corruption, sabotage, hack, spy. | rules | crates/galaxy | to port |
 | `public/js/game/planetstats.js` | Reads a planet's credit value, political control, maximum starbase level and ground structure slots, honouring campaign overrides. | rules | crates/galaxy | ported |

@@ -321,7 +321,7 @@ fn complete(
     let record = if advance > 0.0 {
         None
     } else {
-        place_starting_force(galaxy, database, (planet, &owner, item.kind), &mut built.entered)
+        place_starting_force(galaxy, database, (planet, Some(&owner), item.kind), &mut built.entered)
     };
     if advance <= 0.0 && record.is_none() && !PLACED_ELSEWHERE.iter().any(|behaviour| has_behavior(&object, behaviour))
     {

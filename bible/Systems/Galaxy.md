@@ -446,6 +446,22 @@ The rest of `galacticfog.js`. Factions are compared in capitals, untrimmed.
 - **Saved** (`snapshot`, `restore`): who arrived where, and the battle a player was asked about, its attacker first
   among those that arrived in space.
 
+## Heroes respawning and panels
+
+`galacticherorespawn.js` and `panelside.js`.
+
+- **A kill scheduled** (`schedule_hero_respawn`): a named hero, one whose company or squadron a named hero leads, one
+  tied to a structure (Respawn_Tied_To_Structure), or any an ability respawns, is due back after the time given, else
+  Default_Hero_Respawn_Time (none below 0), by frames of 30 a second; one tied to a structure only while its owner
+  holds more of the structure than it has of the hero besides; once for each type and owner at a planet.
+- **Coming back** (`step_hero_respawns`): each due hero is placed (`place_starting_force`) at the nearest planet of its
+  owner not in the background that takes it, or, tied to a structure, the nearest it controls holding one while it
+  holds more of those than of the hero. With nowhere to go, or of a type there is not, it is forgotten; where none
+  took it, it tries again next frame. `force_hero_respawn` makes a type due now; `ability_respawn_time` draws between
+  an ability's Min_Respawn_Time and Max_Respawn_Time.
+- **Panels** (`panel_side`, `PanelOffers`): a choice goes to the AI, the local player's panel or a remote player's;
+  what a human's panel offered is kept, so a pick from the network can take only a row the game rolled.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -496,6 +512,10 @@ its place among the trade routes.
 - Dragging units in the overview (`dropOverviewUnits`, `pathfinderCell`) and the raid slot's label are the client's.
 - The battles' calls into the game (`isHuman`, `pendingBattle.begin`, and fighting at once, which auto-resolves) are
   the turn's (`BattleTurn`); the battle waiting for a player is saved by the turn, which hands it to `restore`.
+- The turn tells what a hero's return does (`fleetView`, the battles' arrivals, its sound and the tutorial's flash,
+  the AI's stores, the story's cache, victory's `heroSpawned`): `step_hero_respawns` gives what came back.
+- The panel's offers are kept by the turn (`PanelOffers`), keyed as it names units; the reference keys them by record.
+- A force is placed for no faction where the reference's owner is none, as for a hero killed with none.
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
@@ -702,3 +722,18 @@ more, ids not whole, a battle engaged with both records and ids, and a pair foun
 the crate's tests; eight cannot change a result: three for fleets in jumps, which are at no planet; two for a faction
 fighting itself, which is never its own enemy; a station's level not a number, never above 0; and two for hidden
 fleets, which meet no enemy anyway.
+
+`galaxy-respawn` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticherorespawn.js`
+(its orbit listener heard, and a stand-in game's battles and victory told what came back) and `panelside.js`:
+heroes named and not, leading companies and squadrons, tied to structures written in any case or to none there is,
+of every force kind; respawn times and ability respawn times written every way; galaxies of planets held, held
+politically, in the background and closed, by factions holding none, with structures heroes are tied to, companies
+led by heroes, and heroes already due; then up to 12 steps of kills scheduled with times given or not, by abilities,
+killers and final blows, time passing by whole and part frames, heroes forced back, abilities' respawn times drawn
+and panels chosen; with what came back and the galaxy after each. 500,370 checks, no difference.
+
+Forty-one faults put in on purpose: thirty-eight caught by the comparison, thirty-four by seed 1's quick run, after
+the cases were widened for six first missed (part frames, delays of part frames, factions holding no planet, closed
+planets, heroes led in companies); one more, a tied hero trying further planets than the nearest holding its
+structure, is caught by the crate's tests; two cannot change a result: a hero of a type there is not, which has no
+planets anyway, and an ability's respawn times not numbers, which the database never gives.
