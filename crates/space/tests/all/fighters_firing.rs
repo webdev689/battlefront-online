@@ -292,7 +292,7 @@ fn lone_shot(database: &Database, name: &str) -> (usize, Fired, [f64; 3], [f64; 
     let (mut world, _, _) = set_on(database, name, "Cruiser", [700.0, 0.0]);
     let counts = turns(&mut world, database, 40, quiet);
     let first = counts.iter().position(|&count| count > 0).unwrap();
-    assert_eq!(counts[first..].iter().all(|&count| count == 1), true, "{name}");
+    assert!(counts[first..].iter().all(|&count| count == 1), "{name}");
     let shot = &world.projectiles[0];
     let row = &world.shots[shot.row];
     (first, fired(&world)[0], [row.vx, row.vy, row.vz], weapon(&world, 2))
