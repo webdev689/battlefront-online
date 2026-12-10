@@ -45,21 +45,54 @@ pub struct Galaxy {
     pub next_id: u32,
     /// The population every player may hold, where a campaign sets it; 0 where it does not (`popCapOverride`).
     pub pop_cap_override: f64,
-    /// What the player whose view the galaxy holds knows of each planet, where the fog runs (`visibility`).
+    /// What the player whose view the galaxy holds knows of each planet, where the fog runs (`visibility`), and, in a
+    /// game of humans, every other human's, by faction in capitals (`visibilityByFaction`).
     pub visibility: Option<Visibility>,
+    pub visibility_by_faction: Option<IndexMap<String, Visibility>>,
+    /// Whether the galaxy is watched by an observer, who sees everything.
+    pub observer: bool,
 }
 
-/// What a player knows of the planets, each by its place; none for a planet not yet looked at.
+/// What a viewer knows of the planets (`visibility`): each by its place, none for a planet not yet looked at; the
+/// steps' fraction carried over, and whether a planet was found this step or waits to be told.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Visibility {
+    pub viewer: String,
+    pub clock: f64,
     pub planets: Vec<Option<Intel>>,
+    pub revealed: bool,
+    pub reveal_pending: bool,
 }
 
-/// What a player knows of a planet: whether it has found it, and what it sees there (`VIS` bits).
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+/// What a viewer knows of a planet: whether it has found it, how long its fleets have watched it, the owner it last
+/// knew, what it sees there (`VIS` bits), and what that lets it know.
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Intel {
     pub discovered: bool,
+    pub reveal_frames: f64,
+    pub remembered_owner: Option<String>,
     pub mask: u32,
+    pub ground_blocked: bool,
+    pub space_blocked: bool,
+    pub ground_level: bool,
+    pub space_level: bool,
+    pub ground_contents: bool,
+    pub ground_count: bool,
+    pub fleet_contents: bool,
+    pub fleet_count: bool,
+    pub fleet_presence: bool,
+    pub fleet_overlay: bool,
+    pub income: bool,
+    pub owner_known: bool,
+}
+
+/// A grant of sight at a planet to a faction, by a story or a spy (its source), until a time where it has one.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct VisibilityModifier {
+    pub owner: Option<String>,
+    pub source: String,
+    pub mask: u32,
+    pub expires: Option<f64>,
 }
 
 impl Default for Galaxy {
@@ -85,6 +118,8 @@ impl Default for Galaxy {
             next_id: 0,
             pop_cap_override: 0.0,
             visibility: None,
+            visibility_by_faction: None,
+            observer: false,
         }
     }
 }
@@ -178,6 +213,9 @@ pub struct Planet {
     pub production_levels: Option<BaseLevels>,
     /// Who holds its ground base, where a land battle set it (`groundBaseOwner`).
     pub ground_base_owner: Option<String>,
+    /// Whether a story revealed it, and sight stories granted there.
+    pub story_revealed: bool,
+    pub visibility_modifiers: Vec<VisibilityModifier>,
 }
 
 /// A faction's ground and space base levels at a planet.

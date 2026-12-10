@@ -220,7 +220,8 @@ pub fn human_penalty(
     is_target: bool,
 ) -> Option<f64> {
     let owner = fleet.owner.as_deref();
-    let intel = galaxy.visibility.as_ref().map(|visibility| visibility.planets.get(planet.index).copied().flatten());
+    let intel =
+        galaxy.visibility.as_ref().map(|visibility| visibility.planets.get(planet.index).and_then(Option::as_ref));
     if let Some(intel) = intel
         && !intel.is_some_and(|intel| intel.discovered)
     {
@@ -228,7 +229,7 @@ pub fn human_penalty(
     }
     let stealthed =
         !fleet.units.is_empty() && fleet.units.iter().all(|unit| strategic_stealth(galaxy, database, unit, owner));
-    if is_target || stealthed || !hostile_presence(galaxy, database, planet, owner, intel.flatten().as_ref()) {
+    if is_target || stealthed || !hostile_presence(galaxy, database, planet, owner, intel.flatten()) {
         return Some(0.0);
     }
     (can_bribe(database, owner) && corrupted(planet)).then_some(100.0)

@@ -1,11 +1,13 @@
 //! Galactic conquest's rules, run by a conquest's room ([`Galaxy`]): so far the galaxy's record and its leaves, stealth
 //! and relations ([`strategic_stealth`], [`relation`]), planets' abilities and the economy ([`step_income`]),
 //! politics ([`step_politics`]), the starting galaxy ([`starting_galaxy`], [`place_starting_force`]) and production
-//! ([`prerequisite`], [`queue_unit`], [`step_production`]); bribes, routes and fleets ([`order_move`], [`step_fleets`]).
+//! ([`prerequisite`], [`queue_unit`], [`step_production`]); bribes, routes and fleets ([`order_move`], [`step_fleets`]);
+//! and the fog ([`step_visibility`], [`unit_visible`]).
 
 mod bribe;
 mod economy;
 mod fleets;
+mod fog;
 mod forces;
 mod movement;
 mod overrides;
@@ -34,6 +36,10 @@ pub use economy::{
 pub use fleets::{
     AiRoutes, CanEnter, LOGIC_FPS, PathRules, Penalty, arrival_slot, base_speed, blocks, bribe_quote, find_path,
     human_path, hyperspace_speed, leg_factor, leg_frames, pull_in, start_leg,
+};
+pub use fog::{
+    connection_owner, display_income, display_owner, intelligence, step_other_visibility, step_visibility,
+    unit_visible, vis, visibility_level, visible_transit,
 };
 pub use forces::{
     ForceKind, OrbitEntry, force_kind, is_human_faction, name_galactic_units, place_starting_force,
@@ -64,7 +70,7 @@ pub use production::{
 pub use queue::{Built, Completed, ProductionAi, cancel_production, queue_ai_production, queue_unit, step_production};
 pub use record::{
     BaseLevels, Fiscal, Fleet, GalacticUnit, Galaxy, Gambling, Intel, Leg, Link, Planet, Player, PoliticalEffect,
-    Production, ProductionItem, Route, UnitPlace, Visibility, given, key, text_or,
+    Production, ProductionItem, Route, UnitPlace, Visibility, VisibilityModifier, given, key, text_or,
 };
 pub use relation::{ALLIED, ENEMIES, NEUTRAL, conflict_at, diplomacy, enemy, hidden, relation, set_relation};
 pub use speed::{STRATEGIC_DEFAULT, STRATEGIC_FRAMES, strategic_index_of, strategic_multiplier};

@@ -10,44 +10,8 @@ use galaxy::{
 use serde_json::{Value, json};
 use xml::{CampaignData, Database};
 
-use super::{database, name, text};
+use super::{database, encoded, name, optional, owned, same, text};
 use crate::cases::{Tally, flag, list, number, whole};
-
-fn owned(value: &Value) -> Option<String> {
-    name(value).map(str::to_owned)
-}
-
-fn optional(value: &Value) -> Option<f64> {
-    (!value.is_null()).then(|| number(value))
-}
-
-fn encoded(value: f64) -> Value {
-    if value.is_nan() {
-        json!("NaN")
-    } else if value.is_infinite() {
-        json!(if value > 0.0 { "Infinity" } else { "-Infinity" })
-    } else if value == 0.0 && value.is_sign_negative() {
-        json!("-0")
-    } else {
-        json!(value)
-    }
-}
-
-fn normalised(value: &Value) -> Value {
-    match value {
-        Value::Number(number) => number
-            .as_f64()
-            .filter(|value| value.fract() == 0.0 && value.abs() < 1e15)
-            .map_or_else(|| value.clone(), |value| json!(value as i64)),
-        Value::Array(items) => Value::Array(items.iter().map(normalised).collect()),
-        other => other.clone(),
-    }
-}
-
-fn same(tally: &mut Tally, index: usize, what: &str, port: &Value, expected: &Value) {
-    let normal = |value: &Value| serde_json::to_string(&normalised(value)).expect("written");
-    tally.text(index, what, &normal(port), &normal(expected));
-}
 
 fn galaxy(held: &Value, database: &Database, campaign: &CampaignData) -> Galaxy {
     let kind = |name: &str| database.object_type(name).unwrap_or_else(|| panic!("no type {name}")).place();
@@ -121,10 +85,14 @@ fn galaxy(held: &Value, database: &Database, campaign: &CampaignData) -> Galaxy 
         planets: list(&held["visibility"])
             .iter()
             .map(|intel| {
-                (!intel.is_null())
-                    .then(|| Intel { discovered: flag(&intel["discovered"]), mask: whole(&intel["mask"]) as u32 })
+                (!intel.is_null()).then(|| Intel {
+                    discovered: flag(&intel["discovered"]),
+                    mask: whole(&intel["mask"]) as u32,
+                    ..Intel::default()
+                })
             })
             .collect(),
+        ..Visibility::default()
     });
     Galaxy {
         planets: planets.collect(),
@@ -188,8 +156,7 @@ fn step(galaxy: &mut Galaxy, data: (&Database, &CampaignData), step: &Value, tal
                     galaxy
                         .visibility
                         .as_ref()
-                        .and_then(|visibility| visibility.planets.get(planet).copied().flatten())
-                        .as_ref()
+                        .and_then(|visibility| visibility.planets.get(planet).and_then(Option::as_ref))
                 ),
                 human_reach(galaxy, database, &galaxy.fleets[fleet]),
                 retreat_destination(galaxy, database, planet, me, flag(&step["land"]), flag(&step["forced"]))

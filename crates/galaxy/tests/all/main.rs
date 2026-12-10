@@ -5,6 +5,7 @@
 
 mod economy;
 mod fleets;
+mod fog;
 mod leaves;
 mod politics;
 mod production;
