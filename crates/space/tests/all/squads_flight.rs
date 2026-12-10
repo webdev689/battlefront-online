@@ -21,6 +21,21 @@ const UNITS: &str = r#"<Units>
 <Minimum_Follow_Distance>150</Minimum_Follow_Distance></SpaceUnit>
 <Squadron Name="Dart_Squadron"><Squadron_Units>Dart, Dart</Squadron_Units><Squadron_Offsets>0, 0</Squadron_Offsets>
 <Squadron_Offsets>-30, 30</Squadron_Offsets></Squadron>
+<SpaceUnit Name="Wasp"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Max_Speed>5</Max_Speed><Min_Speed>2</Min_Speed>
+<Max_Rate_Of_Turn>4</Max_Rate_Of_Turn><OverrideAcceleration>0.2</OverrideAcceleration><Max_Lift>3</Max_Lift>
+<Max_Thrust>0.2</Max_Thrust><Bank_Turn_Angle>30</Bank_Turn_Angle><Max_Rate_Of_Roll>3</Max_Rate_Of_Roll>
+<Targeting_Max_Attack_Distance>600</Targeting_Max_Attack_Distance><Strafe_Distance>300</Strafe_Distance></SpaceUnit>
+<Squadron Name="Mixed_Squadron"><Squadron_Units>Dart, Wasp</Squadron_Units><Squadron_Offsets>0, 0</Squadron_Offsets>
+<Squadron_Offsets>-30, 30</Squadron_Offsets></Squadron>
+<SpaceUnit Name="Lancer"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Max_Speed>5</Max_Speed><Min_Speed>2</Min_Speed>
+<Max_Rate_Of_Turn>4</Max_Rate_Of_Turn><OverrideAcceleration>0.2</OverrideAcceleration><Max_Lift>3</Max_Lift>
+<Targeting_Max_Attack_Distance>600</Targeting_Max_Attack_Distance><Strafe_Distance>300</Strafe_Distance>
+<Keep_Moving_In_Battle>Yes</Keep_Moving_In_Battle></SpaceUnit>
+<Squadron Name="Lancer_Squadron"><Squadron_Units>Lancer, Lancer</Squadron_Units>
+<Squadron_Offsets>0, 0</Squadron_Offsets><Squadron_Offsets>-30, 30</Squadron_Offsets></Squadron>
+<SpaceUnit Name="Skiff"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Max_Speed>5</Max_Speed>
+<Max_Rate_Of_Turn>4</Max_Rate_Of_Turn><OverrideAcceleration>0.2</OverrideAcceleration><OverrideDeceleration>0.05</OverrideDeceleration></SpaceUnit>
+<Squadron Name="Skiff_Squadron"><Squadron_Units>Skiff</Squadron_Units></Squadron>
 <SpaceUnit Name="Glider"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Max_Speed>4</Max_Speed>
 <Max_Rate_Of_Turn>2</Max_Rate_Of_Turn></SpaceUnit>
 <Squadron Name="Glider_Squadron"><Squadron_Units>Glider</Squadron_Units></Squadron>
@@ -31,10 +46,14 @@ const UNITS: &str = r#"<Units>
 <SpaceUnit Name="Cruiser"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Space_Layer>Capital</Space_Layer>
 <Custom_Hard_XExtent>200</Custom_Hard_XExtent><Custom_Hard_YExtent>60</Custom_Hard_YExtent></SpaceUnit>
 <SpaceUnit Name="Field"><Is_Asteroid_Field>Yes</Is_Asteroid_Field><Space_Layer>Capital</Space_Layer></SpaceUnit>
+<SpaceUnit Name="Picket"><Space_Layer>Fighter,Frigate</Space_Layer></SpaceUnit>
+<SpaceUnit Name="Tender"><Space_Layer>Fighter Corvette</Space_Layer></SpaceUnit>
+<SpaceUnit Name="Hulk"><Space_Layer>supercapital</Space_Layer></SpaceUnit>
+<SpaceUnit Name="Pylon"><Space_Layer>Fighter|StaticObject</Space_Layer></SpaceUnit>
 <SpaceUnit Name="Buoy"><Space_Layer>Fighter</Space_Layer><Custom_Hard_XExtent>50</Custom_Hard_XExtent></SpaceUnit>
 </Units>"#;
 
-fn database() -> Database {
+pub(super) fn database() -> Database {
     let files: BTreeMap<String, Vec<u8>> = [
         ("GameConstants.xml", "<GameConstants/>"),
         (
@@ -53,15 +72,22 @@ fn database() -> Database {
 }
 
 /// A turn of the world of a tenth of a second, as the comparison takes one.
-fn turn(world: &mut World, database: &Database) {
-    world.time += 0.1;
+pub(super) fn turn(world: &mut World, database: &Database) {
+    turn_between(world, database, world.time + 0.1, |_| {});
+}
+
+/// A turn of a tenth of a second that the world's clock reads as the time given, with what is done between the
+/// units' turns and the fighters'.
+pub(super) fn turn_between(world: &mut World, database: &Database, at: f64, between: impl FnOnce(&mut World)) {
+    world.time = at;
     world.interdictors.clear();
     world.begin_turns(database, 0.1);
     world.update_units(database, 0.1);
+    between(world);
     world.end_turns(database, 0.1);
 }
 
-fn known(value: f64) -> Option<f64> {
+pub(super) fn known(value: f64) -> Option<f64> {
     (!value.is_nan()).then_some(value)
 }
 
@@ -73,23 +99,23 @@ fn flying(world: &World, id: u32) -> [f64; 7] {
 
 /// What a fighter keeps as it flies: the fighter it tails and until when, whether it attacks and what it fires at,
 /// the way it loops and how long it steers clear, and how fast it turns.
-type Kept = (Option<u32>, f64, bool, Option<u32>, Option<f64>, Option<f64>, f64);
+pub(super) type Kept = (Option<u32>, f64, bool, Option<u32>, Option<f64>, Option<f64>, f64);
 
-fn kept(world: &World, id: u32) -> Kept {
+pub(super) fn kept(world: &World, id: u32) -> Kept {
     let FighterState { partner, lock, attacking, fire_at, looping, avoiding, yaw_rate, .. } = state(world, id);
     (partner, lock, attacking, fire_at, known(looping), known(avoiding), yaw_rate)
 }
 
-fn state(world: &World, id: u32) -> FighterState {
+pub(super) fn state(world: &World, id: u32) -> FighterState {
     world.units[world.place_of(id).unwrap()].wing.as_ref().unwrap().flight
 }
 
 /// The course a fighter asked for: its goal on the plane and its height (none where it set none), the height to fly
 /// at then, the speed it wants and once an obstacle is ahead, how much harder it may turn, whether it may loop, and
 /// whether it leads.
-type Asked = ([f64; 2], Option<f64>, f64, f64, Option<f64>, f64, bool, bool);
+pub(super) type Asked = ([f64; 2], Option<f64>, f64, f64, Option<f64>, f64, bool, bool);
 
-fn asked(world: &World, id: u32) -> Option<Asked> {
+pub(super) fn asked(world: &World, id: u32) -> Option<Asked> {
     state(world, id).course.map(|course| {
         let [x, y, z] = course.goal;
         let (want, turn) = (course.want, course.turn_factor);

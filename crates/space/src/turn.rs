@@ -34,7 +34,7 @@ impl World {
                 if unit.hurt_by_next.is_some_and(|next| self.time >= next) {
                     self.decay_attackers(database, place);
                 }
-                // `shiftHistory`: a fighter's moves shift its own, in their slice.
+                // `shiftHistory`: a fighter's is shifted as the fighters fly (`World::move_fighters`).
                 let unit = &mut self.units[place];
                 let now = [unit.x, unit.y, unit.z];
                 let [last, _] = *unit.history.get_or_insert([now, [f64::NAN; 3]]);

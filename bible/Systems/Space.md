@@ -827,9 +827,11 @@ Claude's calls, for the owner to change:
 
 - A fighter in no squadron, which the reference fails on, is passed over. None is made.
 - A pitch the flight leaves not a number is held as 0, as the reference's is read back as none.
-- Where an enemy squadron with no fighters is closed on, or a first fighter flies at it to start a dogfight, the
-  course has no height (NaN), as the reference's: it stands for the squadron's own place, which has none. The fighter
-  flies level.
+- An enemy squadron with no fighters stands for its own place, which has no height. Decided one fighter at a time,
+  the course of a first fighter flying at it to start a dogfight, or of one closing on it out of formation, has no
+  height (NaN) and the fighter flies level; decided whole, one closing on it flies at its own height. Both are the
+  reference's: its kernel reads the height as not a number, its `updateFighter` as none. Closing is decided one
+  fighter at a time only where a fighter takes no turn, which comes with hyperspace and retreats.
 - Until models, no obstacle has a box or mesh, so fighters steer round none, as the reference's do without models;
   the steering itself was compared alone ([[#Fighter flight]]).
 
