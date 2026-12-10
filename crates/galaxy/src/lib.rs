@@ -1,11 +1,7 @@
-//! Galactic conquest's rules, run by a conquest's room: so far the galaxy's record ([`Galaxy`]) and its leaves: a
-//! planet's values as a campaign overrides them ([`planet_credit_value`] and its kin), the game's speeds
-//! ([`strategic_multiplier`]), a unit's owner changed where it is ([`change_galactic_owner`]) and story switches of
-//! units' abilities ([`ability_enabled`]); whether a unit is stealthed ([`strategic_stealth`]) and how factions hold
-//! each other ([`relation`], [`conflict_at`]); what planets' abilities give ([`tech_factor`], [`battle_upgrades`],
-//! [`step_gambling`]), the economy ([`planet_income`], [`player_income`], [`step_income`]) and politics
-//! ([`presence_controller`], [`political_goal`], [`step_politics`]); the galaxy a campaign starts with
-//! ([`starting_galaxy`]), forces placed in it ([`place_starting_force`]) and technology levels ([`set_tech_level`]).
+//! Galactic conquest's rules, run by a conquest's room ([`Galaxy`]): so far the galaxy's record and its leaves, stealth
+//! and relations ([`strategic_stealth`], [`relation`]), planets' abilities and the economy ([`step_income`]),
+//! politics ([`step_politics`]), the starting galaxy ([`starting_galaxy`], [`place_starting_force`]) and production
+//! ([`prerequisite`], [`queue_unit`], [`step_production`]).
 
 mod economy;
 mod forces;
@@ -13,6 +9,9 @@ mod overrides;
 mod owner;
 mod planet_abilities;
 mod politics;
+mod prerequisites;
+mod production;
+mod queue;
 mod record;
 mod relation;
 mod speed;
@@ -40,8 +39,19 @@ pub use politics::{
     political_effects, political_flip, political_goal, political_groups, politically_held, presence_controller,
     retains_residual_influence, step_politics, surface_reachable,
 };
+pub use prerequisites::{
+    NO_PLANET, NOT_HERE, NOT_PRODUCED, POP_CAP, ai_production_block, ai_type_blocked, available_units, enemy_in_orbit,
+    next_starbase_level, pay_as_you_go, planet_allows_company, prerequisite, production_block, strategic_prerequisite,
+    structure_requirements,
+};
+pub use production::{
+    ProductionEffect, QueueKind, Snapshot, corruption_factor, current_count, discount, ground_level, kind_of,
+    limit_count, owned_types, population_cap, population_used, production_context, production_cost, production_effects,
+    production_kind, production_snapshot, production_time, strategic_item, strategic_production_kind,
+};
+pub use queue::{Built, Completed, ProductionAi, cancel_production, queue_ai_production, queue_unit, step_production};
 pub use record::{
-    Fiscal, Fleet, GalacticUnit, Galaxy, Gambling, Leg, Link, Planet, Player, PoliticalEffect, Production,
+    BaseLevels, Fiscal, Fleet, GalacticUnit, Galaxy, Gambling, Leg, Link, Planet, Player, PoliticalEffect, Production,
     ProductionItem, Route, UnitPlace, given, key, text_or,
 };
 pub use relation::{ALLIED, ENEMIES, NEUTRAL, conflict_at, diplomacy, enemy, hidden, relation, set_relation};

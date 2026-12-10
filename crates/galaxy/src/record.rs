@@ -43,6 +43,8 @@ pub struct Galaxy {
     pub ai_pathfinders: bool,
     /// The id the next fleet or unit stamped takes (`nextId`).
     pub next_id: u32,
+    /// The population every player may hold, where a campaign sets it; 0 where it does not (`popCapOverride`).
+    pub pop_cap_override: f64,
 }
 
 impl Default for Galaxy {
@@ -66,6 +68,7 @@ impl Default for Galaxy {
             auto_reveal: None,
             ai_pathfinders: false,
             next_id: 0,
+            pop_cap_override: 0.0,
         }
     }
 }
@@ -155,6 +158,15 @@ pub struct Planet {
     pub production: Production,
     /// Structures a land battle left on it.
     pub tactical_structures: Vec<GalacticUnit>,
+    /// Its owner's ground and space levels when production last stepped, to drop what a fall in them bars.
+    pub production_levels: Option<BaseLevels>,
+}
+
+/// A faction's ground and space base levels at a planet.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct BaseLevels {
+    pub ground: f64,
+    pub space: f64,
 }
 
 /// An ability's effect on a planet's control: its group (3 for a bonus, 14 for sabotage), its value, until when (below
@@ -175,7 +187,7 @@ pub struct Production {
 }
 
 /// A type being built: for whom, what it cost, its time in all and left, and whether it is paid as it goes and how much
-/// is paid.
+/// is paid (not a number for an item paid up front, which keeps no count).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ProductionItem {
     pub kind: usize,
@@ -185,6 +197,9 @@ pub struct ProductionItem {
     pub left: f64,
     pub pay_as_you_go: bool,
     pub paid: f64,
+    /// Queued by the AI, which pays as it goes, and the planet it named.
+    pub ai: bool,
+    pub planet: Option<usize>,
 }
 
 /// A unit, company or structure of the galaxy (the reference's unit record).

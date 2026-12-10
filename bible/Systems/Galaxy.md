@@ -1,7 +1,7 @@
 # Galaxy
 
 Galactic conquest's rules: `crates/galaxy`, the room a conquest's galaxy runs in ([[Architecture]], Rooms). So far the
-galaxy's record and its leaves, then stealth and relations, then the economy, then politics, then the starting galaxy; this note holds the order the reference's
+galaxy's record and its leaves, then stealth and relations, then the economy, then politics, then the starting galaxy, then production; this note holds the order the reference's
 rows come over in, and a section for each slice ported.
 
 ## What the galaxy rows call
@@ -274,6 +274,54 @@ a ground or orbital structure, a company, a squadron and a starship.
   held between 0 and its most, as a whole number; types that start locked, a slicer may unlock and its faction (in any
   case) may build unlock below it, in the database's order, each once.
 
+## Production
+
+`galacticproduction.js`, with `invasion.js`'s `planetAllowsCompany`. Owners are compared as written.
+
+- **What a faction holds** (`owned_types`): its planets, stations (its own or the planet's owner's), structures and
+  garrisons, then its fleets' units, a transport counted as the company it carries. `current_count` adds the most of
+  the type's members, first transport and squadron members held, each type once; `limit_count` adds what it queued.
+  `production_snapshot` takes both once, by type name in capitals.
+- **Population** (`population_cap`, `population_used`): the campaign's cap where set, else the faction's
+  Base_Population_Capacity and each held type's Additional_Population_Capacity, with its allies' in a game of humans;
+  used, each held and queued type's Population_Value, rounded half up.
+- **Queues** (`production_kind`, `strategic_production_kind`, `kind_of`): a type needing a ground base goes to the
+  ground queue, else one needing a star base to space; a station or orbital structure to space and a ground
+  structure to ground; a structure or technology advance is built strategically.
+- **Cuts** (`production_context`, `discount`): Reduce Production Price and Time abilities of what a faction holds, two
+  members deep: galaxy-wide ones (Galaxy_Wide starting `yes` or ending `true`) everywhere, but a planet's own where it
+  is of the first kind of corruption; local ones where they are. Each applies to its types by name, or by category
+  (`ALL` or the type's) unless excluded; the largest of each Stacking_Category is summed, at most 0.999999, or 0.99 with
+  a galaxy-wide one, and the price or time is what is left.
+- **Price** (`production_cost`): Build_Cost_Credits less cuts, times the faction's
+  Corruption_Galactic_Production_Price_Multipliers (the second where the planet is corrupted; none for a faction that
+  benefits from corruption) and, for an advance, technology's price; rounded, at least 1 where above 0.
+- **Time** (`production_time`): Build_Time_Seconds times Production_Speed_Factor, in whole seconds; for space, times
+  Production_Speed_Mod_Base_Vs_Tech_ of the station's lead over the type's Tech_Level less one, at most 4; shared
+  among the owner's factories it names where Build_Time_Reduced_By_Multiple_Factories; less cuts, times the time
+  multiplier for corruption, in thirtieths of a second.
+- **What may be built** (`prerequisite`, each refusal by the reference's text): a planet the faction owns, a player, a
+  ship, company, squadron, advance or (strategically) structure, and a queue; not ground on a destroyed planet; not
+  cinematic, not restricted by the planet (`planet_allows_company`); the faction's Affiliation; a price and a time;
+  its technology level; an advance only at its own level and within the most; not disabled for the AI, locked or not
+  unlocked; the ground base, star base (1 at least for an orbital structure), planets, special structures (groups
+  joined by `|`, a name the database lacks counting as built), orbiting live units; structure slots for what stands
+  and is queued; strategically, a station of the next level with no enemy in orbit (`next_starbase_level`,
+  `enemy_in_orbit`); special production; its instances per planet; and its limits for the player's lifetime and at a
+  time. `ai_type_blocked` and `ai_production_block` add the population where AI_Uses_Galactic_Pop_Cap; `production_block`
+  the population, a price paid up front and a human's full queue (Max_Build_Queue, 5); `available_units` the types on a
+  build tab produced in a queue and allowed.
+- **Queues** (`queue_unit`, `queue_ai_production`, `cancel_production`): an item is paid up front, or as it goes for a
+  human where Pay_As_You_Go is not no; the AI's are paid as they go by the AI (`ProductionAi`), their time times its
+  multiplier. Cancelling gives back what was paid.
+- **The step** (`step_production`): items whose owner lost the planet or has no player go, and, where the owner's
+  base levels fell since the last step, those it now lacks the bases, structures or orbiting units for. A ship or
+  orbital structure first in a queue with no station of its owner's, or a station an enemy in orbit interrupts outside
+  a battle there, goes and halts the planet's production. Else each queue's first item is built: paid for as it goes,
+  by its owner (where the credits suffice) or the AI (where it pays), and done within 10⁻⁷ s; a station below level 2
+  clears the orbital structures; it is placed (`place_starting_force`), counted, refunded where it should have placed
+  something and did not, or raises its owner's technology to its advance.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -300,6 +348,13 @@ its place among the trade routes.
 - The deal of units' names is the room's, handed to `name_galactic_units`, as one deal runs through a conquest and its
   battles.
 - The story's hook on fleets entering orbit (`onOrbit`) is the caller's: `place_starting_force` gives the entries.
+- An item paid up front keeps no count of what is paid (`paid` not a number), as the reference's has none.
+- A structure a station built later in the same step clears is no longer held: its record is none, where the
+  reference keeps the dead unit.
+- Production's listener (`onProductionEvent`, begin and cancel) is the client's; `step_production` gives what it
+  built, what was interrupted and the fleets that entered orbit; the AI's hooks are `ProductionAi`.
+- A planet's space level is 0 before a station stands, where the reference's is unset; they part only for a type of
+  Tech_Level below 0 built there.
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
@@ -415,3 +470,21 @@ group). Six cannot change a result: a ground structure's own check that the surf
 made; a slot above 2, which no fleet holds; trimming behaviours and planet names, which lists and values already are;
 reading a missing value as `undefined`, unless a type or planet is so named; and corrupting a planet already of the
 fourth kind.
+
+`galaxy-production` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticproduction.js` (its
+candidates read afresh for each case's database) and `invasion.js`: planets restricting companies and categories,
+with slots, most stations, members and production abilities; types of every kind with every requirement, limit, lock,
+category, transport and stealth; factions with population, allies and corruption's multipliers; constants of every
+kind and none; galaxies of planets owned, corrupted, destroyed, with stations, structures (up to seven), garrisons,
+special production and queues (up to five) of items paid up front, as they go and by the AI, fleets in orbit and
+jumps, players with technology, locks, disabled types and counts, and humans; then up to 12 steps of what may be built
+and why not, by the AI with and without a snapshot and room, prices and times, populations and counts, available
+types, units queued (often ones offered), AI items queued with multipliers, items cancelled, structures razed and
+stations lost, and production stepped with and without an AI paying within a budget, inside battles and not; and the
+galaxy after. 427,338 checks, each a whole answer or part of the galaxy, no difference.
+
+Seventy-nine faults put in on purpose: seventy-five caught by the comparison, fifty-two by seed 1's quick run, after
+the cases were widened for nine first missed (two transports, members of planets two deep, stealthed fleets, full
+orbits and queues, tenths of a second, a fifth ground level); four cannot change a result: an advance's own strategic
+flag, which a structure's kind already gives; a snapshot taken just before reading as the galaxy; truncating credits
+against a whole price; and passing over a ground base among the types offered, which production refuses anyway.
