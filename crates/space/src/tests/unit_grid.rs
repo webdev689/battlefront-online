@@ -150,6 +150,14 @@ fn the_nearest_unit_is_found_on_the_plane_ring_by_ring_of_equals_the_first() {
     // Those made since the step filed them are looked at too.
     let made = ship(&mut world, &database, 2, [100.0, 150.0, 0.0]);
     assert_eq!(world.nearest_unit(100.0, 100.0, None, anyone), Some(made));
+
+    // Two filed in the same ring, two cells off, both moved near the point since: the whole ring is looked through.
+    let mut world = self::world(&database);
+    let first = ship(&mut world, &database, 1, [2100.0, 100.0, 0.0]);
+    let second = ship(&mut world, &database, 1, [-1900.0, 100.0, 0.0]);
+    world.file_units();
+    (world.units[first].x, world.units[second].x) = (400.0, 150.0);
+    assert_eq!(world.nearest_unit(100.0, 100.0, None, anyone), Some(second));
 }
 
 #[test]

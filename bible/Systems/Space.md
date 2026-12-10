@@ -404,15 +404,15 @@ Claude's calls, for the owner to change:
 ported; `update_sight` is its `updateVisibility` short of what the page is shown, `fired_on` its `firedOn`, `scan` its
 `scan` and `holdScan`, and `ScanAhead` the lists `scanjobs.js`'s `ScanAhead` gathers.
 
-- **The unit grid.** As a step begins its live units are filed by the cell their centres fall in (`UNIT_CELL`,
-  1,024 across), a unit whose cell is not a number nowhere; those made since are looked at one by one, after those
-  filed, and where none is filed yet every unit is. Each lookup reaches 200 beyond what it asks (`UNIT_PAD`), as a
-  unit may have moved since. `near` lists the units filed in the cells within a reach of a point, in their order, the
-  dead too. `nearest_unit` finds the live unit nearest a point on the plane that passes a test, ring by ring about the
-  point's cell, of equals the first; `units_around` those that pass whose hit circles could reach within either of two
-  reaches, the widest hit radius filed added. `seek_target` finds what a homing shot seeks: the nearest enemy within
-  its scan in three dimensions, live, a target, of a player, not of the shot's team and not jammed (for
-  Sensor_Jamming_Time, half a second), of equals the first. A capture point looks through `near`.
+- **The unit grid.** As a step begins its live units are filed by the cell their centres fall in (`UNIT_CELL`, 1,024
+  across), a unit whose cell is not a number nowhere; those made since are looked at one by one, after those filed, and
+  where none is filed yet every unit is. Each lookup reaches 200 beyond what it asks (`UNIT_PAD`), as a unit may have
+  moved since. `near` lists the units filed in the cells within a reach of a point, in their order, the dead too.
+  `nearest_unit` finds the live unit nearest a point on the plane that passes a test, ring by ring about the point's
+  cell, stopping only as a ring starts, of equals the first; `units_around` those that pass whose hit circles could
+  reach within either of two reaches, the widest hit radius filed added. `seek_target` finds what a homing shot seeks:
+  the nearest enemy within its scan in three dimensions, live, a target, of a player, not of the shot's team and not
+  jammed (for Sensor_Jamming_Time, half a second), of equals the first. A capture point looks through `near`.
 - **The scan's lists.** As the step begins, each unit due to scan in it (live, of a player, armed, no fighter, its
   scan's timer running out) has gathered for it the units filed then that are of a player, targets, of another team
   and seen by its team, within its longest reach and 250 more on the plane, in their order: none past 32,768 units, and
