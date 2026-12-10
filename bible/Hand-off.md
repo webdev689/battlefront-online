@@ -190,19 +190,20 @@ the crate next changes, and each new port brings its own.
    `fighterdecisions.js` and `fightermoves.js` driving the ported decisions and flight), then fighters' firing, then
    building and reinforcing, then the rest of the step that runs them (`updateBegin`, `updateEnd`). A hardpoint a player
    sets or aims at comes with the room's commands, and where hardpoints sit and fire from, and the shapes shots strike,
-   with models. Unchecked: on the comparison's sixth seed, case 1,198 of 2,500, a ship of no size (Scale_Factor 0)
-   moving makes the reference's `stillGood` walk a route of points without end; whether the port does the same is not
-   yet seen. The shape a unit takes from its model and what [[Space]] lists as coming with later slices (building,
-   orders, a retreat's and a jump's cover, fields, ion storms) come with the slices that first need them. The world
-   calls the path finder as `sim.js` does: `sync` once a step, just after it rebuilds its list of solid objects, `next`
-   as each ship moves (`updateShip`), and `trackOf` for a formation's attack; it keeps the ships in its own order, which
-   the path finder reads through `Solids`. Letting a ship's route go (`forget`) as the step's end drops the dead comes
-   with the step that runs them. Mending what [[Paths]] found in the reference was measured: the loop at the goal
-   changes no search seen, the short distance timed from rest 4% of them; both stay as the reference has them while the
-   world is checked against it. `spacegunner.js`, `superweapon.js`, `orders.js` and `tacticalobjects.js` act on the
-   world's own objects (its firing arcs, time, players, units, launches and the map's placed objects), so they come with
-   the slices that make those; of `orders.js`, `leadPoint` is ported, the orders the player and the AI give to come with
-   the room's commands and the AI.
+   with models. On the comparison's sixth seed as the ninth slice drew it (case 1,198 counted from 0), a ship of no size
+   (Scale_Factor 0) moving has the reference's `stillGood` sweep a step to a route point some 1.8 × 10^11 away, cell by
+   cell, some 10^17 cells; the port finishes the case, its sweep testing each ship's own cells over so long a step
+   ([[Paths]], Claude's calls). Tested offline. The shape a unit takes from its model and what [[Space]] lists as coming
+   with later slices (building, orders, a retreat's and a jump's cover, fields, ion storms) come with the slices that
+   first need them. The world calls the path finder as `sim.js` does: `sync` once a step, just after it rebuilds its
+   list of solid objects, `next` as each ship moves (`updateShip`), and `trackOf` for a formation's attack; it keeps the
+   ships in its own order, which the path finder reads through `Solids`. Letting a ship's route go (`forget`) as the
+   step's end drops the dead comes with the step that runs them. Mending what [[Paths]] found in the reference was
+   measured: the loop at the goal changes no search seen, the short distance timed from rest 4% of them; both stay as
+   the reference has them while the world is checked against it. `spacegunner.js`, `superweapon.js`, `orders.js` and
+   `tacticalobjects.js` act on the world's own objects (its firing arcs, time, players, units, launches and the map's
+   placed objects), so they come with the slices that make those; of `orders.js`, `leadPoint` is ported, the orders the
+   player and the AI give to come with the room's commands and the AI.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
 memory. The first check against the operator's copy comes with the bake.
