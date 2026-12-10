@@ -138,6 +138,11 @@ const UNITS: &str = r#"
   <Abilities SubObjectList="Yes">
     <Unit_Ability_Spec Name="Swarm_Spec"><Object_Type>Frigate</Object_Type></Unit_Ability_Spec></Abilities>
 </SpaceUnit>
+<SpaceUnit Name="Buzzer">
+  <Behavior>FIGHTER_LOCOMOTOR</Behavior><Max_Speed>5</Max_Speed>
+  <Unit_Abilities_Data SubObjectList="Yes"><Unit_Ability><Type>BUZZ_DROIDS</Type></Unit_Ability></Unit_Abilities_Data>
+</SpaceUnit>
+<Squadron Name="Buzz_Squadron"><Squadron_Units>Buzzer, Buzzer</Squadron_Units></Squadron>
 <SpaceUnit Name="Cruiser">
   <Behavior>STARSHIP_LOCOMOTOR, POWERED</Behavior><Tactical_Health>1000</Tactical_Health>
   <Energy_Capacity>400</Energy_Capacity><Energy_Refresh_Rate>40</Energy_Refresh_Rate>
@@ -499,4 +504,26 @@ fn a_swap_turns_to_the_other_weapon_and_back() {
     assert_eq!(unit(&world, jammer).weapon_index, 0);
     assert_eq!(unit(&world, jammer).abilities[3], state(false, 0.0, 0.0, Some(0.0), None));
     assert_eq!(world.random.draws(), 4);
+}
+
+#[test]
+fn buzz_droids_a_squadron_set_on_a_ship_go_on_hurting_it_until_the_squadron_is_dead() {
+    let database = database();
+    let mut world = world(&database);
+    let squad = spawn(&mut world, &database, "Buzz_Squadron", 1, 0.0);
+    let cruiser = spawn(&mut world, &database, "Cruiser", 2, 100.0);
+    let fighters = world.squad(squad).unwrap().fighters.clone();
+    assert_eq!((squad, fighters.as_slice(), cruiser), (1, &[2, 3][..], 4));
+    assert_eq!(using(&mut world, &database, 3, "BUZZ_DROIDS", true, point(100.0)), None);
+    let status = unit(&world, cruiser).statuses[0];
+    assert_eq!((status.kind, status.source, status.until), ("BUZZ", StatusSource::Unit(1), 20.0));
+    turn(&mut world, &database, 0.1, 1);
+    assert_eq!((unit(&world, cruiser).health, unit(&world, cruiser).statuses.len()), (998.8, 1));
+    world.kill(&database, 2, None);
+    turn(&mut world, &database, 0.1, 1);
+    assert_eq!((unit(&world, cruiser).health, unit(&world, cruiser).statuses.len()), (997.599_999_999_999_9, 1));
+    world.kill(&database, 3, None);
+    assert!(world.squad(squad).unwrap().dead);
+    turn(&mut world, &database, 0.1, 1);
+    assert_eq!((unit(&world, cruiser).health, unit(&world, cruiser).statuses.len()), (997.599_999_999_999_9, 0));
 }

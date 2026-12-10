@@ -3,7 +3,7 @@
 //! launched a unit or squadron, and what a unit keeps.
 
 use serde_json::Value;
-use space::{RouteKey, Squad, SquadronMode, Unit, World};
+use space::{FighterState, RouteKey, Squad, SquadronMode, Unit, World};
 use xml::Database;
 
 use super::check::{Check, optional, type_name};
@@ -121,7 +121,8 @@ fn plan(check: &mut Check<'_>, squad: &Squad, reference: &Value) {
     check.number("squad dogfight cell", plan.dog_key, &reference["dogKey"]);
     let flags = [plan.approach, plan.routed, plan.run_in, squad.no_opportunity];
     check.flags("squad plan flags", &flags, &reference["flags"]);
-    check.numbers("squad plan numbers", &[plan.hunt_timer, plan.cruise, plan.error], &reference["numbers"]);
+    let numbers = [plan.hunt_timer, plan.cruise, plan.error, plan.travel];
+    check.numbers("squad plan numbers", &numbers, &reference["numbers"]);
     point(check, "squad home", plan.home, &reference["home"]);
     let home_is_order = plan.home_of == Some(squad.order.id);
     check.flags("squad home is order", &[home_is_order], &Value::from(vec![reference["homeIsOrder"].clone()]));
@@ -215,6 +216,26 @@ fn has(check: &mut Check<'_>, what: &str, reference: &Value) -> bool {
     !reference.is_null()
 }
 
+/// What a fighter keeps as it flies, against the reference's.
+fn flight(check: &mut Check<'_>, port: &FighterState, reference: &Value) {
+    check.text("fighter partner", &optional(port.partner), &reference["partner"]);
+    check.flags("fighter attacking", &[port.attacking], &Value::from(vec![reference["attacking"].clone()]));
+    check.text("fighter fires at", &optional(port.fire_at), &reference["fireAt"]);
+    let numbers = [port.lock, port.looping, port.avoiding, port.yaw_rate];
+    check.numbers("fighter flight", &numbers, &reference["numbers"]);
+    match port.course {
+        Some(course) if has(check, "fighter course", &reference["move"]) => {
+            let given = &reference["move"];
+            let [x, y, z] = course.goal;
+            let numbers = [x, y, z, course.goal_height, course.want, course.want_if_hit, course.turn_factor];
+            check.numbers("fighter course", &numbers, &given["numbers"]);
+            check.flags("fighter course flags", &[course.loop_allowed, course.leader], &given["flags"]);
+        }
+        Some(_) => {}
+        None => check.text("fighter course", "null", &reference["move"]),
+    }
+}
+
 /// A unit's place in its squadron, what launched it and what it keeps, against the reference's.
 pub fn unit(check: &mut Check<'_>, database: &Database, port: &Unit, reference: &Value) {
     match port.wing {
@@ -224,6 +245,7 @@ pub fn unit(check: &mut Check<'_>, database: &Database, port: &Unit, reference: 
             check.number("wing member", wing.member as f64, &given["member"]);
             check.flags("wing launched", &[wing.launched], &Value::from(vec![given["launched"].clone()]));
             check.numbers("wing slot", &wing.slot, &given["slot"]);
+            flight(check, &wing.flight, &given["flight"]);
         }
         None => check.text("wing", "null", &reference["wing"]),
     }

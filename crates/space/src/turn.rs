@@ -52,9 +52,10 @@ impl World {
     /// held to its hardpoints; its heals, income and capture point take their turns, and what it keeps, but a
     /// skirmish's station's ([`World::update_garrison`]); one that flies by draws when it may next be heard; one of a
     /// player that fires or is in a squadron counts down to its next scan, which draws the scan after, and scans where
-    /// it is no fighter ([`World::scan`]); a ship of a player moves ([`World::update_ship`]); and one of a player, a
-    /// fighter aside, fires ([`World::update_weapons`], [`World::update_turret`]). Swarms, building, fields, ion
-    /// storms, fighters' flight and firing and scripts' holding units still come with their slices.
+    /// it is no fighter ([`World::scan`]); a fighter of a player waits to decide where to fly with the others
+    /// ([`World::move_fighters`]); a ship of a player moves ([`World::update_ship`]); and one of a player, a fighter
+    /// aside, fires ([`World::update_weapons`], [`World::update_turret`]). Swarms, building, fields, ion storms,
+    /// fighters' firing and scripts' holding units still come with their slices.
     pub fn update_unit(&mut self, database: &Database, place: usize, dt: f64) {
         let unit = &self.units[place];
         if !unit.abilities.is_empty() || !unit.statuses.is_empty() || !unit.passives.is_empty() {
@@ -104,6 +105,7 @@ impl World {
         }
         let unit = &self.units[place];
         if unit.is_fighter {
+            self.deciding.push(place);
             return;
         }
         if unit.is_mobile {

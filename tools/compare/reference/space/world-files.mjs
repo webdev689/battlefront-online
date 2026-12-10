@@ -79,7 +79,8 @@ const MOVING = [['Max_Speed', ['1', '2.5', '4', '8'], ['0', '-1', 'x', '0.02', '
   ['Max_Rate_Of_Roll', ['1', '3']], ['Targeting_Min_Attack_Distance', ['0', '100', '300']],
   ['Idle_Chase_Range', ['0', '200', '600', '1500']], ['Autonomous_Move_Extension_Vs_Attacker', ['0', '300']],
   ['Targeting_Max_Attack_Distance', ['200', '600', '1200']], ['Strafe_Distance', ['0', '50', '300']],
-  ['Turret_Rotate_Extent_Degrees', ['30', '90', '360']], ['Turret_Elevate_Extent_Degrees', ['10', '45', '180']]];
+  ['Turret_Rotate_Extent_Degrees', ['30', '90', '360']], ['Turret_Elevate_Extent_Degrees', ['10', '45', '180']],
+  ['Max_Lift', ['1', '3', '6']], ['Max_Thrust', ['0.05', '0.2', '1']], ['Minimum_Follow_Distance', ['0', '30', '150']]];
 // How far a squadron goes after what comes near it, and how far out of formation it may fly.
 const SQUADRON_RANGES = [['Idle_Chase_Range', ['0', '200', '600', '1500']], ['Guard_Chase_Range', ['0', '300', '900']],
   ['Attack_Move_Response_Range', ['0', '400', '1200']], ['Autonomous_Move_Extension_Vs_Attacker', ['0', '300']],
@@ -349,7 +350,9 @@ export function unitFile(projectileNames, hardpoints, played) {
     const earlier = ships.slice(0, index).filter((_, at) => keeps[index] || !keeps[at]);
     if (earlier.length && random.chance(0.2))
       inner += field('Variant_Of_Existing_Type', () => cased(random.pick(earlier)));
-    if (random.chance(0.2)) inner += field('Behavior', () => `${list(BEHAVIORS, 0, 3)}, ${cased('FIGHTER_LOCOMOTOR')}`);
+    // Fighters more often among what squadrons are made of, so that squadrons of them meet in dogfights.
+    if (random.chance(keeps[index] ? 0.2 : 0.5))
+      inner += field('Behavior', () => `${list(BEHAVIORS, 0, 3)}, ${cased('FIGHTER_LOCOMOTOR')}`);
     else inner += some(0.9, 'Behavior', () => list(BEHAVIORS, 0, 4));
     inner += some(0.2, 'SpaceBehavior', () => list(BEHAVIORS, 0, 2));
     for (const tag of UNIT_NUMBERS) inner += some(0.3, tag, numberText);
@@ -648,8 +651,14 @@ const sight = places => random.pick([
 // A squadron ordered (often), by its place among the world's; a unit told to launch what it keeps, by its place among
 // those that keep any; a squadron held from opening fire or not; a squadron put in the dogfight cell chosen about a
 // point (often), set upon there by another squadron, or taken out of its cell; and a live fighter killed, by its place
-// among them, for its squadron to bring back.
+// among them, for its squadron to bring back; and two squadrons set on each other, for their fighters to pair off.
+const duel = (squad, other) => ({ squadOrder: squad, kind: 'attack', targetSquad: other, keep: false });
 const squadStep = places => random.pick([
+  () => {
+    const squad = random.whole(0, 3),
+      other = random.whole(0, 3);
+    return [duel(squad, other), duel(other, squad)];
+  },
   ...Array.from({ length: 4 }, () => () => ({ squadOrder: random.whole(0, 3), ...orderOf(places),
     targetSquad: maybe(0.3, () => random.whole(0, 3)), keep: random.chance(0.2),
     queue: maybe(0.2, () => [orderOf(places)]) })),
@@ -704,12 +713,16 @@ export function setupOf(ships, upgrades, projectiles, played, flown) {
     upgrades: maybe(0.3, () => Array.from({ length: random.whole(0, 3) }, () => random.pick([...upgrades, 'Missing'])))
   }));
   const owners = [-1, -1, ...ids, ...ids, 42];
-  // Near enough to each other, often, to heal and take capture points.
+  // Near enough to each other, often, to heal and take capture points; now and then close enough for squadrons to
+  // meet in dogfights, with more of them squadrons.
+  const close = random.chance(0.3),
+    spread = close ? 300 : 1500;
   const mapObjects = Array.from({ length: random.whole(0, 10) }, (_, mapIndex) => ({
-    type: cased(random.chance(0.05) ? 'Missing' : random.chance(0.15) ? random.pick(flown) : random.pick(ships)),
+    type: cased(random.chance(0.05) ? 'Missing'
+      : random.chance(close ? 0.5 : 0.15) ? random.pick(flown) : random.pick(ships)),
     player: random.pick(owners),
-    x: random.number(-1500, 1500),
-    y: random.number(-1500, 1500),
+    x: random.number(-spread, spread),
+    y: random.number(-spread, spread),
     z: random.pick([0, 0, 50, -20]),
     heading: random.number(-4, 4),
     roll: random.pick([0, 0, 0.1]),
@@ -724,7 +737,7 @@ export function setupOf(ships, upgrades, projectiles, played, flown) {
     for (let count = random.whole(1, 4); count > 0; count--) bought.push({ die: unitAt(), attacker: random.pick(ids) });
   }
   const steps = Array.from({ length: random.whole(0, 20) },
-    () => step(ships, projectiles, owners, upgrades, played, mapObjects, flown));
+    () => step(ships, projectiles, owners, upgrades, played, mapObjects, flown)).flat();
   const afterwards = [...bought, ...steps];
   return {
     seed: random.whole(0, 4294967295),

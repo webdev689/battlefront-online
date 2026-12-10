@@ -1,11 +1,11 @@
 # Space
 
 Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
-decisions and flight, units' abilities as their types give them, and the world's first eleven slices: its sides and
+decisions and flight, units' abilities as their types give them, and the world's first twelve slices: its sides and
 the units made from their types, then damage and kills, then the bonuses units give each other, then a unit's own turn
 short of moving and firing, then abilities in play, then sight and the scan, then orders and ships' movement, then
 weapons and the shots they launch, then shots in flight and blasts, then squadrons and what units keep, then squadrons'
-turns ([[Architecture]], The battle's objects).
+turns, then squadrons' flight ([[Architecture]], The battle's objects).
 
 ## The hit grid
 
@@ -773,9 +773,7 @@ takes its turn, as `updateEnd` has it.
   stood before. A squadron leaves its dogfight when it dies. Squadrons join and answer as the fighters' `dogfight` has
   them, which comes with their flight.
 
-What comes with later slices: with squadrons' flight, a fighter's own turn (`updateFighter`), who flies to a dogfight
-cell and tails whom (`dogfight`, `tail`) and the fighters' moves (`moveFighters`); with groups' orders, escorts and
-wings (`escortGoal`, a wing's pace) and guarding a ship after a move (`guardAfter`); an attack order's own hardpoint;
+What comes with later slices: with groups' orders, escorts and wings (`escortGoal`, a wing's pace) and guarding a ship after a move (`guardAfter`); an attack order's own hardpoint;
 players' direct control (`direct`), Space Battlefront's pilots (`pilot`), and squadrons in hyperspace (`hyper`) and
 units in a jump passed over in the pick (`inJump`).
 
@@ -787,6 +785,53 @@ Claude's calls, for the owner to change:
   back to is kept by the squadron, read only while it is on that attack.
 - Where an idle cell has no point to look from (one not a number), it keeps about the point, not a cell; the reference
   looks for a cell for ever. The comparison's slots are numbers so that no squadron's first fighter stands nowhere.
+
+## The world: squadrons' flight
+
+`decide_fighters` is `fighterdecisions.js`'s `FighterDecisions.run` with `fitsKernel`, `pack` and `unpack`;
+`update_fighter`, `dogfight` and `tail` are `sim.js`'s `updateFighter`, `dogfight` and `tail`, and `handling` its
+`flight`; `file_obstacles` and `move_fighters` are the obstacles `updateBegin` files and its `moveFighters`, short of
+firing, with `fightermoves.js`'s `FighterMoves.run`. A fighter of a player, in its turn, waits to decide with the
+others; once the units' turns are over and before the squadrons take theirs, the fighters decide and fly, as
+`updateEnd` has it.
+
+- **Obstacles.** As the step begins, each live unit of a type fighters look ahead at (no field, on the capital,
+  frigate, corvette, structure or supercapital layer) is filed in every probe cell within its reach (its radius or
+  hit radius, the greater) and 80 past; one of no reach is not.
+- **Deciding.** The fighters that waited are taken a squadron at a time, in the order the first of each waited. A
+  squadron is decided whole by the decision kernel ([[#Fighter decisions]]) where all its fighters waited, live and
+  in formation, it fights no squadron out of formation, it has an aim where it fights and a route or goal where it
+  moves; otherwise one fighter at a time, its first fighter leading, as the kernel decides it but where it fights
+  another squadron out of formation. The fighters decided one at a time ask to fly first, then those decided whole.
+  What the first fighter sets its squadron's travel speed to is kept.
+- **A dogfight.** Where the enemy squadron fights in no cell, its first fighter takes its own out of any cell, sets
+  it on the cell about the enemy's first fighter (the squadron's place where it has none) and flies there at full
+  speed; its wingmen keep their slots. Within about 283 of its cell's middle a fighter has its squadron join the
+  cell and the enemy answer it. It tails the one it keeps to for ten seconds while that lives and stands in its
+  quarter-turn cone, across and up, within its reach, else flies at it at full speed; its time up, it takes up the
+  first live fighter of another team in the cell, free of its own, in that cone, which for the same time can
+  neither take one up nor be taken; with none, and farther out (where the squadron joins the cell), the first
+  fighter flies at the cell's middle at full speed and the wingmen keep their slots.
+- **Tailing.** A fighter on another's tail flies at it, at its own least speed where nearer than its type's
+  Minimum_Follow_Distance, else at the other's speed.
+- **Flying.** Every live fighter that has taken a turn keeps where it stood before it flies. Each that asked flies
+  its course ([[#Fighter flight]]) in the order asked, round the obstacles as they stand, with its type's lift, roll
+  (5 degrees a step where none), thrust and bank, its loop, steering clear and turn kept from step to step.
+
+What comes with later slices: fighters' firing (`fireFighterWeapons`) and Space Battlefront's keeping out
+(`keepOut`); players' direct control (`direct`), Space Battlefront's pilots and steering (`pilot`, `smoothTail`,
+`flightWing`, `detour`, `evade`); squadrons in hyperspace; and `centerSquad` and `splitSquad`, which nothing ported
+calls. With models, the boxes and meshes fighters look ahead at, and the reach a unit is filed by.
+
+Claude's calls, for the owner to change:
+
+- A fighter in no squadron, which the reference fails on, is passed over. None is made.
+- A pitch the flight leaves not a number is held as 0, as the reference's is read back as none.
+- Where an enemy squadron with no fighters is closed on, or a first fighter flies at it to start a dogfight, the
+  course has no height (NaN), as the reference's: it stands for the squadron's own place, which has none. The fighter
+  flies level.
+- Until models, no obstacle has a box or mesh, so fighters steer round none, as the reference's do without models;
+  the steering itself was compared alone ([[#Fighter flight]]).
 
 ## Checked
 

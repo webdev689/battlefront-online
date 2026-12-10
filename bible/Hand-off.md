@@ -28,10 +28,10 @@ and damaged input; each note's Checked section gives the runs.
 - `paths`: all of `pathcore.js` and `pathfind.js` but the WebAssembly search and the route threads, which a room does
   not need ([[Paths]]).
 - `space`: what its world calls (the hit grid, the shots' store, fighters' decisions and flight, abilities as types
-  give them), and the world in eleven slices, each compared with the reference's headless battle thread
+  give them), and the world in twelve slices, each compared with the reference's headless battle thread
   (`space-world`): sides and units; damage and kills; bonuses; a unit's own turn; abilities in play; sight and the
   scan; orders and ships' movement; weapons and the shots they launch; shots' flight and blasts; squadrons and what
-  units keep; squadrons' turns ([[Space]]).
+  units keep; squadrons' turns; squadrons' flight ([[Space]]).
 - `reference/`: our fork, pinned at `d708a3a`, its `lua50.js` mended to run compiled scripts as 5.0 does
   ([[The Reference's Lua Translation Is Mended]]).
 - The [[Port Map]]: all 685 code files of the reference, each with where its port goes, and the 48 [[Gaps]].
@@ -64,10 +64,10 @@ What it found that only the room can settle, as the reference has it too:
 
 ## Next
 
-1. Space, the next slices ([[Space]], The world): squadrons' flight (`updateFighter`, `dogfight`, `tail`,
-   `moveFighters`, `centerSquad`, `splitSquad`, and `fighterdecisions.js` and `fightermoves.js` driving the ported
-   decisions and flight), then fighters' firing, then building and reinforcing, then the rest of the step
-   (`updateBegin`, `updateEnd`), each compared with the reference's battle thread. Letting a ship's route go
+1. Space, the next slices ([[Space]], The world): fighters' firing (`fireFighterWeapons`,
+   `updateFighterHardpoints`, `fireFighter`), then building and reinforcing, then the rest of the step
+   (`updateBegin`, `updateEnd`), each compared with the reference's battle thread. `centerSquad` and `splitSquad` come
+   with whatever first calls them; fighters steering round obstacles in the world, with models. Letting a ship's route go
    (`forget`) comes as `updateEnd` drops the dead; a hardpoint a player sets or aims at with the room's commands;
    where hardpoints sit and fire from, and the shapes shots strike, with models. `spacegunner.js`, `superweapon.js`,
    `orders.js` and `tacticalobjects.js` come with the slices that make what they act on.
