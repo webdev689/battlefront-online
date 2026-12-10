@@ -14,38 +14,46 @@ const UNITS: &str = r#"<Units>
 <Tactical_Health>400</Tactical_Health><Max_Speed>4</Max_Speed><Custom_Hard_XExtent>60</Custom_Hard_XExtent>
 <Custom_Hard_YExtent>20</Custom_Hard_YExtent><Population_Value>2</Population_Value></SpaceUnit>
 <SpaceUnit Name="Corvette"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Space_Layer>Corvette</Space_Layer>
-<Tactical_Health>100</Tactical_Health><Custom_Hard_XExtent>20</Custom_Hard_XExtent><Custom_Hard_YExtent>10</Custom_Hard_YExtent>
-<Population_Value>1.4</Population_Value></SpaceUnit>
-<SpaceUnit Name="Gunner"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Space_Layer>Frigate</Space_Layer><Tactical_Health>300</Tactical_Health>
-<Projectile_Types>Bolt</Projectile_Types><Targeting_Max_Attack_Distance>800</Targeting_Max_Attack_Distance></SpaceUnit>
-<SpaceUnit Name="Wing"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Max_Speed>5</Max_Speed><Tactical_Health>10</Tactical_Health>
-<Custom_Hard_XExtent>5</Custom_Hard_XExtent><Custom_Hard_YExtent>4</Custom_Hard_YExtent></SpaceUnit>
+<Tactical_Health>100</Tactical_Health><Custom_Hard_XExtent>20</Custom_Hard_XExtent>
+<Custom_Hard_YExtent>10</Custom_Hard_YExtent><Population_Value>1.4</Population_Value></SpaceUnit>
+<SpaceUnit Name="Gunner"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Space_Layer>Frigate</Space_Layer>
+<Tactical_Health>300</Tactical_Health><Projectile_Types>Bolt</Projectile_Types>
+<Targeting_Max_Attack_Distance>800</Targeting_Max_Attack_Distance></SpaceUnit>
+<SpaceUnit Name="Wing"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Max_Speed>5</Max_Speed>
+<Tactical_Health>10</Tactical_Health><Custom_Hard_XExtent>5</Custom_Hard_XExtent>
+<Custom_Hard_YExtent>4</Custom_Hard_YExtent></SpaceUnit>
 <Squadron Name="Wing_Squadron"><Squadron_Units>Wing, Wing</Squadron_Units><Squadron_Offsets>0, 0</Squadron_Offsets>
 <Squadron_Offsets>-20, 30</Squadron_Offsets><Population_Value>1</Population_Value></Squadron>
-<SpaceUnit Name="Platform"><Behavior>SELECTABLE</Behavior><Space_Layer>StaticObject</Space_Layer><Tactical_Health>800</Tactical_Health>
-<Custom_Hard_XExtent>80</Custom_Hard_XExtent><Custom_Hard_YExtent>80</Custom_Hard_YExtent>
-<Reinforcement_Prevention_Radius>500</Reinforcement_Prevention_Radius></SpaceUnit>
-<SpaceUnit Name="Well"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Space_Layer>Capital</Space_Layer><Is_Interdictor>Yes</Is_Interdictor>
-<Reinforcement_Prevention_Radius>700</Reinforcement_Prevention_Radius><Tactical_Health>500</Tactical_Health></SpaceUnit>
-<SpaceUnit Name="Storm"><Behavior>SPACE_OBSTACLE</Behavior><Space_Layer>StaticObject</Space_Layer><Is_Ion_Storm>Yes</Is_Ion_Storm>
-<Space_Obstacle_Radius>100</Space_Obstacle_Radius><Space_Obstacle_Offset>50, 0, 0</Space_Obstacle_Offset></SpaceUnit>
-<SpaceUnit Name="Cloud"><Behavior>SPACE_OBSTACLE</Behavior><Space_Layer>StaticObject</Space_Layer><Is_Nebula>Yes</Is_Nebula>
-<Custom_Soft_Footprint_Radius>150</Custom_Soft_Footprint_Radius><Space_Obstacle_Radius>400</Space_Obstacle_Radius>
-<Scale_Factor>2</Scale_Factor></SpaceUnit>
+<SpaceUnit Name="Platform"><Behavior>SELECTABLE</Behavior><Space_Layer>StaticObject</Space_Layer>
+<Tactical_Health>800</Tactical_Health><Custom_Hard_XExtent>80</Custom_Hard_XExtent>
+<Custom_Hard_YExtent>80</Custom_Hard_YExtent><Reinforcement_Prevention_Radius>500</Reinforcement_Prevention_Radius>
+</SpaceUnit>
+<SpaceUnit Name="Well"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Space_Layer>Capital</Space_Layer>
+<Is_Interdictor>Yes</Is_Interdictor><Reinforcement_Prevention_Radius>700</Reinforcement_Prevention_Radius>
+<Tactical_Health>500</Tactical_Health></SpaceUnit>
+<SpaceUnit Name="Storm"><Behavior>SPACE_OBSTACLE</Behavior><Space_Layer>StaticObject</Space_Layer>
+<Is_Ion_Storm>Yes</Is_Ion_Storm><Space_Obstacle_Radius>100</Space_Obstacle_Radius>
+<Space_Obstacle_Offset>50, 0, 0</Space_Obstacle_Offset></SpaceUnit>
+<SpaceUnit Name="Cloud"><Behavior>SPACE_OBSTACLE</Behavior><Space_Layer>StaticObject</Space_Layer>
+<Is_Nebula>Yes</Is_Nebula><Custom_Soft_Footprint_Radius>150</Custom_Soft_Footprint_Radius>
+<Space_Obstacle_Radius>400</Space_Obstacle_Radius><Scale_Factor>2</Scale_Factor></SpaceUnit>
 <SpaceUnit Name="Rocks"><Behavior>SPACE_OBSTACLE</Behavior><Space_Layer>StaticObject</Space_Layer>
 <Is_Asteroid_Field>Yes</Is_Asteroid_Field><Space_Obstacle_Radius>80</Space_Obstacle_Radius></SpaceUnit>
 <SpaceUnit Name="Deployer"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
 <Abilities SubObjectList="Yes"><Battlefield_Modifier_Ability>
-<Disable_Reinforcement_Vulnerability> yes </Disable_Reinforcement_Vulnerability></Battlefield_Modifier_Ability></Abilities></SpaceUnit>
+<Disable_Reinforcement_Vulnerability> yes </Disable_Reinforcement_Vulnerability></Battlefield_Modifier_Ability>
+</Abilities></SpaceUnit>
 <SpaceUnit Name="Fleet_Deployer"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
-<Abilities SubObjectList="Yes"><Battlefield_Modifier_Ability><Disable_Reinforcement_Vulnerability>Yes</Disable_Reinforcement_Vulnerability>
+<Abilities SubObjectList="Yes"><Battlefield_Modifier_Ability>
+<Disable_Reinforcement_Vulnerability>Yes</Disable_Reinforcement_Vulnerability>
 <Apply_To_All_Allies>TRUE</Apply_To_All_Allies></Battlefield_Modifier_Ability></Abilities></SpaceUnit>
-<Projectile Name="Bolt"><Max_Speed>20</Max_Speed><Projectile_Damage>10</Projectile_Damage><Projectile_Category>LASER</Projectile_Category>
-</Projectile>
-</Units>"#;
+<Projectile Name="Bolt"><Max_Speed>20</Max_Speed><Projectile_Damage>10</Projectile_Damage>
+<Projectile_Category>LASER</Projectile_Category></Projectile></Units>"#;
 
 /// The Empire may field 4; the Rebels nothing of their own.
-const FACTIONS: &str = r#"<Factions><Faction Name="Empire"><Space_Tactical_Unit_Cap>4</Space_Tactical_Unit_Cap></Faction><Faction Name="Rebel"/><Faction Name="Neutral"/></Factions>"#;
+const FACTIONS: &str = r#"<Factions>
+<Faction Name="Empire"><Space_Tactical_Unit_Cap>4</Space_Tactical_Unit_Cap></Faction>
+<Faction Name="Rebel"/><Faction Name="Neutral"/></Factions>"#;
 
 pub(super) fn database_with(constants: &str) -> Database {
     let files: BTreeMap<String, Vec<u8>> = [

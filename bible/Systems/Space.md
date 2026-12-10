@@ -267,9 +267,10 @@ key that names the holder, the type, the ability and the source.
   bonuses that do not apply to themselves; a group with none left, and a holder whose unit died, take their bonuses back
   and go. Until then a dead group still gives to a unit made.
 
-The bonuses a squadron's fighters hold and take and a company's carried by the unit it makes (`carryBonuses`) came
-with squadrons, and the upgrade bought that offers its own (`applyUpgrade`) with a unit's turn; a reinforcement's as it
-arrives (`bonusArrival`) is in The world: hyperspace and reinforcing, and a saved battle's carried bonuses (`carry`, `carriedBy`) with saves.
+The bonuses a squadron's fighters hold and take and a company's carried by the unit it makes (`carryBonuses`) came with
+squadrons, and the upgrade bought that offers its own (`applyUpgrade`) with a unit's turn; a reinforcement's as it
+arrives (`bonusArrival`) is in The world: hyperspace and reinforcing, and a saved battle's carried bonuses (`carry`,
+`carriedBy`) with saves.
 
 ## The world: a unit's turn
 
@@ -383,9 +384,9 @@ What abilities fire and set off is in The world: shots in flight and blasts; an 
 come with models, and buzz droids that swarm from a spec's Object_Type with swarms. A squadron's fighters using one
 together, a lure's pull and deploying are in The world: squadrons and what units keep. With the room's commands comes
 closing on a target out of reach (`approach`), checked as each step begins (`checkPending`); with fields and ion storms,
-a nebula's lock and what holds shields down; a unit in a jump, whose abilities wait, is in The world: hyperspace and reinforcing; with the battle's
-step, clearing the interdictors (`updateBegin`); with scripts, telling them an ability ended; and with the AI, its use
-of them (`aiUseAbilities`). Beams, flashes, particles and sounds are the client's.
+a nebula's lock and what holds shields down; a unit in a jump, whose abilities wait, is in The world: hyperspace and
+reinforcing; with the battle's step, clearing the interdictors (`updateBegin`); with scripts, telling them an ability
+ended; and with the AI, its use of them (`aiUseAbilities`). Beams, flashes, particles and sounds are the client's.
 
 Claude's calls, for the owner to change:
 
@@ -820,8 +821,8 @@ units' turns are over and before the squadrons take theirs, the fighters decide 
 
 What comes with later slices: Space Battlefront's keeping out (`keepOut`); players' direct control (`direct`), Space
 Battlefront's pilots and steering (`pilot`, `smoothTail`, `flightWing`, `detour`, `evade`); and `splitSquad`, which
-nothing ported calls. Squadrons in hyperspace and `centerSquad` are in The world: hyperspace and reinforcing. With models, the boxes and meshes fighters look ahead at,
-and the reach a unit is filed by.
+nothing ported calls. Squadrons in hyperspace and `centerSquad` are in The world: hyperspace and reinforcing. With
+models, the boxes and meshes fighters look ahead at, and the reach a unit is filed by.
 
 Claude's calls, for the owner to change:
 
@@ -925,8 +926,8 @@ Claude's calls, for the owner to change:
 
 What comes with later slices: building, which calls in what it builds at a spawn point (the next slice); the AI's own
 call-ins (`reinforceStep`, whose pool is the AI's); with scripts, a tactical superweapon's unit, which does not jump
-(`tacticalSuperweapons`), and a campaign's and scripts' hooks (`buildGate`, `reinforcementsOff`, `onReinforce`); with the
-step's start, abilities fired by themselves, which pass over a unit jumping; with fields, asteroids' damage, which
+(`tacticalSuperweapons`), and a campaign's and scripts' hooks (`buildGate`, `reinforcementsOff`, `onReinforce`); with
+the step's start, abilities fired by themselves, which pass over a unit jumping; with fields, asteroids' damage, which
 passes over it too; and retreats. A jump's streak, its scale and sounds, and a reinforcement's sound are the client's.
 
 Claude's calls, for the owner to change:

@@ -63,18 +63,11 @@ pub fn check(check: &mut Check<'_>, database: &Database, world: &World, calls: &
         check.text("carried company", &type_name(database, port.company), &reference[2]);
     }
     for (port, reference) in world.units.iter().zip(list(&reference["units"])) {
-        match port.hyper {
-            Some(jump) => {
-                let shown = f64::from(u8::from(jump.shown));
-                let numbers = [jump.frame, jump.to[0], jump.to[1], jump.heading, shown];
-                check.numbers("unit jump", &numbers, &reference[0]);
-            }
-            None => check.text("unit jump", "null", &reference[0]),
-        }
-        match port.vulnerable {
-            Some(vulnerable) => check.numbers("unit vulnerable", &[vulnerable.until, vulnerable.factor], &reference[1]),
-            None => check.text("unit vulnerable", "null", &reference[1]),
-        }
+        let jump =
+            port.hyper.map(|jump| [jump.frame, jump.to[0], jump.to[1], jump.heading, f64::from(u8::from(jump.shown))]);
+        maybe_numbers(check, "unit jump", jump.as_ref().map(|jump| &jump[..]), &reference[0]);
+        let vulnerable = port.vulnerable.map(|vulnerable| [vulnerable.until, vulnerable.factor]);
+        maybe_numbers(check, "unit vulnerable", vulnerable.as_ref().map(|numbers| &numbers[..]), &reference[1]);
     }
     let squads: Vec<f64> = world.squads.iter().map(|squad| squad.hyper).collect();
     check.numbers("squad jumps", &squads, &reference["squads"]);
@@ -84,5 +77,16 @@ pub fn check(check: &mut Check<'_>, database: &Database, world: &World, calls: &
     for (side, reference) in sides.zip(waiting) {
         let names: Vec<String> = side.reinforcements.iter().map(|&kind| type_name(database, kind)).collect();
         check.texts("waiting", &names, reference);
+    }
+}
+
+/// Numbers both sides have, or else whether each has any: a jump or a vulnerability on one side only is a difference.
+fn maybe_numbers(check: &mut Check<'_>, what: &str, port: Option<&[f64]>, reference: &Value) {
+    match port {
+        Some(port) if !reference.is_null() => check.numbers(what, port, reference),
+        _ => {
+            let has = |some: bool| if some { "some" } else { "null" };
+            check.text(what, has(port.is_some()), &Value::from(has(!reference.is_null())));
+        }
     }
 }
