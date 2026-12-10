@@ -110,12 +110,11 @@ impl World {
     /// What a squadron attacks after its turn's look about, set as its target, and what it fires on; with the wing its
     /// move or attack travels in, and where it goes escorting the wing's ship ([`World::escort_goal`]). A calm team's
     /// squadron keeps only what it was ordered to attack. On an attack, it attacks the order's target while that lives
-    /// and is no friend, else an enemy in its dogfight cell, else the attack is over. Escorting on an attack, it
-    /// keeps what it took on in the ship's defence, picking as though guarding the ship once its wait runs out, and
-    /// fires on the order's target where it has nothing else. Off one, an enemy in its dogfight cell takes the place
-    /// of a target lost; and its scan, once its wait runs out, picks anew ([`World::squad_pick`]), after it takes
-    /// where its first fighter is as its home where it idles under a new order. What it fires on is dropped once
-    /// dead, or a squadron with no fighters.
+    /// and is no friend, else an enemy in its dogfight cell, else the attack is over; escorting, it keeps what it took
+    /// on for the ship, picks as though guarding it once its wait runs out, and else fires on the order's target. Off
+    /// one, an enemy in its dogfight cell takes the place of a target lost, and its scan picks anew once its wait runs
+    /// out ([`World::squad_pick`]), after it takes where its first fighter is as home where it idles under a new order.
+    /// What it fires on is dropped once dead, or a squadron with no fighters.
     fn squad_target(&mut self, database: &Database, place: usize, dt: f64) -> Turn {
         let (team, _) = self.team_and_bit(self.squads[place].player);
         let calm = team.is_some_and(|team| self.calm_teams.contains(&team));
@@ -198,15 +197,14 @@ impl World {
         Turn { target, wing, goal }
     }
 
-    /// Where a squadron with a fighter goes (`updateSquad`'s mode). With a target it fights, aiming at it (a
-    /// squadron's first fighter, else the hardpoint it picks of a unit whose hardpoints carry its health, else the
-    /// unit); out of its first fighter's strafe distance and the target's width, unless both fight in one dogfight
-    /// cell, it leaves any dogfight and chases it, else closes out of formation; within that of a unit it runs in
-    /// where the aim is within a quarter turn ahead. With none it leaves any dogfight and chase: escorting, by the
-    /// ship where its wing follows it, else along its route to its place, the wing having come there once it is
-    /// over, at the escort's pace; on a move, along its route until the move is over, at its wing's pace; guarding, to
-    /// its spot until within 150 and the guarded one's width, idling once that one is dead; idling, home until within
-    /// 180. Else it keeps about a free idle cell, found afresh where it was not idle or its point moved.
+    /// Where a squadron with a fighter goes (`updateSquad`'s mode). With a target it fights, aiming at it (a squadron's
+    /// first fighter, else the hardpoint it picks of a unit whose hardpoints carry its health, else the unit); out of
+    /// its first fighter's strafe distance and the target's width, unless both fight in one dogfight cell, it leaves
+    /// any dogfight and chases it, else closes out of formation; within that of a unit it runs in where the aim is
+    /// within a quarter turn ahead. With none it leaves any dogfight and chase: escorting, by the ship its wing
+    /// follows, else on its route to its place, else there, at the escort's pace; moving, on its route at its wing's
+    /// pace; guarding, to its spot until within 150 and the guarded one's width, idle once it dies; idling, home until
+    /// within 180. Else it keeps about a free idle cell, found anew as it comes to idle or its point moves.
     fn squad_course(&mut self, database: &Database, place: usize, lead: usize, turn: Turn) {
         let Turn { target, wing, goal } = turn;
         let squad = &mut self.squads[place];
