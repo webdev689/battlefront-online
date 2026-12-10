@@ -1310,3 +1310,27 @@ are (twice); a cone given to a fighter firing ahead, which it never is; and a tu
 which already reaches every way (three times). The other five change a result only where no case reached: reach and the
 least range at their very edges (three times), a least range below 0, and a volley going on as its fighter is set on a
 squadron made hollow.
+
+25,000 random databases and setups through the reference's own `World`'s `spawn` from hyperspace, `startHyperspace`,
+`updateHyper`, `arrivalFire`, `centerSquad`, `defenseOf`, `cantReinforce`, `deployReinforcement` and `carryOnArrival`
+(`sim.js`), made as the thirteenth slice's are, with units and squadrons made from hyperspace, jumps held and freed, the
+vulnerability's constants set and not, types that spare it, and reinforcements waiting, called in at points in and out
+of sight, bounds and enemies' reach, and left bonuses to carry: 47,448,261 checks, no difference. 4,264 jumps were
+started; 702 landed, and arrivals fired 8,081 times while they finished; 32 hits landed on units while vulnerable; 3,013
+call-ins came in and 7,960 were refused (4,775 not waiting, 1,732 unseen, 743 at the population cap, 388 near an enemy
+structure, 286 outside the battle, 22 in the way, 13 in a gravity well and one in an ion storm). The scan ahead's mend
+listed 372 ships it would have passed over. Of 186 changes to the port, 177 were caught: 97 by the comparison, 29 by the
+crate's first tests, and 51 by those written once both had run, as few random cases reach them or none: an ally's type
+sparing arrivals by its first ability, and a dead one not; a squadron already out jumping alone, its dead fighters not
+made vulnerable; a unit turned as it jumps; a scan timer run out exactly; the vulnerability held to its limit and
+stacked in its category; the lanes of capitals, supercapitals and types on two layers; a mover's 115 frames; obstacles
+set off across their heading or facing no way; a squadron's members' offsets, a squadron with layers of its own, and the
+corvettes in its lane; each end of the lane's segment test; a lane that is a point; static units that move; the edges of
+a lane's reach, an enemy's prevention radius and the battle's least corner; a dead enemy; a spawn point facing an
+infinite way; a company's bonuses carried in once; and each place the battle passes over what is still in hyperspace
+(the scan and the lists gathered as a step begins, blasts, heals and stuns, set-down spots, hunts, homing, picks,
+strikes, fighters' obstacles and ships' solids). The nine missed cannot change a result: the jump's easing at its middle
+and the frames where its steps meet, which come to the same distance (three times); its table looked up only within its
+frames; a weapon of a unit's own counted apart from its weapons, among which it always is; turning the turret of a unit
+with none; a parallel lane's closest points sought from its middle, which find the same gap; a squadron's jump time
+below 0, which it never falls to; and an empty side's defense modifiers, of which it has none.
