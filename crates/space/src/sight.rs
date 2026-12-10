@@ -98,7 +98,7 @@ impl World {
             let (cell_x, cell_y) = ((unit.x / SIGHT_CELL).floor(), (unit.y / SIGHT_CELL).floor());
             if cell_x.is_finite() && cell_y.is_finite() {
                 span = Some(span.map_or([cell_x, cell_x, cell_y, cell_y], |[x0, x1, y0, y1]| {
-                    [x0.min(cell_x), x1.max(cell_x), y0.min(cell_y), y1.max(cell_y)]
+                    [js::min(x0, cell_x), js::max(x1, cell_x), js::min(y0, cell_y), js::max(y1, cell_y)]
                 }));
                 targets.push((place, cell_x, cell_y));
             }

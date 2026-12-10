@@ -45,8 +45,8 @@ fn still(id: u64, [x, y]: [f64; 2], extent: Extent, layer: u32, structure: bool)
 /// `pathfind.js`'s snapshot sends them.
 fn track(id: u64, reach: f64, layer: u32, points: &[[f64; 3]], heading: [f64; 2]) -> Track {
     let points: Vec<TrackPoint> = points.iter().map(|&[time, x, y]| TrackPoint { time, x, y }).collect();
-    let low = |pick: fn(&TrackPoint) -> f64| points.iter().map(pick).fold(f64::INFINITY, f64::min) - reach;
-    let high = |pick: fn(&TrackPoint) -> f64| points.iter().map(pick).fold(f64::NEG_INFINITY, f64::max) + reach;
+    let low = |pick: fn(&TrackPoint) -> f64| points.iter().map(pick).fold(f64::INFINITY, js::min) - reach;
+    let high = |pick: fn(&TrackPoint) -> f64| points.iter().map(pick).fold(f64::NEG_INFINITY, js::max) + reach;
     let (low, high) = ([low(|point| point.x), low(|point| point.y)], [high(|point| point.x), high(|point| point.y)]);
     Track { id, extent: round(reach), layer, points, low, high, heading }
 }
