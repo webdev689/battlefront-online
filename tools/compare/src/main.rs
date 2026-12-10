@@ -41,6 +41,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: galaxy::economy::compare,
     },
     Comparison {
+        name: "galaxy-fleets",
+        script: "galaxy/fleets.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::fleets::compare,
+    },
+    Comparison {
         name: "galaxy-leaves",
         script: "galaxy/leaves.mjs",
         quick: 200,

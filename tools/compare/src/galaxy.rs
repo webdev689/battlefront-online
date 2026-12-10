@@ -1,6 +1,7 @@
 //! The galaxy comparisons (`reference/galaxy/`).
 
 pub mod economy;
+pub mod fleets;
 pub mod leaves;
 pub mod politics;
 pub mod production;
