@@ -5,7 +5,7 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 | Reference file | What it does | Authority | Goes to | Status |
 |---|---|---|---|---|
 | `public/js/game/abilityoverride.js` | Keeps per-player story switches that enable or disable a unit type's ability, else its Initially_Enabled value. | rules | crates/galaxy | ported |
-| `public/js/game/abilityslots.js` | Finds which galactic ability slot a unit offers at a planet and activates it through the story host. | rules | crates/galaxy | to port |
+| `public/js/game/abilityslots.js` | Finds which galactic ability slot a unit offers at a planet and activates it through the story host. | rules | crates/galaxy | porting |
 | `public/js/game/baselayout.js` | Planet base-layout panel: draws markers and units, drags to swap, embark or land companies, sending orders. | client | client/src/interface | to port |
 | `public/js/game/baselayoutdata.js` | Assigns structures and companies to a planet's layout markers; swaps, embarks or lands companies on them. | rules | crates/galaxy | to port |
 | `public/js/game/blackmarket.js` | Loads black market items, prices and offers them, locks unbought abilities, buys for players and AI. | rules | crates/galaxy | to port |
@@ -33,7 +33,7 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 | `public/js/game/galacticproduction.js` | Galactic production: tech levels, costs, build times, population caps, prerequisites, queues and stepping builds. | rules | crates/galaxy | ported |
 | `public/js/game/galacticrelation.js` | Diplomacy between factions, story-set relations, hidden fleets and conflict checks at a planet. | rules | crates/galaxy | ported |
 | `public/js/game/galacticsabotage.js` | Sabotage ability: targets, prices, destroying a structure, and rewards. | rules | crates/galaxy | to port |
-| `public/js/game/galacticsell.js` | Sells galactic units for half their build cost. | rules | crates/galaxy | to port |
+| `public/js/game/galacticsell.js` | Sells galactic units for half their build cost. | rules | crates/galaxy | ported |
 | `public/js/game/galacticslicer.js` | Slicer ability: tech theft options, rolls and effects. | rules | crates/galaxy | to port |
 | `public/js/game/galacticspeed.js` | Galactic game speed steps and their time multipliers, and the speed remembered in local storage. | split | STRATEGIC_FRAMES/strategicMultiplier -> crates/galaxy (room speed); remembered speed in local storage -> client/src/interface | porting |
 | `public/js/game/galacticspy.js` | System spy ability: what it reveals, for how long, and activating it. | rules | crates/galaxy | porting |
