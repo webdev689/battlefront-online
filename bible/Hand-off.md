@@ -27,11 +27,11 @@ and damaged input; each note's Checked section gives the runs.
 - `tactical`: every row both battles share that stands alone, and bounties ([[Tactical]]).
 - `paths`: all of `pathcore.js` and `pathfind.js` but the WebAssembly search and the route threads, which a room does
   not need ([[Paths]]).
-- `space`: what its world calls (the hit grid, the shots' store, fighters' decisions and flight, abilities as types
-  give them), and the world in fourteen slices, each compared with the reference's headless battle thread
-  (`space-world`): sides and units; damage and kills; bonuses; a unit's own turn; abilities in play; sight and the
-  scan; orders and ships' movement; weapons and the shots they launch; shots' flight and blasts; squadrons and what
-  units keep; squadrons' turns; squadrons' flight; fighters' firing; hyperspace and reinforcing ([[Space]]).
+- `space`: what its world calls (the hit grid, the shots' store, fighters' decisions and flight, abilities as types give
+  them), and the world in fifteen slices, each compared with the reference's headless battle thread (`space-world`):
+  sides and units; damage and kills; bonuses; a unit's own turn; abilities in play; sight and the scan; orders and
+  ships' movement; weapons and the shots they launch; shots' flight and blasts; squadrons and what units keep;
+  squadrons' turns; squadrons' flight; fighters' firing; hyperspace and reinforcing; building ([[Space]]).
 - `reference/`: our fork, pinned at `d708a3a`, its `lua50.js` mended to run compiled scripts as 5.0 does
   ([[The Reference's Lua Translation Is Mended]]).
 - The [[Port Map]]: all 685 code files of the reference, each with where its port goes, and the 48 [[Gaps]].
@@ -66,15 +66,16 @@ What it found that only the room can settle, as the reference has it too:
 
 ## Next
 
-1. Space, the next slices ([[Space]], The world): building (`buildOptions`, `cantBuild`, `startBuild`, `cancelBuild`,
-   `completeBuild`, `arrive`, which calls what it builds in through hyperspace at a spawn point, build queues,
-   `raiseOnPad`, `finishConstruction`, `upgradeStation`, `buildersOf`), then the rest of the step (`updateBegin`,
-   `updateEnd`), each compared with the reference's battle thread. The AI's call-ins (`reinforceStep`) come with the AI,
-   whose pool they draw on. `splitSquad` comes with whatever first calls it; fighters steering round obstacles in the
-   world, with models. Letting a ship's route go (`forget`) comes as `updateEnd` drops the dead; a hardpoint a player
-   sets or aims at with the room's commands; where hardpoints sit and fire from, and the shapes shots strike, with
-   models. `spacegunner.js`, `superweapon.js`, `orders.js` and `tacticalobjects.js` come with the slices that make what
-   they act on.
+1. Space, the next slices ([[Space]], The world): the rest of the step, compared with the reference's battle thread:
+   `updateBegin`'s repairs (`tickRepairs`), beams and reveals ending, and abilities waiting or used by themselves
+   (`checkPending`, `aiUseAbilities`'s automatic part); `updateEnd`'s wings merged and forces rechecked (`orders.js`'s
+   `mergeWings`, `recheckForces`), special weapons, the losing team's bonus, an overrun (`checkOverrun`) and the dead
+   dropped. The AI's call-ins (`reinforceStep`) and its pool of what is built come with the AI; `buildGate` with a
+   campaign's battle; `lockedTech` and `handOverStation` with scripts. `splitSquad` comes with whatever first calls it;
+   fighters steering round obstacles in the world, with models. Letting a ship's route go (`forget`) comes as
+   `updateEnd` drops the dead; a hardpoint a player sets or aims at with the room's commands; where hardpoints sit and
+   fire from, and the shapes shots strike, with models. `spacegunner.js`, `superweapon.js`, `orders.js` and
+   `tacticalobjects.js` come with the slices that make what they act on.
 2. Then the rest of `tactical`'s rows, which wait on the battle's objects (`retreat.js`, `tacticalautoresolve.js`,
    `tacticalbattle.js`, `tacticalobjects.js`; [[Architecture]], The battle's objects).
 3. The scripts' host (`scripts.js`), once the space world's step, `orders.js` and the AI are ported, and the room's

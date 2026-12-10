@@ -1,7 +1,7 @@
 //! What may be built where (`sim.js`'s `buildCost`, `buildTime`, `isUpgradeType`, `ownedCount`, `holdQueues`,
 //! `withQueues`, `queuedCount`, `queuesOf`, `buildOptions`, `cantBuild`, `companyCount`, `queuedPop` and
-//! `buildersOf`): a player's builders, what each offers them, and why a type cannot be built. A game mode's hold on
-//! what may be built (`buildGate`) comes with game modes.
+//! `buildersOf`): a player's builders, what each offers them, and why a type cannot be built. A campaign battle's
+//! hold on what may be built (`spacefleet.js`'s `buildGate`) comes with it.
 
 use game::RuleMode;
 use indexmap::IndexMap;
