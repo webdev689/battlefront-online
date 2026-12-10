@@ -31,6 +31,8 @@ const UNITS: &str = r#"<Units>
 <SpaceUnit Name="Sparer"><Behavior>STARSHIP_LOCOMOTOR</Behavior><HardPoints>HP_Burst</HardPoints>
 <Targeting_Priority_Set>Spare</Targeting_Priority_Set></SpaceUnit>
 <SpaceUnit Name="Spray"><Behavior>STARSHIP_LOCOMOTOR</Behavior><HardPoints>HP_Spray</HardPoints></SpaceUnit>
+<SpaceUnit Name="Blind"><Behavior>STARSHIP_LOCOMOTOR</Behavior><HardPoints>HP_Blind</HardPoints></SpaceUnit>
+<SpaceUnit Name="Steady"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Projectile_Types>Bolt</Projectile_Types></SpaceUnit>
 <SpaceUnit Name="Darter"><Behavior>STARSHIP_LOCOMOTOR</Behavior><HardPoints>HP_Dart</HardPoints></SpaceUnit>
 <SpaceUnit Name="Prow"><Behavior>STARSHIP_LOCOMOTOR</Behavior><HardPoints>HP_Lance</HardPoints>
 <Targeting_Fire_Inaccuracy_Fixed_Radius>10</Targeting_Fire_Inaccuracy_Fixed_Radius></SpaceUnit>
@@ -120,6 +122,9 @@ const HARDPOINTS: &str = r#"<HardPoints>
 <HardPoint Name="HP_Spray"><Type>HARD_POINT_WEAPON_LASER</Type><Fire_Projectile_Type>Bolt</Fire_Projectile_Type>
 <Fire_Cone_Width>360</Fire_Cone_Width><Fire_Range_Distance>600</Fire_Range_Distance><Fire_Min_Recharge_Seconds>1</Fire_Min_Recharge_Seconds>
 <Fire_Inaccuracy_Distance>Capital, 50</Fire_Inaccuracy_Distance><Fire_Inaccuracy_Distance>Frigate, 30</Fire_Inaccuracy_Distance></HardPoint>
+<HardPoint Name="HP_Blind"><Type>HARD_POINT_WEAPON_LASER</Type><Fire_Projectile_Type>Bolt</Fire_Projectile_Type>
+<Fire_Cone_Width>360</Fire_Cone_Width><Fire_Range_Distance>600</Fire_Range_Distance><Fire_Min_Recharge_Seconds>1</Fire_Min_Recharge_Seconds>
+<Fire_Inaccuracy_Distance>Corvette, 500</Fire_Inaccuracy_Distance></HardPoint>
 <HardPoint Name="HP_Dart"><Type>HARD_POINT_WEAPON_LASER</Type><Fire_Projectile_Type>Dart</Fire_Projectile_Type>
 <Fire_Cone_Width>360</Fire_Cone_Width><Fire_Range_Distance>600</Fire_Range_Distance><Fire_Min_Recharge_Seconds>1</Fire_Min_Recharge_Seconds></HardPoint>
 <HardPoint Name="HP_Lance"><Type>HARD_POINT_WEAPON_MISSILE</Type><Fire_Projectile_Type>Missile</Fire_Projectile_Type><Fires_Forward>Yes</Fires_Forward>
@@ -635,6 +640,19 @@ fn shots_stray_by_their_guns_tables_and_their_shooters_scatter_and_none_fired_ah
         (shot.offset, [row.vx, row.vy, row.vz]),
         ([0.0; 3], [263.274_768_567_111_83, 143.827_661_581_260_9, 0.0])
     );
+}
+
+/// The cases of the reference's `tools/test-weapon-scatter.mjs` the test above leaves: a hardpoint's table that names
+/// none of the target's categories, and a unit's own weapon with no table of its own, its one projectile's unread.
+#[test]
+fn a_shot_aims_true_where_no_table_names_the_targets_categories() {
+    let database = database();
+    let true_aims = |name: &str, own: bool| {
+        let (mut world, shooter, _) = facing(&database, false, name, 0.0, "Hulk", [300.0, 0.0, 0.0]);
+        run(&mut world, &database, shooter, 40, own);
+        world.projectiles.iter().filter(|shot| (shot.aim, shot.offset) == ([300.0, 0.0, 0.0], [0.0; 3])).count()
+    };
+    assert_eq!([true_aims("Blind", false), true_aims("Steady", true)], [3, 2]);
 }
 
 #[test]
