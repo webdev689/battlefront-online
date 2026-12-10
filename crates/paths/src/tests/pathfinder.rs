@@ -247,3 +247,16 @@ fn a_ship_told_to_stop_at_a_taken_goal_stops_at_the_nearest_free_place_looked_fo
     assert_eq!(finder.next(&battle(5.5, &solid), &asking, [1000.0, 0.0], true, None, 0.0), None);
     assert_eq!(finder.slot_of(7), None);
 }
+
+/// A goal so far out that its cells pass what `i64` holds: the sweep of the step to it counts its cells without
+/// overflowing, and the ship flies straight at it.
+#[test]
+fn a_goal_past_the_cells_that_can_be_numbered_is_flown_straight_at() {
+    let mut finder = Pathfinder::new(game(), 50.0);
+    let wall = [structure(9, 2000.0, 2000.0, 40.0)];
+    let mover = steered(ship(), 1, 1.0);
+    for step in 0..4 {
+        finder.sync(&battle(f64::from(step), &wall));
+        assert_eq!(finder.next(&battle(f64::from(step), &wall), &mover, [5e21, 0.0], false, None, 0.0), None);
+    }
+}

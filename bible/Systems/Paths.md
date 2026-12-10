@@ -237,7 +237,8 @@ Claude's calls, for the owner to change:
   one 65,536 rows off in the next column; the same answers, as each ship found is tested exactly.
 - A still ship over more than 4,096 cells is kept apart and tested wherever its cells would be, and a step over more
   than 1,024 cells tests each ship's own cells: the same answers, without filing or looking through millions of
-  cells.
+  cells. A cell past what `i64` numbers is held to its end, and cells are counted as floats, so a place that far out
+  meets at least the ships it would.
 - A still ship, or a step, whose cells are not finite is filed nowhere and meets no still ship; the reference does so
   for one not a number, but loops forever on one at infinity.
 - The moving ships' cells are kept whole beyond 32 bits, where the reference wraps them, and can loop forever on a

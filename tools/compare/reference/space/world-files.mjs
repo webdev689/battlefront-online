@@ -25,14 +25,14 @@ const MESHES = ['', 'HP_A', 'hp_a ', 'HP_B', ' HP_C'];
 const DAMAGE = ['Damage_Laser', 'Damage_Ion', '', 'Damage_Missile'];
 const STYLES = ['Skirmish_Automatic', 'skirmish_automatic ', 'Space_Automatic', '', 'Skirmish_Automatics'];
 const DEFENSES = ['Point_Defense', 'Flak', ' Flak'];
-// Abilities' kinds the port plays out, and those that come with models and squadrons' flight, which only cases where no
-// unit takes a turn or uses one have.
+// Abilities' kinds the port plays out, and those that come with models, which only cases where no unit takes a turn
+// or uses one have.
 export const PLAYED_KINDS = ['DEPLOY_SQUAD', 'SWAP_WEAPONS', 'TURBO', 'POWER_TO_WEAPONS', 'HUNT', 'DEFEND',
   'SPOILER_LOCK', 'INTERDICT', 'MISSILE_SHIELD', 'STEALTH', 'SENSOR_JAMMING', 'LASER_DEFENSE', 'LURE', 'BLAST',
   'SELF_DESTRUCT', 'FULL_SALVO', 'HARMONIC_BOMB', 'FOW_REVEAL_PING', 'WEAKEN_ENEMY', 'CONCENTRATE_FIRE',
   'CORRUPT_SYSTEMS', 'BUZZ_DROIDS', 'TRACTOR_BEAM', 'LEECH_SHIELDS', 'ION_CANNON_SHOT', 'LUCKY_SHOT', 'AREA_HEAL',
-  'BARRAGE', 'CLUSTER_BOMB'];
-const LATER_KINDS = ['SUPER_LASER', 'ENERGY_WEAPON', 'REPLENISH_WINGMEN'];
+  'BARRAGE', 'CLUSTER_BOMB', 'REPLENISH_WINGMEN'];
+const LATER_KINDS = ['SUPER_LASER', 'ENERGY_WEAPON'];
 const ABILITY_MODS = ['WEAPON_DELAY_MULTIPLIER', 'FIRE_RATE_MULTIPLIER', 'SHIELD_REGEN_MULTIPLIER',
   'SHIELD_REGEN_INTERVAL_MULTIPLIER', 'ENERGY_REGEN_MULTIPLIER', 'ENERGY_REGEN_INTERVAL_MULTIPLIER', 'SPEED_MULTIPLIER',
   'TAKE_DAMAGE_MULTIPLIER', 'Speed_Multiplier', 'CAUSE_DAMAGE_MULTIPLIER'];
@@ -283,13 +283,15 @@ function unitAbilities(ships, projectiles, played) {
   const kinds = played ? PLAYED_KINDS : [...PLAYED_KINDS, ...LATER_KINDS];
   const seconds = () => (random.chance(0.7) ? random.pick(['5', '10', '0', '2.5', '30', '1']) : numberText());
   for (let count = random.pick([0, 1, 2, 3]); count > 0; count--) {
-    const kind = random.pick(kinds);
+    const kind = played && random.chance(0.1) ? 'REPLENISH_WINGMEN' : random.pick(kinds);
     let ability = field('Type', () => cased(kind));
     const times = () => random.pick(['0.5', '2', '1.5', '0', '0.05', 'x', '-1', '3']);
     for (let mods = random.pick([0, 1, 1, 2]); mods > 0; mods--)
       ability += `<Mod_Multiplier>${random.pick(ABILITY_MODS)}, ${times()}</Mod_Multiplier>`;
     ability += some(0.1, 'Mod_Flag', () => `ALLOW_TARGET_DIMINISHING_FIREPOWER, ${random.pick(['No', 'Yes', ''])}`);
-    ability += some(0.5, 'Expiration_Seconds', seconds) + some(0.6, 'Recharge_Seconds', seconds);
+    ability += some(0.5, 'Expiration_Seconds', seconds);
+    if (kind === 'REPLENISH_WINGMEN' && played) ability += field('Recharge_Seconds', () => random.pick(['0.5', '1', '2']));
+    else ability += some(0.6, 'Recharge_Seconds', seconds);
     if (kind !== 'SELF_DESTRUCT') ability += some(0.4, 'Active_By_Default', () => random.pick(WORDS));
     ability += some(0.3, 'Supports_Autofire', () => random.pick(WORDS));
     ability += some(0.1, 'Must_Be_Bought_On_Black_Market', () => random.pick(WORDS));
@@ -644,8 +646,9 @@ const sight = places => random.pick([
     second: maybe(0.5, () => ({ ...near(places), range: random.pick([0, 400, 2000]) })) })
 ])();
 // A squadron ordered (often), by its place among the world's; a unit told to launch what it keeps, by its place among
-// those that keep any; a squadron held from opening fire or not; and a squadron put in the dogfight cell chosen about a
-// point (often), set upon there by another squadron, or taken out of its cell.
+// those that keep any; a squadron held from opening fire or not; a squadron put in the dogfight cell chosen about a
+// point (often), set upon there by another squadron, or taken out of its cell; and a live fighter killed, by its place
+// among them, for its squadron to bring back.
 const squadStep = places => random.pick([
   ...Array.from({ length: 4 }, () => () => ({ squadOrder: random.whole(0, 3), ...orderOf(places),
     targetSquad: maybe(0.3, () => random.whole(0, 3)), keep: random.chance(0.2),
@@ -655,7 +658,8 @@ const squadStep = places => random.pick([
   () => ({ dogJoin: random.whole(0, 3), ...near(places) }),
   () => ({ dogJoin: random.whole(0, 3), ...near(places) }),
   () => ({ dogAnswer: random.whole(0, 3), by: random.whole(0, 3) }),
-  () => ({ dogLeave: random.whole(0, 3) })
+  () => ({ dogLeave: random.whole(0, 3) }),
+  () => ({ lose: random.whole(0, 7) })
 ])();
 // A step taken once the world is set up, its units and squadrons by their places among the world's.
 function step(ships, projectiles, owners, upgrades, played, places, flown) {

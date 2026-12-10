@@ -136,9 +136,11 @@ pub(crate) fn span_of(low: [f64; 2], high: [f64; 2]) -> Option<Span> {
     cells.iter().all(|cell| cell.is_finite()).then(|| cells.map(|cell| cell as i64))
 }
 
-/// How many cells a span covers, as a number that cannot overflow.
+/// How many cells a span covers, counted as a float: a span's ends, held to `i64` from cells too far out for it, can
+/// be as far apart as `i64` reaches.
 pub(crate) fn cell_count(span: Span) -> f64 {
-    (span[1] - span[0] + 1).max(0) as f64 * (span[3] - span[2] + 1).max(0) as f64
+    let across = |low: i64, high: i64| js::max(0.0, high as f64 - low as f64 + 1.0);
+    across(span[0], span[1]) * across(span[2], span[3])
 }
 
 impl StillCells {

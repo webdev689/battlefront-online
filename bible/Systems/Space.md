@@ -393,9 +393,10 @@ Claude's calls, for the owner to change:
 - A unit's abilities are read from its type each time they act, as the unit keeps their states but not them; reading
   them once for each type can come with the work on speed.
 - The comparison takes turns and uses abilities only in the three cases in five whose abilities are all of kinds ported;
-  the others hold the kinds whose play comes with models and squadrons' flight (an energy weapon, a super laser and
-  replenishing wingmen). No self-destruction in its databases is on by default, as a type whose survivors are its own
-  kind would multiply without end, in the reference as in the port.
+  the others hold the kinds whose play comes with models (an energy weapon and a super laser). Where units play
+  abilities, one in ten is drawn to replenish wingmen, its recharge half a second to two, and among the steps a live
+  fighter is killed, so that squadrons bring members back within a case. No self-destruction in its databases is on by
+  default, as a type whose survivors are its own kind would multiply without end, in the reference as in the port.
 
 ## The world: sight and the scan
 
@@ -1104,3 +1105,9 @@ widest an angle can be (twice); a unit with no type; what a sticky pick and a mo
 chase or looks no further and a move answers nothing (five times); what hurt a squadron read where it is neither parked
 nor extended; an extension not a number, which is never; and the start of an attack move, which is its first fighter.
 The comparison's checker came to count a value the reference lacks as a difference, where three changes had stopped it.
+
+Replenishing in play: where units play abilities, the comparison now draws replenishing wingmen often and with a short
+recharge, and kills live fighters among its steps (Claude's calls, under The world: abilities in play). On the first
+five seeds, 25,000 cases: 42,747,242 checks, 129 wingmen brought back, no difference. Four changes to the port's
+replenishing (a member made off the leader's height, the population not counted again, the recharge set wrong, and the
+wait at exactly 0 not yet over) were each caught on the first seed's first 1,000 cases.
