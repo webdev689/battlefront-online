@@ -114,6 +114,14 @@ A parallel session ports the script bridge into `crates/scripts` ([[Scripts]]), 
 - Not ported, as the room does not need them: `luaTrace` (a debugging log), and the reference's waits for models
   while a script spawns (`whenArt`), which only the browser has.
 
+## Galaxy
+
+A parallel session ports galactic conquest's rules into `crates/galaxy` ([[Galaxy]]), a pull request a slice, in the
+order the note gives (Claude's call): the galaxy's record and its leaves; stealth and relations; the economy;
+politics; the starting galaxy; production; fleets; fog; invasion; the galactic abilities; victory; then
+`galactic.js`'s turn. Nothing is ported yet. Battles fought, the AI's rows (`galacticai.js`, `airoute.js`,
+`galacticforces.js`) and the story (`ScriptHost`) are left for their own slices.
+
 ## Open questions
 
 - How much memory a room's Lua may use.

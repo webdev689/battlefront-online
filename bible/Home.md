@@ -18,6 +18,7 @@ The port's notes. Each says how things work now; decisions are kept apart, in th
   - [[Game]]: the random stream and the names dealt to units, which every rule stands on.
   - [[Tactical]]: the rules both kinds of battle share.
   - [[Space]]: space battles' rules.
+  - [[Galaxy]]: galactic conquest's rules.
   - [[Paths]]: path search and routes.
 - `Research/`: what was looked into before a choice.
   - [[Lua Machine]]: which Lua runs the scripts.
