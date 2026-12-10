@@ -153,15 +153,14 @@ impl World {
         target
     }
 
-    /// Where a squadron with a fighter goes (`updateSquad`'s mode): with a target, into combat, aiming at it (a
-    /// squadron's first fighter, else a hardpoint it picks of a unit whose hardpoints carry its health, else the
-    /// unit), and, out of its first fighter's strafe distance and the target's width, out of any dogfight, chasing
-    /// it where its chase goes on, else closing on it out of formation; within that of a unit, out of any dogfight,
-    /// running in where the aim is within a quarter turn ahead. With none: out of any dogfight and chase, along its
-    /// route on a move until that is done and the move is over; guarding, to its spot until within 150 and the
-    /// guarded one's width of it, idling where it stands once the guarded one is dead; idling, home until within 180
-    /// of it. Else idle, it keeps about a free idle cell, found from where it would keep about, else where its first
-    /// fighter is, where it was not already idle or that point has changed.
+    /// Where a squadron with a fighter goes (`updateSquad`'s mode). With a target it fights, aiming at it (a
+    /// squadron's first fighter, else the hardpoint it picks of a unit whose hardpoints carry its health, else the
+    /// unit); out of its first fighter's strafe distance and the target's width, unless both fight in one dogfight
+    /// cell, it leaves any dogfight and chases it, else closes out of formation; within that of a unit it runs in
+    /// where the aim is within a quarter turn ahead. With none it leaves any dogfight and chase: on a move, along its
+    /// route until the move is over; guarding, to its spot until within 150 and the guarded one's width, idling once
+    /// that one is dead; idling, home until within 180. Else it keeps about a free idle cell, found afresh where it
+    /// was not idle or its point moved.
     fn squad_course(&mut self, database: &Database, place: usize, lead: usize, target: Option<u32>) {
         let squad = &mut self.squads[place];
         let order = squad.order;
