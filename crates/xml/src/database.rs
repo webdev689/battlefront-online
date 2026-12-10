@@ -125,7 +125,8 @@ impl Database {
                 db.factions.insert(record);
             }
         }
-        let categories = text("Enum/GameObjectCategoryType.xml").and_then(|mut root| children(&mut root).into_iter().next());
+        let categories =
+            text("Enum/GameObjectCategoryType.xml").and_then(|mut root| children(&mut root).into_iter().next());
         for category in categories.map(|mut list| children(&mut list)).unwrap_or_default() {
             if let Some(bits) = parse_big_int(&category.text) {
                 db.categories.insert(category.tag.to_uppercase(), bits);
