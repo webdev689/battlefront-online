@@ -239,7 +239,7 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
             world.expire_projectile_mods(database);
         } else if let Some(upgrade) = given(&step["upgrade"]) {
             let kind = database.object_type(text(upgrade)).unwrap_or_else(|| panic!("no type: {step}"));
-            world.apply_upgrade(database, integer(&step["player"]), &kind);
+            world.apply_upgrade(database, integer(&step["player"]), &kind, None);
         } else if let Some(faction) = given(&step["power"]) {
             let kind = database.object_type(text(&step["type"])).unwrap_or_else(|| panic!("no type: {step}"));
             let ability = text(&step["ability"]);

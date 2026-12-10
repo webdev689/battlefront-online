@@ -93,31 +93,30 @@ fn keep_largest(stacks: &mut IndexMap<String, f64>, stack: &str, value: f64) {
 }
 
 impl World {
-    /// A player's upgrade of a type takes effect (`applyUpgrade`): their team holds it by name, it offers its bonus
-    /// sources as an alias, and its income modifiers and bounties go to the team. An upgrade that raises the station
-    /// comes with the building slice: until then it changes nothing, and false is returned; so does a player the
-    /// world lacks.
-    pub fn apply_upgrade(&mut self, database: &Database, player: i32, kind: &Object<'_>) -> bool {
+    /// A player's upgrade of a type takes effect (`applyUpgrade`), built at a unit where one is given: their team holds
+    /// it by name, but one that raises a station; it offers its bonus sources as an alias; and in the order of its
+    /// abilities it raises a station ([`World::upgrade_station`]) and gives the team income modifiers and bounties.
+    /// False for a player the world lacks.
+    pub fn apply_upgrade(&mut self, database: &Database, player: i32, kind: &Object<'_>, at: Option<u32>) -> bool {
         let blocks = kind.sub("Abilities");
         let abilities = || blocks.iter().flat_map(|block| block.children.iter());
-        let raises = abilities().any(|ability| ability.tag.eq_ignore_ascii_case("starbase_upgrade_ability"));
+        let raises = abilities().any(|ability| ability.tag.to_lowercase() == "starbase_upgrade_ability");
         let Some(team) = self.player(player).map(|owner| owner.team) else { return false };
-        if raises {
-            return false;
-        }
         let name = kind.name().to_uppercase();
         let allies: Vec<i32> =
             self.players.iter().filter(|other| other.id >= 0 && other.team == team).map(|other| other.id).collect();
-        if let Some(team) = self.team_mut(team) {
+        if !raises && let Some(team) = self.team_mut(team) {
             team.upgrades.insert(name.clone());
         }
         self.bonus_source(database, kind, player, None, true, false);
         for ability in abilities() {
-            if ability.tag.eq_ignore_ascii_case("income_stream_mod_ability") {
+            if ability.tag.to_lowercase() == "starbase_upgrade_ability" {
+                self.upgrade_station(database, player, at);
+            } else if ability.tag.to_lowercase() == "income_stream_mod_ability" {
                 if let Some(team) = self.team_mut(team) {
                     team.income_mods.push(IncomeMod::new(ability));
                 }
-            } else if ability.tag.eq_ignore_ascii_case("bounty_on_faction_ability") {
+            } else if ability.tag.to_lowercase() == "bounty_on_faction_ability" {
                 self.bounty.add(player, ability, &name, &allies);
             }
         }

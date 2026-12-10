@@ -69,7 +69,8 @@ async function setUp(m) {
   const events = [];
   w.onEvent = (name, e) => events.push({ name, unit: id(e.unit ?? e.entity ?? e.pad), killer: id(e.killer),
     team: id(e.team), winner: id(e.winner), level: e.level === undefined ? null : encode(e.level),
-    player: id(e.player), by: id(e.by), on: e.on ?? null });
+    player: id(e.player), by: id(e.by), replaced: id(e.replaced), station: id(e.station), old: id(e.old),
+    type: e.type ? e.type.name : 'null', on: e.on ?? null });
   await w.paths.deterministic();
   w.spawnSwarm = () => {};
   // The number of the world's first shot: the reference counts shots across worlds.

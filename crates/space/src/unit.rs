@@ -8,6 +8,7 @@ use tactical::{CombatMods, Mod, starting_weapon};
 use xml::{Database, Object};
 
 use crate::abilities::{abilities, automatic_abilities};
+use crate::build::Building;
 use crate::hardpoint::Hardpoint;
 use crate::hyperspace::{Jump, Vulnerable};
 use crate::income::IncomeModAbility;
@@ -199,6 +200,8 @@ pub struct Unit {
     /// ([`IncomeModAbility`]).
     pub pad_owner: Option<i32>,
     pub income_mod_abilities: Vec<IncomeModAbility>,
+    /// What it builds and is built as ([`Building`]).
+    pub building: Building,
     /// How it moves under its orders ([`World::update_ship`](crate::World::update_ship)): where it stood when its idle
     /// order found it, by the order's number (`home`, `homeOf`); the way it is turning to face where it stands
     /// (`tip`); whether it is under way (`going`); the speed it may go at, 0 until it first moves (`cruise`); the unit
@@ -379,6 +382,7 @@ impl Unit {
             fly_timer: None,
             pad_owner: None,
             income_mod_abilities: Vec::new(),
+            building: Building::default(),
             home: [0.0; 2],
             home_of: None,
             tip: None,

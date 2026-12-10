@@ -76,6 +76,9 @@ impl World {
         if self.units[place].hardpoints_driven {
             self.pull_pools(database, place);
         }
+        if self.update_building(database, place, dt) {
+            return;
+        }
         if self.units[place].player >= 0 {
             for which in 0..self.units[place].heals.len() {
                 self.heal(database, place, which, dt);

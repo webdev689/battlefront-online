@@ -165,7 +165,7 @@ fn a_waiting_reinforcement_comes_in_jumping_where_there_is_room_for_it_and_takes
     world.events.clear();
     assert_eq!(world.deploy_reinforcement(&database, 1, frigate, [100.0, 200.0], Some(1.0)), Ok(Some(2)));
     assert_eq!(world.player(1).unwrap().reinforcements, vec![corvette]);
-    assert_eq!(world.events, vec![Event::Built { player: 1, kind: frigate, unit: Some(2) }]);
+    assert_eq!(world.events, vec![Event::Built { player: 1, kind: frigate, unit: Some(2), replaced: None }]);
     let made = world.unit(2).unwrap();
     let jump = Some(Jump { frame: 0.0, to: [100.0, 200.0], heading: 1.0, shown: false });
     assert_eq!((made.hyper, made.vulnerable), (jump, Some(Vulnerable { until: 15.0, factor: -3.0 })));

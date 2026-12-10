@@ -46,11 +46,29 @@ pub enum Event {
         pad: u32,
         player: i32,
     },
-    /// Something a player called in came, the unit or squadron it made where it made one (`built`).
+    /// Something a player called in or built came, the unit or squadron it made where it made one, and the building
+    /// it rose from where it rose on a pad (`built`).
     Built {
         player: i32,
         kind: usize,
         unit: Option<u32>,
+        replaced: Option<u32>,
+    },
+    /// A player's upgrade was built (`upgrade`).
+    Upgrade {
+        player: i32,
+        kind: usize,
+    },
+    /// What a human player built waits for them to call it in (`reinforcementReady`).
+    ReinforcementReady {
+        player: i32,
+        kind: usize,
+    },
+    /// A player's upgrade raised a station, made in the old one's place (`stationUpgraded`).
+    StationUpgraded {
+        player: i32,
+        station: u32,
+        old: u32,
     },
     /// A unit's interdiction was switched on or off (`interdict`).
     Interdict {

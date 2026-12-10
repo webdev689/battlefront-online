@@ -99,12 +99,37 @@ impl World {
             self.events.push(Event::Died { unit: id });
             self.collect_bounty(database, place, attacker);
         }
+        self.free_pad(database, place);
         let team = self.player(owner).map(|player| player.team);
         let main = team.and_then(|team| self.team(team)).and_then(|team| team.station) == Some(id);
         if is_station && main && !self.campaign {
             self.beaten(team.unwrap_or(-1));
         }
         self.recount_pop(database);
+    }
+
+    /// The pad a killed unit stood on is free (`kill`'s): it holds nothing and nobody, its capture starts again, and
+    /// where its type goes with what stands on it and it may be razed, it leaves the world, to come back in time.
+    fn free_pad(&mut self, database: &Database, place: usize) {
+        let Some(pad) = self.units[place].building.pad_of.and_then(|pad| self.place_of(pad)) else { return };
+        let unit = &mut self.units[pad];
+        unit.building.pad_child = None;
+        unit.pad_owner = None;
+        if let Some(capture) = &mut unit.capture {
+            capture.progress = 0.0;
+        }
+        let goes = database.types.at(unit.kind).is_some_and(|kind| kind.bool("Destroy_When_Child_Dies") == Some(true));
+        if unit.dead || !goes || !self.razable(database, pad) {
+            return;
+        }
+        let unit = &mut self.units[pad];
+        unit.dead = true;
+        let (id, map_index) = (unit.id, unit.map_index);
+        if let Some(map_index) = map_index {
+            self.map_gone.insert(map_index);
+        }
+        self.respawn_later(database, pad);
+        self.events.push(Event::Died { unit: id });
     }
 
     /// Pays the bounties a kill earns (`collectBounty`): none for a pad, a unit being built, a kill by the neutral
