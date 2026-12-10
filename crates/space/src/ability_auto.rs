@@ -119,10 +119,12 @@ impl World {
         let Some(pending) = pending else { return };
         let lead = self.ability_lead(user).map(|(lead, _)| lead);
         let target = self.unit(pending.target).filter(|target| !target.dead);
+        // An order names no target where it lacks one, which is no unit's squadron: a unit outside one has none.
         let squadron = target.and_then(|target| target.wing).map(|wing| wing.squad);
         let same = order.kind == OrderKind::Attack
             && truthy(order.reach)
-            && (order.target == Some(pending.target) || order.target == squadron);
+            && (order.target == Some(pending.target)
+                || squadron.is_some_and(|squadron| order.target == Some(squadron)));
         let ability = lead.and_then(|lead| {
             let definitions = definitions(database, &self.units[lead]);
             definitions.iter().find(|definition| definition.kind == pending.kind).map(|definition| definition.range)

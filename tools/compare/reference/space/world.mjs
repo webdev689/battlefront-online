@@ -12,13 +12,16 @@
 // written with the world's events, what abilities left on the world, the holders of bonuses, what the grid found, the
 // shots in flight and the random stream's draws; after each turn, what each unit's hardpoints and weapon fired and the
 // shots in flight.
-// A turn is `updateSome` with what `updateBegin` and `updateEnd` do about it that is ported: interdictors cleared, the
-// unit grid filed (its lines copied here), the scans due gathered (`ScanAhead`), what waits and is due run, the
-// reveals ended dropped, the units in ships' way filed for the path finder, run as its lockstep mode runs it
-// (`deterministic`), each live squadron's turn (`updateSquad`), the shots in flight stepped (`updateProjectiles`), and
-// sight worked out every quarter second, and before the squadrons' turns the fighters' decisions, flight and firing
-// (`moveFighters`, its lines copied, and the obstacles `updateBegin` files for it, its lines copied). Abilities'
-// swarms do nothing, as they come with their slice. The world's effects and sounds go nowhere.
+// A turn is the reference's step (`update`), its lines copied here so that the tally can count within it: time passing,
+// the map's objects due coming back, hardpoints repaired, interdictors cleared, the unit grid filed, the scans due
+// gathered (`ScanAhead`), what waits and is due run, the reveals ended dropped, the units in ships' way filed for the
+// path finder, run as its lockstep mode runs it (`deterministic`), abilities waiting and used by themselves, the units'
+// turns (`updateSome`), the fighters' decisions, flight and firing (`moveFighters`), each live squadron's turn
+// (`updateSquad`), bonuses and projectiles' mods running out, the losing sides paid, the shots in flight stepped
+// (`updateProjectiles`), sight worked out every quarter second, an overrun checked and the dead dropped
+// (`world-step.mjs`). What comes with later slices (group orders' wings and forces, special weapons) is never held
+// here. A case also has a station's hardpoint worn and repaired, and the two sides a campaign battle weighs for an
+// overrun. Abilities' swarms do nothing, as they come with their slice. The world's effects and sounds go nowhere.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, write } from '../common.mjs';
@@ -27,6 +30,8 @@ import { ENDLESS, endIdleCells, endSpawnLoops, endWideSweeps, endedBy } from './
 import { keeping, mendAimedHardpoints, squadOf, takeSquads, tallySquadTurns, tallySquads } from './world-squads.mjs';
 import { arrivalsOf, countArrivals, mendArrivalLists, takeArrivals, tallyArrivals } from './world-arrive.mjs';
 import { PAD_FAILS, RAISE_FAILS, buildsOf, countBuilds, takeBuilds, tallyBuilds } from './world-build.mjs';
+import { KEPT_DEAD, UNPORTED, countSteps, endBonuses, endDead, mendMixedSight, stepOf, takeClose, takeRepair,
+  tallySteps, useAutomatic } from './world-step.mjs';
 
 const given = options();
 const random = new Random(given.seed);
@@ -46,6 +51,7 @@ const { setTacticalRules } = await load('game/tacticalrules.js');
 const { MOD } = await load('game/combatmods.js');
 const { setBattlePower } = await load('game/battlepowers.js');
 const { ScanAhead } = await load('game/scanjobs.js');
+const { aiUseAbilities } = await load('game/abilities.js');
 const { loadPrioritySets } = await load('game/priorities.js');
 const { pathAt } = await load('game/projflight.js');
 const { SHOT_PLAIN } = await load('game/shots.js');
@@ -68,6 +74,8 @@ async function setUp(m) {
   mendAimedHardpoints(w);
   countArrivals(w);
   countBuilds(w);
+  countSteps(w);
+  mendMixedSight(w);
   const events = [];
   w.onEvent = (name, e) => events.push({ name, unit: id(e.unit ?? e.entity ?? e.pad), killer: id(e.killer),
     team: id(e.team), winner: id(e.winner), level: e.level === undefined ? null : encode(e.level),
@@ -137,6 +145,8 @@ async function setUp(m) {
     }
   });
   w.recountPop();
+  // The two sides a campaign battle weighs for an overrun, as its battle thread sets them.
+  if (m.overrunSides) w.overrunSides = m.overrunSides.map(i => w.teams[i]).filter(Boolean);
   events.length = 0;
   const made = [],
     deploys = [],
@@ -237,10 +247,12 @@ function shiftHistory(u) {
 
 // A turn of the units, with what `updateBegin` and `updateEnd` do about it that is ported.
 function turn(w, dt) {
-  w.time += dt;
-  w.launches = 0;
   w.stepDt = dt;
   w.stepAt = 0;
+  w.time += dt;
+  w.launches = 0;
+  if (w.respawns.length) w.respawnDue();
+  if (w.repairs && w.repairs.size) w.tickRepairs(dt);
   w.interdictors.length = 0;
   fileObstacles(w);
   fileUnits(w);
@@ -258,6 +270,7 @@ function turn(w, dt) {
   for (const u of w.units) if (!u.dead && !u.isFighter && !u.hyper && !(u.isPad && !u.isStation) && !flownThrough(u))
     w.solid.push(u);
   w.paths.sync();
+  useAutomatic(w, dt, aiUseAbilities);
   w.updateSome(Infinity);
   // `moveFighters`.
   w.fighterDecisions.run(dt);
@@ -281,12 +294,14 @@ function turn(w, dt) {
   for (const s of w.squads) if (!s.dead) w.updateSquad(s, dt);
   tally.replenished += before.reduce((sum, count, index) => sum + w.squads[index].fighters.length - count, 0);
   tallySquadTurns(tally, w);
+  endBonuses(w, dt);
   w.updateProjectiles(dt);
-  w.paths.flush();
   if ((w.fogTimer -= dt) <= 0) {
     w.fogTimer = 0.25;
     w.updateVisibility();
   }
+  endDead(w, dt);
+  w.paths.flush();
 }
 
 // What the unit grid finds about a point: the units near it, the nearest that passes a test (from a unit, where the
@@ -322,6 +337,7 @@ function take(w, step, byId, uses, looks, deploys, calls, asked) {
   if (takeSquads(w, step, orderMade(w, at), deploys)) return [];
   if (takeArrivals(w, step, byId, db, calls)) return [];
   if (takeBuilds(w, step, byId, db, asked)) return [];
+  if (takeRepair(w, step, byId, uses) || takeClose(w, step, uses)) return [];
   if (step.kill !== undefined) {
     if (w.units[step.kill]) w.units[step.kill].dead = true;
   } else if (step.hit !== undefined) {
@@ -383,7 +399,7 @@ function take(w, step, byId, uses, looks, deploys, calls, asked) {
       ? enemies()[t.fit] ?? { x: t.x, y: t.y } : null);
     const target = !t || !u ? null : t.fit !== undefined ? fit() : t.enemy !== undefined ? enemies()[t.enemy] ?? null
       : t.unit !== undefined ? at(t.unit) : t.squad !== undefined ? w.squads[t.squad] ?? null : { x: t.x, y: t.y };
-    if (u) uses.push(w.useAbility(u, kind, step.on, target) ?? null);
+    if (u) uses.push(w.useAbility(u, kind, step.on, target, !!step.approach) ?? null);
   } else if (step.expire) w.projectileMods.tick(w.time, (u, pm) => {
     if (u.cmods && u.cmods.drop(pm)) u.applyBonuses();
   });
@@ -621,14 +637,18 @@ for (let made = 0; made < Number(given.count); made++) {
       holders: w.bonusHolders.map(holder), squads: w.squads.map(squadOf(order)), deploys, uses, held, looks, scans,
       fires, shots: w.projectiles.map(shotOf(w, first)),
       sight: { timer: encode(w.fogTimer), lifted: w.fogLifted, calm: [...(w.calmTeams || [])].map(id) },
-      grid: w.unitGrid ? encoded([w.unitGridN, w.unitGridHitReach, w.unitGridCells.minX, w.unitGridCells.maxX,
+      // A grid the dead dropped left stale, which the reference keeps unread, is none, as the port lets it go.
+      grid: w.unitGrid && w.unitGridN <= w.units.length
+        ? encoded([w.unitGridN, w.unitGridHitReach, w.unitGridCells.minX, w.unitGridCells.maxX,
         w.unitGridCells.minY, w.unitGridCells.maxY]) : null,
       reveals: w.reveals.map(r => ({ team: r.team.id, numbers: encoded([r.x, r.y, r.r, r.until]) })),
       interdictors: w.interdictors.map(i => ({ team: i.team.id, numbers: encoded([i.x, i.y]) })),
-      arrivals: arrivalsOf(w, calls), builds: buildsOf(w, asked), draws: simRandomDraws(), state: simRandomState() };
+      arrivals: arrivalsOf(w, calls), builds: buildsOf(w, asked), step: stepOf(w), draws: simRandomDraws(),
+      state: simRandomState() };
     tallySquads(tally, w, deploys);
     tallyArrivals(tally, w, calls);
     tallyBuilds(tally, w, asked);
+    tallySteps(tally, w, events, uses);
     tally.events += events.length;
     tally.respawns += respawns.length;
     tally.dead += w.units.filter(u => u.dead).length;
@@ -705,6 +725,14 @@ for (let made = 0; made < Number(given.count); made++) {
     }
     if (error === PAD_FAILS) {
       tally.raisedNothing = (tally.raisedNothing || 0) + 1;
+      continue;
+    }
+    if (error === UNPORTED) {
+      tally.unported = (tally.unported || 0) + 1;
+      continue;
+    }
+    if (error === KEPT_DEAD) {
+      tally.keptDead = (tally.keptDead || 0) + 1;
       continue;
     }
     // Where a faction is unknown: the port refuses the setup.

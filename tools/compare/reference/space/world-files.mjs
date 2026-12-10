@@ -161,6 +161,8 @@ export function hardpointFile(projectiles) {
     inner += some(0.4, 'Damage_Type', () => random.pick(DAMAGE));
     inner += some(0.3, 'Fire_Inaccuracy_Distance', () => `${cased(random.pick(CATEGORIES))}, ${numberText()}`);
     inner += some(0.3, 'Fire_Category_Restrictions', () => list(CATEGORIES, 0, 3));
+    for (const tag of ['Repair_Cost_Per_Frame', 'Repair_Amount_Per_Frame'])
+      inner += some(0.5, tag, () => random.pick(['1', '0', '5', '40', 'x', numberText()]));
     text += `<HardPoint Name="${name}">${inner}</HardPoint>`;
   }
   return { text: `<HardPoints>${text}</HardPoints>`, names };
@@ -279,7 +281,8 @@ function abilities(ships, projectiles, played) {
 }
 
 // A type's abilities to use, in every way the reference reads them; where units play them, of the kinds the port
-// plays, a corruption always reading its spec, which it needs. A self-destruction is never on by default: a type whose
+// plays, a corruption always reading its spec, which it needs; elsewhere, those whose play comes with models never
+// fire by themselves. A self-destruction is never on by default: a type whose
 // survivors are its own kind would otherwise multiply without end.
 function unitAbilities(ships, projectiles, played) {
   let inner = '';
@@ -296,7 +299,8 @@ function unitAbilities(ships, projectiles, played) {
     if (kind === 'REPLENISH_WINGMEN' && played) ability += field('Recharge_Seconds', () => random.pick(['0.5', '1', '2']));
     else ability += some(0.6, 'Recharge_Seconds', seconds);
     if (kind !== 'SELF_DESTRUCT') ability += some(0.4, 'Active_By_Default', () => random.pick(WORDS));
-    ability += some(0.3, 'Supports_Autofire', () => random.pick(WORDS));
+    // One whose play comes with models never fires by itself, so that no turn plays it.
+    if (!LATER_KINDS.includes(kind)) ability += some(0.3, 'Supports_Autofire', () => random.pick(WORDS));
     ability += some(0.1, 'Must_Be_Bought_On_Black_Market', () => random.pick(WORDS));
     if (kind === 'CORRUPT_SYSTEMS' && played) ability += field('GUI_Activated_Ability_Name', () => SPECS[0]);
     else ability += some(0.6, 'GUI_Activated_Ability_Name', () => random.pick([...SPECS, ...DEFENSES]));
@@ -535,7 +539,8 @@ export function factionFile() {
   let text = '';
   const named = random.chance(0.04) ? FACTIONS : [...FACTIONS, 'Neutral'];
   for (const name of named)
-    text += `<Faction Name="${cased(name)}">${some(0.5, 'Space_Tactical_Unit_Cap', numberText)}</Faction>`;
+    text += `<Faction Name="${cased(name)}">${some(0.5, 'Space_Tactical_Unit_Cap', numberText)}` +
+      `${some(0.9, 'Is_Playable', () => random.pick(['Yes', 'yes', 'true', ' YES ', 'no', '1']))}</Faction>`;
   return `<Factions>${text}</Factions>`;
 }
 
@@ -569,6 +574,10 @@ export function constantsFile() {
     inner += some(0.3, tag, () => random.pick(['0.5', '2', '0', '750', 'x']));
   for (let count = random.whole(0, 4); count > 0; count--)
     inner += field('Damage_To_Armor_Mod', () => `${random.pick(DAMAGE)}, ${random.pick(ARMORS)}, ${numberText()}`);
+  inner += some(0.6, 'Multiplayer_Losing_Team_Bonus_Credit_Percentage',
+    () => random.pick(['0.1', '0.5', '0.25', '0', 'x', '-0.1']));
+  inner += some(0.6, 'Tactical_Overrun_Multiple', () => random.pick(['2', '1.5', '1', '0', '3x', 'x']));
+  inner += some(0.8, 'Minimum_Tactical_Overrun_Time_In_Secs', () => random.pick(['0', '0', '1', '5', 'x']));
   const worth = () => `${cased(random.pick(CATEGORIES))}, ${numberText()}, ${cased(random.pick(CATEGORIES))}, 40`;
   inner += some(0.7, 'Default_Bounty_By_Category_MP', worth) + some(0.7, 'Default_Bounty_By_Category_SP', worth);
   return `<GameConstants>${inner}</GameConstants>`;
@@ -644,7 +653,7 @@ const near = places => {
 };
 const use = places => ({ use: random.whole(0, Math.max(places.length, 3)), able: random.chance(0.7),
   squad: maybe(0.25, () => random.whole(0, 3)),
-  which: random.pick([0, 0, 0, 1, 1, 2, 3]),
+  which: random.pick([0, 0, 0, 1, 1, 2, 3]), approach: random.chance(0.35),
   kind: maybe(0.2, () => random.pick([...PLAYED_KINDS, 'NOPE'])), on: random.chance(0.75),
   target: maybe(0.85, () => random.pick([() => ({ enemy: random.whole(0, 2) }), () => near(places),
     () => ({ unit: random.whole(0, Math.max(places.length, 3)) }), () => ({ squad: random.whole(0, 3) }),
@@ -780,8 +789,22 @@ const buildStep = (ships, owners, upgrades, flown) => {
   ])();
 };
 
+// A station's hardpoint worn, by the station's place among the world's stations counted round, and repaired by a
+// player the world has (or none of the battle's), with turns after, often, for it to mend.
+const repair = owners => [{ repair: random.whole(0, 5), hardpoint: random.whole(0, 4),
+  player: random.pick(owners.filter(id => id !== 42)), wear: random.pick([0, 10, 200, 5000]) },
+...(random.chance(0.7) ? [{ turn: random.pick([0.1, 0.5, 1]), times: random.whole(1, 20) }] : [])];
+
+// An ability aimed at a unit used on an enemy, closing on it where out of reach: the user by its place among the live
+// units, or squadrons, with such an ability, counted round, and the enemy by its place among its live ones; with turns
+// after, often, for it to close and use the ability.
+const close = () => [{ close: random.whole(0, 5), squad: random.chance(0.3), enemy: random.whole(0, 3) },
+  ...(random.chance(0.8) ? [{ turn: random.pick([0.1, 0.5]), times: random.whole(5, 60) }] : [])];
+
 // A step taken once the world is set up, its units and squadrons by their places among the world's.
 function step(ships, projectiles, owners, upgrades, played, places, flown) {
+  if (random.chance(0.05)) return repair(owners);
+  if (played && random.chance(0.06)) return close();
   if (random.chance(0.1)) return callIn(ships, owners, flown, places);
   if (random.chance(0.2)) return buildStep(ships, owners, upgrades, flown);
   if (played && random.chance(0.15)) return squadStep(places);
@@ -828,9 +851,11 @@ export function setupOf(ships, upgrades, projectiles, played, flown) {
   const owners = [-1, -1, ...ids, ...ids, 42];
   // Near enough to each other, often, to heal and take capture points; now and then close enough for squadrons to
   // meet in dogfights, with more of them squadrons.
+  // Now and then crowded, for the dead to be dropped.
   const close = random.chance(0.3),
-    spread = close ? 300 : 1500;
-  const mapObjects = Array.from({ length: random.whole(0, 10) }, (_, mapIndex) => ({
+    spread = close ? 300 : 1500,
+    crowd = random.chance(0.06);
+  const mapObjects = Array.from({ length: crowd ? random.whole(40, 70) : random.whole(0, 10) }, (_, mapIndex) => ({
     type: cased(random.chance(0.05) ? 'Missing'
       : random.chance(close ? 0.5 : 0.15) ? random.pick(flown) : random.pick(ships)),
     player: random.pick(owners),
@@ -861,6 +886,7 @@ export function setupOf(ships, upgrades, projectiles, played, flown) {
     autofire: maybe(0.5, () => random.chance()),
     skirmish: random.chance(),
     campaign: random.chance(0.3),
+    overrunSides: maybe(0.7, () => Array.from({ length: random.pick([0, 1, 2, 2, 2, 3]) }, () => random.whole(0, 3))),
     rules: maybe(0.3, () => ({ campaign: random.chance(), skirmish: random.chance(), corrupted: random.chance() })),
     teams,
     players,

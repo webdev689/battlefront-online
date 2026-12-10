@@ -73,13 +73,15 @@ impl World {
             let automatic = unit.abilities.iter().any(|ability| ability.auto);
             if !unit.dead && unit.player >= 0 && unit.hyper.is_none() && automatic {
                 let id = unit.id;
-                match unit.wing.map(|wing| wing.squad) {
-                    None => self.ai_use_abilities(database, id, true),
+                let user = match unit.wing.map(|wing| wing.squad) {
+                    None => Some(id),
                     Some(squad) => {
-                        if self.squad(squad).and_then(|squad| squad.fighters.first()) == Some(&id) {
-                            self.ai_use_abilities(database, squad, true);
-                        }
+                        let first = self.squad(squad).and_then(|squad| squad.fighters.first().copied());
+                        (first == Some(id)).then_some(squad)
                     }
+                };
+                if let Some(user) = user {
+                    self.ai_use_abilities(database, user, true);
                 }
             }
             place += 1;
