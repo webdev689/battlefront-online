@@ -5,7 +5,7 @@
 
 use super::moving::{attack, moving_to, unit, world};
 use super::squads_turn::{about, chase, database, move_unit, route, set_on, ship, squadron, turn};
-use crate::{Order, OrderKind, RouteKey, SquadronMode, World};
+use crate::{About, Order, OrderKind, RouteKey, SquadronMode, World};
 
 use SquadronMode::{Combat, Idle, Move};
 
@@ -203,4 +203,45 @@ fn an_idle_squadron_finds_its_cell_afresh_where_its_home_moves_only_up_or_down()
     turn(&mut world, &database, wing, 0.1);
     assert_eq!(world.squads[wing].plan.home, Some([0.0, 100.0]));
     assert_eq!(about(&world, wing), (Some(([40.0, 100.0], true)), Some([0.0, 100.0])));
+}
+
+/// A count as a number.
+fn float(count: usize) -> f64 {
+    f64::from(u32::try_from(count).unwrap())
+}
+
+/// The centre of an idle cell on a map from the origin, a row's cells shifted half a cell where the row is odd.
+fn idle_centre(row: usize, column: usize) -> [f64; 2] {
+    let shift = if row % 2 == 1 { 60.0 } else { 0.0 };
+    [float(column) * 120.0 + 60.0 + shift, float(row) * 120.0 + 60.0]
+}
+
+/// A map's rows and columns, the cell looked from and the cells left free.
+type Layout = (usize, usize, [usize; 2], &'static [[usize; 2]]);
+
+#[test]
+fn an_idle_squadron_gives_up_on_its_64th_look_though_that_ends_a_ring_with_a_free_cell() {
+    let database = database();
+    let mut world = world(&database);
+    let wing = squadron(&mut world, &database, "Wing_Squadron", 1, [0.0; 3]);
+    let others: Vec<usize> = (0..20).map(|_| squadron(&mut world, &database, "Wing_Squadron", 1, [0.0; 3])).collect();
+    let layouts: [Layout; 3] =
+        [(2, 9, [0, 3], &[[0, 8]]), (3, 7, [1, 1], &[[0, 6]]), (2, 9, [0, 3], &[[0, 8], [1, 4]])];
+    let mut found = Vec::new();
+    for (rows, columns, [row, column], free) in layouts {
+        (world.min, world.max) = ([0.0; 2], [120.0 * float(columns), 120.0 * float(rows)]);
+        let cells = (0..rows).flat_map(|row| (0..columns).map(move |column| [row, column]));
+        let mut taking = others.iter();
+        for [taken_row, taken_column] in cells.filter(|cell| !free.contains(cell)) {
+            let plan = &mut world.squads[*taking.next().unwrap()].plan;
+            plan.mode = Some(Idle);
+            plan.about = Some(About { at: idle_centre(taken_row, taken_column), cell: true });
+        }
+        for &rest in taking {
+            world.squads[rest].plan.about = None;
+        }
+        let about = world.idle_cell(wing, idle_centre(row, column));
+        found.push((about.at, about.cell));
+    }
+    assert_eq!(found, [([420.0, 60.0], false), ([240.0, 180.0], false), ([600.0, 180.0], true)]);
 }
