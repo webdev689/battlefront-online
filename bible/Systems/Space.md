@@ -324,9 +324,9 @@ bonuses), and gives the team its income modifiers and bounties ([[Tactical]], bo
 A unit's turn starts with its abilities and statuses (The world: abilities in play); while ions stun it its shields hold
 (The world: shots in flight and blasts). Swarms, building and build queues, a pad with a building on it, fields and ion
 storms come with their slices; so does a unit retreating, which the turn passes over. A unit jumping in takes its jump's
-turn in its place (The world: hyperspace and reinforcing). A capture point
-looks through the unit grid (The world: sight and the scan). A heal's look and sound, the shields' flash and bar, an
-income's floating text, a capture's and a pad's sounds and a fly-by's sound are the client's.
+turn in its place (The world: hyperspace and reinforcing). A capture point looks through the unit grid (The world: sight
+and the scan). A heal's look and sound, the shields' flash and bar, an income's floating text, a capture's and a pad's
+sounds and a fly-by's sound are the client's.
 
 Claude's calls, for the owner to change:
 

@@ -5,9 +5,10 @@
 use std::collections::BTreeMap;
 use std::f64::consts::PI;
 
+use tactical::Mod;
 use xml::Database;
 
-use space::{Hit, Jump, PlayerEntry, Setup, TeamSetup, Vulnerable, World};
+use space::{Hit, Jump, ModSource, PlayerEntry, Setup, TeamSetup, Vulnerable, World};
 
 const UNITS: &str = r#"<Units>
 <SpaceUnit Name="Frigate"><Behavior>SELECTABLE, STARSHIP_LOCOMOTOR</Behavior><Space_Layer>Frigate</Space_Layer>
@@ -47,6 +48,31 @@ const UNITS: &str = r#"<Units>
 <Abilities SubObjectList="Yes"><Battlefield_Modifier_Ability>
 <Disable_Reinforcement_Vulnerability>Yes</Disable_Reinforcement_Vulnerability>
 <Apply_To_All_Allies>TRUE</Apply_To_All_Allies></Battlefield_Modifier_Ability></Abilities></SpaceUnit>
+<SpaceUnit Name="Twin_Deployer"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
+<Abilities SubObjectList="Yes"><Battlefield_Modifier_Ability>
+<Disable_Reinforcement_Vulnerability>Yes</Disable_Reinforcement_Vulnerability>
+<Apply_To_All_Allies>Yes</Apply_To_All_Allies></Battlefield_Modifier_Ability><Battlefield_Modifier_Ability>
+<Disable_Reinforcement_Vulnerability>Yes</Disable_Reinforcement_Vulnerability></Battlefield_Modifier_Ability>
+</Abilities></SpaceUnit>
+<SpaceUnit Name="Capital"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Space_Layer>Capital</Space_Layer>
+<Tactical_Health>500</Tactical_Health><Custom_Hard_XExtent>60</Custom_Hard_XExtent>
+<Custom_Hard_YExtent>20</Custom_Hard_YExtent></SpaceUnit>
+<SpaceUnit Name="Super"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Space_Layer>SuperCapital</Space_Layer>
+<Tactical_Health>900</Tactical_Health><Custom_Hard_XExtent>60</Custom_Hard_XExtent>
+<Custom_Hard_YExtent>20</Custom_Hard_YExtent></SpaceUnit>
+<SpaceUnit Name="Gunboat"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Space_Layer>Corvette|Frigate</Space_Layer>
+<Tactical_Health>150</Tactical_Health><Custom_Hard_XExtent>20</Custom_Hard_XExtent>
+<Custom_Hard_YExtent>10</Custom_Hard_YExtent></SpaceUnit>
+<SpaceUnit Name="Drift"><Behavior>SPACE_OBSTACLE</Behavior><Space_Layer>StaticObject</Space_Layer>
+<Space_Obstacle_Radius>50</Space_Obstacle_Radius><Space_Obstacle_Offset>0, 80, 0</Space_Obstacle_Offset></SpaceUnit>
+<Squadron Name="Long_Squadron"><Squadron_Units>Wing, Wing</Squadron_Units><Squadron_Offsets>-60, 0</Squadron_Offsets>
+<Squadron_Offsets>0, 0</Squadron_Offsets></Squadron>
+<Squadron Name="Layered_Squadron"><Space_Layer>Frigate</Space_Layer><Squadron_Units>Wing</Squadron_Units>
+<Squadron_Offsets>0, 0</Squadron_Offsets></Squadron>
+<SpaceUnit Name="Escort_Company"><Company_Units>Frigate</Company_Units><Abilities SubObjectList="Yes">
+<Combat_Bonus_Ability Name="Escort"><Activation_Style>Space_Automatic</Activation_Style>
+<Damage_Bonus_Percentage>0.25</Damage_Bonus_Percentage><Applicable_Unit_Types>Frigate</Applicable_Unit_Types>
+</Combat_Bonus_Ability></Abilities></SpaceUnit>
 <Projectile Name="Bolt"><Max_Speed>20</Max_Speed><Projectile_Damage>10</Projectile_Damage>
 <Projectile_Category>LASER</Projectile_Category></Projectile></Units>"#;
 
@@ -306,4 +332,85 @@ fn the_constants_set_the_vulnerability_s_time_and_modifier_and_none_where_either
     world.damage(&database, id, 10.0, &ion());
     let unit = &world.units[at];
     assert_eq!((unit.vulnerable, unit.health), (Some(Vulnerable { until: 6.0, factor: -0.5 }), 385.0));
+}
+
+#[test]
+fn an_ally_s_type_spares_arrivals_where_any_of_its_abilities_says_so_for_allies_but_not_once_it_is_dead() {
+    let database = database();
+    for (name, dead, expected) in [("Twin_Deployer", false, None), ("Fleet_Deployer", true, LATER)] {
+        let mut world = world(&database);
+        let deployer = unit(&mut world, &database, name, 3, [2000.0, 2000.0, 0.0]);
+        world.units[deployer].dead = dead;
+        let id = jumping(&mut world, &database, "Frigate", 1, [0.0; 3]);
+        assert_eq!((name, world.unit(id).unwrap().vulnerable), (name, expected));
+    }
+}
+
+#[test]
+fn a_squadron_already_out_jumps_alone_and_only_its_live_fighters_are_made_vulnerable() {
+    let database = database();
+    let mut world = world(&database);
+    let kind = database.object_type("Wing_Squadron").unwrap();
+    let id = world.spawn(&database, &kind, 1, [0.0; 3]).unwrap();
+    world.squads[0].alone = false;
+    let fighters: Vec<usize> = world.squads[0].fighters.iter().map(|&id| world.place_of(id).unwrap()).collect();
+    world.units[fighters[1]].dead = true;
+    world.start_hyperspace(&database, id);
+    assert_eq!((world.squads[0].alone, world.squads[0].hyper), (true, 5.0));
+    assert_eq!([world.units[fighters[0]].vulnerable, world.units[fighters[1]].vulnerable], [LATER, None]);
+}
+
+#[test]
+fn a_unit_turned_while_it_jumps_still_comes_along_the_jump_s_way() {
+    let database = database();
+    let mut world = world(&database);
+    let id = jumping(&mut world, &database, "Frigate", 1, [0.0; 3]);
+    let at = world.place_of(id).unwrap();
+    turn(&mut world, &database);
+    world.units[at].heading = 1.0;
+    for _ in 0..10 {
+        turn(&mut world, &database);
+    }
+    assert_eq!(
+        (place(&world, at), world.units[at].hyper),
+        ([-4_803.759_259_259_259, 0.0], jump(33.0, [0.0; 2], 0.0, false))
+    );
+}
+
+#[test]
+fn a_shown_jumping_ship_whose_scan_timer_runs_out_exactly_scans() {
+    let database = database();
+    let mut world = world(&database);
+    let id = jumping(&mut world, &database, "Gunner", 1, [0.0; 3]);
+    let at = world.place_of(id).unwrap();
+    if let Some(jump) = &mut world.units[at].hyper {
+        jump.shown = true;
+    }
+    world.units[at].scan_timer = 0.1;
+    turn(&mut world, &database);
+    assert_eq!(world.units[at].scan_timer, 0.461_827_855_044_975_9);
+}
+
+#[test]
+fn the_vulnerability_s_modifier_is_held_to_its_limit_and_stacks_in_the_first_category() {
+    let shown = |world: &mut World, database: &Database| {
+        let id = jumping(world, database, "Frigate", 1, [0.0; 3]);
+        let at = world.place_of(id).unwrap();
+        if let Some(jump) = &mut world.units[at].hyper {
+            jump.shown = true;
+        }
+        (id, at)
+    };
+    let held = database_with("<Space_Elevated_Vulnerability_Factor>0.9</Space_Elevated_Vulnerability_Factor>");
+    let mut capped = world(&held);
+    let (id, at) = shown(&mut capped, &held);
+    capped.damage(&held, id, 10.0, &ion());
+    let factor = Some(Vulnerable { until: 15.0, factor: 0.9 });
+    assert_eq!((capped.units[at].health, capped.units[at].vulnerable), (397.5, factor));
+    let database = database();
+    let mut world = world(&database);
+    let (id, at) = shown(&mut world, &database);
+    world.units[at].combat_mods.set(Mod::Defense, 0.0, ModSource::Projectile(0), 0.5);
+    world.damage(&database, id, 10.0, &ion());
+    assert_eq!(world.units[at].health, 395.0);
 }

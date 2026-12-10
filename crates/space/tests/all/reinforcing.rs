@@ -202,3 +202,100 @@ fn a_reinforcement_needs_its_population_rounded_and_faces_the_way_given_or_none(
     assert!(made.heading.is_nan() && jump.heading.is_nan() && made.x.is_nan() && made.y.is_nan());
     assert_eq!((jump.frame, jump.to, jump.shown), (0.0, [10.0, 20.0], false));
 }
+
+#[test]
+fn a_lane_is_kept_by_the_layers_named_the_offsets_and_headings_and_how_far_a_mover_goes() {
+    let database = database();
+    let arriving = ["Frigate", "Capital", "Gunboat", "Wing_Squadron", "Long_Squadron", "Layered_Squadron"];
+    let (w, n, i) = (Some(Barred::InTheWay), None, Some(Barred::IonStorm));
+    // What stands where, heading and at what speed; then why each arriving type can't come in at the origin
+    // facing 0. The last four cases reach the lane's segment test at each of its ends.
+    let cases = [
+        ("Super", [-100.0, 0.0], 0.0, 0.0, [n; 6]),
+        ("Capital", [-100.0, 0.0], 0.0, 0.0, [n, w, n, n, n, n]),
+        ("Frigate", [-100.0, 200.0], -FRAC_PI_2, 31.4, [w, n, n, n, n, n]),
+        ("Frigate", [-100.0, 50.0], FRAC_PI_2, 0.0, [w, n, w, n, n, w]),
+        ("Drift", [-100.0, -80.0], 0.0, 0.0, [w; 6]),
+        ("Drift", [120.0, 0.0], FRAC_PI_2, 0.0, [w; 6]),
+        ("Rocks", [142.0, 0.0], 0.0, 0.0, [n, n, n, n, Some(Barred::AsteroidField), n]),
+        ("Gunboat", [-100.0, 30.0], 0.0, 0.0, [w, n, n, w, n, n]),
+        ("Frigate", [-100.0, 30.0], 0.0, 0.0, [w, n, w, n, n, w]),
+        ("Storm", [-400.0, 0.0], f64::NAN, 0.0, [i, i, n, n, i, n]),
+        ("Platform", [200.0, 0.0], PI, 30.0, [n; 6]),
+        ("Frigate", [-100.0, 81.0], -FRAC_PI_2, 0.5, [n; 6]),
+        ("Frigate", [-100.0, 80.0], 0.0, 0.0, [n; 6]),
+        ("Frigate", [200.0, -50.0], FRAC_PI_2, 30.0, [n; 6]),
+        ("Frigate", [0.0, 100.0], FRAC_PI_2, 30.0, [n; 6]),
+        ("Frigate", [0.0, 70.0], FRAC_PI_2, 30.0, [w, n, n, n, n, n]),
+        ("Frigate", [0.0, 200.0], -FRAC_PI_2, 30.0, [n; 6]),
+    ];
+    for (name, [x, y], heading, speed, expected) in cases {
+        let mut world = new_world(&database);
+        let at = unit(&mut world, &database, name, 1, [x, y, heading]);
+        world.units[at].speed = speed;
+        let barred = arriving.map(|arriving| why(&world, &database, [0.0; 2], Some(arriving), Some(0.0)));
+        assert_eq!((name, x, y, speed, barred), (name, x, y, speed, expected));
+    }
+}
+
+#[test]
+fn a_lane_with_no_collision_check_distance_is_a_point_where_its_type_reaches_no_further_ahead() {
+    let database =
+        database_with("<Space_Reinforcement_Collision_Check_Distance>0</Space_Reinforcement_Collision_Check_Distance>");
+    let rocks = Some(Barred::AsteroidField);
+    for (name, x, speed, expected) in
+        [("Rocks", 50.0, 0.0, [rocks; 2]), ("Gunboat", 300.0, 30.0, [None; 2]), ("Rocks", 120.0, 0.0, [None, rocks])]
+    {
+        let mut world = new_world(&database);
+        let at = unit(&mut world, &database, name, 1, [x, 0.0, 0.0]);
+        world.units[at].speed = speed;
+        let barred =
+            ["Wing_Squadron", "Frigate"].map(|arriving| why(&world, &database, [0.0; 2], Some(arriving), Some(0.0)));
+        assert_eq!((name, x, barred), (name, x, expected));
+    }
+}
+
+#[test]
+fn an_enemy_keeps_out_only_within_its_prevention_radius_and_while_it_lives() {
+    let database = database();
+    let mut world = new_world(&database);
+    let enemy = unit(&mut world, &database, "Platform", 2, [500.0, 0.0, 0.0]);
+    assert!(!world.inside_prevention(&database, 1, [0.0; 2]));
+    assert!(world.inside_prevention(&database, 1, [0.001, 0.0]));
+    world.units[enemy].dead = true;
+    assert!(!world.inside_prevention(&database, 1, [0.001, 0.0]));
+    assert_eq!(why(&world, &database, [0.001, 0.0], Some("Frigate"), Some(0.0)), None);
+}
+
+#[test]
+fn reinforcements_face_0_where_the_first_spawn_point_heads_no_finite_way_and_the_least_corner_is_in_the_battle() {
+    let database = database();
+    let mut world = new_world(&database);
+    world.team_mut(0).unwrap().spawn_points.push([0.0, 0.0, f64::INFINITY]);
+    assert_eq!(world.start_facing(1), 0.0);
+    let world = fogged(&database);
+    assert_eq!(frigate(&world, &database, [-20_000.0, 0.0]), Some(Barred::NotSeen));
+    assert_eq!(frigate(&world, &database, [0.0, -20_000.0]), Some(Barred::NotSeen));
+    assert_eq!(frigate(&world, &database, [-20_000.001, 0.0]), Some(Barred::OutsideTheBattle));
+}
+
+#[test]
+fn what_a_company_left_is_carried_in_by_the_first_of_its_type_alone() {
+    let database = database();
+    let mut world = new_world(&database);
+    let (frigate, company) = (kind(&database, "Frigate"), kind(&database, "Escort_Company"));
+    world.player_mut(1).unwrap().reinforcements.extend([frigate, frigate]);
+    world.carry_on_arrival(1, frigate, company);
+    assert_eq!(world.deploy_reinforcement(&database, 1, frigate, [0.0; 2], Some(0.0)), Ok(Some(1)));
+    let holders = |world: &World| {
+        world
+            .bonus_holders
+            .iter()
+            .map(|holder| (holder.kind, holder.owner, holder.host, holder.carried))
+            .collect::<Vec<_>>()
+    };
+    assert!(world.carried.is_empty());
+    assert_eq!(holders(&world), vec![(company, 1, Some(1), true)]);
+    assert_eq!(world.deploy_reinforcement(&database, 1, frigate, [0.0, 2000.0], Some(0.0)), Ok(Some(2)));
+    assert_eq!(holders(&world), vec![(company, 1, Some(1), true)]);
+}
