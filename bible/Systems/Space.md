@@ -1063,3 +1063,43 @@ fighter's map object, as no fighter is one (twice); a respawned type taken as a 
 type among those made, which always is; and a squadron's radius of 0, which also comes to 60. The friend check's faults
 were made afresh after the scan was set right: it judged a friend by the squadron's first fighter, where `scan` and
 `holdScan` judge the squadron (found by the tests, which no random case reached).
+
+25,000 random databases and setups through the reference's own `World`'s `updateSquad` and what it calls (`sim.js`),
+made as the tenth slice's are, their squadrons' types given chase ranges, extensions and attack distances and their
+fighters strafe distances and turret extents, and among the steps squadrons held from opening fire, put in a dogfight
+cell, set upon there and taken out as the fighters' `dogfight` does it. Each live squadron takes its turn each step; at
+the end of each case, what each is set on (its mode, what it fires on, its dogfight cell, home, aim and the hardpoint
+aimed at, goal, idle cell, chase, route, guard, formation error and the order an automatic attack goes back to) and each
+unit as the earlier slices compare it: 42,676,007 checks over 42,127 squadrons (3,155 dead), no difference. Over the
+squadrons' turns, 629,160 idled, 142,369 moved and 23,438 fought; 96,017 chased, 11,730 closed out of formation and
+1,270 ran in; 125,650 fired on something, 29,397 at a hardpoint; 759,430 kept about an idle cell; 12,402 guarded, 10,838
+hunted and 2,402 routes were done; 278 were in a dogfight, and 4,303 attacked of themselves, 4,252 with an order to go
+back to. Of 272 changes to the port, 246 were caught: 147 by the comparison (97 by its quick run), and 99 more by the
+crate's tests alone, as few random cases reach them or none: replenishing (a dead leader, the wait at exactly 0, a
+member made at the leader's height, only those lost made again, the population counted again); what it fires on dropped
+where gone or an empty squadron; a lost target given way to a dogfight's enemy in cell 0, as the attack order's own
+target; the same dogfight cell, the strafe distance's edge, running in up and across; the guard kept at exactly 150 and
+its width, home at 180; an idle cell found afresh only idling where the point moved; a hardpoint aimed at kept for its
+own target, and where it is on its unit; the formation error pitched and stacked; a move's queue; a chase numbered anew;
+a route's way at its point, done short of 40, passed within a thousandth, and moved only across; the idle grid's odd
+rows, ring edges, ties, and the 64th look, which ends the search even where it ends a ring with a free cell, the middle
+cell looked at in every ring; the dogfight grid's odd rows as 32-bit whole numbers, its columns, ties, its cells counted
+down and its last rows; guns bearing on a mover at the shot's speed a second, pitched, at a point at the origin, on a
+cloaked friend and level only; the pick's reach (400 where none is given) and ranges at their edges, what hurt a
+squadron by another fighter of the squadron that did, a parked squadron answering only what hurt it, a guarded
+squadron's width and what hurt it, one guarded gone, the grid looked through as far as the extension and the width, low
+health first (and its share, 0.33), an unarmed fighter's guns never weighed, and what it fires on sticking with its
+shields counted, at the time's exact edge, ranked 0 and never excluded; in a dogfight, an ally and a squadron with no
+fighters never fought, no answer playing an ion cannon or lucky shot, held or already firing on a live squadron, and an
+answer to one whose target is dead; an attack of its own keeping its queue, going back to the order before the first,
+standing as before, never to an order left from before an ordered attack, forgetting its home, and alone after where it
+goes back to idling. The 26 missed cannot change a result: a cruise only escorts set; a target, twice, and standing
+alone, set where the turn sets them again before they are read; a home read only idling, where it is home; an idle
+squadron with no point to keep about, which has one; the height of a slot in a squadron not stacked, 0; the first
+fighter's own error, 0; a route's done set again where it is; a point not a cell counted taken, which lies in a taken
+cell; a column clamped twice; a dogfight cell of -1 left; a squadron in a cell twice or its key without the cell, which
+never part (twice); going back to an attack, which an attack of its own never has; turret extents' defaults past the
+widest an angle can be (twice); a unit with no type; what a sticky pick and a move look at, as a sticky pick has its
+chase or looks no further and a move answers nothing (five times); what hurt a squadron read where it is neither parked
+nor extended; an extension not a number, which is never; and the start of an attack move, which is its first fighter.
+The comparison's checker came to count a value the reference lacks as a difference, where three changes had stopped it.
