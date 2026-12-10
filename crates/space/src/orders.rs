@@ -56,6 +56,10 @@ pub struct Order {
     /// how near it had come (`checkX`, `checkY`, `checkAt`).
     pub hunt: bool,
     pub check: Option<[f64; 3]>,
+    /// Whether a squadron's dogfight gave it (`auto`), and whether the squadron stood as one that has arrived when it
+    /// was given (`wasAlone`). The order it goes back to after is the squadron's ([`crate::squad::SquadPlan`]).
+    pub auto: bool,
+    pub was_alone: bool,
     /// The fields it may pass through, as bits, and how many ships it moves (`through`, `group`).
     pub through: u32,
     pub group: f64,
@@ -154,18 +158,34 @@ impl World {
         }
     }
 
-    /// Where a unit guarding stands (`guardSpot`): the order's point where it guards nothing; the point a moving unit
-    /// or squadron it guards goes to (a squadron standing where its first fighter does), where that one is within
-    /// half the guard's reach (its type's longest attack distance, else its weapons' reach, else 800), 750 at most,
-    /// and it follows that one; else where the one it guards stood when it last came out of that reach of where it
-    /// stands now.
+    /// Where a unit guarding stands (`guardSpot`), as [`World::guard_reckoning`] reckons it from the unit.
     pub(crate) fn guard_spot(&mut self, database: &Database, place: usize) -> Option<[f64; 2]> {
-        self.units[place].guard_follow = None;
-        let order = self.units[place].order;
-        let Some(id) = order.target else { return order.point };
-        let ([x, y], theirs) = self.stand_of(id)?;
         let unit = &self.units[place];
-        let kind = database.types.at(unit.kind)?;
+        let kept = (unit.guard_at, unit.guard_of);
+        let spot = self.guard_reckoning(database, place, unit.order, kept);
+        let unit = &mut self.units[place];
+        unit.guard_follow = spot.follow;
+        (unit.guard_at, unit.guard_of) = spot.kept;
+        spot.spot
+    }
+
+    /// Where a unit or squadron guarding stands (`guardSpot`), reckoned from `from`, the unit or the squadron's first
+    /// fighter: the order's point where it guards nothing; the point a moving unit or squadron it guards goes to (a
+    /// squadron standing where its first fighter does), where that one is within half the guard's reach (its type's
+    /// longest attack distance, else its weapons' reach, else 800), 750 at most, and it follows that one; else where
+    /// the one it guards stood when it last came out of that reach of where it stands now.
+    pub(crate) fn guard_reckoning(
+        &self,
+        database: &Database,
+        from: usize,
+        order: Order,
+        kept: (Option<[f64; 2]>, Option<u32>),
+    ) -> GuardSpot {
+        let unmoved = GuardSpot { spot: None, follow: None, kept };
+        let Some(id) = order.target else { return GuardSpot { spot: order.point, ..unmoved } };
+        let Some(([x, y], theirs)) = self.stand_of(id) else { return unmoved };
+        let unit = &self.units[from];
+        let Some(kind) = database.types.at(unit.kind) else { return unmoved };
         let longest = or_zero(number_or(&kind, "Targeting_Max_Attack_Distance", 0.0));
         let reach = if longest != 0.0 { longest } else { or_zero(unit.max_range) };
         let reach = js::min(
@@ -174,19 +194,19 @@ impl World {
         );
         let at = [x, y];
         let distance = |[x, y]: [f64; 2]| (x - at[0]) * (x - at[0]) + (y - at[1]) * (y - at[1]);
-        let unit = &mut self.units[place];
         if theirs.is_move()
             && let Some(point) = theirs.point
             && distance([unit.x, unit.y]) <= reach * reach
         {
-            unit.guard_follow = Some(id);
-            return Some(point);
+            return GuardSpot { spot: Some(point), follow: Some(id), kept };
         }
-        if unit.guard_of != Some(id) || unit.guard_at.is_none_or(|spot| distance(spot) > reach * reach) {
-            unit.guard_at = Some(at);
-            unit.guard_of = Some(id);
-        }
-        unit.guard_at
+        let (guard_at, guard_of) = kept;
+        let kept = if guard_of != Some(id) || guard_at.is_none_or(|spot| distance(spot) > reach * reach) {
+            (Some(at), Some(id))
+        } else {
+            kept
+        };
+        GuardSpot { spot: kept.0, follow: None, kept }
     }
 
     /// A unit's hunt (`updateHunt`): while its hunt is on and it idles, guards or hunts, once a second it orders
@@ -206,42 +226,60 @@ impl World {
             return;
         }
         unit.hunt_timer = 1.0;
-        let target_lives = order.target.is_some_and(|id| !self.gone(id));
-        if order.hunt && order.kind == OrderKind::Attack && target_lives {
-            return;
-        }
-        if let Some(prey) = self.nearest_hunt_target(place) {
-            let prey = &self.units[prey];
-            let target = Some(prey.wing.map_or(prey.id, |wing| wing.squad));
-            let prey = Some(prey.id);
-            self.set_order(place, Order { target, hunt: true, ..Order::of(OrderKind::Attack) }, false);
-            self.units[place].target = prey;
-        } else if !order.hunt || order.kind != OrderKind::AttackMove || self.hunt_search_over(place) {
-            let x = rand(&mut self.random, self.min[0], self.max[0]) * 0.85;
-            let y = rand(&mut self.random, self.min[1], self.max[1]) * 0.85;
-            let unit = &self.units[place];
-            let check = Some([unit.x, unit.y, self.time]);
-            let search = Order { point: Some([x, y]), hunt: true, check, ..Order::of(OrderKind::AttackMove) };
-            self.set_order(place, search, false);
+        let (mut order, at, player) = (unit.order, [unit.x, unit.y], unit.player);
+        match self.hunt_next(&mut order, at, player) {
+            Hunt::Keep => self.units[place].order = order,
+            Hunt::Attack(attack, prey) => {
+                self.set_order(place, attack, false);
+                self.units[place].target = Some(prey);
+            }
+            Hunt::Search(search) => self.set_order(place, search, false),
         }
     }
 
+    /// What a hunt from a point does once its second is up (`updateHunt`): a hunt's attack on one still alive goes
+    /// on; else it attacks the nearest enemy it sees (a fighter's squadron); else, where it is not already searching
+    /// and getting nearer its point, it searches a point drawn within the map's middle 85%.
+    pub(crate) fn hunt_next(&mut self, order: &mut Order, at: [f64; 2], player: i32) -> Hunt {
+        let target_lives = order.target.is_some_and(|id| !self.gone(id));
+        if order.hunt && order.kind == OrderKind::Attack && target_lives {
+            return Hunt::Keep;
+        }
+        if let Some(prey) = self.nearest_hunt_target(at, player) {
+            let prey = &self.units[prey];
+            let target = Some(prey.wing.map_or(prey.id, |wing| wing.squad));
+            return Hunt::Attack(Order { target, hunt: true, ..Order::of(OrderKind::Attack) }, prey.id);
+        }
+        if order.hunt && order.kind == OrderKind::AttackMove && !search_over(order, at, self.time) {
+            return Hunt::Keep;
+        }
+        let x = rand(&mut self.random, self.min[0], self.max[0]) * 0.85;
+        let y = rand(&mut self.random, self.min[1], self.max[1]) * 0.85;
+        let check = Some([at[0], at[1], self.time]);
+        Hunt::Search(Order { point: Some([x, y]), hunt: true, check, ..Order::of(OrderKind::AttackMove) })
+    }
+
     /// Whether a unit's hunt is on (`isActive('HUNT')`).
-    fn hunting(&self, database: &Database, place: usize) -> bool {
+    pub(crate) fn hunting(&self, database: &Database, place: usize) -> bool {
+        self.active(database, place, "HUNT")
+    }
+
+    /// Whether a unit's ability of a kind is in play (`isActive`).
+    pub(crate) fn active(&self, database: &Database, place: usize, kind: &str) -> bool {
         let unit = &self.units[place];
         if !unit.abilities.iter().any(|state| state.active) {
             return false;
         }
         let definitions = definitions(database, unit);
-        let hunt = definitions.iter().position(|definition| definition.kind == "HUNT");
-        hunt.and_then(|index| unit.abilities.get(index)).is_some_and(|state| state.active)
+        let found = definitions.iter().position(|definition| definition.kind == kind);
+        found.and_then(|index| unit.abilities.get(index)).is_some_and(|state| state.active)
     }
 
-    /// The enemy a hunt goes for (`nearestHuntTarget`): of a player of another team, a target, seen by the
-    /// hunter's team, nearest on the plane, a structure counted twice as far; the first where two are as near.
-    fn nearest_hunt_target(&self, place: usize) -> Option<usize> {
-        let hunter = &self.units[place];
-        let (team, bit) = self.team_and_bit(hunter.player);
+    /// The enemy a hunt from a point goes for (`nearestHuntTarget`): of a player of another team than the hunter's
+    /// player, a target, seen by the hunter's team, nearest on the plane, a structure counted twice as far; the first
+    /// where two are as near.
+    pub(crate) fn nearest_hunt_target(&self, [x, y]: [f64; 2], player: i32) -> Option<usize> {
+        let (team, bit) = self.team_and_bit(player);
         let mut best = None;
         let mut best_distance = f64::INFINITY;
         for (at, other) in self.units.iter().enumerate() {
@@ -254,7 +292,7 @@ impl World {
             {
                 continue;
             }
-            let (dx, dy) = (hunter.x - other.x, hunter.y - other.y);
+            let (dx, dy) = (x - other.x, y - other.y);
             let distance = (dx * dx + dy * dy) * if other.is_structure { 4.0 } else { 1.0 };
             if distance < best_distance {
                 (best, best_distance) = (Some(at), distance);
@@ -262,27 +300,41 @@ impl World {
         }
         best
     }
+}
 
-    /// Whether a hunt's search move is over (`huntSearchOver`): the unit within 400 of its point, or, 5 seconds on
-    /// from when it last looked, not 100 nearer it than then; where it is, it looks again from here and now.
-    fn hunt_search_over(&mut self, place: usize) -> bool {
-        let time = self.time;
-        let unit = &mut self.units[place];
-        let order = &mut unit.order;
-        let [x, y] = order.point.unwrap_or([f64::NAN; 2]);
-        let [check_x, check_y, check_at] = order.check.unwrap_or([f64::NAN; 3]);
-        if (unit.x - x) * (unit.x - x) + (unit.y - y) * (unit.y - y) < HUNT_ARRIVED * HUNT_ARRIVED {
-            return true;
-        }
-        if time - check_at < HUNT_PROGRESS_SECONDS {
-            return false;
-        }
-        let before = (check_x - x) * (check_x - x) + (check_y - y) * (check_y - y);
-        let now = (unit.x - x) * (unit.x - x) + (unit.y - y) * (unit.y - y);
-        if libm::sqrt(before) - libm::sqrt(now) < HUNT_PROGRESS_MIN {
-            return true;
-        }
-        order.check = Some([unit.x, unit.y, time]);
-        false
+/// What a hunt does: keeps its order, attacks a unit (by number) or squadron, or searches.
+pub(crate) enum Hunt {
+    Keep,
+    Attack(Order, u32),
+    Search(Order),
+}
+
+/// Where a guard stands (`spot`), the unit or squadron it follows (`guardFollow`), and where the one it guards stood
+/// and which that was (`guardAt`, `guardOf`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct GuardSpot {
+    pub spot: Option<[f64; 2]>,
+    pub follow: Option<u32>,
+    pub kept: (Option<[f64; 2]>, Option<u32>),
+}
+
+/// Whether a hunt's search move from a point is over (`huntSearchOver`): the point within 400 of the order's, or, 5
+/// seconds on from when it last looked, not 100 nearer it than then; where it is, the order looks again from here and
+/// now.
+pub(crate) fn search_over(order: &mut Order, at: [f64; 2], time: f64) -> bool {
+    let [x, y] = order.point.unwrap_or([f64::NAN; 2]);
+    let [check_x, check_y, check_at] = order.check.unwrap_or([f64::NAN; 3]);
+    let now = (at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y);
+    if now < HUNT_ARRIVED * HUNT_ARRIVED {
+        return true;
     }
+    if time - check_at < HUNT_PROGRESS_SECONDS {
+        return false;
+    }
+    let before = (check_x - x) * (check_x - x) + (check_y - y) * (check_y - y);
+    if libm::sqrt(before) - libm::sqrt(now) < HUNT_PROGRESS_MIN {
+        return true;
+    }
+    order.check = Some([at[0], at[1], time]);
+    false
 }

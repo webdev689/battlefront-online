@@ -3,12 +3,12 @@
 //! launched a unit or squadron, and what a unit keeps.
 
 use serde_json::Value;
-use space::{Unit, World};
+use space::{RouteKey, Squad, SquadronMode, Unit, World};
 use xml::Database;
 
 use super::check::{Check, optional, type_name};
 use super::moves::{order, order_of};
-use crate::cases::{flag, list, whole};
+use crate::cases::{flag, list, number, whole};
 
 fn given(value: &Value) -> Option<&Value> {
     (!value.is_null()).then_some(value)
@@ -16,7 +16,8 @@ fn given(value: &Value) -> Option<&Value> {
 
 /// Takes a step about squadrons, where it is one; whether it was. A squadron ordered is by its place among the
 /// world's, the orders queued after replacing those queued; a unit told to launch is one of those that keep any, by
-/// its place among them, and what it answered is kept.
+/// its place among them, and what it answered is kept. A squadron is held from opening fire, put in the dogfight cell
+/// chosen about a point, set upon there by another squadron, or taken out of its cell, each by its place.
 pub fn take(database: &Database, world: &mut World, step: &Value, deploys: &mut Vec<bool>) -> bool {
     if let Some(ordered) = given(&step["squadOrder"]) {
         let order = order_of(world, step);
@@ -32,6 +33,24 @@ pub fn take(database: &Database, world: &mut World, step: &Value, deploys: &mut 
         let keepers: Vec<usize> = (0..world.units.len()).filter(|&at| !world.units[at].garrison.is_empty()).collect();
         if !keepers.is_empty() {
             deploys.push(world.deploy_squad(database, keepers[whole(deploy) % keepers.len()]));
+        }
+    } else if let Some(held) = given(&step["squadOpportunity"]) {
+        if let Some(squad) = world.squads.get_mut(whole(held)) {
+            squad.no_opportunity = flag(&step["held"]);
+        }
+    } else if let Some(joins) = given(&step["dogJoin"]) {
+        if whole(joins) < world.squads.len() {
+            let key = world.dog_choose(number(&step["x"]), number(&step["y"]));
+            world.dog_join(whole(joins), key);
+        }
+    } else if let Some(answers) = given(&step["dogAnswer"]) {
+        let by = world.squads.get(whole(&step["by"])).map(|squad| squad.id);
+        if let Some(by) = by.filter(|_| whole(answers) < world.squads.len()) {
+            world.dog_answer(database, whole(answers), by);
+        }
+    } else if let Some(leaves) = given(&step["dogLeave"]) {
+        if whole(leaves) < world.squads.len() {
+            world.dog_remove(whole(leaves));
         }
     } else {
         return false;
@@ -78,6 +97,91 @@ pub fn squads(check: &mut Check<'_>, database: &Database, world: &World, referen
             }
             None => check.text("squad replenish", "null", &reference["replenish"]),
         }
+        plan(check, port, &reference["plan"]);
+    }
+}
+
+/// What a squadron is set on after its turn, against the reference's.
+fn plan(check: &mut Check<'_>, squad: &Squad, reference: &Value) {
+    let plan = &squad.plan;
+    let mode = plan.mode.map_or("null", |mode| match mode {
+        SquadronMode::Idle => "idle",
+        SquadronMode::Move => "move",
+        SquadronMode::Combat => "combat",
+    });
+    check.text("squad mode", mode, &reference["mode"]);
+    check.text("squad fire target", &optional(plan.fire_target), &reference["fireTarget"]);
+    check.number("squad dogfight cell", plan.dog_key, &reference["dogKey"]);
+    let flags = [plan.approach, plan.routed, plan.run_in, squad.no_opportunity];
+    check.flags("squad plan flags", &flags, &reference["flags"]);
+    check.numbers("squad plan numbers", &[plan.hunt_timer, plan.cruise, plan.error], &reference["numbers"]);
+    point(check, "squad home", plan.home, &reference["home"]);
+    let home_is_order = plan.home_of == Some(squad.order.id);
+    check.flags("squad home is order", &[home_is_order], &Value::from(vec![reference["homeIsOrder"].clone()]));
+    match plan.aim {
+        Some(aim) => check.numbers("squad aim", &aim, &reference["aim"]),
+        None => check.text("squad aim", "null", &reference["aim"]),
+    }
+    let aimed = plan.aim_hp.map(|(unit, which)| format!("[{unit},{which}]"));
+    check.text("squad aim hardpoint", &optional(aimed), &reference["aimHp"]);
+    let picked = plan.pick.map(|(of, which)| format!("[{of},{}]", optional(which)));
+    check.text("squad pick", &optional(picked), &reference["pick"]);
+    point(check, "squad goal", plan.goal_point(), &reference["goal"]);
+    match plan.about {
+        Some(about) => {
+            point(check, "squad about", Some(about.at), &reference["about"]["at"]);
+            check.flags("squad about cell", &[about.cell], &Value::from(vec![reference["about"]["cell"].clone()]));
+        }
+        None => check.text("squad about", "null", &reference["about"]),
+    }
+    point(check, "squad idle from", plan.idle_from, &reference["idleFrom"]);
+    match plan.chase {
+        Some(chase) => {
+            let given = &reference["chase"];
+            check.number("squad chase of", f64::from(chase.of), &given["of"]);
+            point(check, "squad chase at", Some(chase.at), &given["at"]);
+            check.number("squad chase looks at", chase.look_at, &given["lookAt"]);
+        }
+        None => check.text("squad chase", "null", &reference["chase"]),
+    }
+    match plan.route {
+        Some(route) => {
+            let given = &reference["route"];
+            check.numbers(
+                "squad route",
+                &[route.goal, route.from, route.way].concat(),
+                &[
+                    given["goal"][0].clone(),
+                    given["goal"][1].clone(),
+                    given["from"][0].clone(),
+                    given["from"][1].clone(),
+                    given["way"][0].clone(),
+                    given["way"][1].clone(),
+                ]
+                .into(),
+            );
+            let is_order = route.key == RouteKey::Order(squad.order.id);
+            let is_chase = plan.chase.is_some_and(|chase| route.key == RouteKey::Chase(chase.number));
+            let flags = Value::from(vec![given["done"].clone(), given["isOrder"].clone(), given["isChase"].clone()]);
+            check.flags("squad route flags", &[route.done, is_order, is_chase], &flags);
+        }
+        None => check.text("squad route", "null", &reference["route"]),
+    }
+    let guard = &reference["guard"];
+    check.text("squad guard follows", &optional(plan.guard_follow), &guard[0]);
+    point(check, "squad guard at", plan.guard.0, &guard[1]);
+    check.text("squad guard of", &optional(plan.guard.1), &guard[2]);
+    match plan.resume.filter(|_| squad.order.auto) {
+        Some(resume) => order(check, "squad resume", &resume, &reference["resume"]),
+        None => check.text("squad resume", "null", &reference["resume"]),
+    }
+}
+
+/// A point, or none, against the reference's.
+fn point(check: &mut Check<'_>, what: &str, port: Option<[f64; 2]>, reference: &Value) {
+    match port {
+        Some(point) => check.numbers(what, &point, reference),
+        None => check.text(what, "null", reference),
     }
 }
 

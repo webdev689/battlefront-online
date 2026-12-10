@@ -128,7 +128,7 @@ fn velocity_of(unit: &Unit) -> Point {
 
 /// Where a shot of a speed from a point meets a target aimed at a point on it (`leadOf`): round the circle of its last
 /// positions where it has any, else straight on as it moves now.
-fn lead_of(from: Point, target: &Unit, at: Point, speed: f64) -> Option<Point> {
+pub(crate) fn lead_of(from: Point, target: &Unit, at: Point, speed: f64) -> Option<Point> {
     let Some([last, before]) = target.history else {
         return Some(intercept(from, at, velocity_of(target), speed));
     };

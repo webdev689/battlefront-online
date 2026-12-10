@@ -41,3 +41,12 @@ pub(crate) fn sign(value: f64) -> f64 {
 pub(crate) fn rand(random: &mut Random, low: f64, high: f64) -> f64 {
     low + random.draw() * (high - low)
 }
+
+/// A number as the reference's bitwise operators read it (`ToInt32`): whole, modulo 2^32, with not a number and the
+/// infinities as 0.
+pub(crate) fn to_int32(value: f64) -> i32 {
+    if !value.is_finite() {
+        return 0;
+    }
+    value.trunc().rem_euclid(4_294_967_296.0) as u32 as i32
+}

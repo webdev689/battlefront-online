@@ -78,7 +78,12 @@ const MOVING = [['Max_Speed', ['1', '2.5', '4', '8'], ['0', '-1', 'x', '0.02', '
   ['OverrideAcceleration', ['0.05', '0.2', '1'], ['0', '-1', 'x', '0.005', '5']], ['Bank_Turn_Angle', ['10', '30']],
   ['Max_Rate_Of_Roll', ['1', '3']], ['Targeting_Min_Attack_Distance', ['0', '100', '300']],
   ['Idle_Chase_Range', ['0', '200', '600', '1500']], ['Autonomous_Move_Extension_Vs_Attacker', ['0', '300']],
-  ['Targeting_Max_Attack_Distance', ['200', '600', '1200']]];
+  ['Targeting_Max_Attack_Distance', ['200', '600', '1200']], ['Strafe_Distance', ['0', '50', '300']],
+  ['Turret_Rotate_Extent_Degrees', ['30', '90', '360']], ['Turret_Elevate_Extent_Degrees', ['10', '45', '180']]];
+// How far a squadron goes after what comes near it, and how far out of formation it may fly.
+const SQUADRON_RANGES = [['Idle_Chase_Range', ['0', '200', '600', '1500']], ['Guard_Chase_Range', ['0', '300', '900']],
+  ['Attack_Move_Response_Range', ['0', '400', '1200']], ['Autonomous_Move_Extension_Vs_Attacker', ['0', '300']],
+  ['Squadron_Formation_Error_Tolerance', ['0', '20', '80']]];
 // How big units are and where an obstacle stands off a structure, never far: the reference's path finder files what
 // stands in ships' way cell by cell, and would take ages over a huge one, or never end where it is far off.
 const SIZES = ['Custom_Hard_XExtent', 'Custom_Hard_YExtent', 'Custom_Soft_Footprint_Radius', 'Space_Obstacle_Radius'];
@@ -87,7 +92,7 @@ const scale = () => random.pick(['0', '0.5', '1', '2', '-1', 'x', '']);
 const offset = () => random.pick(['0', '30', '-50', '120', 'x', '']);
 const UNIT_FLAGS = ['Disregard_Space_Layer_For_Guard_Attack_Move', 'Is_Valid_Target',
   'Should_Be_Destroyed_When_All_Hardpoints_Destroyed', 'Tactical_Buildable_Constructed',
-  'Influences_Capture_Point', 'Fires_Forward'];
+  'Influences_Capture_Point', 'Fires_Forward', 'Keep_Moving_In_Battle', 'Turret_XY_Only'];
 const MODS = ['COMBAT_MOD_DEFENSE', 'Combat_Mod_Damage', 'COMBAT_MOD_HEALTH', 'COMBAT_MOD_SHIELD', 'COMBAT_MOD_ENERGY',
   'COMBAT_MOD_SPEED', 'COMBAT_MOD_FIRE_RATE', 'COMBAT_MOD_SIGHT', 'COMBAT_MOD_FIRE_RANGE', 'COMBAT_MOD_NONE'];
 const ARMORS = ['Armor_Frigate', 'Armor_Capital', 'Armor_Default', 'Shield_Frigate', 'Shield_Default'];
@@ -440,21 +445,27 @@ export function unitFile(projectileNames, hardpoints, played) {
   return { text: `<Units>${text}</Units>`, ships, upgrades, flown: [...squadrons, ...companies] };
 }
 
-// Squadrons of ships that keep nothing, some missing, each slot placed in every way the reference reads one, now and
-// then none; some bombers, some flying as a team, a container or another squadron; and the team. A squadron has no
-// categories, so that its bonuses never fit squadrons: the reference has no way to give a squadron a bonus, and throws.
+// Squadrons of ships that keep nothing, some missing, each slot's height given in every way the reference reads one,
+// now and then none; some bombers, some flying as a team, a container or another squadron; and the team. A squadron
+// has no categories, so that its bonuses never fit squadrons: the reference has no way to give a squadron a bonus, and
+// throws.
 function squadronsOf(ships, kept, squadrons, projectiles, played) {
   let text = '';
-  const part = () => random.pick(['0', '30', '-40', '60', 'x', '', '15.5']);
+  const part = () => random.pick(['0', '30', '-40', '60', 'x', '', '15.5']),
+    numbered = () => random.pick(['0', '30', '-40', '60', '15.5']);
   for (const name of squadrons) {
     let inner = field('Squadron_Units', () => (random.chance(0.05) ? ' ' : list([...kept, 'Missing'], 1, 4)));
-    for (let count = random.pick([0, 0, 1, 2, 3, 4]); count > 0; count--)
-      inner += `<Squadron_Offsets>${Array.from({ length: random.whole(1, 3) }, part).join(random.pick([', ', ',']))}` +
-        '</Squadron_Offsets>';
+    // A slot's place on the plane is always numbers, its height not always: a squadron whose first fighter stands
+    // nowhere has the reference look for ever for an idle cell for it (`idleCell`) once another such squadron idles.
+    for (let count = random.pick([0, 0, 1, 2, 3, 4]); count > 0; count--) {
+      const parts = [numbered(), numbered(), ...(random.chance() ? [part()] : [])];
+      inner += `<Squadron_Offsets>${parts.join(random.pick([', ', ',']))}</Squadron_Offsets>`;
+    }
     inner += some(0.3, 'Is_Bomber', () => random.pick(WORDS));
     inner += some(0.4, 'Create_Team_Type', () => cased(random.pick([...ships, 'Team0', ' Team0 ', ...squadrons,
       'Missing'])));
     inner += some(0.3, 'Population_Value', numberText) + some(0.2, 'Space_Override_Population_Value', numberText);
+    for (const [tag, values] of SQUADRON_RANGES) inner += some(0.6, tag, () => random.pick([...values, 'x', '-1']));
     inner += abilities(ships, projectiles, played) + unitAbilities(ships, projectiles, played);
     text += `<Squadron Name="${name}">${inner}</Squadron>`;
   }
@@ -632,16 +643,23 @@ const sight = places => random.pick([
     from: maybe(0.4, unitAt), seek: random.pick([0, 300, 1000, 3000]),
     second: maybe(0.5, () => ({ ...near(places), range: random.pick([0, 400, 2000]) })) })
 ])();
-// A squadron ordered, by its place among the world's, and a unit told to launch what it keeps, by its place among those
-// that keep any.
+// A squadron ordered (often), by its place among the world's; a unit told to launch what it keeps, by its place among
+// those that keep any; a squadron held from opening fire or not; and a squadron put in the dogfight cell chosen about a
+// point (often), set upon there by another squadron, or taken out of its cell.
 const squadStep = places => random.pick([
-  () => ({ squadOrder: random.whole(0, 3), ...orderOf(places), keep: random.chance(0.2),
-    queue: maybe(0.2, () => [orderOf(places)]) }),
-  () => ({ deploy: random.whole(0, 5) })
+  ...Array.from({ length: 4 }, () => () => ({ squadOrder: random.whole(0, 3), ...orderOf(places),
+    targetSquad: maybe(0.3, () => random.whole(0, 3)), keep: random.chance(0.2),
+    queue: maybe(0.2, () => [orderOf(places)]) })),
+  () => ({ deploy: random.whole(0, 5) }),
+  () => ({ squadOpportunity: random.whole(0, 3), held: random.chance(0.3) }),
+  () => ({ dogJoin: random.whole(0, 3), ...near(places) }),
+  () => ({ dogJoin: random.whole(0, 3), ...near(places) }),
+  () => ({ dogAnswer: random.whole(0, 3), by: random.whole(0, 3) }),
+  () => ({ dogLeave: random.whole(0, 3) })
 ])();
 // A step taken once the world is set up, its units and squadrons by their places among the world's.
 function step(ships, projectiles, owners, upgrades, played, places, flown) {
-  if (played && random.chance(0.08)) return squadStep(places);
+  if (played && random.chance(0.15)) return squadStep(places);
   if (played && random.chance(0.12)) return ordered(places);
   if (played && random.chance(0.3)) return turn();
   if (played && random.chance(0.35)) return sight(places);

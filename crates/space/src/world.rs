@@ -95,6 +95,8 @@ pub struct World {
     pub sight_timer: f64,
     /// The teams whose units list no enemies and fire only where ordered (`calmTeams`), by number.
     pub calm_teams: Vec<i32>,
+    /// The squadrons fighting in each dogfight cell (`dogs`).
+    pub dog_cells: crate::dogfight::DogCells,
     /// The number of the last order given (each order is told apart by its own), the path finder, and the places of
     /// the units that stand in ships' way as the step began (`solid`).
     pub next_order: u64,
@@ -158,6 +160,7 @@ impl World {
             fog_lifted: 0,
             sight_timer: 0.0,
             calm_teams: Vec::new(),
+            dog_cells: crate::dogfight::DogCells::default(),
             next_order: 0,
             paths: paths::Pathfinder::read(&database.constants()),
             solid: Vec::new(),

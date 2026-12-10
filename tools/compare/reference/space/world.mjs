@@ -15,14 +15,14 @@
 // A turn is `updateSome` with what `updateBegin` and `updateEnd` do about it that is ported: interdictors cleared, the
 // unit grid filed (its lines copied here), the scans due gathered (`ScanAhead`), what waits and is due run, the
 // reveals ended dropped, the units in ships' way filed for the path finder, run as its lockstep mode runs it
-// (`deterministic`), the shots in flight stepped (`updateProjectiles`), and sight worked out every quarter second.
-// Squadrons neither fly nor fight (`moveFighters`, `updateSquad`), and abilities' swarms do nothing, as they come with
-// their slices. The world's effects and sounds go nowhere.
+// (`deterministic`), each live squadron's turn (`updateSquad`), the shots in flight stepped (`updateProjectiles`), and
+// sight worked out every quarter second. Fighters neither fly nor fight (`moveFighters`), and abilities' swarms do
+// nothing, as they come with their slices. The world's effects and sounds go nowhere.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, write } from '../common.mjs';
 import { constantsFile, factionFile, hardpointFile, priorityFile, setupOf, unitFile, useRandom } from './world-files.mjs';
-import { keeping, squadOf, takeSquads, tallySquads } from './world-squads.mjs';
+import { keeping, squadOf, takeSquads, tallySquadTurns, tallySquads } from './world-squads.mjs';
 
 const given = options();
 const random = new Random(given.seed);
@@ -204,6 +204,8 @@ function turn(w, dt) {
   // The fighters' decisions, which `moveFighters` takes, come with its slice.
   w.fighterDecisions.fighters.length = 0;
   w.ahead.clear();
+  for (const s of w.squads) if (!s.dead) w.updateSquad(s, dt);
+  tallySquadTurns(tally, w);
   w.updateProjectiles(dt);
   w.paths.flush();
   if ((w.fogTimer -= dt) <= 0) {
@@ -444,11 +446,13 @@ const flying = w => p => {
 // A unit's sight and scan after a turn or a look about.
 const scanned = u => [u.id, u.seenBy, id(u.target), u.enemies.map(id), encode(u.pickAt ?? NaN),
   encoded([u.x, u.y, u.heading, u.speed])];
-// An order as the port reads it: its kind, point, target, numbers unset as not numbers, offset and flags.
+// An order as the port reads it: its kind, point, target, numbers unset as not numbers, offset, and whether it has
+// come within reach, the hunt gave it, a dogfight gave it and its squadron stood as one that has arrived then.
 const order = o => ({ kind: o.kind, point: o.x === undefined ? null : encoded([o.x, o.y]), target: id(o.target),
   numbers: encoded([o.face ?? NaN, o.startAt ?? NaN, o.pace ?? NaN, o.reach ?? 0, o.meetAt ?? NaN, o.checkX ?? NaN,
     o.checkY ?? NaN, o.checkAt ?? NaN, o.through ?? 0, o.group ?? 0]),
-  offset: o.offset ? encoded([o.offset.x, o.offset.y]) : null, flags: [!!o.reached, !!o.hunt] });
+  offset: o.offset ? encoded([o.offset.x, o.offset.y]) : null,
+  flags: [!!o.reached, !!o.hunt, !!o.auto, !!o.wasAlone] });
 // How a unit moves: its order and those queued, its home, its turn where it stands, the speed it may go at, its
 // guard, hunt and broadsides, and its route: the goal, how many points (-1 for none), the one steered for, and
 // whether it was found under the order it is under.
