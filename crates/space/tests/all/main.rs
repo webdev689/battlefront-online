@@ -17,6 +17,7 @@ mod fighters_firing_edges;
 mod firing;
 mod flight;
 mod hit_grid;
+mod jumping;
 mod moving;
 mod moving_edges;
 mod reinforcing;
