@@ -220,6 +220,28 @@ fn format_writes_each_item_as_c_s_printf_does() {
     assert_eq!(quoted, b"\"a \\\"b\\\"\\\n\\000\\\\\"");
 }
 
+/// The reference's cases (`tools/test-lua-compat.mjs`) for its `string.format` (`COMPAT` in `lua.js`), which cuts a
+/// whole number's fraction toward 0 as 5.0's cast to C's `int` does. The reference runs them in programs, joining
+/// some; here each is called alone.
+#[test]
+#[expect(clippy::approx_constant, reason = "the reference's 3.14159, written for `%5.1f` to cut")]
+fn format_cuts_a_fraction_toward_0_for_a_whole_number_s_item() {
+    let mut machine = strings();
+    let items = [Text(b"%d items %s %5.1f %d"), Number(2.7), Text(b"x"), Number(3.14159), Number(-2.7)];
+    check(
+        &mut machine,
+        &[
+            ("format", &items, &[r#""2 items x   3.1 -2""#]),
+            ("format", &[Text(b"%d"), Number(5.0)], &[r#""5""#]),
+            ("format", &[Text(b"%d"), Number(5.9)], &[r#""5""#]),
+            ("format", &[Text(b"%x"), Number(255.5)], &[r#""ff""#]),
+            ("format", &[Text(b"100%% of %s"), Text(b"all")], &[r#""100% of all""#]),
+            ("format", &[Text(b"%d-%d"), Number(1.5), Number(2.5)], &[r#""1-2""#]),
+            ("format", &[Text(b"%d-%d"), Number(3.5), Number(4.5)], &[r#""3-4""#]),
+        ],
+    );
+}
+
 /// Claude's calls: NaN is `nan` whatever its sign, as `tostring` writes it, where glibc writes `-nan`; and an item's
 /// flags end at the format's end, where 5.0 reads on past it, so a lone `%` is an invalid option.
 #[test]
