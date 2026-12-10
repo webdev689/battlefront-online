@@ -784,7 +784,9 @@ Claude's calls, for the owner to change:
   number, as the reference's object stays itself; a chase is numbered the same way. The order an automatic attack goes
   back to is kept by the squadron, read only while it is on that attack.
 - Where an idle cell has no point to look from (one not a number), it keeps about the point, not a cell; the reference
-  looks for a cell for ever. The comparison's slots are numbers so that no squadron's first fighter stands nowhere.
+  looks for a cell for ever. The comparison's slots are numbers so that no squadron's first fighter stands nowhere,
+  and a case in which fighters flying infinitely fast come to stand nowhere, and the reference looks for ever, is
+  left out.
 
 ## The world: squadrons' flight
 

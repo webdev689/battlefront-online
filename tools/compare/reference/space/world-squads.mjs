@@ -116,3 +116,32 @@ const SQUAD_TALLY = [['idling', s => s.mode === 'idle'], ['moving', s => s.mode 
   ['autoAttacks', s => s.order.auto], ['resuming', s => s.order.auto && s.order.resume],
   ['aimingAtHardpoints', s => s.aimHp], ['idleCells', s => s.about?.cell], ['squadsGuarding', s => s.guardAt],
   ['homes', s => s.home], ['squadsHunting', s => s.order.hunt], ['routesDone', s => s.route?.done]];
+
+// A case the reference never ends, left out of the comparison: `idleCell` looks for ever for a cell from a point not
+// a number where another idle squadron keeps about a cell not a number, as one does once its fighters fly infinitely
+// fast. `idleCell`'s lines that find the two are copied; any other call is the reference's own.
+export const ENDLESS = Symbol('endless');
+const IDLE_CELL = 120;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+export function endIdleCells(w) {
+  const look = w.idleCell;
+  w.idleCell = function (s, p) {
+    const C = IDLE_CELL,
+      mn = this.map.playMin,
+      mx = this.map.playMax,
+      ox = mn[0],
+      oy = mn[1];
+    const cols = Math.max(1, Math.floor((mx[0] - ox) / C)),
+      rows = Math.max(1, Math.floor((mx[1] - oy) / C));
+    const lost = this.squads.some(q => {
+      if (q === s || q.dead || q.mode !== 'idle' || !q.about || !q.about.cell) return false;
+      const r = Math.round((q.about.y - oy - C / 2) / C);
+      return Number.isNaN(r * cols + Math.round((q.about.x - ox - C / 2 - (r & 1 ? C / 2 : 0)) / C));
+    });
+    const r0 = Math.floor((p.y - oy) / C),
+      row = clamp(r0, 0, rows - 1);
+    const col = clamp(Math.floor((Math.max(p.x - (r0 & 1 ? C / 2 : 0), ox) - ox) / C), 0, cols - 1);
+    if (lost && Number.isNaN(row * cols + col)) throw ENDLESS;
+    return look.call(this, s, p);
+  };
+}

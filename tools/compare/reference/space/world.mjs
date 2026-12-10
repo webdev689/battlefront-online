@@ -24,7 +24,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, write } from '../common.mjs';
 import { constantsFile, factionFile, hardpointFile, priorityFile, setupOf, unitFile, useRandom } from './world-files.mjs';
-import { keeping, squadOf, takeSquads, tallySquadTurns, tallySquads } from './world-squads.mjs';
+import { ENDLESS, endIdleCells, keeping, squadOf, takeSquads, tallySquadTurns, tallySquads } from './world-squads.mjs';
 
 const given = options();
 const random = new Random(given.seed);
@@ -60,6 +60,7 @@ async function setUp(m) {
   const w = new sim.World({ scene: new THREE.Scene(), fx: nowhere, audio: nowhere, map });
   w.modelOpts = { headless: true };
   w.artReady = () => true;
+  endIdleCells(w);
   const events = [];
   w.onEvent = (name, e) => events.push({ name, unit: id(e.unit ?? e.entity ?? e.pad), killer: id(e.killer),
     team: id(e.team), winner: id(e.winner), level: e.level === undefined ? null : encode(e.level),
@@ -544,7 +545,7 @@ const kept = value =>
 
 const cases = [];
 const tally = { flown: 0, decidedWhole: 0, tailing: 0, looping: 0,
-  units: 0, hardpoints: 0, weapons: 0, garrisons: 0, heals: 0, stations: 0, refused: 0, spawnedAfter: 0,
+  units: 0, hardpoints: 0, weapons: 0, garrisons: 0, heals: 0, stations: 0, refused: 0, endless: 0, spawnedAfter: 0,
   events: 0, respawns: 0, dead: 0, hurt: 0, bounties: 0, holders: 0, groups: 0, given: 0, modded: 0, played: 0,
   turns: 0, healed: 0, captured: 0, neutralised: 0, earning: 0, teamIncomeMods: 0, flying: 0, uses: 0, used: 0,
   statuses: 0, held: 0, inPlay: 0, reveals: 0, interdictors: 0, interdicts: 0, jammed: 0,
@@ -662,7 +663,11 @@ for (let made = 0; made < Number(given.count); made++) {
       tally.heals += u.heals ? u.heals.length : 0;
     }
     tally.stations += w.teams.filter(t => t.station).length;
-  } catch {
+  } catch (error) {
+    if (error === ENDLESS) {
+      tally.endless++;
+      continue;
+    }
     // Where a faction is unknown: the port refuses the setup.
     answer = { refused: true };
     tally.refused++;
