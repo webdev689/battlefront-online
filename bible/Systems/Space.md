@@ -979,8 +979,9 @@ station over (`handOverStation`). The sounds, a pad's look and what is selected 
 Claude's calls, for the owner to change:
 
 - A station's queues pass to the station raised in its place, which its turn goes on through. The reference shares one
-  queue map between the two, so the old one, gone from the world, still names them; the comparison reads the old one's
-  from the new one's (`replaced_by`).
+  queue map between the two, so the old one, gone from the world, still names them: what is built, asked or cancelled
+  through the old one reaches the new one's queues (`queue_holder`, following `replaced_by`), and the comparison reads
+  the old one's from the new one's.
 - What is still needed is named by its text's key, and its words in the player's language are the client's; the
   reference words it in the room's language.
 - A spawn point facing no number is faced as 0, as in a call-in.
