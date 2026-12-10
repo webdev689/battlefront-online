@@ -126,7 +126,9 @@ story (`ScriptHost`) are left for their own slices.
   `abilityoverride.js`), compared with the reference (`galaxy-leaves`).
 - Built: stealth (`galacticfog.js`'s `effects`, `cloaked` and `strategicStealth`, `galacticspy.js`'s `spyMask`) and
   relations (`galacticrelation.js`), compared with the reference (`galaxy-stealth`).
-- Next: the economy (`planetabilities.js`, `galacticeconomy.js`).
+- Built: the economy (`planetabilities.js`, `galacticeconomy.js`), and `xml`'s `CampaignData`, `galaxy.js`'s
+  `loadCampaignData`, compared with the reference (`galaxy-economy`).
+- Next: politics (`galacticpolitics.js`).
 
 ## Open questions
 

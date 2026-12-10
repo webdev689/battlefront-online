@@ -1,14 +1,16 @@
 //! The galaxy as the reference holds it: the plain record `galaxy.js`'s `startingGalaxy` makes and every galactic row
 //! reads and changes. Types are held by their place in the database's table of types; factions by name, as written.
 
+use game::Random;
 use indexmap::IndexMap;
 
 use crate::stealth::EffectsCache;
 
 /// A conquest's galaxy. What the reference keeps module-wide for the page is the galaxy's own here: the relations a
 /// story set (`galacticrelation.js`'s overrides) and whether a story has switched an ability (`abilityoverride.js`'s
-/// `overrideState`), and what types' abilities make them (`galacticfog.js`'s cache).
-#[derive(Debug, Clone, Default, PartialEq)]
+/// `overrideState`), what types' abilities make them (`galacticfog.js`'s cache) and the random stream
+/// (`simrandom.js`), seeded by the room.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Galaxy {
     pub planets: Vec<Planet>,
     pub routes: Vec<Route>,
@@ -28,6 +30,47 @@ pub struct Galaxy {
     pub ability_overridden: bool,
     /// What each type's abilities and members make it, as worked out so far (`galacticfog.js`'s `typeEffects`).
     pub effects: EffectsCache,
+    pub random: Random,
+    /// The fiscal cycles, once income has stepped.
+    pub fiscal: Option<Fiscal>,
+    /// The most credits a player may hold, where a campaign sets it; 0 where it does not (`creditCapOverride`).
+    pub credit_cap_override: f64,
+}
+
+impl Default for Galaxy {
+    fn default() -> Self {
+        Self {
+            planets: Vec::new(),
+            routes: Vec::new(),
+            links: Vec::new(),
+            fleets: Vec::new(),
+            players: Vec::new(),
+            active: String::new(),
+            humans: None,
+            time: 0.0,
+            diplomacy: IndexMap::new(),
+            ability_overridden: false,
+            effects: EffectsCache::default(),
+            random: Random::seeded(0),
+            fiscal: None,
+            credit_cap_override: 0.0,
+        }
+    }
+}
+
+/// The fiscal cycles: how many have passed, and when the last ended and the next ends.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Fiscal {
+    pub cycle: u32,
+    pub previous: f64,
+    pub next: f64,
+}
+
+/// A planet's gambling arenas' turn: when they next play, and what their last play does to its income.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Gambling {
+    pub next: f64,
+    pub modifier: f64,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -53,6 +96,26 @@ pub struct Planet {
     pub stat_political: Option<f64>,
     pub stat_max_starbase: Option<f64>,
     pub structure_slots: Option<f64>,
+    /// The faction that holds it politically, where not its owner.
+    pub political_owner: Option<String>,
+    /// How firmly it is held politically, where politics has run (`politicalValue`).
+    pub political_value: Option<f64>,
+    /// The corruption it suffers, by its kind's place among the eight; none or -1 where it suffers none.
+    pub current_corruption: Option<i32>,
+    /// Its income stopped, for good or until a time (`incomeHaltUntil`; 0 for none, below 0 for good).
+    pub income_halted: bool,
+    pub income_halt_until: f64,
+    /// What its income is multiplied by this cycle, where the black market sets it (`incomeMult`).
+    pub income_mult: Option<f64>,
+    pub gambling: Option<Gambling>,
+    /// Who siphons its credits, what share, the last amount taken, until when, and by what type (`creditSiphon*`).
+    pub credit_siphon_owner: Option<String>,
+    pub credit_siphon_pct: Option<f64>,
+    pub credit_siphon_amount: f64,
+    pub credit_siphon_end: f64,
+    pub credit_siphon_type: Option<String>,
+    /// Credits pirates took here for the faction that benefits from corruption, paid at the next cycle.
+    pub piracy: f64,
 }
 
 /// A unit, company or structure of the galaxy (the reference's unit record).
@@ -103,7 +166,7 @@ pub struct Leg {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Route {
-    /// Its type's place among the database's trade routes.
+    /// Its type's place among the campaign data's trade routes.
     pub kind: usize,
     pub a: usize,
     pub b: usize,
@@ -121,6 +184,8 @@ pub struct Link {
 pub struct Player {
     pub faction: String,
     pub credits: f64,
+    /// What credits it gains are multiplied by, where a campaign sets it.
+    pub credit_multiplier: Option<f64>,
     /// Units' abilities a story switched off (true) or on (false), by the type's and ability's names in capitals
     /// joined by `|` (`abilityOverrides`). None until a story switches one.
     pub ability_overrides: Option<IndexMap<String, bool>>,
@@ -174,4 +239,10 @@ pub fn key(name: Option<&str>) -> String {
 #[must_use]
 pub fn given(name: Option<&str>) -> Option<&str> {
     name.filter(|name| !name.is_empty())
+}
+
+/// A tag's last value, or a default where the tag has none (`str` with a default): a value given empty stays empty.
+#[must_use]
+pub fn text_or<'a>(object: &xml::Object<'a>, key: &str, default: &'a str) -> &'a str {
+    object.raw(key).and_then(<[String]>::last).map_or(default, String::as_str)
 }

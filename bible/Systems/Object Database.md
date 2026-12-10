@@ -82,6 +82,11 @@ split at bars too, in capitals, hardpoints without their `HARD_POINT_`. A missin
 (`namedSet`) finds a set by name in any case, spacing around it aside. How sets rank targets is `tactical`'s
 ([[Tactical]]).
 
+## Campaign data
+
+`CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns, trade routes and route lines, read apart from the
+database, as the galaxy reads them ([[Galaxy]], Campaign data).
+
 ## Not here
 
 - The MasterTextFile strings: `crates/text` ([[Text]]). The language switch: the client.

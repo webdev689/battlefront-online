@@ -3,6 +3,7 @@
 
 #![cfg(test)]
 
+mod economy;
 mod leaves;
 mod stealth;
 

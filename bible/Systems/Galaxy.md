@@ -1,8 +1,8 @@
 # Galaxy
 
 Galactic conquest's rules: `crates/galaxy`, the room a conquest's galaxy runs in ([[Architecture]], Rooms). So far the
-galaxy's record and its leaves, then stealth and relations; this note holds the order the reference's rows come over
-in, and a section for each slice ported.
+galaxy's record and its leaves, then stealth and relations, then the economy; this note holds the order the reference's
+rows come over in, and a section for each slice ported.
 
 ## What the galaxy rows call
 
@@ -130,6 +130,72 @@ with the slices that read them.
   station stands there (space level above 0) whose owner, or else the planet's, holds it an enemy; or where another
   fleet orbits there, not in a jump, with a unit alive, not hidden, of a faction it holds an enemy.
 
+## Planets' abilities
+
+`planetabilities.js`: what a planet's abilities give its holder, its political holder where one is set (even empty),
+else its owner. Its abilities serve the holder (`planet_bonuses_on`) where it is held, not destroyed, not of the first
+kind of corruption, and its holder is no neutral faction. A type's abilities of a tag are those among its Abilities
+blocks whose tag in capitals is the tag and whose Initially_Enabled is not `no`, `false` or `0`.
+
+- **Technology** (`tech_factor`): 1 less each Reduce Technology Price ability's Price_Reduction_Percentage, each at most
+  1, of the planets whose holder is the faction, named trimmed in any case; never below 0.0001.
+- **Upgrades in battle** (`galaxy_wide_upgrades`, `battle_upgrades`): each Galaxy Wide Upgrade ability's space and land
+  upgrade types, by the names written, where the database has them, kept by holder in a JavaScript object's order
+  (names that are array indices first, ascending); then for each player the faction's
+  Automatic_Planetary_Corruption_Upgrade_Type at the place of the planet's kind of corruption, by its own name, in both.
+- **Free upgrades** (`give_free_upgrades`): each named type of the faction's Affiliation with no
+  Previous_Upgrade_Level_Type is given unless the faction holds it or a later one along Next_Upgrade_Level_Type, each
+  looked at once.
+- **Gambling** (`step_gambling`): on a planet held and not destroyed, each live ground structure of its owner (named
+  trimmed in any case) brings its Planet Income Gambling abilities. Once the arenas' time comes (within 10⁻⁷ s), each
+  in turn draws: at or above its Chance_To_Win it takes its Min_Income_Modifier times a second draw, else its
+  Max_Income_Modifier times one; the sum is the planet's share of income from gambling, and the arenas play again
+  after the last one's Evaluation_Interval_In_Secs, at least 1. A planet with none forgets its arenas.
+
+## The economy
+
+`galacticeconomy.js`. Owners are compared as written in income, as the reference compares them.
+
+- **A planet's income** (`planet_income`): nothing for a planet with no owner, or whose income is halted for good,
+  until a time not yet come, or below 0. Else its base, its credit value (or Planet_Destroyed_Credit_Value, destroyed)
+  times this cycle's black market multiplier, plus: the base times its gambling share; where its political holder's
+  faction has a Force_Alignment other than neutral and the planet a Force_Strength, the base times the strength times
+  MaxCreditIncomeAlignmentBonus where it matches The_Force (in capitals) or less MaxCreditIncomeAlignmentPenalty where
+  it does not (0.5 each where none); the base times the political factor less 1, for a holder not neutral, where
+  politics has run and the factor is above 0; the base times each trade route's Credit_Gain_Factor (at least 0) to a
+  planet of the same holder, for a holder not neutral; and each Planet Income Bonus ability (the base times its
+  Percentage_Income_Modifier, plus its Absolute_Income_Modifier, times its Additional_Multiplier_On_Mining_Colonies on
+  a mining colony) of the faction's own structures, garrison, station and ships in orbit, the company a transport
+  carries in its place. Each non-zero part is named for the breakdowns, an ability's by its type's Text_ID or else its
+  name. The sum is rounded to a single's precision.
+- **The political factor**: the Political_Income_Curve's pairs of control and factor (0 0, 1 1, 5 1 where none),
+  straight between them, the first pair's factor below it and the last value past the end; not a number where the
+  curve runs short.
+- **Siphons** (`net_income`): a planet siphoned keeps its income less the siphon's share, where the share is from 0 to
+  1, each to a single's precision; the siphon takes that amount. A siphon whose time is up on a planet no longer
+  corrupted ends there.
+- **A faction's income** (`player_income`): its planets' net incomes; where it benefits from corruption, each other
+  planet's income times its kind of corruption's Corruption_Choice_Income_Percentage (the first eight kinds alone) where
+  both are above 0, and the credits pirates took for it, cleared when the cycle pays; and what it siphons. Summed at a
+  single's precision. `income_breakdown` and `planet_breakdown` give the same by part, as the reference's panels show.
+- **The cap** (`credit_cap`): the campaign's where set; else Credit_Cap_Per_Planet (40,000 where none) for each planet
+  held not in the background, at least one; none where that is below 0. `adjust_credits` multiplies a gain by the
+  player's credit multiplier and holds the credits, at a single's precision, between 0 and the cap.
+- **The cycle** (`step_income`): time passes, the arenas play and each player's credits are held to the cap. Once the
+  cycle's end comes (within 10⁻⁷ s), each player in turn is paid its income, each planet whose type is
+  Planet_Black_Market_Influences and not destroyed draws its next multiplier between Black_Market_Income_Mult_Min and
+  Max (1 each where none; else 1), and the next cycle begins: Fiscal_Cycle_Time_In_Secs (45 where none), in whole
+  thirtieths of a second, at least one.
+
+## Campaign data
+
+`xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
+trade routes of those TradeRouteFiles.xml lists, and TradeRouteLines.xml, read apart from the object database
+(`readNamed`). Each element with a `Name`, inside each top-level element, is an object by its name in capitals, a later
+one taking an earlier's place; a child holding elements is a block of its tag, any other a value, trimmed. There are no
+variants, and a value list wrapped in its own tag is a block alone, unlike the database's reading. A route's type is
+its place among the trade routes.
+
 ## Claude's calls, for the owner to change
 
 - The order of the slices (above).
@@ -137,6 +203,13 @@ with the slices that read them.
 - What the reference keeps for the page is the galaxy's: its relations set by stories, whether abilities were switched,
   and its types' effects. The reference also caches each relation worked out until a story sets one; working each out
   again gives the same answer.
+- An owner the reference holds as `null` or `undefined` is none either way: the reference tells them apart only where a
+  record lacks an owner a caller gives as `null`, which its galaxies do not.
+- The calls the reference makes as credits change and cycles end (`victoryCreditChange`, `storyCreditChange`,
+  `budgetCreditChange`, `victoryCycle`) are the turn's to make, with victory and the story: `adjust_credits` gives the
+  credits after and `step_income` the payments.
+- The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
+  once for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
 
 ## What waits on others
@@ -178,15 +251,37 @@ stealthed or not, asked about by owners named every way and none, before and aft
 set by stories and read; and fleets in orbit, in jumps, dead, hidden and not, and stations, met at planets; then each
 type's effects. 3,681,396 checks, no difference.
 
-Forty-two faults put in on purpose, each caught by the comparison, thirty-eight of forty-one by seed 1's quick run: `1` not yes;
-a need not seen; a mask's bits; a stealth company not stealthed; a later ability's setting taking an earlier's place;
-tags in their case; styles with a space; durations of 0 lasting, or none; a spy that sees nothing kept; a range of 1;
-members followed nine deep, or only companies', or one left out; a type kept only after its members (the port
-fails outright); members' spies dropped; no members read as all stealthed; a company uncovered; cloaks followed two deep; no
-members read as all cloaked; a carried company not read; an empty owner taken; switches read though none was set; a
-set stealth read only when true; names not trimmed, or a faction told from itself in its case, or none named read as
-named; stories' relations skipped; the second faction's neutrality skipped; Allies before Enemies; no relation read as
-neutral; a fleet with no units hidden; units' own owners for a fleet's; a hidden fleet meeting; the station's owner
+Forty-two faults put in on purpose, each caught by the comparison, thirty-eight of forty-one by seed 1's quick run: `1`
+not yes; a need not seen; a mask's bits; a stealth company not stealthed; a later ability's setting taking an earlier's
+place; tags in their case; styles with a space; durations of 0 lasting, or none; a spy that sees nothing kept; a range
+of 1; members followed nine deep, or only companies', or one left out; a type kept only after its members (the port
+fails outright); members' spies dropped; no members read as all stealthed; a company uncovered; cloaks followed two
+deep; no members read as all cloaked; a carried company not read; an empty owner taken; switches read though none was
+set; a set stealth read only when true; names not trimmed, or a faction told from itself in its case, or none named read
+as named; stories' relations skipped; the second faction's neutrality skipped; Allies before Enemies; no relation read
+as neutral; a fleet with no units hidden; units' own owners for a fleet's; a hidden fleet meeting; the station's owner
 skipped; stations of level 0; the station's relation read the other way; the fleet itself met; fleets in jumps met;
-fleets met only where all live; hidden fleets met; a fleet's relation read the other way. The three the quick run
-missed (an empty owner, a faction told from itself in its case, units' own owners) the full run caught.
+fleets met only where all live; hidden fleets met; a fleet's relation read the other way. The three the quick run missed
+(an empty owner, a faction told from itself in its case, units' own owners) the full run caught.
+
+`galaxy-economy` at seeds 1 to 3, 10,000 random cases each, through the reference's own `planetabilities.js` and
+`galacticeconomy.js`, on databases read by its `loadGameData` and campaign files by `galaxy.js`'s `loadCampaignData`
+(made to read each case's files afresh): planet types with values, alignments, mining, black markets and price-cut and
+upgrade abilities; structures with income bonuses and gambling arenas written every way; upgrades in lines and loops;
+factions neutral, aligned, benefiting from corruption and bringing upgrades; constants of every kind and none, curves
+short, odd and not numbers; trade routes in two files, named twice and nested; campaigns of every kind of value and
+block, and unnamed; galaxies of planets owned, held politically, corrupted of every kind, destroyed, halted, siphoned,
+gambling, pirated and in the background, with structures, garrisons, stations and fleets in orbit and jumps, owners
+named in any case, with spaces, as numbers, empty and none; then up to 14 steps of price cuts, upgrades in battle and
+free, incomes and their parts, net and player incomes, breakdowns, caps, credits changed by any amount, gambling,
+cycles stepped and tenths of a second stepped ten times; and the campaign data, each planet's siphon, gambling,
+multiplier and piracy, each player's credits, the cycle, the time and the random stream after. 1,641,928 checks, no
+difference.
+
+Seventy-four faults put in on purpose: sixty-seven caught by the comparison, sixty by seed 1's quick run, one more by
+the crate's tests (a ninth kind of corruption given a share), after the cases were widened for nine first missed (the
+numbers the constants and routes were written with, numeric owners, trimmed owners, tenths of a second, empty
+campaign names, a second routes file). Six cannot change a result: trimming a corruption upgrade's name, which a list
+never holds with spaces; a draw equal to the chance to win; a curve's span of 0, which its earlier pairs rule out;
+checking a planet has an owner before its corruption pays, where an unowned planet earns nothing; checking a siphon
+still holds after it is worked out, where one ended took nothing; and passing over an empty file, which holds nothing.
