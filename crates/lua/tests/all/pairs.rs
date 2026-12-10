@@ -1,5 +1,6 @@
+use crate::machine::shown;
 use crate::{number, table_of};
-use lua::{Heap, Pairs, Table, Value};
+use lua::{Heap, Machine, Pairs, Table, Value, compile};
 
 fn walk(table: &Table) -> Vec<Value> {
     let mut pairs = Pairs::new(table);
@@ -59,4 +60,51 @@ fn a_walk_asked_again_after_its_end_begins_its_other_keys_anew() {
     let mut pairs = Pairs::new(&table);
     let steps: Vec<_> = (0..4).map(|_| pairs.step(&table).unwrap().map(|(key, _)| key)).collect();
     assert_eq!(steps, [Some(number(1.0)), Some(x), None, Some(x)]);
+}
+
+/// What a program gives, compiled and run in a machine with the base and table libraries.
+fn ran(source: &str) -> Vec<String> {
+    let mut machine = Machine::new();
+    machine.open_base();
+    machine.open_table();
+    let function = machine.load(compile(source.as_bytes(), b"=story").unwrap(), b"=story", None);
+    let values = machine.call(function, &[]).unwrap();
+    shown(&machine, &values)
+}
+
+/// What a program gives that collects `each` of every key `k` and value `v` that `pairs` walks in `table`, joined by
+/// `separator`. Its list's end is `table.getn`'s, where the reference's is `#`, which 5.0 lacks.
+fn walked(table: &str, each: &str, separator: &str) -> Vec<String> {
+    ran(&format!(
+        "local out = {{}} for k, v in pairs({table}) do out[table.getn(out) + 1] = {each} end \
+         return table.concat(out, '{separator}')"
+    ))
+}
+
+/// The reference's cases (`tools/test-lua-compat.mjs`) for its `pairs` (`pairsLua50` in `lua.js`), walked in
+/// running programs.
+#[test]
+fn pairs_in_a_program_walks_the_list_then_the_other_keys() {
+    assert_eq!(walked("{10, 20, 30}", "k .. '=' .. v", ","), [r#""1=10,2=20,3=30""#]);
+    assert_eq!(walked("{10, 20, 30, x = 1}", "tostring(k)", ","), [r#""1,2,3,x""#]);
+    assert_eq!(walked("{{ID = 'a'}, {ID = 'b'}, default = function() end}", "tostring(k)", ","), [r#""1,2,default""#]);
+    assert_eq!(walked("{1, 2, [10] = 3}", "k", ","), [r#""1,2,10""#]);
+}
+
+/// The reference's case (`tools/test-lua-compat.mjs`) for `pairsLua50` in `lua.js`: a list set from its end.
+#[test]
+fn pairs_in_a_program_walks_a_list_from_its_start_however_it_was_set() {
+    let source = "local t = {} t[3] = 'c' t[1] = 'a' t[2] = 'b' \
+                  local out = {} for k, v in pairs(t) do out[table.getn(out) + 1] = v end return table.concat(out)";
+    assert_eq!(ran(source), [r#""abc""#]);
+}
+
+/// The reference's cases (`tools/test-lua-compat.mjs`) for `pairsLua50` in `lua.js`: their count times 100 plus
+/// their sum.
+#[test]
+fn pairs_in_a_program_walks_each_key_once() {
+    let source = "local n, s = 0, 0 for k, v in pairs({a = 1, b = 2, c = 3}) do n = n + 1 s = s + v end \
+                  return n * 100 + s";
+    assert_eq!(ran(source), ["306"]);
+    assert_eq!(ran("local n = 0 for k, v in pairs({}) do n = n + 1 end return n"), ["0"]);
 }

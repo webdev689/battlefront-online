@@ -144,7 +144,7 @@ The reference's development tools and tests. Columns and values: [[Port Map]].
 | `tools/test-lockstep-land.mjs` | Runs a land lockstep battle twice, compares hashes, and bounds step time and path searches per tick. | replaced | crates/room benches (land tick time, path searches per tick); no twin-run hash check | not ported |
 | `tools/test-lockstep.mjs` | Runs a space skirmish with AI and scripts twice, compares state hashes and checks step time against baselines. | replaced | crates/room benches (space tick time); no twin-run hash check | not ported |
 | `tools/test-losing-bonus.mjs` | Checks the multiplayer losing-side credit bonus in space and on land: who is paid and when. | tool | crates/tactical tests | to port |
-| `tools/test-lua-compat.mjs` | Checks Lua 5.0 behaviour the scripts rely on, such as pairs order over arrays and hashes, and formatting. | tool | crates/lua tests | to port |
+| `tools/test-lua-compat.mjs` | Checks Lua 5.0 behaviour the scripts rely on, such as pairs order over arrays and hashes, and formatting. | tool | crates/lua tests (`tests/all/pairs.rs`, `tests/all/machine`); its `__iter` case comes with crates/scripts | ported |
 | `tools/test-lua-persist.mjs` | Checks Lua state persistence: table order, numbers, strings, metatables, functions, permanent and host objects. | tool | crates/lua tests (persistence for crates/saves) | to port |
 | `tools/test-lua-require-wait.mjs` | Checks a Lua require waits while the module source is still loading and goes on once it arrives. | tool | crates/lua tests | to port |
 | `tools/test-lua-sandbox.mjs` | Checks the Lua sandbox hides ways out to the host, keeps tracebacks and stops scripts that run too long. | tool | crates/lua tests | to port |

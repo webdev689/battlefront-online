@@ -135,6 +135,58 @@ fn a_speech_archive_the_folder_lists_stays_where_the_list_put_it() {
     assert_eq!(text(&open(install), "Data/XML/A.XML"), "config");
 }
 
+/// Each game folder's list mounting nothing, GameData's sound archive with no speech and its speech in English and
+/// French, and the expansion's speech in French (the reference's `tools/test-localized-media.mjs`).
+fn speaking() -> Memory {
+    Memory::default()
+        .with("GameData/Data/megafiles.xml", "<Mega_Files/>")
+        .with("corruption/Data/megafiles.xml", "<Mega_Files/>")
+        .archive("GameData/Data/Audio/SFX/sfx2d_non_localized.meg", &[("CLICK.WAV", b"common")])
+        .archive(
+            "GameData/Data/Audio/SFX/sfx2d_english.meg",
+            &[("SAME.WAV", b"english"), ("ONLY_ENG.WAV", b"English only")],
+        )
+        .archive("GameData/Data/Audio/SFX/sfx2d_french.meg", &[("SAME.WAV", b"french"), ("DELETE.WAV", b"gone")])
+        .archive("corruption/Data/Audio/SFX/sfx2d_french.meg", &[("SAME.WAV", b"expansion")])
+}
+
+/// The reference's case (`tools/test-localized-media.mjs`) for `forLanguage` in `tools/megfs.mjs`.
+#[test]
+fn another_language_s_speech_takes_the_first_s_place_in_each_game_folder() {
+    let mut game = open(speaking());
+    let french = language_id("French").unwrap();
+    assert_eq!(french, 2);
+    game.set_language(french);
+    assert_eq!(text(&game, "SAME.WAV"), "expansion");
+    assert!(game.resolve("ONLY_ENG.WAV").is_none());
+    assert!(game.resolve("CLICK.WAV").is_some());
+}
+
+/// The reference's case (`tools/test-localized-media.mjs`) for `openGame` and `forLanguage` in `tools/megfs.mjs`.
+#[test]
+fn a_mod_s_loose_files_lie_over_the_speech_of_any_language() {
+    let install = speaking().archive(
+        "GameData/Data/Audio/SFX/sfx2d_french.meg",
+        &[("DATA\\SAME.WAV", b"base"), ("DATA\\DELETE.WAV", b"deleted")],
+    );
+    let mods = Memory::default().with("Data/SAME.WAV", "mod").with("Data/DELETE.WAV", "");
+    let mut game = Game::open(Box::new(install), vec![Box::new(mods)], 2, true);
+    assert_eq!(text(&game, "Data/SAME.WAV"), "mod");
+    assert!(game.resolve("Data/DELETE.WAV").is_none());
+    game.set_language(0);
+    assert_eq!(text(&game, "Data/SAME.WAV"), "mod");
+    assert!(game.resolve("Data/DELETE.WAV").is_none());
+}
+
+/// The reference's case (`tools/test-localized-media.mjs`) for `forLanguage` in `tools/megfs.mjs`.
+#[test]
+fn a_speech_archive_the_folder_lists_stays_mounted_in_another_language() {
+    let list = "<Mega_Files><File>Data/Audio/SFX/sfx2d_english.meg</File></Mega_Files>";
+    let mut game = open(speaking().with("GameData/Data/megafiles.xml", list));
+    game.set_language(2);
+    assert!(game.resolve("ONLY_ENG.WAV").is_some());
+}
+
 #[test]
 fn a_tga_opens_as_the_dds_of_its_name_when_only_that_is_there() {
     let install = install().with("GameData/Data/Art/Textures/Rock.dds", "dds").with("GameData/Data/Art/Sky.tga", "tga");
