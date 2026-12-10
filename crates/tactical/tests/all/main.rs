@@ -120,6 +120,44 @@ fn modes_slow_a_hardpoint() {
     assert_eq!(mode_delay(None, &both), 1.0);
 }
 
+/// The cases of the reference's `tools/test-fire-modes.mjs`, its hardpoints from the game written out with only the
+/// tags it reads.
+#[test]
+fn every_mode_on_must_allow_a_weapon_and_each_slows_it_by_its_own() {
+    let database = database(
+        "",
+        "<HardPoint Name=\"Tank_Rockets\"><Fire_When_In_Normal_Attack_Mode>No</Fire_When_In_Normal_Attack_Mode></HardPoint>\
+         <HardPoint Name=\"Bomber_Ion\"><Fire_When_In_Rocket_Attack_Mode>No</Fire_When_In_Rocket_Attack_Mode></HardPoint>\
+         <HardPoint Name=\"Thrawn\"><Power_To_Weapons_Mode_Weapon_Delay_Multiplier>0.5\
+         </Power_To_Weapons_Mode_Weapon_Delay_Multiplier></HardPoint>\
+         <HardPoint Name=\"Interceptor\"><Full_Salvo_Weapon_Delay_Multiplier>0.18</Full_Salvo_Weapon_Delay_Multiplier>\
+         </HardPoint>\
+         <HardPoint Name=\"Turbo\"><Turbo_Mode_Weapon_Delay_Multiplier>2</Turbo_Mode_Weapon_Delay_Multiplier></HardPoint>",
+    );
+    let hardpoint = |name: &str| database.object_type(name).unwrap();
+    let (rockets, ion) = (hardpoint_modes(&hardpoint("Tank_Rockets")), hardpoint_modes(&hardpoint("Bomber_Ion")));
+    assert_eq!([rockets, ion, hardpoint_modes(&hardpoint("Thrawn"))], [4 | 2 | 8 | 16, 1 | 2 | 8 | 16, ALL_MODES]);
+    assert!(!mode_allows(rockets, &[]));
+    assert!(mode_allows(rockets, &[on("ROCKET_ATTACK")]));
+    assert!(!mode_allows(ion, &[on("ROCKET_ATTACK")]));
+    assert!(mode_allows(ion, &[]));
+    assert!(!mode_allows(1 | 4, &[on("POWER_TO_WEAPONS"), on("ROCKET_ATTACK")]));
+    assert!(mode_allows(1 | 2, &[on("POWER_TO_WEAPONS")]), "with rocket attack off, normal attack holds");
+    assert!(!mode_allows(2 | 4, &[on("POWER_TO_WEAPONS")]));
+    let off = |kind| ModeAbility { active: false, kind };
+    assert!(mode_allows(1, &[off("X"), off("Y"), on("TURBO")]), "only the first two abilities are modes");
+
+    let salvo = hardpoint_delays(&hardpoint("Interceptor"));
+    assert_eq!(salvo.as_ref().map(|delays| delays.multipliers().to_vec()), Some(vec![("FULL_SALVO", 0.18)]));
+    let thrawn = hardpoint_delays(&hardpoint("Thrawn")).map(|delays| delays.multipliers().to_vec());
+    assert_eq!(thrawn, Some(vec![("POWER_TO_WEAPONS", 0.5)]));
+    assert_eq!(hardpoint_delays(&hardpoint("Tank_Rockets")), None);
+    assert_eq!([mode_delay(salvo.as_ref(), &[on("FULL_SALVO")]), mode_delay(salvo.as_ref(), &[])], [0.18, 1.0]);
+    let turbo = hardpoint_delays(&hardpoint("Turbo"));
+    assert_eq!(recharge_delay(turbo.as_ref(), &[on("TURBO")]), 1.0, "a multiplier above 1 leaves the recharge");
+    assert_eq!(mode_delay(turbo.as_ref(), &[on("TURBO")]), 2.0);
+}
+
 const SURVIVORS: &str = "<SpaceUnit Name=\"Escape_Pod\"/><SpaceUnit Name=\"Debris\"/>\
     <SpaceUnit Name=\"Frigate\"><Destruction_Survivors>Escape_Pod, 0.25, Missing, 0.25, debris, 0.3</Destruction_Survivors>\
     <Minimum_Destruction_Survivor_Count>1</Minimum_Destruction_Survivor_Count>\
