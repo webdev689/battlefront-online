@@ -9,6 +9,7 @@ description = "The port run on the cases the reference's own code answered, and 
 
 [dependencies]
 game = { path = "../../crates/game" }
+indexmap.workspace = true
 js = { path = "../../crates/js" }
 paths = { path = "../../crates/paths" }
 scripts = { path = "../../crates/scripts" }

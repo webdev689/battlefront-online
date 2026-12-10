@@ -100,8 +100,8 @@ A parallel session ports the script bridge into `crates/scripts` ([[Scripts]]), 
   globals and `require`, runs, calls, threads, held functions and values to and from Lua (`scripts-bridge`). `lua`
   gained a host value its natives reach (`set_host`) and userdata the host makes, kept in saved states.
   Engine objects on those userdata, with the engine's functions (`scripts-engine`): `lua.js` is ported.
-- Next: `globalvalues.js`, which judges values as they cross from Lua; then `scripts.js`'s pieces that stand on what
-  is ported.
+  The campaign's global values (`globalvalues.js`, `scripts-global-values`).
+- Next: `scripts.js`'s pieces that stand on what is ported.
 - `scripts.js` imports the orders, abilities, AI and world, not yet ported: only what stands on what is ported comes
   with it, and the rest is listed here when it does.
 
