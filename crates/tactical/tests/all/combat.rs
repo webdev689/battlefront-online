@@ -60,6 +60,81 @@ fn a_side_adds_to_all_but_speed_recharge_and_building() {
     assert_eq!(mine.sum(Mod::Speed, Some(&side)), 0.0);
 }
 
+/// The cases of the reference's `tools/test-combat-mods.mjs`, each of its `add`s a `set` by a source of its own.
+#[test]
+fn a_source_leaves_only_its_own_category_for_the_next_highest() {
+    let mut mods = CombatMods::new();
+    assert_eq!(mods.factor(Mod::Damage, None), 1.0);
+    mods.set(Mod::Damage, 0.0, 'a', 0.25);
+    mods.set(Mod::Damage, 0.0, 'b', 0.5);
+    mods.set(Mod::Damage, 0.0, 'c', 0.1);
+    assert_eq!(mods.sum(Mod::Damage, None), 0.5);
+    mods.set(Mod::Damage, 3.0, 'd', 0.25);
+    mods.set(Mod::Damage, -1.0, 'e', 0.25);
+    assert_eq!(mods.sum(Mod::Damage, None), 1.0);
+    assert!(mods.remove(Mod::Damage, 0.0, 'b'));
+    assert_eq!(mods.sum(Mod::Damage, None), 0.75);
+    assert!(!mods.remove(Mod::Damage, 3.0, 'b'));
+    assert!(mods.drop('d'));
+    assert!(!mods.drop('d'));
+    assert_eq!(mods.sum(Mod::Damage, None), 0.5);
+    for source in ['a', 'c', 'e'] {
+        mods.drop(source);
+    }
+    assert_eq!((mods.len(), mods.factor(Mod::Damage, None)), (0, 1.0));
+}
+
+#[test]
+fn limits_hold_on_categories_summed_and_the_highest_is_the_least_below_zero() {
+    let mut mods = CombatMods::new();
+    let kinds = [(Mod::Speed, -0.6), (Mod::Defense, 0.5), (Mod::Damage, -0.8), (Mod::Health, -0.8), (Mod::Sight, -0.8)];
+    for (kind, value) in kinds {
+        mods.set(kind, 0.0, 'a', value);
+        mods.set(kind, 1.0, 'b', value);
+    }
+    let sums = [Mod::Speed, Mod::Defense, Mod::Damage, Mod::Health, Mod::Sight].map(|kind| mods.sum(kind, None));
+    assert_eq!(sums, [-0.99, 0.75, -1.0, -0.99, -1.6]);
+    mods.set(Mod::Damage, 0.0, 'x', -0.1);
+    assert_eq!(mods.sum(Mod::Damage, None), -0.9);
+    assert!(mods.set(Mod::Range, 0.0, 'a', 0.25));
+    assert!(!mods.set(Mod::Range, 0.0, 'a', 0.25));
+    assert!(mods.set(Mod::Range, 0.0, 'a', 0.5));
+    assert_eq!(mods.sum(Mod::Range, None), 0.5);
+}
+
+#[test]
+fn a_sides_modifiers_meet_a_units_category_by_category() {
+    let (mut mine, mut sides) = (CombatMods::new(), [CombatMods::new(), CombatMods::new()]);
+    mine.set(Mod::Defense, 0.0, "own", 0.25);
+    sides[0].set(Mod::Defense, 0.0, "player", 0.5);
+    assert_eq!(mine.sum(Mod::Defense, Some(&sides[0])), 0.5);
+    sides[0].set(Mod::Defense, 1.0, "player", 0.1);
+    assert_eq!(mine.sum(Mod::Defense, Some(&sides[0])), 0.6);
+    sides[0].remove(Mod::Defense, 0.0, "player");
+    assert_eq!(mine.sum(Mod::Defense, Some(&sides[0])), 0.35);
+    assert_eq!(mine.sum(Mod::Defense, Some(&sides[1])), 0.25, "on the other side");
+    for kind in [Mod::Speed, Mod::Build, Mod::FireRate] {
+        sides[1].set(kind, 0.0, "player", 0.5);
+    }
+    let sums = [Mod::Speed, Mod::Build, Mod::FireRate].map(|kind| mine.sum(kind, Some(&sides[1])));
+    assert_eq!(sums, [0.0, 0.0, 0.5]);
+}
+
+#[test]
+fn a_bonus_skips_what_the_engine_refuses() {
+    let node = xml::parse(
+        "<Bonus><Stacking_Category>3</Stacking_Category><Health_Bonus_Percentage>0.25</Health_Bonus_Percentage>\
+         <Damage_Bonus_Percentage>-1</Damage_Bonus_Percentage><Defense_Bonus_Percentage>1.5</Defense_Bonus_Percentage>\
+         <Movement_Speed_Bonus_Percentage>0.15</Movement_Speed_Bonus_Percentage>\
+         <Fire_Range_Bonus_Percentage>0.1</Fire_Range_Bonus_Percentage></Bonus><Bonus/>"
+            .as_bytes(),
+    );
+    let bonus = combat_bonus(&node.children[0]);
+    assert_eq!(bonus.key, 3.0);
+    assert_eq!(bonus.mods, [(Mod::Health, 0.25), (Mod::Speed, 0.15), (Mod::Range, 0.1)]);
+    assert_eq!(combat_bonus(&node.children[1]).key, 0.0);
+}
+
 #[test]
 fn a_bonus_is_each_kind_it_raises() {
     let node = xml::parse(

@@ -47,14 +47,14 @@ The reference's development tools and tests. Columns and values: [[Port Map]].
 | `tools/test-bench-process-stats.mjs` | Checks benchmark process figures are summarised as min, average and max and written to the overlay and bug report. | tool | client/src/debug tests | to port |
 | `tools/test-bink.mjs` | Plays real Bink movies: advancing, hologram transparency, native frame rate, pause time and chunk release. | tool | client/src/video tests | to port |
 | `tools/test-black-market.mjs` | Checks black market purchases switch unit abilities on in battles, and the prices at each item level. | tool | crates/galaxy tests | to port |
-| `tools/test-bonus-groups.mjs` | Checks combat bonus groups in a space battle: allies share one bonus per category, taken back with its sources. | tool | crates/tactical tests | ported |
-| `tools/test-bounty.mjs` | Checks bounty values per type, overrides, category defaults and the bounty book paying allies. | tool | crates/tactical tests | to port |
+| `tools/test-bonus-groups.mjs` | Checks combat bonus groups in a space battle: allies share one bonus per category, taken back with its sources. | tool | crates/space tests (`tests/all/bonuses.rs`) | ported |
+| `tools/test-bounty.mjs` | Checks bounty values per type, overrides, category defaults and the bounty book paying allies. | tool | crates/tactical tests | ported |
 | `tools/test-buildable-unit-tech.mjs` | Checks unlocking the last slicer-locked type at a level raises the Rebel tech level and tells the story. | tool | crates/galaxy tests | to port |
 | `tools/test-campaign-menu.mjs` | Checks the campaign menu rows from campaign set data, their variants, dialog choice and Escape handling. | tool | client/src/interface tests | to port |
 | `tools/test-campaign-settings.mjs` | Checks campaign setup values: engine defaults, starting credit slider stops and credits given to each player. | tool | crates/galaxy tests | to port |
 | `tools/test-cinematictransport.mjs` | Checks land cinematic transports: landing and takeoff timing from animations, pause, held frames, water height. | tool | crates/land tests | to port |
 | `tools/test-combat-bonus.mjs` | Checks hero combat bonuses in space and on land: which units get them, stacking, and keeping them through saves. | tool | crates/tactical tests | to port |
-| `tools/test-combat-mods.mjs` | Checks combat modifier stacking: largest per key, keys add, removal falls back, speed and defence caps. | tool | crates/tactical tests | to port |
+| `tools/test-combat-mods.mjs` | Checks combat modifier stacking: largest per key, keys add, removal falls back, speed and defence caps. | tool | crates/tactical tests | ported |
 | `tools/test-combat-recharge.mjs` | Checks ability recharge bonuses shorten land and space ability countdowns per stacking category. | tool | crates/tactical tests | to port |
 | `tools/test-component-text.mjs` | Checks command bar component text: native glyph fit, outlines, alignment, bold atlases, caching and pixel snapping. | tool | client/src/interface tests | to port |
 | `tools/test-controls-tilt-heroes.mjs` | Checks ship banking limits and roll rate, double-click rush moves, and hero icon encyclopedia hovers. | tool | crates/space tests (banking, double-click rush); client/src/interface tests (hero hovers) | to port |
@@ -64,7 +64,7 @@ The reference's development tools and tests. Columns and values: [[Port Map]].
 | `tools/test-dialog-layout.mjs` | Checks dialog layout against native metrics: sprite insets, button heights, frames, radio buttons, tabs, encyclopedia. | tool | client/src/interface tests | to port |
 | `tools/test-economy.mjs` | Checks the galactic economy: price reductions, stacking categories, one payday per call, production waits and cancels. | tool | crates/galaxy tests | to port |
 | `tools/test-engine-hash.mjs` | Checks the engine's CRC hash table growth and bucket order that story plots are walked in. | tool | crates/scripts tests | to port |
-| `tools/test-fire-modes.mjs` | Checks hardpoint fire mode flags: which weapons fire in normal and rocket attack modes, and their delays. | tool | crates/tactical tests | to port |
+| `tools/test-fire-modes.mjs` | Checks hardpoint fire mode flags: which weapons fire in normal and rocket attack modes, and their delays. | tool | crates/tactical tests | ported |
 | `tools/test-fleet-ids.mjs` | Checks galaxy orders name fleets and units by stable ids and are dropped when their target is gone. | tool | crates/galaxy tests | to port |
 | `tools/test-fleet-layout.mjs` | Checks how a campaign fleet is arranged at battle start: capital rows, screen arcs and lead ships. | tool | crates/space tests | to port |
 | `tools/test-fleet-pathfinder.mjs` | Checks fleet pathfinder slots: one per fleet, AI picks preferred types, drawing and dragging in the slot. | tool | crates/galaxy tests; client/src/interface tests (pathfinder slot) | to port |
@@ -177,7 +177,7 @@ The reference's development tools and tests. Columns and values: [[Port Map]].
 | `tools/test-planet-portraits.mjs` | Checks planet portrait captures: effect parsing, techniques, lighting bindings and native projection coverage. | tool | client/src/render tests | to port |
 | `tools/test-population-cap.mjs` | Checks the galactic population cap counts the player's own planets and, in multiplayer, its allies'. | tool | crates/galaxy tests | to port |
 | `tools/test-production-limits.mjs` | Checks production limit counts include the company itself and only the player's own units. | tool | crates/galaxy tests | to port |
-| `tools/test-projectile-mods.mjs` | Checks projectile combat effects: read from projectiles, category masks, refreshed by hits, ended after duration. | tool | crates/tactical tests | to port |
+| `tools/test-projectile-mods.mjs` | Checks projectile combat effects: read from projectiles, category masks, refreshed by hits, ended after duration. | tool | crates/tactical tests | ported |
 | `tools/test-queue-cancel.mjs` | Checks the browser menu guard on game screens and build queue cancels with refunds in battle and galaxy. | tool | client/src/interface tests (menu guard); crates/space and crates/galaxy tests (cancel refunds) | to port |
 | `tools/test-raid.mjs` | Checks raid force limits: company counts, free heroes, hero-only fleets and the faction restriction. | tool | crates/galaxy tests | to port |
 | `tools/test-random-story.mjs` | Checks generated random story plots: triggers, completion events, rewards, targets and chapter scripts. | tool | crates/scripts tests | to port |
@@ -234,7 +234,7 @@ The reference's development tools and tests. Columns and values: [[Port Map]].
 | `tools/test-tactical-crawl.mjs` | Checks the opening text crawl: definition, camera, opacity and text pixels on its model. | tool | client/src/render tests | to port |
 | `tools/test-tactical-hints.mjs` | Checks hinted map objects for scripts: team types, case-insensitive hint names, no invented positions. | tool | crates/scripts tests | to port |
 | `tools/test-tactical-movies.mjs` | Checks tactical movie definitions, handles, pause independence and crawl rendering for authored text. | tool | client/src/video tests | to port |
-| `tools/test-tactical-rules.mjs` | Checks build costs by battle kind: multiplayer costs in skirmish, campaign costs in campaign battles. | tool | crates/tactical tests | to port |
+| `tools/test-tactical-rules.mjs` | Checks build costs by battle kind: multiplayer costs in skirmish, campaign costs in campaign battles. | tool | crates/tactical tests | ported |
 | `tools/test-tactical-story.mjs` | Checks tactical story hosting: pending Lua per plot, flags while paused, superweapon bridge, separate environments. | tool | crates/scripts tests | to port |
 | `tools/test-tactical-superweapon.mjs` | Checks tactical superweapons: ownership checks, victory blockers, retreat announcements and the firing camera. | tool | crates/tactical tests; client/src/camera tests (superweapon shot) | to port |
 | `tools/test-tech-research.mjs` | Checks tech research items: paid up front, raise the level, capped, not offered again. | tool | crates/galaxy tests | to port |
@@ -243,7 +243,7 @@ The reference's development tools and tests. Columns and values: [[Port Map]].
 | `tools/test-tooltip-gate.mjs` | Checks tooltip delays: shown after the rest delay, rebuilt only when their content changes. | tool | client/src/interface tests | to port |
 | `tools/test-ui-meshes.mjs` | Checks interface mesh hierarchies and bone transforms of galactic interface models, mods included. | tool | client/src/interface tests | to port |
 | `tools/test-wav-adpcm.mjs` | Checks MS ADPCM wave files convert to PCM with the right predictors and deltas. | tool | client/src/audio tests | to port |
-| `tools/test-weapon-scatter.mjs` | Checks weapon scatter: projectile counts, inaccuracy by hardpoint and target category, doubled in space. | tool | crates/tactical tests | ported |
+| `tools/test-weapon-scatter.mjs` | Checks weapon scatter: projectile counts, inaccuracy by hardpoint and target category, doubled in space. | tool | crates/space tests (`tests/all/firing.rs`) | ported |
 | `tools/test-weather-lightning.mjs` | Checks weather lightning flash timing and frames. | tool | client/src/render tests | to port |
 | `tools/test-wind-disturbance.mjs` | Checks particle wind from moving units: wake weight, the front sector and the radius. | tool | client/src/render tests | to port |
 | `tools/test-xml-nested-list.mjs` | Checks a value list nested inside a second copy of its own tag is still read. | tool | crates/xml tests | ported |
