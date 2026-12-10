@@ -119,7 +119,11 @@ fn plan(check: &mut Check<'_>, squad: &Squad, reference: &Value) {
     let home_is_order = plan.home_of == Some(squad.order.id);
     check.flags("squad home is order", &[home_is_order], &Value::from(vec![reference["homeIsOrder"].clone()]));
     match plan.aim {
-        Some(aim) => check.numbers("squad aim", &aim, &reference["aim"]),
+        Some(aim) => {
+            if has(check, "squad aim", &reference["aim"]) {
+                check.numbers("squad aim", &aim, &reference["aim"]);
+            }
+        }
         None => check.text("squad aim", "null", &reference["aim"]),
     }
     let aimed = plan.aim_hp.map(|(unit, which)| format!("[{unit},{which}]"));
@@ -128,24 +132,26 @@ fn plan(check: &mut Check<'_>, squad: &Squad, reference: &Value) {
     check.text("squad pick", &optional(picked), &reference["pick"]);
     point(check, "squad goal", plan.goal_point(), &reference["goal"]);
     match plan.about {
-        Some(about) => {
+        Some(about) if has(check, "squad about", &reference["about"]) => {
             point(check, "squad about", Some(about.at), &reference["about"]["at"]);
             check.flags("squad about cell", &[about.cell], &Value::from(vec![reference["about"]["cell"].clone()]));
         }
+        Some(_) => {}
         None => check.text("squad about", "null", &reference["about"]),
     }
     point(check, "squad idle from", plan.idle_from, &reference["idleFrom"]);
     match plan.chase {
-        Some(chase) => {
+        Some(chase) if has(check, "squad chase", &reference["chase"]) => {
             let given = &reference["chase"];
             check.number("squad chase of", f64::from(chase.of), &given["of"]);
             point(check, "squad chase at", Some(chase.at), &given["at"]);
             check.number("squad chase looks at", chase.look_at, &given["lookAt"]);
         }
+        Some(_) => {}
         None => check.text("squad chase", "null", &reference["chase"]),
     }
     match plan.route {
-        Some(route) => {
+        Some(route) if has(check, "squad route", &reference["route"]) => {
             let given = &reference["route"];
             check.numbers(
                 "squad route",
@@ -165,6 +171,7 @@ fn plan(check: &mut Check<'_>, squad: &Squad, reference: &Value) {
             let flags = Value::from(vec![given["done"].clone(), given["isOrder"].clone(), given["isChase"].clone()]);
             check.flags("squad route flags", &[route.done, is_order, is_chase], &flags);
         }
+        Some(_) => {}
         None => check.text("squad route", "null", &reference["route"]),
     }
     let guard = &reference["guard"];
@@ -172,7 +179,11 @@ fn plan(check: &mut Check<'_>, squad: &Squad, reference: &Value) {
     point(check, "squad guard at", plan.guard.0, &guard[1]);
     check.text("squad guard of", &optional(plan.guard.1), &guard[2]);
     match plan.resume.filter(|_| squad.order.auto) {
-        Some(resume) => order(check, "squad resume", &resume, &reference["resume"]),
+        Some(resume) => {
+            if has(check, "squad resume", &reference["resume"]) {
+                order(check, "squad resume", &resume, &reference["resume"]);
+            }
+        }
         None => check.text("squad resume", "null", &reference["resume"]),
     }
 }
@@ -180,9 +191,21 @@ fn plan(check: &mut Check<'_>, squad: &Squad, reference: &Value) {
 /// A point, or none, against the reference's.
 fn point(check: &mut Check<'_>, what: &str, port: Option<[f64; 2]>, reference: &Value) {
     match port {
-        Some(point) => check.numbers(what, &point, reference),
+        Some(point) => {
+            if has(check, what, reference) {
+                check.numbers(what, &point, reference);
+            }
+        }
         None => check.text(what, "null", reference),
     }
+}
+
+/// Whether the reference has a value where the port has one: a difference counted where it has none.
+fn has(check: &mut Check<'_>, what: &str, reference: &Value) -> bool {
+    if reference.is_null() {
+        check.text(what, "a value", reference);
+    }
+    !reference.is_null()
 }
 
 /// A unit's place in its squadron, what launched it and what it keeps, against the reference's.
