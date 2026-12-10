@@ -1,0 +1,101 @@
+//! The battles found: each pair of enemies at a planet fought once, whichever side finds it; records found by ids;
+//! and a battle engaged with records keeps them.
+
+use std::collections::BTreeMap;
+
+use galaxy::{
+    BattleTurn, Battles, Engagement, Fleet, GalacticUnit, Galaxy, Planet, TurnState, UnitPlace, land_records,
+};
+use xml::Database;
+
+const FILES: [(&str, &str); 4] = [
+    ("Data/XML/GameObjectFiles.xml", "<Files><File>Units.xml</File></Files>"),
+    ("Data/XML/GameConstants.xml", "<GameConstants/>"),
+    (
+        "Data/XML/Factions.xml",
+        "<Factions><Faction Name=\"Empire\"><Enemies>Rebel, Hutts</Enemies></Faction><Faction Name=\"Rebel\"><Enemies>Empire, Hutts</Enemies></Faction><Faction Name=\"Hutts\"><Enemies>Empire, Rebel</Enemies></Faction></Factions>",
+    ),
+    ("Data/XML/Units.xml", "<Units><SpaceUnit Name=\"Cruiser\"/><Planet Name=\"Moon\"/></Units>"),
+];
+
+#[derive(Default)]
+struct Turn {
+    calls: Vec<String>,
+}
+
+impl BattleTurn for Turn {
+    fn is_human(&self, _: Option<&str>) -> bool {
+        false
+    }
+
+    fn begin(&mut self, _: &mut Galaxy, engagement: Engagement) -> bool {
+        self.calls.push(format!("begin {} {:?} {:?}", engagement.planet, engagement.records, engagement.invasion_ids));
+        true
+    }
+
+    fn space(&mut self, _: &mut Galaxy, planet: usize, attacker: Option<&str>, defender: Option<&str>) {
+        self.calls.push(format!("space {planet} {} {}", attacker.unwrap_or_default(), defender.unwrap_or_default()));
+    }
+}
+
+fn setting() -> (Database, Galaxy) {
+    let files: BTreeMap<&str, &str> = FILES.into_iter().collect();
+    let database = Database::load(&|path| files.get(path).map(|text| text.as_bytes().to_vec())).unwrap();
+    let kind = |name: &str| database.object_type(name).unwrap().place();
+    let planet = |index: usize| Planet {
+        index,
+        kind: kind("Moon"),
+        #[expect(clippy::cast_precision_loss, reason = "a planet's place")]
+        pos: [index as f64 * 20.0, 0.0, 0.0],
+        owner: Some("Empire".to_owned()),
+        ..Planet::default()
+    };
+    let fleet = |owner: &str| Fleet {
+        owner: Some(owner.to_owned()),
+        planet: 0,
+        units: vec![GalacticUnit { kind: kind("Cruiser"), ..GalacticUnit::default() }],
+        dest: -1,
+        ..Fleet::default()
+    };
+    let fleets = vec![fleet("Empire"), fleet("Rebel"), fleet("Hutts")];
+    let galaxy =
+        Galaxy { planets: vec![planet(0), planet(1)], links: vec![Vec::new(); 2], fleets, ..Galaxy::default() };
+    (database, galaxy)
+}
+
+#[test]
+fn each_pair_fights_once_whichever_side_finds_it() {
+    let (database, mut galaxy) = setting();
+    let mut battles = Battles::new(&galaxy);
+    let mut turn = Turn::default();
+    battles.update(&mut galaxy, &database, (&mut turn, TurnState { pending: true, ..TurnState::default() }));
+    assert_eq!(turn.calls, ["space 0 Empire Rebel", "space 0 Hutts Empire"]);
+    assert!(battles.dirty.is_empty());
+}
+
+#[test]
+fn records_are_found_by_whole_places_and_kept_when_given() {
+    let (database, mut galaxy) = setting();
+    let ids: Vec<String> = ["0.5:0", "1:0", "2:0.0", "-0:0"].map(str::to_owned).to_vec();
+    let found = land_records(&galaxy, &ids);
+    let fleets: Vec<usize> = found
+        .iter()
+        .map(|place| match place {
+            UnitPlace::Fleet { fleet, .. } => *fleet,
+            _ => usize::MAX,
+        })
+        .collect();
+    assert_eq!(fleets, [1, 2, 0]);
+    let mut turn = Turn::default();
+    let engagement = Engagement {
+        planet: 1,
+        attacker: Some("Empire".to_owned()),
+        defender: Some("Rebel".to_owned()),
+        records: Some(vec![UnitPlace::Fleet { fleet: 2, unit: 0 }]),
+        invasion_ids: Some(vec!["0:0".to_owned()]),
+        ..Engagement::default()
+    };
+    let state = TurnState { pending: true, ..TurnState::default() };
+    assert!(Battles::engage(&mut galaxy, &database, (&mut turn, state), engagement));
+    assert_eq!(turn.calls, ["begin 1 Some([Fleet { fleet: 2, unit: 0 }]) Some([\"0:0\"])"]);
+}

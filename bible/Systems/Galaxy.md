@@ -428,6 +428,24 @@ The rest of `galacticfog.js`. Factions are compared in capitals, untrimmed.
   `reachable_fleet_planets`): units move between the owner's fleets at a planet, into a slot's fleet or a new one;
   the AI's pathfinder is the first of Preferred_Pathfinder_Types, not a hero before a hero.
 
+## Battles found
+
+`galacticbattles.js`'s bookkeeping (`Battles`): fighting a battle is the turn's (`BattleTurn`).
+
+- **Arrivals** (`arrive`): a fleet with units arriving at a planet marks it to be looked at, its owner among those
+  that arrived there, in order. Every planet is looked at first.
+- **The step** (`update`), unless paused or a battle is under way: a battle a load waited on begins again; raids end
+  unless the turn is busy; each planet marked is looked at, its arrivals' fleets first: the first fleet in orbit, not
+  raiding or hidden, that meets an enemy (`conflict_at`) fights the faction it would (`defender_of`: the first fleet
+  of another faction, its enemy, with a unit alive, not hidden or raiding; else an enemy's station of a level above
+  0), each pair once. A pair with a human waits for the player (`engage`, unless the turn is busy or no battle may
+  wait), and if none waits the planet is looked at again, its first arrival kept; any other pair is fought at once.
+- **Landings** (`land_records`, `land_forces`): a battle by ids finds its companies; a landing sends those that lead,
+  then the rest the attacker could invade with.
+- **Retreat** (`retreat`): a faction's fleets in orbit go straight to where it would retreat.
+- **Saved** (`snapshot`, `restore`): who arrived where, and the battle a player was asked about, its attacker first
+  among those that arrived in space.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -476,13 +494,16 @@ its place among the trade routes.
 - A unit chosen from a garrison or fleet is named by its place there, as the reference names it by the record.
 - A siphon cleared has no owner, where the reference's is -1; no faction is either.
 - Dragging units in the overview (`dropOverviewUnits`, `pathfinderCell`) and the raid slot's label are the client's.
+- The battles' calls into the game (`isHuman`, `pendingBattle.begin`, and fighting at once, which auto-resolves) are
+  the turn's (`BattleTurn`); the battle waiting for a player is saved by the turn, which hands it to `restore`.
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
 
 ## What waits on others
 
-- **Battles:** auto-resolve needs `galacticforces.js`'s `strategicPower` (mapped to `ai`); a battle fought is a room
+- **Battles:** auto-resolve (`galacticautoresolve.js`, and with it `galacticbattles.js`'s `space`, `invade`,
+  `roster`, `overrun`, `resolveFor` and `testSpace`) needs `galacticforces.js`'s `strategicPower` (mapped to `ai`); a battle fought is a room
   of its own ([[Architecture]], Rooms), so `startBattle`, `battleSetup` and `applyResult` wait on the battle rooms,
   and linked missions (`linktactical.js`, `linkedmission.js`, `tacticalcampaign.js`) with them.
 - **The AI:** `galacticai.js`, `airoute.js` and `galacticforces.js` are `ai`'s rows; the galaxy steps it once ported.
@@ -665,3 +686,19 @@ survivors from an unowned planet, are caught by the crate's tests; seven cannot 
 jumps, which are at no planet; an empty fleet, which the galaxy never keeps; an order to the planet a fleet is at,
 which does nothing; the dead mark on units the planet drops; and moving a fleet's units into itself, which keeps
 their order. The catches before the last widening were on the cases as they then were.
+
+`galaxy-battles` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticbattles.js`
+(`GalacticBattles` on a stand-in game whose fight at once is the defender's retreat and whose battles waiting for a
+player begin or not as each case says; relations and switches cleared for each case): factions enemies and allies of
+each other in any case, cloaked ships, transports and companies; galaxies of planets with stations of levels 0 to 2
+and not a number, fleets in orbit and in jumps, raiding or not, alive or dead; humans; then up to 10 steps of fleets
+arriving, the battles stepped paused, under way, busy or not with battles that may wait or not, battles engaged by
+ids and by records, records found by ids written every way, retreats, hostility asked and states saved and taken up;
+with the battles begun and fought, and the planets to look at, arrivals, the battle waiting and the fleets after each.
+451,328 checks, no difference.
+
+Fifty-four faults put in on purpose: forty-three caught by the comparison, forty-one by seed 1's quick run; three
+more, ids not whole, a battle engaged with both records and ids, and a pair found from its other side, are caught by
+the crate's tests; eight cannot change a result: three for fleets in jumps, which are at no planet; two for a faction
+fighting itself, which is never its own enemy; a station's level not a number, never above 0; and two for hidden
+fleets, which meet no enemy anyway.

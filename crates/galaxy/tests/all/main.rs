@@ -3,6 +3,7 @@
 
 #![cfg(test)]
 
+mod battles;
 mod economy;
 mod fleets;
 mod fog;
