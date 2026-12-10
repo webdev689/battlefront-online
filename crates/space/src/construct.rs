@@ -55,8 +55,10 @@ impl World {
         let name = format!("{player}:{}", text_or(&object, "Tactical_Production_Queue", "Tactical_Units"));
         let mods = if unit.combat_mods.is_empty() { 1.0 } else { unit.combat_mods.factor(Mod::Build, None) };
         let seconds = build_time(&object) * adjust * mods;
-        unit.building.queues.entry(name).or_default().push(Queued { kind, total: seconds, left: seconds, player });
         let id = unit.id;
+        let holder = self.queue_holder(builder);
+        let queued = Queued { kind, total: seconds, left: seconds, player };
+        self.units[holder].building.queues.entry(name).or_default().push(queued);
         self.hold_queues(id);
         None
     }
@@ -112,7 +114,8 @@ impl World {
     /// Takes something out of a builder's queue by its place in it (`cancelBuild`): its player is paid back what it
     /// costs and counts it bought once less.
     pub fn cancel_build(&mut self, database: &Database, builder: usize, queue: &str, index: usize) {
-        let queue = self.units[builder].building.queues.get_mut(queue);
+        let holder = self.queue_holder(builder);
+        let queue = self.units[holder].building.queues.get_mut(queue);
         let Some(queue) = queue.filter(|queue| index < queue.len()) else { return };
         let item = queue.remove(index);
         let rules = self.rules;

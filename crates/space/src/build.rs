@@ -137,6 +137,16 @@ impl World {
         self.queue_holders.insert(id);
     }
 
+    /// The place of the unit whose queues are a builder's (`buildQueues`): its own, or, for a station an upgrade
+    /// replaced, those of the one raised in its place, to which the reference hands the very queues, so that what is
+    /// built, asked or cancelled through the old station reaches them.
+    pub(crate) fn queue_holder(&self, mut place: usize) -> usize {
+        while let Some(next) = self.units[place].building.replaced_by.and_then(|id| self.place_of(id)) {
+            place = next;
+        }
+        place
+    }
+
     /// The places of the live units kept as holding build queues that hold any (`withQueues`); the dead and gone are
     /// let go as they are passed.
     pub(crate) fn with_queues(&mut self) -> Vec<usize> {
@@ -178,7 +188,8 @@ impl World {
     #[must_use]
     pub fn queues_of(&self, builder: usize, player: i32) -> Vec<(&str, &[Queued])> {
         let prefix = format!("{player}:");
-        let queues = self.units[builder].building.queues.iter().filter(|(name, _)| name.starts_with(&prefix));
+        let queues = self.units[self.queue_holder(builder)].building.queues.iter();
+        let queues = queues.filter(|(name, _)| name.starts_with(&prefix));
         queues.map(|(name, queue)| (name.as_str(), queue.as_slice())).collect()
     }
 
@@ -266,7 +277,8 @@ impl World {
         if owner.human && !unit.is_pad {
             let name = format!("{player}:{}", text_or(&object, "Tactical_Production_Queue", "Tactical_Units"));
             let most = number_or(&database.constants(), "Max_Build_Queue", 5.0);
-            if unit.building.queues.get(&name).is_some_and(|queue| queue.len() as f64 >= most) {
+            let queues = &self.units[self.queue_holder(builder)].building.queues;
+            if queues.get(&name).is_some_and(|queue| queue.len() as f64 >= most) {
                 return Some(Unbuildable::QueueFull);
             }
         }
