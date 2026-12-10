@@ -3,6 +3,7 @@
 pub mod economy;
 pub mod fleets;
 pub mod fog;
+pub mod invasion;
 pub mod leaves;
 pub mod politics;
 pub mod production;

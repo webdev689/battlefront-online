@@ -31,6 +31,7 @@ dependencies = [
  "game",
  "indexmap",
  "js",
+ "tactical",
  "xml",
 ]
 

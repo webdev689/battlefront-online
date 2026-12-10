@@ -4,11 +4,16 @@
 //! ([`prerequisite`], [`queue_unit`], [`step_production`]); bribes, routes and fleets ([`order_move`], [`step_fleets`]);
 //! and the fog ([`step_visibility`], [`unit_visible`]).
 
+mod bounty;
 mod bribe;
+mod corruption;
 mod economy;
+mod fleet_management;
 mod fleets;
 mod fog;
 mod forces;
+mod invasion;
+mod invasion_result;
 mod movement;
 mod overrides;
 mod owner;
@@ -17,6 +22,7 @@ mod politics;
 mod prerequisites;
 mod production;
 mod queue;
+mod raid;
 mod record;
 mod relation;
 mod speed;
@@ -25,13 +31,18 @@ mod stats;
 mod stealth;
 mod tech;
 
+pub use bounty::galactic_bounty;
 pub use bribe::{
     BribeRun, FLEET_PRESENCE, allied, bribe_run, can_bribe, controller_of, credits_of, hostile_presence, hud_quote,
     human_penalty, human_reach, order_cost, pass_by_bribe, pay_bribes, retreat_destination,
 };
+pub use corruption::{clear_siphon, owner_changed, start_corruption, start_removal};
 pub use economy::{
     Payment, Term, adjust_credits, credit_cap, cycle_number, fiscal_cycle_seconds, income_breakdown, net_income,
     orbit_fleets, planet_breakdown, planet_income, player_income, step_income,
+};
+pub use fleet_management::{
+    ai_pathfinder, mark_pathfinder, orbital_fleet, pathfinder_auto, reachable_fleet_planets, transfer_fleet_units,
 };
 pub use fleets::{
     AiRoutes, CanEnter, LOGIC_FPS, PathRules, Penalty, arrival_slot, base_speed, blocks, bribe_quote, find_path,
@@ -45,6 +56,12 @@ pub use forces::{
     ForceKind, OrbitEntry, force_kind, is_human_faction, name_galactic_units, place_starting_force,
     replace_first_fleet, stamp_ids,
 };
+pub use invasion::{
+    Embark, Invaded, InvadingForce, InvasionResult, StructureLeft, can_land, carried_company, company_space_form,
+    company_transport, embark_ground, invasion_forces, land_friendly, raise_ground, space_battle_type,
+    tactical_transport_type,
+};
+pub use invasion_result::apply_invasion_result;
 pub use movement::{MoveHooks, MoveOrder, Moved, Stepped, order_move, retreat_fleet, step_fleets};
 pub use overrides::{ability_enabled, set_ability_override, yes_unless_no};
 pub use owner::{change_galactic_owner, fleet_of, ship_owner};
@@ -68,9 +85,11 @@ pub use production::{
     production_kind, production_snapshot, production_time, strategic_item, strategic_production_kind,
 };
 pub use queue::{Built, Completed, ProductionAi, cancel_production, queue_ai_production, queue_unit, step_production};
+pub use raid::{is_raid_force, raid_capable};
 pub use record::{
-    BaseLevels, Fiscal, Fleet, GalacticUnit, Galaxy, Gambling, Intel, Leg, Link, Planet, Player, PoliticalEffect,
-    Production, ProductionItem, Route, UnitPlace, Visibility, VisibilityModifier, given, key, text_or,
+    BaseLevels, CorruptionWork, Fiscal, Fleet, GalacticUnit, Galaxy, Gambling, Intel, Leg, Link, Planet, Player,
+    PoliticalEffect, Production, ProductionItem, Route, TacticalStructure, UnitPlace, Visibility, VisibilityModifier,
+    given, key, text_or,
 };
 pub use relation::{ALLIED, ENEMIES, NEUTRAL, conflict_at, diplomacy, enemy, hidden, relation, set_relation};
 pub use speed::{STRATEGIC_DEFAULT, STRATEGIC_FRAMES, strategic_index_of, strategic_multiplier};

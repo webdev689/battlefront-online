@@ -208,7 +208,14 @@ pub struct Planet {
     /// What it is building, space and ground.
     pub production: Production,
     /// Structures a land battle left on it.
-    pub tactical_structures: Vec<GalacticUnit>,
+    pub tactical_structures: Vec<TacticalStructure>,
+    /// Whether a story lets others invade it (`invasionEnabled`); none where none has said.
+    pub invasion_enabled: Option<bool>,
+    /// The corruption under way, what it will set, and when it began and ends (`corruption*`).
+    pub corruption_work: Option<CorruptionWork>,
+    pub corruption_pending: Option<i32>,
+    pub corruption_start: f64,
+    pub corruption_end: f64,
     /// Its owner's ground and space levels when production last stepped, to drop what a fall in them bars.
     pub production_levels: Option<BaseLevels>,
     /// Who holds its ground base, where a land battle set it (`groundBaseOwner`).
@@ -278,6 +285,24 @@ pub struct GalacticUnit {
     pub unit_name: Option<Option<String>>,
     /// What its hyperspace speed is scaled by, where something slows it (`speedScale`).
     pub speed_scale: Option<f64>,
+    /// Whether it leads its fleet through hyperspace lanes (`pathfinder`), or raids a planet (`raiding`).
+    pub pathfinder: bool,
+    pub raiding: bool,
+}
+
+/// A structure a land battle left on a planet: its type's place, owner and place on the map.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct TacticalStructure {
+    pub kind: usize,
+    pub owner: Option<String>,
+    pub position: Vec<f64>,
+}
+
+/// What corruption is under way at a planet (`corruptionKind`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CorruptionWork {
+    Corrupt,
+    Remove,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -358,6 +383,8 @@ pub struct Player {
     pub built_counts: IndexMap<String, f64>,
     /// The black market's items it holds.
     pub black_market: Vec<String>,
+    /// The bounty it was paid for kills in the galaxy.
+    pub bounty: f64,
     /// What its bribes cost it, where a campaign sets it (`bribeMultiplier`).
     pub bribe_multiplier: Option<f64>,
     /// The corruption missions of each kind it has run.
