@@ -18,6 +18,11 @@ How the port reads the game's data files: `crates/xml`.
 Values are read as JavaScript reads them ([[Reading as the Reference Does]]). A differential run against the
 reference's own `parseXML`, 20,000 random inputs a run, found no difference.
 
+A tree is dropped, and walked for the files a list names and the priority sets a file holds, with a stack of its own,
+in the reference's order: a file nested deeper than a thread's stack goes reads the same natively and as WebAssembly.
+The reference's walks (`loadFileList`, `loadPrioritySets`) call themselves for each level and fail on such a file
+(Claude's call, for the owner to change).
+
 ## The database
 
 `Database::load` reads, through a function that gives a file's bytes by its game path:

@@ -1,4 +1,4 @@
-use crate::{Node, parse};
+use crate::{Node, PrioritySets, file_list, parse};
 
 fn root(source: &[u8]) -> Node {
     parse(source)
@@ -84,8 +84,25 @@ fn a_tag_whose_name_holds_a_quote_is_read_with_a_shorter_name_when_only_that_clo
 
 #[test]
 fn reads_windows_1252_text_and_its_no_break_space() {
-    let tree = root(b"<a>\xa0Mon Mothma\x92s\xa0</a>");
+    let mut tree = root(b"<a>\xa0Mon Mothma\x92s\xa0</a>");
     assert_eq!(tree.child("a").map(|node| node.text.as_str()), Some("\u{a0}Mon Mothma\u{2019}s\u{a0}"));
-    let wrapper = Node { children: tree.children, ..Node::default() };
+    let mut wrapper = Node::default();
+    wrapper.children = core::mem::take(&mut tree.children);
     assert_eq!(wrapper.val("A"), Some("Mon Mothma\u{2019}s"));
+}
+
+/// 200,000 elements open one in another, then what is given: deeper than a thread's stack goes a level at a time.
+fn deep(inner: &str) -> Vec<u8> {
+    format!("{}{inner}", "<a>".repeat(200_000)).into_bytes()
+}
+
+#[test]
+fn a_file_nested_deeper_than_the_stack_goes_is_read_walked_and_dropped() {
+    let read = |path: &str| match path.rsplit('/').next() {
+        Some("Lists.xml" | "TargetingPrioritySetFiles.xml") => Some(deep("<File>Deep.xml</File>")),
+        Some("Deep.xml") => Some(deep(r#"<Priority_Set Name="Deep"></Priority_Set>"#)),
+        _ => None,
+    };
+    assert_eq!(file_list(&read, "Lists.xml"), ["Deep.xml"]);
+    assert!(PrioritySets::load(&read).named("deep").is_some());
 }

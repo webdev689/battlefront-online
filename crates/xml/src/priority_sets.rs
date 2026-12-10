@@ -50,25 +50,28 @@ impl PrioritySets {
     }
 }
 
+/// Each element of a tree, the reference's walk in its order: each before its children, with a stack of its own, as
+/// a file can nest deeper than the stack goes.
+fn each(root: &Node) -> impl Iterator<Item = &Node> {
+    let mut pending = vec![root];
+    core::iter::from_fn(move || {
+        let node = pending.pop()?;
+        pending.extend(node.children.iter().rev());
+        Some(node)
+    })
+}
+
 /// Each `File` element's text, at any depth, inside other `File` elements too.
 fn list_files(node: &Node, files: &mut Vec<String>) {
-    if node.tag.to_lowercase() == "file" {
-        files.push(trim(&node.text).to_owned());
-    }
-    for child in &node.children {
-        list_files(child, files);
-    }
+    files.extend(each(node).filter(|node| node.tag.to_lowercase() == "file").map(|node| trim(&node.text).to_owned()));
 }
 
 /// Each `Priority_Set` element with a `Name`, at any depth, inside other sets too.
 fn gather(node: &Node, sets: &mut BTreeMap<String, PrioritySet>) {
-    if node.tag.to_lowercase() == "priority_set"
-        && let Some(name) = node.attr("Name").filter(|name| !name.is_empty())
-    {
-        sets.insert(name.to_uppercase(), read_set(node));
-    }
-    for child in &node.children {
-        gather(child, sets);
+    for node in each(node).filter(|node| node.tag.to_lowercase() == "priority_set") {
+        if let Some(name) = node.attr("Name").filter(|name| !name.is_empty()) {
+            sets.insert(name.to_uppercase(), read_set(node));
+        }
     }
 }
 
