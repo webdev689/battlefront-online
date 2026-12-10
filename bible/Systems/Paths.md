@@ -264,7 +264,7 @@ Claude's calls, for the owner to change:
 - Only the battle thread's lockstep mode is ported: the route threads, their batching, the WebAssembly search and
   searches budgeted by time are not needed in a room.
 - `paths` reads the game's data through `xml`'s object database, as `tactical` does. What sizes a ship besides its
-  type comes as a `Body`, as the world that holds ships is not yet ported; its scale and radius are none where 0 or
+  type comes as a `Body`, which the space world builds; its scale and radius are none where 0 or
   not a number, as the reference's `||` reads them.
 
 ## Checked

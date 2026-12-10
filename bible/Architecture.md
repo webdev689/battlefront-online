@@ -16,7 +16,8 @@ Where each part of the port lives; the [[Port Map]] sends every file of the refe
 - **Scripts**: `lua` a Lua 5.0 machine in pure Rust; `scripts` the game's script API that Lua calls.
 - **Rules**: `game` what every rules crate stands on (each room's seeded random stream, game time in ticks, the rule
   mode, the names dealt to units); `paths` path search and routes; `tactical` what both battle kinds share (objects,
-  health, shields, armour and damage, weapons and projectiles, fog of war, abilities' common parts, victory); `space`;
+  health, shields, armour and damage, weapons and projectiles, abilities' common parts, victory); `space`, its own sight
+  and fog of war among it ([[Space]], Claude's calls);
   `land`; `galaxy`; `ai` the computer players; `saves` a room's state saved and loaded.
 - **Rooms**: `protocol` every message between a browser and a room; `room` a room (players, orders, ticks,
   snapshots for each player); `room-wasm` the room behind its WebAssembly door; `client-wasm` the client's door
@@ -80,8 +81,10 @@ land's `LandUnit`, `LandSquad` and `LandWorld` (`land.js`).
   `tacticalobjects.js` act on the world's own objects (its firing arcs, time, players, units, launches and the map's
   placed objects, which `tacticalobjects.js`'s markers are made from and its hinted objects are found among), so they
   come with the slices that make those.
-- **Then the world in slices**, a pull request each: teams, players and spawning; damage and kills; bonuses; building
-  and reinforcing; sight; targets; ships' movement; weapons and shots; squads and fighters; the step that runs them.
+- **Then the world in slices**, a pull request each: teams, players and spawning; damage and kills; bonuses; a unit's
+  turn; abilities in play; sight and the scan; orders and ships' movement; weapons; shots in flight and blasts;
+  squadrons; squadrons' turns; then squadrons' flight, fighters' firing, building and reinforcing, and the step that
+  runs them ([[Hand-off]]).
 - **Checked as the reference runs it headless.** Its battle thread (`spacebattleworker.js`) builds the world with
   nothing drawn. The checks build it in Node the same way, on random databases and maps, and compare each slice's
   state; then whole seeded battles, tick by tick.
@@ -90,7 +93,8 @@ land's `LandUnit`, `LandSquad` and `LandWorld` (`land.js`).
   stream each takes. Teams and players are held by number, a hardpoint by its unit and place. What the reference keeps
   module-wide (`nextId`, `shotIds`, the random stream, the rule mode) is the world's own.
 - **References become ids.** Where the reference reads a unit after it leaves the world, held by another (a target's
-  last place), the port keeps what is read; which fields, is settled when `kill` and `removeUnit` are ported.
+  last place), the port keeps what is read; which fields, is settled when the step's end drops the dead
+  (`updateEnd`): until then a dead unit stays in the world's list, read by its id.
 - **Drawing and sound become events**, in the shape the battle thread's hooks (`spacebattlehooks.js`) give them. What
   the rules read from models (hardpoints, muzzles, proxies, bones, collision, clip lengths) comes from `models`,
   headless.
