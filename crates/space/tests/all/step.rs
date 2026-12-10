@@ -263,11 +263,12 @@ fn no_repair_is_paid_for_on_what_is_no_station_nor_once_the_station_dies_and_a_h
     assert_eq!((credits(&world, 1), repairs(&world)), (994.0, vec![]));
 }
 
+/// An ability's state: whether it is on, its cooldown and what it was used at.
+type Used = (bool, f64, Option<AbilityTarget>);
+
 /// A Sniper of player 1 set on a frigate of player 2 at 300, the world changed as said, then half a second's start
 /// of a step: the sniper's abilities (on, cooldown, used at), whom it waits to use one on, and the launches counted.
-fn sniping(
-    change: impl FnOnce(&mut World, &Database, usize, usize),
-) -> (Vec<(bool, f64, Option<AbilityTarget>)>, Option<u32>, u32) {
+fn sniping(change: impl FnOnce(&mut World, &Database, usize, usize)) -> (Vec<Used>, Option<u32>, u32) {
     let database = database_with("");
     let mut world = world(&database, false);
     let sniper = unit(&mut world, &database, "Sniper", 1, [0.0; 3]);
