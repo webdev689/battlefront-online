@@ -1,8 +1,8 @@
 # Galaxy
 
 Galactic conquest's rules: `crates/galaxy`, the room a conquest's galaxy runs in ([[Architecture]], Rooms). So far the
-galaxy's record and its leaves; this note holds the order the reference's rows come over in, and a section for each
-slice ported.
+galaxy's record and its leaves, then stealth and relations; this note holds the order the reference's rows come over
+in, and a section for each slice ported.
 
 ## What the galaxy rows call
 
@@ -94,10 +94,49 @@ with the slices that read them.
   Initially_Enabled, which is yes unless `no`, `false` or `0` in any case. An ability's name is its `Name` attribute
   where not empty, else its `Name` element.
 
+## Stealth
+
+`strategic_stealth` is `galacticfog.js`'s `strategicStealth`: whether a unit is stealthed in the galaxy, for an owner.
+
+- A unit set stealthed or not is so. Otherwise its type decides, or the company it carries: by the type's effects,
+  or, where a story has switched abilities in this galaxy and there is an owner, by whether it is cloaked for that
+  owner.
+- **A type's effects** (`effects`): stealthed if a stealth company (Is_Stealth_Company), if any Galactic Stealth ability
+  among its Abilities is on at the start (Initially_Enabled not `no`, `false` or `0`), or if it has members (its
+  Company_Units and Squadron_Units, itself left out, a name each time it is named) and all are stealthed. Members are
+  followed eight deep. Its System Spy abilities that are on at the start, Galactic_Automatic and last for good (a
+  Duration_In_Secs below 0; 30 where none) keep spies, each seeing what `spy_mask` gives over its type's
+  Galactic_Influence_Range; its members' spies are its own too. Tags and styles match in any case of plain letters.
+- **The effects are kept** (`EffectsCache`), each the first time its type is asked for, as the reference keeps them for
+  the database's life. A type is kept before its members are worked out, so a type among its members' members reads
+  itself half worked out, and a chain read from its middle first is followed further than from its start: which type
+  is asked for first can change what another holds, in the reference too.
+- **Cloaked for an owner** (`cloaked`): a stealth company; or a stealth ability on for the owner, as its player's
+  switch says or else its own Initially_Enabled; or members, eight deep, all cloaked.
+- **What a spy sees** (`spy_mask`): each See_ value that is `yes`, `true` or `1` in any case, with what it needs (a
+  fleet's contents and its most powerful ship need the number of fleets, a company's contents their number, a
+  breakdown its total).
+
+## Relations
+
+`relation` is `galacticrelation.js`'s: how one faction holds another, by names trimmed and in capitals.
+
+- A faction holds itself, and a faction not named holds and is held, allied. Else as a story set it
+  (`set_relation`, which keeps it by both names and does nothing for a faction not named or itself); else neutral
+  where either faction is neutral; else enemies where the first names the second among its Enemies, allied among its
+  Allies; else no relation. Only enemies count as enemies.
+- **Hidden** (`hidden`): a fleet with units, all stealthed for its owner.
+- **Meeting enemies** (`conflict_at`): a hidden fleet meets none. Otherwise a faction meets an enemy at a planet where a
+  station stands there (space level above 0) whose owner, or else the planet's, holds it an enemy; or where another
+  fleet orbits there, not in a jump, with a unit alive, not hidden, of a faction it holds an enemy.
+
 ## Claude's calls, for the owner to change
 
 - The order of the slices (above).
 - A unit is named by where it is (`UnitPlace`), not held: a fleet found for a unit is the fleet it is in.
+- What the reference keeps for the page is the galaxy's: its relations set by stories, whether abilities were switched,
+  and its types' effects. The reference also caches each relation worked out until a story sets one; working each out
+  again gives the same answer.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
 
 ## What waits on others
@@ -129,3 +168,25 @@ galaxy not marked; an empty `Name` attribute taken; Initially_Enabled not given 
 case; an ability's name not in capitals; a type named by nothing reading the switch (first missed, until reads named
 types by nothing). One cannot change a result through the comparison, and the crate's tests catch it: trimming a
 value read as yes or no, which the reader has already trimmed.
+
+`galaxy-stealth` at seeds 1 to 3, 20,000 random cases each, through the reference's own `galacticfog.js`, its
+`effects` made public, and `galacticrelation.js` reading that copy: unit types with stealth companies, Galactic
+Stealth and System Spy abilities in tags of any case and none, Initially_Enabled, styles, durations and See_ values
+written every way, members named in any case, missing, twice and themselves, in loops, and a chain deeper than members
+are followed; factions neutral and naming each other enemies and allies in any case; units, carrying companies and set
+stealthed or not, asked about by owners named every way and none, before and after stories switch abilities; relations
+set by stories and read; and fleets in orbit, in jumps, dead, hidden and not, and stations, met at planets; then each
+type's effects. 3,681,396 checks, no difference.
+
+Forty-two faults put in on purpose, each caught by the comparison, thirty-eight of forty-one by seed 1's quick run: `1` not yes;
+a need not seen; a mask's bits; a stealth company not stealthed; a later ability's setting taking an earlier's place;
+tags in their case; styles with a space; durations of 0 lasting, or none; a spy that sees nothing kept; a range of 1;
+members followed nine deep, or only companies', or one left out; a type kept only after its members (the port
+fails outright); members' spies dropped; no members read as all stealthed; a company uncovered; cloaks followed two deep; no
+members read as all cloaked; a carried company not read; an empty owner taken; switches read though none was set; a
+set stealth read only when true; names not trimmed, or a faction told from itself in its case, or none named read as
+named; stories' relations skipped; the second faction's neutrality skipped; Allies before Enemies; no relation read as
+neutral; a fleet with no units hidden; units' own owners for a fleet's; a hidden fleet meeting; the station's owner
+skipped; stations of level 0; the station's relation read the other way; the fleet itself met; fleets in jumps met;
+fleets met only where all live; hidden fleets met; a fleet's relation read the other way. The three the quick run
+missed (an empty owner, a faction told from itself in its case, units' own owners) the full run caught.

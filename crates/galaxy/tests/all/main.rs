@@ -4,6 +4,7 @@
 #![cfg(test)]
 
 mod leaves;
+mod stealth;
 
 use std::collections::BTreeMap;
 

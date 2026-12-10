@@ -1,6 +1,7 @@
 //! The galaxy comparisons (`reference/galaxy/`).
 
 pub mod leaves;
+pub mod stealth;
 
 use serde_json::Value;
 use xml::Database;

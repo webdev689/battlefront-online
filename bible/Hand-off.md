@@ -124,7 +124,9 @@ story (`ScriptHost`) are left for their own slices.
 
 - Built: the galaxy's record and its leaves (`planetstats.js`, `galacticspeed.js`'s steps, `galacticowner.js`,
   `abilityoverride.js`), compared with the reference (`galaxy-leaves`).
-- Next: stealth and relations (`galacticfog.js`'s `strategicStealth`, `galacticrelation.js`).
+- Built: stealth (`galacticfog.js`'s `effects`, `cloaked` and `strategicStealth`, `galacticspy.js`'s `spyMask`) and
+  relations (`galacticrelation.js`), compared with the reference (`galaxy-stealth`).
+- Next: the economy (`planetabilities.js`, `galacticeconomy.js`).
 
 ## Open questions
 
