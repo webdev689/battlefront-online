@@ -207,9 +207,15 @@ impl World {
         if !(centre_x.is_finite() && centre_y.is_finite()) {
             return nearest.best;
         }
+        // Whether to stop is asked as each ring starts, never within one, where a unit moved since it was filed can
+        // be nearer than one found before it in the same ring.
+        let mut ring_at = None;
         for (ring, [cell_x, cell_y]) in grid.rings_about(centre_x, centre_y) {
-            if nearest.best.is_some() && nearest.distance < (ring - 1.0) * UNIT_CELL - UNIT_PAD {
-                break;
+            if ring_at != Some(ring) {
+                if nearest.best.is_some() && nearest.distance < (ring - 1.0) * UNIT_CELL - UNIT_PAD {
+                    break;
+                }
+                ring_at = Some(ring);
             }
             grid.filed(cell_x, cell_y).iter().for_each(|&place| consider(&mut nearest, place));
         }
