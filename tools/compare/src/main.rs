@@ -89,6 +89,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: scripts::engine::compare,
     },
     Comparison {
+        name: "scripts-global-values",
+        script: "scripts/global-values.mjs",
+        quick: 500,
+        full: 50_000,
+        compare: scripts::global_values::compare,
+    },
+    Comparison {
         name: "scripts-tables",
         script: "scripts/tables.mjs",
         quick: 200,

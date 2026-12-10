@@ -9,7 +9,7 @@ Lua, the script API, story and tutorials. Columns and values: [[Port Map]].
 | `public/js/game/enginehash.js` | CRC32 and a copy of the engine's hash table order, so story plots and events iterate as the original. | rules | crates/scripts | ported |
 | `public/js/game/galacticbattleevents.js` | Advances story events on battles, conquests, construction, destruction and hero defeats, and makes scoring calls. | rules | crates/scripts | to port |
 | `public/js/game/galacticstory.js` | Galactic story host: runs story and object Lua scripts, script API globals, rewards, neutralize, per-side copies in multiplayer. | rules | crates/scripts | to port |
-| `public/js/game/globalvalues.js` | Copies plain GlobalValue script values between a campaign's galaxy scripts and its battle scripts. | rules | crates/scripts | to port |
+| `public/js/game/globalvalues.js` | Copies plain GlobalValue script values between a campaign's galaxy scripts and its battle scripts. | rules | crates/scripts | ported |
 | `public/js/game/landscripts.js` | Binds the script host to a land battle: script commands, perceptions, spawns, AI commanders and their plans. | rules | crates/scripts | to port |
 | `public/js/game/linkedpresentation.js` | Gives linked battle scripts screen fades and letterbox bars, forwarding them from the battle thread to the page. | split | Fade_Screen_*, Letter_Box_*, End_Cinematic_Mode, Resume_Hyperspace_In script calls -> crates/scripts (as events); fade and letterbox drawing -> client/src/interface | to port |
 | `public/js/game/objectives.js` | Objective list that story rewards add, complete, fail, replace, remove or hide; snapshotted and restored with the story. | rules | crates/scripts | to port |

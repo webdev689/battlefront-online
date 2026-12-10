@@ -63,6 +63,15 @@ is the name without a last `.lua` in any case, with `.` and `\` as `/`, in capit
 returned, or true for nothing; it is marked loaded before it runs, so one that requires itself, or failed, gives true.
 A name not found raises "module 'name' not found".
 
+## Global values
+
+The campaign keeps one GlobalValue table (`globalvalues.js`): what the galaxy's scripts set is there for a battle's
+scripts, and what a battle's set is there for the galaxy's afterwards. A value crosses (`is_plain`) if it is a number,
+text or a boolean, or a list or record of such values nested at most eight deep; nil does not, nor a list or record
+holding it, nor a function or an engine object. `plain_global_values` gives the values that cross, copied, as a record
+by their names in JavaScript's order; `take_battle_global_values` sets a battle's in the galaxy story's, each in its
+place there or after the rest.
+
 ## The engine's hash order
 
 `crc32` and `EngineHash` are `enginehash.js`. `crc32` is zlib's CRC-32 over the low byte of each UTF-16 unit, as the
@@ -156,6 +165,13 @@ Fengari's order. Twelve faults put in on purpose, each caught at once: a new use
 object; no name; one result; an engine error without its position; userdata read as nil; fields as nil; arguments
 without the first; an engine function's without its first; nothing as false; nil results dropped; keys not text read
 as text.
+
+`scripts-global-values` at seeds 1 to 3, 50,000 random cases each, through the reference's own `globalvalues.js`:
+tables of values as the bridge gives them (numbers, text, booleans, nil, functions Lua holds, engine objects and
+functions, lists and records of them, and chains of lists and records past the depth), named as scripts name them,
+and a battle's taken into a story's holding some already. 1,253,282 checks, no difference. Six faults put in on
+purpose, each caught: the depth one deeper or shallower; nil in a list let through; engine objects crossing; records
+at any depth (first missed, until chains of records were made); a taken value moved to the end.
 
 `scripts-tables` at seeds 1 to 5, 5,000 random cases each, through the reference's own
 `enginehash.js`, `storyflags.js` and `storyenums.js`: CRCs of text from ASCII names to any character; hash runs of up
