@@ -32,12 +32,10 @@ fn a_fighter_tails_at_the_other_s_speed_out_to_its_follow_distance_and_its_pairi
     for _ in 0..3 {
         turn(&mut world, &database);
     }
-    let paired = |partner: Option<u32>, lock: f64, fire_at: u32| (partner, lock, true, Some(fire_at), None, None, 0.0);
+    // What each fires at is forgotten once it has fired.
+    let paired = |partner: Option<u32>, lock: f64| (partner, lock, true, None, None, None, 0.0);
     let all = |world: &World| [2, 3, 5, 6].map(|id| kept(world, id));
-    assert_eq!(
-        all(&world),
-        [paired(Some(5), 10.3, 4), paired(Some(6), 10.3, 4), paired(None, 10.3, 1), paired(None, 10.3, 1)]
-    );
+    assert_eq!(all(&world), [paired(Some(5), 10.3), paired(Some(6), 10.3), paired(None, 10.3), paired(None, 10.3)]);
     // The Dart exactly its follow distance off the one it tails, the Wasp, which has none, 5 off: both at the
     // other's speed.
     put(&mut world, 2, 100.0, 0.0, 0.0);
@@ -64,10 +62,7 @@ fn a_fighter_tails_at_the_other_s_speed_out_to_its_follow_distance_and_its_pairi
     put(&mut world, 3, 100.0, 100.0, PI);
     put(&mut world, 6, 200.0, 100.0, PI);
     turn_between(&mut world, &database, lock, |_| {});
-    assert_eq!(
-        all(&world),
-        [paired(None, 20.3, 4), paired(None, 20.3, 4), paired(Some(2), 20.3, 1), paired(Some(3), 20.3, 1)]
-    );
+    assert_eq!(all(&world), [paired(None, 20.3), paired(None, 20.3), paired(Some(2), 20.3), paired(Some(3), 20.3)]);
     assert_eq!(
         [2, 3, 5, 6].map(|id| asked(&world, id)),
         [
@@ -119,7 +114,7 @@ fn a_ship_is_steered_round_by_any_of_its_layers_however_written_and_filed_by_its
 }
 
 #[test]
-fn a_fighter_dead_after_the_units_turns_takes_up_no_one_and_a_fire_target_dead_by_then_is_not_fired_at() {
+fn a_fighter_dead_after_the_units_turns_takes_up_no_one_and_its_squadron_forgets_a_fire_target_dead_by_then() {
     let database = database();
     let mut world = world(&database);
     let first = squadron(&mut world, &database, "Dart_Squadron", 1, [0.0; 3]);
@@ -133,11 +128,8 @@ fn a_fighter_dead_after_the_units_turns_takes_up_no_one_and_a_fire_target_dead_b
     turn(&mut world, &database);
     let at = world.time + 0.1;
     turn_between(&mut world, &database, at, |world| world.kill(&database, 3, None));
-    let kept_by = |partner: Option<u32>, lock: f64, fire_at: u32| (partner, lock, true, Some(fire_at), None, None, 0.0);
-    assert_eq!(
-        [2, 5, 6].map(|id| kept(&world, id)),
-        [kept_by(Some(5), 10.3, 4), kept_by(None, 10.3, 1), kept_by(None, 0.0, 1)]
-    );
+    let kept_by = |partner: Option<u32>, lock: f64| (partner, lock, true, None, None, None, 0.0);
+    assert_eq!([2, 5, 6].map(|id| kept(&world, id)), [kept_by(Some(5), 10.3), kept_by(None, 10.3), kept_by(None, 0.0)]);
 
     let mut world = crate::moving::world(&database);
     let squad = squadron(&mut world, &database, "Dart_Squadron", 1, [0.0; 3]);
@@ -150,16 +142,16 @@ fn a_fighter_dead_after_the_units_turns_takes_up_no_one_and_a_fire_target_dead_b
     for _ in 0..3 {
         turn(&mut world, &database);
     }
-    let firing = |fire_at: Option<u32>| (None, 0.0, false, fire_at, None, None, 0.0);
+    let forgot = (None, 0.0, false, None, None, None, 0.0);
     assert_eq!(
         (world.squads[squad].plan.fire_target, world.squads[squad].plan.mode),
         (Some(ship), Some(SquadronMode::Move))
     );
-    assert_eq!([2, 3].map(|id| kept(&world, id)), [firing(Some(ship)); 2]);
+    assert_eq!([2, 3].map(|id| kept(&world, id)), [forgot; 2]);
     let at = world.time + 0.1;
     turn_between(&mut world, &database, at, |world| world.kill(&database, ship, None));
     assert_eq!(world.squads[squad].plan.fire_target, None);
-    assert_eq!([2, 3].map(|id| kept(&world, id)), [firing(None); 2]);
+    assert_eq!([2, 3].map(|id| kept(&world, id)), [forgot; 2]);
 }
 
 #[test]

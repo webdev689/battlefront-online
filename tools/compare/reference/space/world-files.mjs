@@ -350,9 +350,12 @@ export function unitFile(projectileNames, hardpoints, played) {
     const earlier = ships.slice(0, index).filter((_, at) => keeps[index] || !keeps[at]);
     if (earlier.length && random.chance(0.2))
       inner += field('Variant_Of_Existing_Type', () => cased(random.pick(earlier)));
-    // Fighters more often among what squadrons are made of, so that squadrons of them meet in dogfights.
-    if (random.chance(keeps[index] ? 0.2 : 0.5))
-      inner += field('Behavior', () => `${list(BEHAVIORS, 0, 3)}, ${cased('FIGHTER_LOCOMOTOR')}`);
+    // Fighters more often among what squadrons are made of, so that squadrons of them meet in dogfights; what
+    // squadrons are made of armed more often, now and then with hardpoints alone, so that their fighters fire with
+    // their own weapons and with hardpoints.
+    const fighter = random.chance(keeps[index] ? 0.2 : 0.5),
+      arms = keeps[index] ? 'any' : random.pick(['own', 'own', 'hardpoints', 'any']);
+    if (fighter) inner += field('Behavior', () => `${list(BEHAVIORS, 0, 3)}, ${cased('FIGHTER_LOCOMOTOR')}`);
     else inner += some(0.9, 'Behavior', () => list(BEHAVIORS, 0, 4));
     inner += some(0.2, 'SpaceBehavior', () => list(BEHAVIORS, 0, 2));
     for (const tag of UNIT_NUMBERS) inner += some(0.3, tag, numberText);
@@ -374,8 +377,9 @@ export function unitFile(projectileNames, hardpoints, played) {
     for (const tag of UNIT_FLAGS) inner += some(0.2, tag, () => random.pick(WORDS));
     inner += some(0.3, 'Armor_Type', () => random.pick(['Armor_Frigate', '', 'Armor_Capital']));
     inner += some(0.3, 'Shield_Armor_Type', () => random.pick(['Shield_Frigate', '']));
-    inner += some(0.6, 'HardPoints', () => list([...hardpoints, 'HP_Missing'], 1, 4));
-    inner += some(0.5, 'Projectile_Types', () => list([...projectileNames, 'Missing'], 1, 3));
+    inner += some(arms === 'hardpoints' ? 1 : 0.6, 'HardPoints', () => list([...hardpoints, 'HP_Missing'], 1, 4));
+    inner += some({ own: 0.95, hardpoints: 0, any: 0.5 }[arms], 'Projectile_Types',
+      () => list([...projectileNames, 'Missing'], 1, 3));
     inner += some(0.3, 'Damage_Type', () => random.pick(DAMAGE));
     inner += some(0.3, 'Targeting_Fire_Inaccuracy', () => `${cased(random.pick(CATEGORIES))}, ${numberText()}`);
     inner += some(0.5, 'Targeting_Priority_Set', () => cased(random.pick([...SETS, 'Missing'])));

@@ -363,10 +363,10 @@ fn two_squadrons_set_on_each_other_meet_in_a_dogfight_and_pair_off_their_fighter
         dogfighters(&world),
         (
             [
-                (None, 0.0, true, Some(4), None, None, 0.0),
-                (None, 0.0, true, Some(4), None, None, 0.0),
-                (None, 0.0, true, Some(1), None, None, 0.0),
-                (None, 0.0, true, Some(1), None, None, 0.0)
+                (None, 0.0, true, None, None, None, 0.0),
+                (None, 0.0, true, None, None, None, 0.0),
+                (None, 0.0, true, None, None, None, 0.0),
+                (None, 0.0, true, None, None, None, 0.0)
             ]
             .to_vec(),
             [
@@ -410,10 +410,10 @@ fn two_squadrons_set_on_each_other_meet_in_a_dogfight_and_pair_off_their_fighter
         dogfighters(&world),
         (
             [
-                (Some(5), 10.3, true, Some(4), None, None, 0.0),
-                (Some(6), 10.3, true, Some(4), None, None, 0.0),
-                (None, 10.3, true, Some(1), None, None, 0.0),
-                (None, 10.3, true, Some(1), None, None, 0.0)
+                (Some(5), 10.3, true, None, None, None, 0.0),
+                (Some(6), 10.3, true, None, None, None, 0.0),
+                (None, 10.3, true, None, None, None, 0.0),
+                (None, 10.3, true, None, None, None, 0.0)
             ]
             .to_vec(),
             [
@@ -499,10 +499,10 @@ fn two_squadrons_set_on_each_other_meet_in_a_dogfight_and_pair_off_their_fighter
         dogfighters(&world),
         (
             [
-                (Some(5), 10.3, true, Some(4), None, None, 0.0),
-                (Some(6), 10.3, true, Some(4), None, None, 0.0),
-                (None, 10.3, true, Some(1), None, None, 0.0),
-                (None, 10.3, true, Some(1), None, None, 0.0)
+                (Some(5), 10.3, true, None, None, None, 0.0),
+                (Some(6), 10.3, true, None, None, None, 0.0),
+                (None, 10.3, true, None, None, None, 0.0),
+                (None, 10.3, true, None, None, None, 0.0)
             ]
             .to_vec(),
             [
@@ -588,9 +588,9 @@ fn two_squadrons_set_on_each_other_meet_in_a_dogfight_and_pair_off_their_fighter
         dogfighters(&world),
         (
             [
-                (None, 10.3, true, Some(4), None, None, 0.0),
-                (Some(6), 10.3, true, Some(4), None, None, 0.0),
-                (None, 10.3, true, Some(1), None, None, 0.0)
+                (None, 10.3, true, None, None, None, 0.0),
+                (Some(6), 10.3, true, None, None, None, 0.0),
+                (None, 10.3, true, None, None, None, 0.0)
             ]
             .to_vec(),
             [

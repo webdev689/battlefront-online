@@ -152,7 +152,7 @@ fn a_units_guns_bear_where_its_shots_meet_the_other_within_its_turrets_extents()
     world.units[first].pitch = 0.0;
     put(&mut world, first, [-300.0, 0.0, 0.0]);
     put(&mut world, other, [0.0; 3]);
-    assert!(!fires(&world, first, other), "never at a point at the origin");
+    assert!(fires(&world, first, other), "at a point at the origin too, where the reference refuses");
     let mine = ship(&mut world, &database, 1, 0.0, 0.0);
     let mine = place(&world, mine);
     for at in [mine, other] {

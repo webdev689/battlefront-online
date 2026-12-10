@@ -28,10 +28,10 @@ and damaged input; each note's Checked section gives the runs.
 - `paths`: all of `pathcore.js` and `pathfind.js` but the WebAssembly search and the route threads, which a room does
   not need ([[Paths]]).
 - `space`: what its world calls (the hit grid, the shots' store, fighters' decisions and flight, abilities as types
-  give them), and the world in twelve slices, each compared with the reference's headless battle thread
+  give them), and the world in thirteen slices, each compared with the reference's headless battle thread
   (`space-world`): sides and units; damage and kills; bonuses; a unit's own turn; abilities in play; sight and the
   scan; orders and ships' movement; weapons and the shots they launch; shots' flight and blasts; squadrons and what
-  units keep; squadrons' turns; squadrons' flight ([[Space]]).
+  units keep; squadrons' turns; squadrons' flight; fighters' firing ([[Space]]).
 - `reference/`: our fork, pinned at `d708a3a`, its `lua50.js` mended to run compiled scripts as 5.0 does
   ([[The Reference's Lua Translation Is Mended]]).
 - The [[Port Map]]: all 685 code files of the reference, each with where its port goes, and the 48 [[Gaps]].
@@ -52,8 +52,10 @@ found was fixed, each in its own pull request:
 What it found that only the room can settle, as the reference has it too:
 
 - The game's data drives loops the reference also runs without bound: a huge `SpacePathingTries`, counts of bombs,
-  survivors or starting spawns, or places near infinity make a step run very long. The room is to bound what a mod
-  may ask, or a step's time.
+  survivors or starting spawns, or places near infinity make a step run very long. So do survivors that blast in
+  their first turn and kill a unit whose survivors do the same, all in one step, and a ship so fast that its route
+  runs far off the map, whose sweep then looks through billions of cells; the comparison leaves such cases out
+  ([[Space]], Checked). The room is to bound what a mod may ask, or a step's time.
 - A room's Lua may use any memory until the room sets its limit (`set_memory_limit`); its size is not chosen.
 - A map's terrain takes a cell for each point of its width by its height: 64 K a side asks 1.5 GB, and whether that
   fails depends on the machine.
@@ -64,13 +66,12 @@ What it found that only the room can settle, as the reference has it too:
 
 ## Next
 
-1. Space, the next slices ([[Space]], The world): fighters' firing (`fireFighterWeapons`,
-   `updateFighterHardpoints`, `fireFighter`), then building and reinforcing, then the rest of the step
-   (`updateBegin`, `updateEnd`), each compared with the reference's battle thread. `centerSquad` and `splitSquad` come
-   with whatever first calls them; fighters steering round obstacles in the world, with models. Letting a ship's route go
-   (`forget`) comes as `updateEnd` drops the dead; a hardpoint a player sets or aims at with the room's commands;
-   where hardpoints sit and fire from, and the shapes shots strike, with models. `spacegunner.js`, `superweapon.js`,
-   `orders.js` and `tacticalobjects.js` come with the slices that make what they act on.
+1. Space, the next slices ([[Space]], The world): building and reinforcing, then the rest of the step (`updateBegin`,
+   `updateEnd`), each compared with the reference's battle thread. `centerSquad` and `splitSquad` come with whatever
+   first calls them; fighters steering round obstacles in the world, with models. Letting a ship's route go (`forget`)
+   comes as `updateEnd` drops the dead; a hardpoint a player sets or aims at with the room's commands; where hardpoints
+   sit and fire from, and the shapes shots strike, with models. `spacegunner.js`, `superweapon.js`, `orders.js` and
+   `tacticalobjects.js` come with the slices that make what they act on.
 2. Then the rest of `tactical`'s rows, which wait on the battle's objects (`retreat.js`, `tacticalautoresolve.js`,
    `tacticalbattle.js`, `tacticalobjects.js`; [[Architecture]], The battle's objects).
 3. `lua`'s bridge to the engine, with `crates/scripts`: `print`, `math.random` from the room's stream, each script's

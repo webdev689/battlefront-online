@@ -9,6 +9,7 @@ use xml::{Database, Object};
 use crate::hardpoint_aim::{Arc, hardpoint_place, nearest_hardpoint, pick_hardpoint, place_on_unit};
 use crate::numbers::{STEPS_PER_SECOND, or_zero, truthy};
 use crate::shots::{Launch, ShotKind};
+use crate::squad_pick::in_cone_from;
 use crate::status::definitions;
 use crate::unit::Unit;
 use crate::unit_type::number_or;
@@ -81,19 +82,31 @@ pub(crate) struct Firing {
     pub target_hardpoint: Option<usize>,
     pub from: Point,
     /// How far it flies, where not 0; the way it fires straight ahead, where it does; the damage it does in place of
-    /// its projectile's, where above 0; the shooter's hardpoint whose arc its aim must be in, where any; and what its
-    /// damage is multiplied by, where not 0.
+    /// its projectile's, where above 0; the shooter's hardpoint whose arc its aim must be in, where any; the cone,
+    /// across and up from the shooter's heading, that its aim must be in where it fires neither ahead nor a bomb
+    /// (`cone`), where any; and what its damage is multiplied by, where not 0.
     pub range: f64,
     pub forward: Option<f64>,
     pub damage: f64,
     pub cone: Option<usize>,
+    pub fire_cone: Option<[f64; 2]>,
     pub mult: f64,
 }
 
 impl Firing {
     /// From a gun at a point, no option set.
     pub(crate) const fn new(gun: Gun, from: Point) -> Self {
-        Self { gun, target_hardpoint: None, from, range: 0.0, forward: None, damage: 0.0, cone: None, mult: 0.0 }
+        Self {
+            gun,
+            target_hardpoint: None,
+            from,
+            range: 0.0,
+            forward: None,
+            damage: 0.0,
+            cone: None,
+            fire_cone: None,
+            mult: 0.0,
+        }
     }
 }
 
@@ -257,6 +270,13 @@ impl World {
         let mut off = inaccuracy(&mut self.random, distance, spread * 2.0, reach, scatter, true);
         let unit = &self.units[shooter];
         let aim = if aims_off(category) { [0, 1, 2].map(|axis| lead[axis] + off[axis]) } else { lead };
+        if let Some([yaw, pitch]) = firing.fire_cone
+            && firing.forward.is_none()
+            && category != Category::Bomb
+            && !in_cone_from(unit, from, aim, yaw, pitch, f64::INFINITY)
+        {
+            return Launched::OutOfArc;
+        }
         let mut direction = [aim[0] - from[0], aim[1] - from[1], aim[2] - from[2]];
         if category == Category::Bomb {
             let heading = or_zero(unit.heading);
