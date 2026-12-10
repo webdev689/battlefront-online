@@ -138,7 +138,9 @@ story (`ScriptHost`) are left for their own slices.
   `unlockBelowTech`), compared with the reference (`galaxy-start`).
 - Built: production (the rest of `galacticproduction.js`, with `invasion.js`'s `planetAllowsCompany`), compared with
   the reference (`galaxy-production`).
-- Next: fleets (`galacticbribe.js`, `humanroute.js`, `fleetretreat.js`, then `fleets.js`; `airoute.js` is the AI's).
+- Built: fleets (`galacticbribe.js`, `humanroute.js`, `fleetretreat.js`, `fleets.js`), compared with the reference
+  (`galaxy-fleets`); the AI's route filter (`airoute.js`) is left to the AI behind `AiRoutes`.
+- Next: fog (the rest of `galacticfog.js`: each player's intelligence and what a viewer may know).
 
 ## Open questions
 

@@ -1,8 +1,9 @@
 # Galaxy
 
 Galactic conquest's rules: `crates/galaxy`, the room a conquest's galaxy runs in ([[Architecture]], Rooms). So far the
-galaxy's record and its leaves, then stealth and relations, then the economy, then politics, then the starting galaxy, then production; this note holds the order the reference's
-rows come over in, and a section for each slice ported.
+galaxy's record and its leaves, then stealth and relations, then the economy, then politics, then the starting galaxy,
+then production, then fleets; this note holds the order the reference's rows come over in, and a section for each slice
+ported.
 
 ## What the galaxy rows call
 
@@ -279,15 +280,15 @@ a ground or orbital structure, a company, a squadron and a starship.
 `galacticproduction.js`, with `invasion.js`'s `planetAllowsCompany`. Owners are compared as written.
 
 - **What a faction holds** (`owned_types`): its planets, stations (its own or the planet's owner's), structures and
-  garrisons, then its fleets' units, a transport counted as the company it carries. `current_count` adds the most of
-  the type's members, first transport and squadron members held, each type once; `limit_count` adds what it queued.
+  garrisons, then its fleets' units, a transport counted as the company it carries. `current_count` adds the most of the
+  type's members, first transport and squadron members held, each type once; `limit_count` adds what it queued.
   `production_snapshot` takes both once, by type name in capitals.
 - **Population** (`population_cap`, `population_used`): the campaign's cap where set, else the faction's
   Base_Population_Capacity and each held type's Additional_Population_Capacity, with its allies' in a game of humans;
   used, each held and queued type's Population_Value, rounded half up.
 - **Queues** (`production_kind`, `strategic_production_kind`, `kind_of`): a type needing a ground base goes to the
-  ground queue, else one needing a star base to space; a station or orbital structure to space and a ground
-  structure to ground; a structure or technology advance is built strategically.
+  ground queue, else one needing a star base to space; a station or orbital structure to space and a ground structure to
+  ground; a structure or technology advance is built strategically.
 - **Cuts** (`production_context`, `discount`): Reduce Production Price and Time abilities of what a faction holds, two
   members deep: galaxy-wide ones (Galaxy_Wide starting `yes` or ending `true`) everywhere, but a planet's own where it
   is of the first kind of corruption; local ones where they are. Each applies to its types by name, or by category
@@ -297,30 +298,78 @@ a ground or orbital structure, a company, a squadron and a starship.
   Corruption_Galactic_Production_Price_Multipliers (the second where the planet is corrupted; none for a faction that
   benefits from corruption) and, for an advance, technology's price; rounded, at least 1 where above 0.
 - **Time** (`production_time`): Build_Time_Seconds times Production_Speed_Factor, in whole seconds; for space, times
-  Production_Speed_Mod_Base_Vs_Tech_ of the station's lead over the type's Tech_Level less one, at most 4; shared
-  among the owner's factories it names where Build_Time_Reduced_By_Multiple_Factories; less cuts, times the time
-  multiplier for corruption, in thirtieths of a second.
+  Production_Speed_Mod_Base_Vs_Tech_ of the station's lead over the type's Tech_Level less one, at most 4; shared among
+  the owner's factories it names where Build_Time_Reduced_By_Multiple_Factories; less cuts, times the time multiplier
+  for corruption, in thirtieths of a second.
 - **What may be built** (`prerequisite`, each refusal by the reference's text): a planet the faction owns, a player, a
   ship, company, squadron, advance or (strategically) structure, and a queue; not ground on a destroyed planet; not
-  cinematic, not restricted by the planet (`planet_allows_company`); the faction's Affiliation; a price and a time;
-  its technology level; an advance only at its own level and within the most; not disabled for the AI, locked or not
-  unlocked; the ground base, star base (1 at least for an orbital structure), planets, special structures (groups
-  joined by `|`, a name the database lacks counting as built), orbiting live units; structure slots for what stands
-  and is queued; strategically, a station of the next level with no enemy in orbit (`next_starbase_level`,
-  `enemy_in_orbit`); special production; its instances per planet; and its limits for the player's lifetime and at a
-  time. `ai_type_blocked` and `ai_production_block` add the population where AI_Uses_Galactic_Pop_Cap; `production_block`
-  the population, a price paid up front and a human's full queue (Max_Build_Queue, 5); `available_units` the types on a
+  cinematic, not restricted by the planet (`planet_allows_company`); the faction's Affiliation; a price and a time; its
+  technology level; an advance only at its own level and within the most; not disabled for the AI, locked or not
+  unlocked; the ground base, star base (1 at least for an orbital structure), planets, special structures (groups joined
+  by `|`, a name the database lacks counting as built), orbiting live units; structure slots for what stands and is
+  queued; strategically, a station of the next level with no enemy in orbit (`next_starbase_level`, `enemy_in_orbit`);
+  special production; its instances per planet; and its limits for the player's lifetime and at a time.
+  `ai_type_blocked` and `ai_production_block` add the population where AI_Uses_Galactic_Pop_Cap; `production_block` the
+  population, a price paid up front and a human's full queue (Max_Build_Queue, 5); `available_units` the types on a
   build tab produced in a queue and allowed.
 - **Queues** (`queue_unit`, `queue_ai_production`, `cancel_production`): an item is paid up front, or as it goes for a
   human where Pay_As_You_Go is not no; the AI's are paid as they go by the AI (`ProductionAi`), their time times its
   multiplier. Cancelling gives back what was paid.
-- **The step** (`step_production`): items whose owner lost the planet or has no player go, and, where the owner's
-  base levels fell since the last step, those it now lacks the bases, structures or orbiting units for. A ship or
-  orbital structure first in a queue with no station of its owner's, or a station an enemy in orbit interrupts outside
-  a battle there, goes and halts the planet's production. Else each queue's first item is built: paid for as it goes,
-  by its owner (where the credits suffice) or the AI (where it pays), and done within 10⁻⁷ s; a station below level 2
-  clears the orbital structures; it is placed (`place_starting_force`), counted, refunded where it should have placed
-  something and did not, or raises its owner's technology to its advance.
+- **The step** (`step_production`): items whose owner lost the planet or has no player go, and, where the owner's base
+  levels fell since the last step, those it now lacks the bases, structures or orbiting units for. A ship or orbital
+  structure first in a queue with no station of its owner's, or a station an enemy in orbit interrupts outside a battle
+  there, goes and halts the planet's production. Else each queue's first item is built: paid for as it goes, by its
+  owner (where the credits suffice) or the AI (where it pays), and done within 10⁻⁷ s; a station below level 2 clears
+  the orbital structures; it is placed (`place_starting_force`), counted, refunded where it should have placed something
+  and did not, or raises its owner's technology to its advance.
+
+## Bribes, routes and retreats
+
+`galacticbribe.js`, `humanroute.js` and `fleetretreat.js`. Factions are compared trimmed in capitals.
+
+- **Who controls a planet's space** (`controller_of`): its station's owner (or the planet's) where one stands; else
+  the owner of the first fleet in orbit not wholly stealthed, else of the first.
+- **Bribes**: a faction that benefits from corruption may bribe. Passing a planet it does not control costs its live
+  units' Cheap_Bribe_Cost where the planet's owner is Easily_Bribed, else their Expensive_Bribe_Cost (`order_cost`); for
+  the AI, times its player's bribe multiplier, as a whole number. A human's order pays each planet's owner along its
+  path but the last (`bribe_run`, `pay_bribes`), where it can pay it all. `hud_quote` shows a viewer what a path's
+  corrupted planets others control would cost. A fleet blocked at a corrupted planet another controls may pay to pass
+  (`pass_by_bribe`).
+- **A human's route** (`human_penalty`, `human_reach`): where the fog runs, an undiscovered planet is closed. The
+  target, any planet for a fleet wholly stealthed, and a planet with nothing hostile are free; a corrupted one costs 100
+  to a faction that may bribe; any other is closed. Hostile (`hostile_presence`): a planet with a station not held, with
+  control above 0 and not by a neutral faction, by an ally; else, where the fog shows fleets there or knows nothing, a
+  fleet in orbit not an ally's. Allies (`allied`): both named and the same, or among the first's Allies.
+- **Retreat** (`retreat_destination`): the nearest planet held, not destroyed or in the background, of the first kind
+  that has one: where the owner holds space, where it holds the ground (its ground base owner, or the owner of a
+  planet with a garrison or structure) or the station, an unowned or neutral one, any; a forced landing looks to the
+  ground first, and the planet itself counts only for a landing and never as any. Else it stays.
+
+## Fleets
+
+`fleets.js`, but the AI's route filter (`airoute.js`), which is the AI's (`AiRoutes`).
+
+- **Speed** (`hyperspace_speed`, `base_speed`): the slowest Hyperspace_Speed (1 where none) of the units that may jump,
+  a squadron by its members; times the units' least speed scale, the faction's Hyperspace_Speed_Factor (0.07) and
+  Object_Max_Speed_Multiplier_Galactic (5). A jump goes faster (`leg_factor`) along a trade route by its
+  HS_Speed_Factor, or between two corrupted planets by Corruption_Hyperspace_Bonus for a faction that may bribe.
+- **Paths** (`find_path`): A* over the links, each link's cost plus a route's penalty for entering a planet, the
+  estimate the straight distance over the fastest trade route, the open list a binary heap that breaks ties as the
+  reference's does.
+- **Orders** (`order_move`): along a path given where it is one, else the cheapest by a human's route, the AI's, or any
+  open one. A player's order bounces off a restricted planet unless the story lets it in or the faction is the AI's
+  (`barred`). A human pays the bribes along the way unless the order is free. The fleet keeps its slot to leave from
+  and the one it is bound for, pays pirates' tariff leaving a planet of the second kind of corruption (its units'
+  Piracy_Value_Credits, for the faction that benefits from corruption unless it is that or its ally), and starts its
+  jump: from the edge of the planet to the edge of the next, at its speed (`start_leg`). `retreat_fleet` sends it
+  straight on.
+- **Jumps** (`step_fleets`, `leg_frames`): a jump takes its length over its speed, less two, whole, plus one steps, at
+  least one. At its end a player's fleet bounces off a restricted planet back where it came from; a fleet stops at the
+  last planet of its path, or where an enemy blocks it (`blocks`) unless it may bribe and goes on by a human's or free
+  order, or pays to pass; the AI finds its way again from each planet. A fleet stopping takes the slot it was bound for
+  at its destination, else the one it left from, 1, 2 or 0, the first its owner's fleets there leave free
+  (`arrival_slot`). `pull_in` brings into orbit at once the fleets bound for a planet that its arriving fleet's owner or
+  the planet's owner sends.
 
 ## Campaign data
 
@@ -355,6 +404,10 @@ its place among the trade routes.
   built, what was interrupted and the fleets that entered orbit; the AI's hooks are `ProductionAi`.
 - A planet's space level is 0 before a station stands, where the reference's is unset; they part only for a type of
   Tech_Level below 0 built there.
+- The galaxy's hooks for fleets (`onBounce`, `onDepart`, `storyEntry`) are the caller's: `order_move` says whether a
+  fleet moved, bounced or was denied its bribes, `step_fleets` which arrived and bounced, and the story's entry rule is
+  handed in (`MoveHooks`).
+- A fleet's view of the fog is the galaxy's `visibility`, as the reference holds one viewer's; the fog slice fills it.
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
@@ -488,3 +541,20 @@ the cases were widened for nine first missed (two transports, members of planets
 orbits and queues, tenths of a second, a fifth ground level); four cannot change a result: an advance's own strategic
 flag, which a structure's kind already gives; a snapshot taken just before reading as the galaxy; truncating credits
 against a whole price; and passing over a ground base among the types offered, which production refuses anyway.
+
+`galaxy-fleets` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticbribe.js`,
+`humanroute.js`, `fleetretreat.js` and `fleets.js` (routes by `galaxy.js`'s `loadCampaignData`, relations cleared for
+each case as a galaxy's start clears them): units that jump or not at speeds written every way, squadrons of members,
+bribe costs, piracy and stealth; factions that bribe, are easily bribed, allied, enemies, neutral and fast; galaxies
+of planets placed apart and at one place, linked by jumps and trade routes, corrupted, restricted, with stations,
+politics, ground bases, fog and humans; fleets slowed, of dead units and companies carried; players with credits, AI
+and bribe multipliers; then up to 14 steps of controllers, bribes, quotes and passing, hostility, reach and retreats,
+speeds, paths, slots, orders by human routes, by none, given and free, retreats, fleets pulled in and fleets stepped
+any number of steps; and every fleet's place, jump, path, slots and orders, credits and piracy after. 315,227 checks,
+no difference. The AI's moves are left out, with the AI.
+
+Sixty-two faults put in on purpose: fifty-nine caught by the comparison, forty-two by seed 1's quick run, after the
+cases were widened for five first missed (enemies to block fleets, names with spaces, planets at one place); three
+cannot change a result: a trade route's speed of 0 read as 1, which the fastest route's at least 1 already is; fleets
+in jumps left out of a planet's slots, which planet -1 already leaves out; and a jump's steps left below 0, which
+only a jump loaded without its steps could have.

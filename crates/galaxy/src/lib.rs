@@ -1,10 +1,13 @@
 //! Galactic conquest's rules, run by a conquest's room ([`Galaxy`]): so far the galaxy's record and its leaves, stealth
 //! and relations ([`strategic_stealth`], [`relation`]), planets' abilities and the economy ([`step_income`]),
 //! politics ([`step_politics`]), the starting galaxy ([`starting_galaxy`], [`place_starting_force`]) and production
-//! ([`prerequisite`], [`queue_unit`], [`step_production`]).
+//! ([`prerequisite`], [`queue_unit`], [`step_production`]); bribes, routes and fleets ([`order_move`], [`step_fleets`]).
 
+mod bribe;
 mod economy;
+mod fleets;
 mod forces;
+mod movement;
 mod overrides;
 mod owner;
 mod planet_abilities;
@@ -20,14 +23,23 @@ mod stats;
 mod stealth;
 mod tech;
 
+pub use bribe::{
+    BribeRun, FLEET_PRESENCE, allied, bribe_run, can_bribe, controller_of, credits_of, hostile_presence, hud_quote,
+    human_penalty, human_reach, order_cost, pass_by_bribe, pay_bribes, retreat_destination,
+};
 pub use economy::{
     Payment, Term, adjust_credits, credit_cap, cycle_number, fiscal_cycle_seconds, income_breakdown, net_income,
     orbit_fleets, planet_breakdown, planet_income, player_income, step_income,
+};
+pub use fleets::{
+    AiRoutes, CanEnter, LOGIC_FPS, PathRules, Penalty, arrival_slot, base_speed, blocks, bribe_quote, find_path,
+    human_path, hyperspace_speed, leg_factor, leg_frames, pull_in, start_leg,
 };
 pub use forces::{
     ForceKind, OrbitEntry, force_kind, is_human_faction, name_galactic_units, place_starting_force,
     replace_first_fleet, stamp_ids,
 };
+pub use movement::{MoveHooks, MoveOrder, Moved, Stepped, order_move, retreat_fleet, step_fleets};
 pub use overrides::{ability_enabled, set_ability_override, yes_unless_no};
 pub use owner::{change_galactic_owner, fleet_of, ship_owner};
 pub use planet_abilities::{
@@ -51,8 +63,8 @@ pub use production::{
 };
 pub use queue::{Built, Completed, ProductionAi, cancel_production, queue_ai_production, queue_unit, step_production};
 pub use record::{
-    BaseLevels, Fiscal, Fleet, GalacticUnit, Galaxy, Gambling, Leg, Link, Planet, Player, PoliticalEffect, Production,
-    ProductionItem, Route, UnitPlace, given, key, text_or,
+    BaseLevels, Fiscal, Fleet, GalacticUnit, Galaxy, Gambling, Intel, Leg, Link, Planet, Player, PoliticalEffect,
+    Production, ProductionItem, Route, UnitPlace, Visibility, given, key, text_or,
 };
 pub use relation::{ALLIED, ENEMIES, NEUTRAL, conflict_at, diplomacy, enemy, hidden, relation, set_relation};
 pub use speed::{STRATEGIC_DEFAULT, STRATEGIC_FRAMES, strategic_index_of, strategic_multiplier};

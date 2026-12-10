@@ -45,6 +45,21 @@ pub struct Galaxy {
     pub next_id: u32,
     /// The population every player may hold, where a campaign sets it; 0 where it does not (`popCapOverride`).
     pub pop_cap_override: f64,
+    /// What the player whose view the galaxy holds knows of each planet, where the fog runs (`visibility`).
+    pub visibility: Option<Visibility>,
+}
+
+/// What a player knows of the planets, each by its place; none for a planet not yet looked at.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Visibility {
+    pub planets: Vec<Option<Intel>>,
+}
+
+/// What a player knows of a planet: whether it has found it, and what it sees there (`VIS` bits).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Intel {
+    pub discovered: bool,
+    pub mask: u32,
 }
 
 impl Default for Galaxy {
@@ -69,6 +84,7 @@ impl Default for Galaxy {
             ai_pathfinders: false,
             next_id: 0,
             pop_cap_override: 0.0,
+            visibility: None,
         }
     }
 }
@@ -160,6 +176,8 @@ pub struct Planet {
     pub tactical_structures: Vec<GalacticUnit>,
     /// Its owner's ground and space levels when production last stepped, to drop what a fall in them bars.
     pub production_levels: Option<BaseLevels>,
+    /// Who holds its ground base, where a land battle set it (`groundBaseOwner`).
+    pub ground_base_owner: Option<String>,
 }
 
 /// A faction's ground and space base levels at a planet.
@@ -220,6 +238,8 @@ pub struct GalacticUnit {
     pub id: Option<u32>,
     /// Its name, once looked for: none where its type deals none (`unitName`).
     pub unit_name: Option<Option<String>>,
+    /// What its hyperspace speed is scaled by, where something slows it (`speedScale`).
+    pub speed_scale: Option<f64>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -237,6 +257,14 @@ pub struct Fleet {
     pub slot: Option<u32>,
     /// The id orders name it by (`nid`).
     pub id: Option<u32>,
+    /// The slot it left from, and the one it is bound for at its destination, where given.
+    pub depart_slot: Option<u32>,
+    pub destination_slot: Option<u32>,
+    /// How the AI moves it, where it does (`aiStatus`); whether a human or a free order moved it, and whether a
+    /// player's order did, which restricted planets bounce.
+    pub ai_status: Option<i32>,
+    pub human_order: bool,
+    pub player_order: bool,
 }
 
 /// A jump between two planets under way.
@@ -292,6 +320,8 @@ pub struct Player {
     pub built_counts: IndexMap<String, f64>,
     /// The black market's items it holds.
     pub black_market: Vec<String>,
+    /// What its bribes cost it, where a campaign sets it (`bribeMultiplier`).
+    pub bribe_multiplier: Option<f64>,
     /// The corruption missions of each kind it has run.
     pub corruption_missions: [f64; 8],
     /// Whether it is shown the advisor's hints in the galaxy, in space and on land, and where its hints stand.

@@ -4,6 +4,7 @@
 #![cfg(test)]
 
 mod economy;
+mod fleets;
 mod leaves;
 mod politics;
 mod production;
