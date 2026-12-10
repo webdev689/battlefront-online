@@ -1485,7 +1485,7 @@ squadron, and three that never end. The comparison found two places the port had
 started or stopped an ability as each one's own definition said, where the reference goes by its first's; and the dead
 dropped left their routes behind and their ids as live units' targets. Both now follow the reference, the targets let
 go at once (Claude's calls, above). It also found the reference's fault in a squadron of more than one team's sight,
-mended. Of 199 changes to the port, 184 were caught: 125 by the comparison (74 by its quick run), 9 by the crate's
+mended. Of 199 changes to the port, 184 were caught: 125 by the comparison (75 by its quick run), 9 by the crate's
 first tests, and 50 by those written once both had run: launches counted from none and units in a jump using nothing
 as a step begins; an overrun weighed every fifteen steps, the first of equal sides winning and seeing at once; the
 sides behind paid by their handicaps, past a rate not a number, and only among three teams; repairs refused on what
