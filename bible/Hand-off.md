@@ -74,7 +74,8 @@ What it found that only the room can settle, as the reference has it too:
 2. Then the rest of `tactical`'s rows, which wait on the battle's objects (`retreat.js`, `tacticalautoresolve.js`,
    `tacticalbattle.js`, `tacticalobjects.js`; [[Architecture]], The battle's objects).
 3. `lua`'s bridge to the engine, with `crates/scripts`: `print`, `math.random` from the room's stream, each script's
-   `require`, engine objects to Lua and to saved states, and the room's memory limit.
+   `require`, engine objects to Lua and to saved states, and the room's memory limit. A parallel session has it
+   (Scripts, below).
 4. The reference's tests whose code is ported only in part ([[Porting]], step 5): their cases come over as the rest
    of their code does. Those whose code is all ported are brought over, but `test-space-asteroid-route.mjs`, which
    reads the game's own maps and waits for the check against a real install.
@@ -89,6 +90,17 @@ Fengari, left until a check trips on it.
 
 Lua 5.0.1 to 5.0.3, built from lua.org's releases, are at hand to check against ([[Lua 5.0.3 May Be Run]]), with a
 driver in C; they live outside git, and a new session builds them again.
+
+## Scripts
+
+A parallel session ports the script bridge into `crates/scripts` ([[Scripts]]), a pull request a slice.
+
+- Built: the engine's hash order (`enginehash.js`), story flags (`storyflags.js`) and story parameters
+  (`storyenums.js`), compared with the reference (`scripts-tables`).
+- Next: `require` and engine objects to and from Lua (the rest of `lua.js`: `LuaRef`, `Multi`, `engineLacksMethod`,
+  `LuaVM`'s bridge), then `globalvalues.js`, which judges values as they cross from Lua and so waits on the bridge.
+- `scripts.js` imports the orders, abilities, AI and world, not yet ported: only what stands on what is ported comes
+  with it, and the rest is listed here when it does.
 
 ## Open questions
 

@@ -1,6 +1,6 @@
 //! Text and numbers read as the reference's JavaScript reads them: bytes decoded as its `TextDecoder` decodes them,
 //! its white space (`\s`, `trim`), `Number`, `parseFloat`, `parseInt` and `BigInt`, and its `Math.min`, `Math.max`,
-//! `Math.hypot`, `Math.round` and `sort`.
+//! `Math.hypot`, `Math.round` and `sort`, and its bitwise operators' `ToInt32`.
 //! Rust's own differ at the edges, and the rules must read every value the same.
 
 mod decode;
@@ -101,4 +101,13 @@ pub fn parse_big_int(text: &str) -> Option<i128> {
         return None;
     }
     i128::from_str_radix(digits, radix).ok()
+}
+
+/// A number as JavaScript's bitwise operators read it (`ToInt32`): whole, modulo 2^32, with not a number and the
+/// infinities as 0.
+pub fn to_int32(number: f64) -> i32 {
+    if !number.is_finite() {
+        return 0;
+    }
+    number.trunc().rem_euclid(4_294_967_296.0) as u32 as i32
 }
