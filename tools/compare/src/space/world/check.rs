@@ -353,6 +353,7 @@ fn event(port: &Event) -> (&'static str, [Option<f64>; 10], Option<bool>, Option
         Event::TeamDefeated { team, winner } => {
             ("teamDefeated", [None, None, player(team), player(winner), None, None, None, None, None, None])
         }
+        Event::Overrun { team } => ("overrun", [None, None, player(team), None, None, None, None, None, None, None]),
         Event::GameOver { winner } => {
             ("gameover", [None, None, None, player(winner), None, None, None, None, None, None])
         }

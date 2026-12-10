@@ -224,7 +224,7 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
                 world.interdictors.clear();
                 world.begin_turns(database, number(turn));
                 world.update_units(database, number(turn));
-                world.end_turns(database, number(turn));
+                world.update_end(database, number(turn));
             }
         } else if let Some(user) = given(&step["use"]) {
             let able = given(&step["able"]).is_some_and(flag);

@@ -256,14 +256,21 @@ impl World {
         self.area_damage(database, &blast);
         let heals = projectile.bool("Projectile_Instant_Heal_On_Detonation").unwrap_or(false);
         if let Some(owner) = owner.filter(|_| heals) {
-            self.instant_heal(database, projectile, owner, at);
+            self.instant_heal(database, projectile, owner, at, false);
         }
     }
 
     /// Heals a player's team's live units out of hyperspace about a point by a projectile (`instantHeal`): those within
-    /// its radius (100
-    /// where none), of its categories where it names any, each mended by its health increase.
-    fn instant_heal(&mut self, database: &Database, projectile: &Object<'_>, owner: i32, at: Point) {
+    /// its radius (100 where none), of its categories where it names any, each mended by its health increase. Where
+    /// `dry`, mends none and tells whether it would mend any; else false.
+    pub(crate) fn instant_heal(
+        &mut self,
+        database: &Database,
+        projectile: &Object<'_>,
+        owner: i32,
+        at: Point,
+        dry: bool,
+    ) -> bool {
         let radius = number_or(projectile, "Projectile_Instant_Heal_Radius", 100.0);
         let amount = number_or(projectile, "Projectile_Instant_Heal_Health_Increase", 0.0);
         let mask = projectile.str("Projectile_Instant_Heal_Targets_Category_Mask");
@@ -286,14 +293,17 @@ impl World {
                     continue;
                 }
             }
-            self.restore(database, place, amount);
+            if self.restore(database, place, amount, dry) && dry {
+                return true;
+            }
         }
+        false
     }
 
     /// Raises a unit's hull and every standing hardpoint that can fall by the same share of their health (`mend`), so
     /// the two stay in step: not where nothing is to raise, the hull being held below whole by the hardpoints it has
-    /// lost where it dies with them. Whether it did.
-    fn restore(&mut self, database: &Database, place: usize, amount: f64) -> bool {
+    /// lost where it dies with them. Whether it did, or where `dry` would, raising nothing.
+    fn restore(&mut self, database: &Database, place: usize, amount: f64, dry: bool) -> bool {
         let gap = number_or(&database.constants(), "Hull_Vs_Hard_Points_Health_Constraint", 0.2);
         let unit = &mut self.units[place];
         let (mut parts, mut left, mut all) = (false, 0.0, 0.0);
@@ -315,6 +325,9 @@ impl World {
         let below = unit.health < unit.max_health * cap - 1e-6;
         if !given || !whole || (!parts && !below) {
             return false;
+        }
+        if dry {
+            return true;
         }
         let share = amount / unit.max_health;
         unit.health = js::min(unit.max_health, unit.health + amount);

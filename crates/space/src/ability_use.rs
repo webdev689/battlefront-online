@@ -99,10 +99,15 @@ fn names(spec: &xml::Node, tag: &str, bars: bool) -> Vec<String> {
 
 /// Whether an ability's spec lets it be used on a unit (`validTarget`): any where it has no spec; never on a type it
 /// leaves out; else on any where it names no category, `ALL` or the unit's type, or on one of a category it names.
-fn valid_target(database: &Database, definition: &Ability<'_>, target: &Unit) -> bool {
+pub(crate) fn valid_target(database: &Database, definition: &Ability<'_>, target: &Unit) -> bool {
+    valid_kind(database, definition, target.kind)
+}
+
+/// Whether an ability's spec lets it be used on what is of a type, by its place ([`valid_target`]).
+pub(crate) fn valid_kind(database: &Database, definition: &Ability<'_>, kind: usize) -> bool {
     let Some(spec) = definition.spec else { return true };
     let categories = names(spec, "Applicable_Unit_Categories", true);
-    let Some(kind) = database.types.at(target.kind) else { return false };
+    let Some(kind) = database.types.at(kind) else { return false };
     let name = kind.name().to_uppercase();
     if names(spec, "Excluded_Unit_Types", false).contains(&name) {
         return false;

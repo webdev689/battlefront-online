@@ -84,7 +84,7 @@ pub(super) fn turn_between(world: &mut World, database: &Database, at: f64, betw
     world.begin_turns(database, 0.1);
     world.update_units(database, 0.1);
     between(world);
-    world.end_turns(database, 0.1);
+    world.update_end(database, 0.1);
 }
 
 pub(super) fn known(value: f64) -> Option<f64> {

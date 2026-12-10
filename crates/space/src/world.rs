@@ -133,6 +133,18 @@ pub struct World {
     /// own objects (`upgradeObjects`).
     pub queue_holders: IndexSet<u32>,
     pub upgrade_objects: Vec<UpgradeObject>,
+    /// The hardpoints being repaired, by their unit's number and their place on it, in the order first asked
+    /// (`repairs`).
+    pub repairs: IndexSet<(u32, usize)>,
+    /// The seconds left before automatic abilities and those waiting next look (`autoTimer`), and before the losing
+    /// sides are next paid (`bonusTimer`).
+    pub auto_timer: f64,
+    pub bonus_timer: f64,
+    /// The steps ended (`overrunFrame`), and the two teams a campaign battle weighs for an overrun (`overrunSides`).
+    pub overrun_frame: u64,
+    pub overrun_sides: Vec<i32>,
+    /// The seconds since the dead were last dropped (`_gc`).
+    pub gc_timer: f64,
 }
 
 impl World {
@@ -196,6 +208,12 @@ impl World {
             events: Vec::new(),
             queue_holders: IndexSet::new(),
             upgrade_objects: Vec::new(),
+            repairs: IndexSet::new(),
+            auto_timer: 0.5,
+            bonus_timer: 0.5,
+            overrun_frame: 0,
+            overrun_sides: Vec::new(),
+            gc_timer: 0.0,
         })
     }
 

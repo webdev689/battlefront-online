@@ -8,7 +8,7 @@ use crate::unit::Unit;
 use crate::world::World;
 
 /// Whether a value reads as yes (`isYes`): `yes` or `true` in any letter case.
-fn yes(value: Option<&str>) -> bool {
+pub(crate) fn yes(value: Option<&str>) -> bool {
     let value = js::trim(value.unwrap_or(""));
     value.eq_ignore_ascii_case("yes") || value.eq_ignore_ascii_case("true")
 }

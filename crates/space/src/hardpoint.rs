@@ -71,6 +71,8 @@ pub struct Hardpoint {
     /// When it fires at will, as first needed (`rules`), and when it next looks for a target of its own (`lookAt`).
     pub rules: Option<FireRules>,
     pub look_at: Option<f64>,
+    /// The players paying to repair it, in the order they asked (`repairers`); none while it is not repaired.
+    pub repairers: Option<Vec<i32>>,
 }
 
 /// When a hardpoint fires at will (`rules`): whether only where a player sets it, and whether at what it meets while
@@ -165,6 +167,7 @@ impl Hardpoint {
             manual_by: None,
             rules: None,
             look_at: None,
+            repairers: None,
         }
     }
 

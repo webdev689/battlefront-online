@@ -20,6 +20,13 @@ impl Unit {
         if !self.hardpoints_kill {
             return hull;
         }
+        let hardpoints = self.hardpoint_share();
+        if hardpoints < hull { hardpoints } else { hull }
+    }
+
+    /// Its standing destroyable hardpoints' share of all their health (`hardpointShare`): 0 where none stands.
+    #[must_use]
+    pub fn hardpoint_share(&self) -> f64 {
         let points = self.hardpoints.iter().filter(|hardpoint| hardpoint.destroyable);
         let (mut health, mut most, mut live) = (0.0, 0.0, 0);
         for hardpoint in points {
@@ -29,8 +36,7 @@ impl Unit {
                 live += 1;
             }
         }
-        let hardpoints = if live > 0 && health > 0.0 && most > 0.0 { health / most } else { 0.0 };
-        if hardpoints < hull { hardpoints } else { hull }
+        if live > 0 && health > 0.0 && most > 0.0 { health / most } else { 0.0 }
     }
 
     /// How much of it a heal finds standing (`healShare`): its hull's share, at most 1, or its standing destroyable

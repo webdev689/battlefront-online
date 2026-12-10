@@ -86,10 +86,10 @@ impl Unit {
 }
 
 impl World {
-    /// What the step does for its units' turns as it begins (`updateBegin`), as far as ported: its launches are counted
-    /// from none, the units fighters steer round are filed ([`World::file_obstacles`]), the live units are filed by
-    /// cell, the enemies of the scans due are gathered, what waits and is due happens, the places abilities revealed
-    /// whose time is up go, and the units that stand in ships' way are filed for the path finder
+    /// What a step files for its units' turns as it begins (`updateBegin`, called by [`World::update_begin`]): its
+    /// launches are counted from none, the units fighters steer round are filed ([`World::file_obstacles`]), the live
+    /// units are filed by cell, the enemies of the scans due are gathered, what waits and is due happens, the places
+    /// abilities revealed whose time is up go, and the units that stand in ships' way are filed for the path finder
     /// ([`World::file_solids`]).
     pub fn begin_turns(&mut self, database: &Database, dt: f64) {
         self.launches = 0;
@@ -102,22 +102,6 @@ impl World {
         let now = self.time;
         self.reveals.retain(|reveal| reveal.until > now);
         self.file_solids(database);
-    }
-
-    /// What the step does once its units' turns are over (`updateEnd`), as far as ported: the fighters decide and fly
-    /// ([`World::move_fighters`]), the gathered enemies no scan read are dropped, each live squadron takes its turn
-    /// ([`World::update_squad`]), the shots in flight take their step ([`World::update_projectiles`]), and every
-    /// quarter second each team's sight is worked out again.
-    pub fn end_turns(&mut self, database: &Database, dt: f64) {
-        self.move_fighters(database, dt);
-        self.scan_ahead = ScanAhead::default();
-        for place in 0..self.squads.len() {
-            if !self.squads[place].dead {
-                self.update_squad(database, place, dt);
-            }
-        }
-        self.update_projectiles(database, dt);
-        self.look_about(database, dt);
     }
 
     /// A player's team and its bit: none and 0 for a player the world lacks.
