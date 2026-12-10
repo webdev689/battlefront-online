@@ -8,6 +8,7 @@ mod javascript;
 mod paths;
 mod space;
 mod tactical;
+mod xml;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -85,6 +86,13 @@ const COMPARISONS: &[Comparison] = &[
         quick: 100,
         full: 5_000,
         compare: space::world::compare,
+    },
+    Comparison {
+        name: "xml-parse",
+        script: "xml/parse.mjs",
+        quick: 2_000,
+        full: 100_000,
+        compare: xml::parse::compare,
     },
     Comparison {
         name: "tactical-bounty",

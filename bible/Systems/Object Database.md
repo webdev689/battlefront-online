@@ -12,11 +12,21 @@ How the port reads the game's data files: `crates/xml`.
   top only when that element holds no others.
 - Elements left open end with the file; text after the last tag is dropped.
 - An attribute is a name, `=` and a quoted value; anything else in a tag is passed over. A repeated name keeps its last
-  value.
+  value, in its first place.
+- Attributes are kept in the order they are written. The reference's object lists names that are array indexes (`0`,
+  `20`) first; nothing reads attributes by place, so no difference can show. An attribute named `__proto__` is kept,
+  where the reference's object drops it (Claude's call, for the owner to change).
 - A `<` that starts no tag is text.
 
-Values are read as JavaScript reads them ([[Reading as the Reference Does]]). A differential run against the
-reference's own `parseXML`, 20,000 random inputs a run, found no difference.
+Values are read as JavaScript reads them ([[Reading as the Reference Does]]).
+
+`parse` is compared with the reference's own `parseXML` in `tools/compare` (`xml-parse`): random files of tags with
+attributes quoted either way, spaced, unquoted or bare, end tags in any case, words, white space, comments,
+declarations and CDATA sections left open or closed, names that are numbers, `#root` and `__proto__`, and bytes past
+ASCII, one file in seven cut or doubled at a byte. Each tree's tags, attributes (in the object's order), text and
+children are checked. Seeds 1–5, 100,000 files each: 13,212,768 checks, no difference. Of 28 changes to `parse.rs`,
+26 were caught; the two left cannot change a result (an empty run of text added, and a byte passed over that the
+next look passes over too).
 
 A tree is dropped, and walked for the files a list names and the priority sets a file holds, with a stack of its own,
 in the reference's order: a file nested deeper than a thread's stack goes reads the same natively and as WebAssembly.
