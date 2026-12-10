@@ -12,8 +12,6 @@ mod object;
 mod parse;
 mod priority_sets;
 mod skirmish;
-#[cfg(test)]
-mod tests;
 
 pub use database::{Database, Error, crc32, file_list, records};
 pub use node::Node;

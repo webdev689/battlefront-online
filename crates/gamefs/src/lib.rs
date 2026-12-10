@@ -9,8 +9,6 @@ mod game;
 mod languages;
 mod megafiles;
 mod source;
-#[cfg(test)]
-mod tests;
 
 pub use completeness::{MISSING_IN_A_BROKEN_COPY, missing_archives, most_complete};
 pub use fonts::{EmbeddedFont, embedded_fonts};

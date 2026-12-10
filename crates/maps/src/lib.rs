@@ -11,8 +11,6 @@ mod header;
 mod read;
 mod ted;
 mod terrain;
-#[cfg(test)]
-mod tests;
 mod zones;
 
 pub use environment::{Environment, Fog, Light};

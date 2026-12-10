@@ -15,7 +15,7 @@ agreement.
 | Names Say What They Are | Names are spelled out | clippy |
 | Comments Say Why | Eight lines at most, and no history: history goes in the pull request | the comment check, review |
 | Notes Say How It Works Now | Each system has a note, updated in the same change | review |
-| Tests Check Behaviour | Tests go through public functions on inputs a reader can follow, and never pin a line or a layout | review |
+| Tests Check Behaviour | Tests go through public functions on inputs a reader can follow, and never pin a line or a layout | the compiler, as each crate's tests sit outside it; review |
 | Short Branches, Green Main | A pull request for each small change, merged within days; `main` always passes the check | CI |
 | Generated Files Stay Out of Git | Bakes, builds and renders live outside git | `.gitignore`, review |
 | Versions Are Not Counters | The protocol's version is its schema's hash | review |

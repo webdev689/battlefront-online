@@ -22,8 +22,6 @@ mod priorities;
 mod projectile_mods;
 mod rocket_paths;
 mod survivors;
-#[cfg(test)]
-mod tests;
 mod victory;
 mod weapon_swap;
 

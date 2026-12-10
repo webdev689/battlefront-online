@@ -115,7 +115,7 @@ impl World {
     /// for another order or chase, starts a route from where its first fighter is, the way to the point (else the
     /// way the fighter heads), done where the fighter is within 40 of it; the route is done once the fighter has
     /// passed the point along it.
-    pub(crate) fn squad_route(&mut self, place: usize, lead: usize, goal: [f64; 2], key: RouteKey) -> bool {
+    pub fn squad_route(&mut self, place: usize, lead: usize, goal: [f64; 2], key: RouteKey) -> bool {
         let unit = &self.units[lead];
         let plan = &mut self.squads[place].plan;
         let fresh =
@@ -143,7 +143,7 @@ impl World {
     /// it; else, ring by ring out from it, the free cell whose middle is nearest the point; the point itself, not a
     /// cell, once 64 cells have been looked at, or where there are none to look at, where the reference looks on
     /// for ever.
-    pub(crate) fn idle_cell(&self, place: usize, point: [f64; 2]) -> About {
+    pub fn idle_cell(&self, place: usize, point: [f64; 2]) -> About {
         let [origin_x, origin_y] = self.min;
         let columns = js::max(1.0, ((self.max[0] - origin_x) / IDLE_CELL).floor());
         let rows = js::max(1.0, ((self.max[1] - origin_y) / IDLE_CELL).floor());

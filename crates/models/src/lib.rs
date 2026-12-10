@@ -17,8 +17,6 @@ mod kinds;
 mod particles;
 mod pose;
 mod rig;
-#[cfg(test)]
-mod tests;
 pub mod three;
 
 pub use ala::{Animation, Frames, Track, animation_name, parse_ala};

@@ -3,8 +3,6 @@
 
 mod master;
 mod names;
-#[cfg(test)]
-mod tests;
 
 pub use master::{Error, Text};
 pub use names::{decode_name_file, name_list};

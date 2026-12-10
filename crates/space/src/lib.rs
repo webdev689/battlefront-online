@@ -40,8 +40,6 @@ mod squad_plan;
 mod squad_turn;
 mod status;
 mod strike;
-#[cfg(test)]
-mod tests;
 mod turn;
 mod unit;
 mod unit_grid;
@@ -53,7 +51,7 @@ mod world_paths;
 
 pub use abilities::{Ability, Target, abilities, automatic_abilities};
 pub use ability_use::Refusal;
-pub use blast::{Delayed, Timer};
+pub use blast::{Blast, Delayed, Timer};
 pub use bonuses::{BonusHolder, Giver};
 pub use damage::Hit;
 pub use dogfight::DogCells;
@@ -67,6 +65,7 @@ pub use hardpoint_aim::{Arc, bears_from, can_bear, hardpoint_place, nearest_hard
 pub use hit_grid::{Found, HitGrid, Hitter};
 pub use income::{IncomeMod, IncomeModAbility};
 pub use launch::Shot;
+pub use moving::side_firepower;
 pub use orders::{Order, OrderKind};
 pub use scan::ScanAhead;
 pub use setup::{MapObject, PlayerEntry, Setup, TeamSetup};

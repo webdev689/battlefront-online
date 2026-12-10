@@ -17,7 +17,7 @@ use crate::world::World;
 /// what damage type, whose it is and from which unit, whether it hurts shields and hull, its projectile, and the unit
 /// a shot struck as it went off, with the hardpoint struck, which the blast spares where it can.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Blast {
+pub struct Blast {
     pub at: Point,
     pub radius: f64,
     pub amount: f64,
@@ -58,7 +58,7 @@ impl World {
     /// within reach, and is spared only on the hardpoint struck; any other takes it whole, but the unit struck. Where
     /// the projectile's blast falls off, each takes the share of its tier by its distance; where its damage comes
     /// late, it comes by the share of the reach it stands at. No more units are hit than its projectile allows.
-    pub(crate) fn area_damage(&mut self, database: &Database, blast: &Blast) {
+    pub fn area_damage(&mut self, database: &Database, blast: &Blast) {
         let projectile = blast.projectile.and_then(|projectile| database.types.at(projectile));
         let immune = projectile
             .map_or_else(String::new, |kind| kind.str("Projectile_Blast_Area_Immune_Faction").trim().to_uppercase());
@@ -199,7 +199,7 @@ impl World {
     }
 
     /// As a step begins, what waits and is due happens, in the order it was set; what it sets waits on.
-    pub(crate) fn run_timers(&mut self, database: &Database) {
+    pub fn run_timers(&mut self, database: &Database) {
         if self.timers.is_empty() {
             return;
         }
@@ -226,7 +226,7 @@ impl World {
     /// Sets a projectile off at a point (`detonate`), its blast's reach scaled: a blast of its reach (150 where none)
     /// and its blast damage, else its damage (100 where none), as its owner's; and where it heals as it goes off, the
     /// owner's units about it are healed.
-    pub(crate) fn detonate(
+    pub fn detonate(
         &mut self,
         database: &Database,
         projectile: &Object<'_>,

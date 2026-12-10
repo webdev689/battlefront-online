@@ -7,8 +7,6 @@ mod decode;
 mod math;
 mod number;
 mod sort;
-#[cfg(test)]
-mod tests;
 
 pub use decode::{utf8, utf16, windows_1252};
 pub use math::{hypot, max, min, round};

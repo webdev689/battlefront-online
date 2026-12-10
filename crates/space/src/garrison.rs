@@ -133,7 +133,7 @@ impl World {
     /// sets it down clear, or none where it is not, waiting again. A squadron launched guards a mobile unit, or else
     /// moves out its flyout distance ahead of the bay (else its unit's radius), held within the map, rising from the
     /// unit's height. It then waits its delay.
-    pub(crate) fn update_garrison(&mut self, database: &Database, place: usize, dt: f64, by_hand: bool) {
+    pub fn update_garrison(&mut self, database: &Database, place: usize, dt: f64, by_hand: bool) {
         if !by_hand && self.deploys_by_hand(database, place) {
             return;
         }

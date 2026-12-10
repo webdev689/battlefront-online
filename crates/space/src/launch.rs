@@ -350,7 +350,7 @@ impl World {
     /// Fires a shot of a projectile from a unit at a point (`launchPoint`), setting off from `from` after `wait`
     /// seconds: it flies straight to the point at its projectile's speed, but no slower than 60 a second, homes on
     /// nothing and hits nothing on its way, and goes off there; it carries the unit's damage bonus.
-    pub(crate) fn launch_point(&mut self, projectile: &Object<'_>, shooter: usize, from: Point, to: Point, wait: f64) {
+    pub fn launch_point(&mut self, projectile: &Object<'_>, shooter: usize, from: Point, to: Point, wait: f64) {
         let speed = js::max(60.0, number_or(projectile, "Max_Speed", 12.0) * STEPS_PER_SECOND);
         let way = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
         let length = js::hypot(&way);

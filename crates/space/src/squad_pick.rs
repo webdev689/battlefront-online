@@ -51,7 +51,7 @@ impl World {
     /// Whether a unit's guns bear on another (`canFire`): never on one cloaked of another player; always where its
     /// type fires forward; else where its weapon's shots, at their top speed (20 a step where unset), meet the other
     /// somewhere off the unit within its turret's extents.
-    pub(crate) fn can_fire(&self, database: &Database, place: usize, other: usize) -> bool {
+    pub fn can_fire(&self, database: &Database, place: usize, other: usize) -> bool {
         let (unit, other) = (&self.units[place], &self.units[other]);
         if other.cloaked && other.player != unit.player {
             return false;
@@ -81,7 +81,7 @@ impl World {
     }
 
     /// How wide a unit or squadron counts as (`radius`): a squadron 60.
-    pub(crate) fn radius_of(&self, id: u32) -> f64 {
+    pub fn radius_of(&self, id: u32) -> f64 {
         self.unit(id).map_or(SQUAD_RADIUS, |unit| or_zero(unit.radius))
     }
 }
@@ -111,13 +111,7 @@ impl World {
     /// attack, what comes within that range and its reach of the point it keeps about (its home idling, the one it
     /// guards guarding, its first fighter else), and within the range of the fighter but on an attack move; farther
     /// by its type's extension for what hurt it, or the one it guards. Parked, it answers only what hurt it.
-    pub(crate) fn squad_pick(
-        &mut self,
-        database: &Database,
-        place: usize,
-        lead: usize,
-        current: Option<u32>,
-    ) -> Option<u32> {
+    pub fn squad_pick(&mut self, database: &Database, place: usize, lead: usize, current: Option<u32>) -> Option<u32> {
         let picking = self.picking(database, place, lead);
         let squad = &self.squads[place];
         let lead_unit = &self.units[lead];
