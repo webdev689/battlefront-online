@@ -78,6 +78,7 @@ impl Machine {
     pub(crate) fn metatable_of(&self, value: Value) -> Option<TableId> {
         match value {
             Value::Table(table) => self.heap.table(table).metatable(),
+            Value::Userdata(userdata) => self.heap.userdata()[userdata.0].metatable,
             _ => None,
         }
     }

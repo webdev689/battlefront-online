@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use super::{FALSE, FUNCTION, NIL, NUMBER, Read, Reader, SIGNATURE, STRING, StateError, TABLE, THREAD, TRUE};
+use super::{FALSE, FUNCTION, NIL, NUMBER, Read, Reader, SIGNATURE, STRING, StateError, TABLE, THREAD, TRUE, USERDATA};
 use crate::check::check_code;
 use crate::chunk::{Constant, Local, MAX_DEPTH, Proto};
 use crate::function::{Closure, Code, Function, NativeClosure, NativeId, Upvalue, UpvalueId};
@@ -14,7 +14,8 @@ use crate::opcodes::Instruction;
 use crate::slots::Slots;
 use crate::table::Table;
 use crate::thread::{Frame, Returns, Status, Then, Thread};
-use crate::value::{FunctionId, StringId, TableId, ThreadId, Value};
+use crate::userdata::Userdata;
+use crate::value::{FunctionId, StringId, TableId, ThreadId, UserdataId, Value};
 
 impl Machine {
     /// Replaces the machine's state with one [`Machine::save`] wrote. The natives it calls are found by name among
@@ -33,14 +34,14 @@ impl Machine {
         if reader.take(SIGNATURE.len()).ok() != Some(SIGNATURE) {
             return Err(StateError::Damaged("its signature"));
         }
-        let lengths = [(); 6].map(|()| reader.length());
-        let [strings, codes, upvalues, tables, functions, threads] = lengths;
-        let mut places = [strings?, upvalues?, tables?, functions?, threads?].map(Places::new);
+        let lengths = [(); 7].map(|()| reader.length());
+        let [strings, codes, upvalues, tables, functions, threads, userdata] = lengths;
+        let mut places = [strings?, upvalues?, tables?, functions?, threads?, userdata?].map(Places::new);
         for kind in &mut places {
             kind.read_free(&mut reader)?;
         }
-        let [strings, upvalues, tables, functions, threads] = places;
-        let counts = Counts { strings, upvalues, tables, functions, threads };
+        let [strings, upvalues, tables, functions, threads, userdata] = places;
+        let counts = Counts { strings, upvalues, tables, functions, threads, userdata };
         let natives = self.read_natives(&mut reader)?;
         let mut reading = Reading { reader, counts };
         let strings =
@@ -54,6 +55,7 @@ impl Machine {
         let closed = || Upvalue::Closed(Value::Nil);
         let upvalues = reading.parts(|reading| &reading.counts.upvalues, closed, Reading::upvalue)?;
         let tables = reading.parts(|reading| &reading.counts.tables, Table::default, Reading::table)?;
+        let userdata = reading.parts(|reading| &reading.counts.userdata, Userdata::default, Reading::userdata)?;
         let read_function = |reading: &mut Reading| reading.function(&read_codes, &natives);
         let functions = reading.parts(|reading| &reading.counts.functions, free_function, read_function)?;
         let free_thread = || Thread { status: Status::Dead, ..Thread::new(TableId(usize::MAX)) };
@@ -66,7 +68,7 @@ impl Machine {
         if reading.reader.at != bytes.len() {
             return Err(StateError::Damaged("bytes after its end"));
         }
-        heap.set_parts(tables, functions, upvalues);
+        heap.set_parts((tables, functions, upvalues, userdata));
         super::threads::check(&heap, threads.items(), current)?;
         self.event_names = Event::ALL.map(|event| heap.string(event.name().as_bytes()));
         self.memory_message = heap.string(MEMORY_MESSAGE);
@@ -101,6 +103,7 @@ struct Counts {
     tables: Places,
     functions: Places,
     threads: Places,
+    userdata: Places,
 }
 
 /// The places of one kind of part, and which the collector freed.
@@ -169,6 +172,7 @@ impl<'bytes> Reading<'bytes> {
             TABLE => Value::Table(TableId(live(reader, &counts.tables)?)),
             FUNCTION => Value::Function(FunctionId(live(reader, &counts.functions)?)),
             THREAD => Value::Thread(ThreadId(live(reader, &counts.threads)?)),
+            USERDATA => Value::Userdata(UserdataId(live(reader, &counts.userdata)?)),
             _ => return Err(StateError::Damaged("a value of no kind")),
         })
     }
@@ -253,6 +257,13 @@ impl<'bytes> Reading<'bytes> {
             slots.push((key, value, walkable));
         }
         Table::from_slots(&slots, metatable).ok_or(StateError::Damaged("a table's keys"))
+    }
+
+    fn userdata(&mut self) -> Read<Userdata> {
+        let host = self.reader.big()?;
+        let metatable =
+            if self.reader.flag()? { Some(TableId(live(&mut self.reader, &self.counts.tables)?)) } else { None };
+        Ok(Userdata { host, metatable })
     }
 
     fn function(&mut self, codes: &[(Arc<Code>, usize)], natives: &[NativeId]) -> Read<Function> {

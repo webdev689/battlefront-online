@@ -11,7 +11,7 @@ use std::fmt;
 
 /// What every saved state begins with. A change to the format is a new signature, so an older state is refused
 /// rather than misread.
-const SIGNATURE: &[u8] = b"\x1bLua 5.0 collected state\n";
+const SIGNATURE: &[u8] = b"\x1bLua 5.0 collected state 2\n";
 
 /// Each value's kind, as written.
 const NIL: u8 = 0;
@@ -22,6 +22,7 @@ const STRING: u8 = 4;
 const TABLE: u8 = 5;
 const FUNCTION: u8 = 6;
 const THREAD: u8 = 7;
+const USERDATA: u8 = 8;
 
 /// Why a state is not saved or not restored.
 #[derive(Debug, Clone, PartialEq, Eq)]
