@@ -91,6 +91,10 @@ fn units(options: &Options) -> String {
         options.dps.unwrap_or("0")
     );
     let focus = ability("CONCENTRATE_FIRE", FOCUS);
+    let short = ability(
+        "CONCENTRATE_FIRE",
+        "<Recharge_Seconds>12</Recharge_Seconds><GUI_Activated_Ability_Name>Focus_Spec</GUI_Activated_Ability_Name>",
+    );
     [
         "<Units>".to_owned(),
         PROJECTILES.to_owned(),
@@ -111,6 +115,12 @@ fn units(options: &Options) -> String {
 <Abilities SubObjectList="Yes">{FOCUS_SPEC}</Abilities></SpaceUnit>"#
         ),
         FIGHTERS.to_owned(),
+        format!(
+            r#"<SpaceUnit Name="Short_Gunboat"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Max_Speed>5</Max_Speed>
+<Tactical_Health>50</Tactical_Health><Unit_Abilities_Data SubObjectList="Yes">{short}</Unit_Abilities_Data>
+<Abilities SubObjectList="Yes">{FOCUS_SPEC}</Abilities></SpaceUnit>
+<Squadron Name="Mixed_Squadron"><Squadron_Units>Gunboat, Short_Gunboat</Squadron_Units></Squadron>"#
+        ),
         "</Units>".to_owned(),
     ]
     .join("\n")
@@ -198,6 +208,43 @@ fn a_blast_waits_for_an_enemy_that_lives_out_of_a_jump_can_be_targeted_and_is_se
     // An ally and the neutral side are no enemies.
     assert_eq!(mines(false, 3, 100.0, |_, _, _| {}), none);
     assert_eq!(mines(false, -1, 100.0, |_, _, _| {}), none);
+}
+
+#[test]
+fn the_neutral_side_sees_all_under_fog() {
+    let database = database(&Options::default());
+    let mut world = world(&database, false);
+    world.fog = true;
+    let miner = unit(&mut world, &database, "Miner", -1, [0.0; 3]);
+    let frigate = unit(&mut world, &database, "Frigate", 2, [100.0, 0.0, 0.0]);
+    world.units[frigate].seen_by = 0;
+    // Its abilities fire by themselves for no player: used here as the AI would, of any.
+    world.ai_use_abilities(&database, world.units[miner].id, false);
+    assert_eq!(used(&world, miner), [(false, 10.0, None), IDLE]);
+}
+
+#[test]
+fn a_squadron_s_fighters_each_aim_anew_where_its_first_s_ability_lasts_whatever_their_own_says() {
+    let database = database(&Options::default());
+    let mut world = world(&database, false);
+    let own = world.spawn(&database, &database.object_type("Mixed_Squadron").unwrap(), 1, [0.0; 3]).unwrap();
+    let fighters: Vec<usize> =
+        world.squad(own).unwrap().fighters.clone().into_iter().map(|id| world.place_of(id).unwrap()).collect();
+    for &place in &fighters {
+        world.units[place].z = 0.0;
+    }
+    let first = unit(&mut world, &database, "Frigate", 2, [300.0, 0.0, 0.0]);
+    let second = unit(&mut world, &database, "Frigate", 2, [0.0, 300.0, 0.0]);
+    let [first, second] = [first, second].map(|place| world.units[place].id);
+    assert_eq!(world.use_ability(&database, own, "CONCENTRATE_FIRE", true, Some(AbilityTarget::Unit(first))), Ok(()));
+    let states = |world: &World| fighters.iter().map(|&place| used(world, place)).collect::<Vec<_>>();
+    let on = |active: bool, cooldown: f64, id: u32| vec![(active, cooldown, Some(AbilityTarget::Unit(id)))];
+    assert_eq!(states(&world), [on(false, 12.0, 4), on(false, 12.0, 4)]);
+    for &place in &fighters {
+        (world.units[place].abilities[0].active, world.units[place].abilities[0].cooldown) = (true, 0.0);
+    }
+    assert_eq!(world.use_ability(&database, own, "CONCENTRATE_FIRE", true, Some(AbilityTarget::Unit(second))), Ok(()));
+    assert_eq!(states(&world), [on(true, 0.0, 5), on(true, 0.0, 5)]);
 }
 
 #[test]
