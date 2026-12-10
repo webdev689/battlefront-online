@@ -10,6 +10,7 @@ mod arrive;
 mod build;
 mod check;
 mod fire;
+mod groups;
 mod moves;
 mod play;
 mod sight;
@@ -153,18 +154,20 @@ struct After {
     fires: Vec<fire::Fired>,
     calls: Vec<Option<String>>,
     asked: Vec<(&'static str, Value)>,
+    moved: Vec<usize>,
 }
 
 /// The steps taken once the world is set up, as the reference took them.
 fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
     let mut after = After::default();
-    let After { made, deploys, uses, held, looks, scans, fires, calls, asked } = &mut after;
+    let After { made, deploys, uses, held, looks, scans, fires, calls, asked, moved } = &mut after;
     for (index, step) in list(steps).iter().enumerate() {
         let at =
             |world: &World, key: &str| given(&step[key]).and_then(|at| world.units.get(whole(at))).map(|unit| unit.id);
         // A player the world has: the reference finds none by another number.
         let player = |world: &World, key: &str| given(&step[key]).map(integer).filter(|&id| world.player(id).is_some());
-        if squads::take(database, world, step, deploys)
+        if groups::take(database, world, step, moved)
+            || squads::take(database, world, step, deploys)
             || moves::take(world, step)
             || sight::take(database, world, step, looks)
             || fire::take(world, step)
@@ -351,7 +354,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         world.priority_sets = priority_sets;
         world.fog_lifted = integer(&case["setup"]["fogLifted"]);
         step::sides(&mut world, &case["setup"]);
-        let After { made, deploys, uses, held, looks, scans, fires, calls, asked } =
+        let After { made, deploys, uses, held, looks, scans, fires, calls, asked, moved } =
             afterwards(&database, &mut world, &case["setup"]["afterwards"]);
         check.text("refused", "false", &answer["refused"]);
         if answer["refused"] == true {
@@ -395,6 +398,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         arrive::check(&mut check, &database, &world, &calls, &answer["arrivals"]);
         build::check(&mut check, &database, &world, &asked, &answer["builds"]);
         step::check(&mut check, &world, &answer["step"]);
+        groups::check(&mut check, &world, &moved, answer);
         sight::world(&mut check, &world, answer);
         let income: Vec<f64> = world.income_mod_units.iter().map(|&id| f64::from(id)).collect();
         check.numbers("income modifying units", &income, &answer["incomeModUnits"]);

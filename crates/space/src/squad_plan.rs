@@ -5,12 +5,14 @@
 use crate::fighter_decide::SquadronMode;
 use crate::orders::Order;
 
-/// Where a squadron's move goes (`goal`): a point; or its chase's point, which moves with the chase while it lasts,
-/// the reference holding the chase itself.
+/// Where a squadron's move goes (`goal`): a point; its chase's point, which moves with the chase while it lasts; or
+/// its escort point, which moves each time the escort point is worked out again, even once the squadron no longer
+/// goes there: the reference holds the chase, or the one object it writes the escort point into (`escortAt`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Goal {
     Point([f64; 2]),
     Chase,
+    Escort,
 }
 
 /// A squadron's chase of a target out of reach (`chase`): the target, the point it goes for, when it next looks
@@ -23,11 +25,13 @@ pub struct Chase {
     pub number: u64,
 }
 
-/// What a squadron's route was set for (`key`): an order, by its number, or a chase, by its.
+/// What a squadron's route was set for (`key`): an order, by its number, a chase, by its, or the wing whose ship
+/// it escorts, by the wing's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RouteKey {
     Order(u64),
     Chase(u64),
+    Wing(u32),
 }
 
 /// A squadron's straight route to a point (`route`): what it was set for, the point, where its first fighter was
@@ -39,6 +43,20 @@ pub struct SquadRoute {
     pub from: [f64; 2],
     pub way: [f64; 2],
     pub done: bool,
+}
+
+/// A squadron's place beside the ship its wing escorts (`escortPlace`): the wing and ship it is for, by number;
+/// whether it is fixed, going from where it started off the ship to where it ends as the ship covers its way to its
+/// goal (`span` long).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct EscortPlace {
+    pub wing: u32,
+    pub ship: u32,
+    pub fixed: bool,
+    pub start: [f64; 2],
+    pub end: [f64; 2],
+    pub goal: [f64; 2],
+    pub span: f64,
 }
 
 /// The point a squadron keeps about while idle (`about`), and whether it is a cell of the idle grid's.
@@ -91,6 +109,10 @@ pub struct SquadPlan {
     pub guard: (Option<[f64; 2]>, Option<u32>),
     /// The order an automatic attack goes back to once over (`resume`), read only while its order is one.
     pub resume: Option<Order>,
+    /// Its place beside the ship its wing escorts.
+    pub escort_place: Option<EscortPlace>,
+    /// Where it last worked out its escort point to be (`escortAt`), the point a goal set to it keeps to.
+    pub escort_at: [f64; 2],
 }
 
 impl Default for SquadPlan {
@@ -120,6 +142,8 @@ impl Default for SquadPlan {
             guard_follow: None,
             guard: (None, None),
             resume: None,
+            escort_place: None,
+            escort_at: [0.0; 2],
         }
     }
 }
@@ -131,6 +155,7 @@ impl SquadPlan {
         match self.goal? {
             Goal::Point(point) => Some(point),
             Goal::Chase => self.chase.map(|chase| chase.at),
+            Goal::Escort => Some(self.escort_at),
         }
     }
 

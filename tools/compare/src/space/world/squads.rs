@@ -178,6 +178,11 @@ fn plan(check: &mut Check<'_>, squad: &Squad, reference: &Value) {
             let is_chase = plan.chase.is_some_and(|chase| route.key == RouteKey::Chase(chase.number));
             let flags = Value::from(vec![given["done"].clone(), given["isOrder"].clone(), given["isChase"].clone()]);
             check.flags("squad route flags", &[route.done, is_order, is_chase], &flags);
+            let wing = match route.key {
+                RouteKey::Wing(wing) => Some(wing),
+                _ => None,
+            };
+            check.text("squad route wing", &optional(wing), &given["wing"]);
         }
         Some(_) => {}
         None => check.text("squad route", "null", &reference["route"]),
@@ -194,6 +199,7 @@ fn plan(check: &mut Check<'_>, squad: &Squad, reference: &Value) {
         }
         None => check.text("squad resume", "null", &reference["resume"]),
     }
+    super::groups::escort(check, squad, &reference["escort"]);
 }
 
 /// A point, or none, against the reference's.

@@ -296,7 +296,7 @@ fn a_squadron_picks_nothing_still_out_in_hyperspace() {
     world.squads[squad].alone = true;
     world.squads[squad].plan.home = Some([0.0; 2]);
     held(&mut world, &database, "Hulk", 2, [100.0, 0.0]);
-    let picked = world.squad_pick(&database, squad, first, None);
+    let picked = world.squad_pick(&database, squad, first, None, None);
     assert_eq!((picked, world.squads[squad].plan.fire_target), (None, None));
 }
 

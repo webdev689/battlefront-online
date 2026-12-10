@@ -108,7 +108,7 @@ fn place(world: &World, id: u32) -> usize {
 /// What a squadron goes after and what it fires on, picked about its first fighter.
 fn pick(world: &mut World, database: &Database, squad: usize) -> (Option<u32>, Option<u32>) {
     let first = place(world, world.squads[squad].fighters[0]);
-    let picked = world.squad_pick(database, squad, first, None);
+    let picked = world.squad_pick(database, squad, first, None, None);
     (picked, world.squads[squad].plan.fire_target)
 }
 

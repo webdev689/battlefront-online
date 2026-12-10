@@ -2,6 +2,7 @@
 // order a squadron and tell a unit to launch what it keeps; each squadron; and each fighter's place in its squadron,
 // what launched a unit or squadron, and what a unit keeps.
 import { encode } from '../common.mjs';
+import { escortOf, routeWing } from './world-groups.mjs';
 
 const id = entity => (entity ? entity.id : null);
 const encoded = list => list.map(encode);
@@ -67,9 +68,10 @@ const plan = (s, order) => ({
   chase: s.chase ? { of: id(s.chase.of), at: point(s.chase), lookAt: encode(s.chase.at) } : null,
   route: s.route ? { goal: encoded([s.route.gx, s.route.gy]), from: encoded([s.route.sx, s.route.sy]),
     way: encoded([s.route.dx, s.route.dy]), done: s.route.done, isOrder: s.route.key === s.order,
-    isChase: !!s.chase && s.route.key === s.chase } : null,
+    isChase: !!s.chase && s.route.key === s.chase, wing: routeWing(s) } : null,
   guard: [id(s.guardFollow), point(s.guardAt), id(s.guardOf)],
-  resume: s.order.auto && s.order.resume ? order(s.order.resume) : null
+  resume: s.order.auto && s.order.resume ? order(s.order.resume) : null,
+  escort: escortOf(s)
 });
 
 // What a fighter keeps as it flies: whom it tails, whether it attacks, what it fires at, until when it keeps to whom

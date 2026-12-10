@@ -107,6 +107,9 @@ pub struct World {
     /// The number of the last order given (each order is told apart by its own), the path finder, and the places of
     /// the units that stand in ships' way as the step began (`solid`).
     pub next_order: u64,
+    /// The wings squadrons moved together travel in (`wings`), and the number of the last made (`wingSeq`).
+    pub wings: Vec<crate::wings::GroupWing>,
+    pub wing_seq: u32,
     pub paths: paths::Pathfinder,
     pub solid: Vec<usize>,
     /// The units fighters steer round, by place, as the step began (`obstacles`), filed by the map cells their reach
@@ -193,6 +196,8 @@ impl World {
             calm_teams: Vec::new(),
             dog_cells: crate::dogfight::DogCells::default(),
             next_order: 0,
+            wings: Vec::new(),
+            wing_seq: 0,
             paths: paths::Pathfinder::read(&database.constants()),
             solid: Vec::new(),
             obstacles: Vec::new(),

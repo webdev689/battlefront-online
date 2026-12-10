@@ -63,6 +63,10 @@ pub struct Order {
     /// The fields it may pass through, as bits, and how many ships it moves (`through`, `group`).
     pub through: u32,
     pub group: f64,
+    /// The wing a squadron's move travels in, by its number (`wing`), and the ship a squadron moved with the one it
+    /// guarded goes back to guarding once there (`guard`).
+    pub wing: Option<u32>,
+    pub guard: Option<u32>,
 }
 
 impl Order {
