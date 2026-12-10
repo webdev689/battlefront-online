@@ -721,6 +721,31 @@ const squadStep = places => random.pick([
   () => ({ dogLeave: random.whole(0, 3) }),
   () => ({ lose: random.whole(0, 7) })
 ])();
+// An order given to a group (`orders.js`): its units and squadrons, each by its place among the world's, moved to a
+// point (often one of a few, so that wings go the same way), attacking on the way or not, added after moves under way,
+// clear of fields, through fields or each at its top speed; moved each to a point of its own, facing a way or none;
+// set to guard a unit, a squadron or a point; or stopped. With turns after, often, for wings to fly, escort, join and
+// arrive.
+const group = () => Array.from({ length: random.whole(1, 6) },
+  () => (random.chance(0.5) ? { squad: random.whole(0, 3) } : { unit: unitAt() }));
+const groupStep = places => {
+  const to = () => (random.chance(0.4) ? random.pick([{ x: 600, y: 600 }, { x: -900, y: 200 }]) : near(places)),
+    through = () => random.pick([0, 0, 0, 4, 12, 28]);
+  const after = () => (random.chance(0.8) ? [{ turn: random.pick([1 / 30, 0.1, 0.5]), times: random.whole(5, 80) }]
+    : []);
+  return [random.pick([
+    () => ({ groupOrder: 'move', of: group(), ...to(), attackMove: random.chance(0.3), waypoint: random.chance(0.2),
+      safe: random.chance(0.1), through: through(), rush: random.chance(0.15) }),
+    () => ({ groupOrder: 'move', of: group(), ...to(), attackMove: random.chance(0.3), waypoint: false, safe: false,
+      through: 0, rush: false }),
+    () => ({ groupOrder: 'placed', of: group().map(o => ({ ...o, ...near(places) })),
+      face: maybe(0.5, () => random.number(-4, 4)), attackMove: random.chance(0.3) }),
+    () => ({ groupOrder: 'guard', of: group(), target: maybe(0.5, () => random.chance(0.6) ? { unit: unitAt() }
+      : { squad: random.whole(0, 3) }), ...near(places), through: through() }),
+    () => ({ groupOrder: 'stop', of: group() })
+  ])(), ...after()];
+};
+
 // A reinforcement waited on and called in, now and then for another player or of another type, near the map's
 // objects (often) and facing a way or none; why one cannot come, of a type or none; a company's bonuses left for a
 // type to carry; and jumps held or let go.
@@ -808,6 +833,7 @@ function step(ships, projectiles, owners, upgrades, played, places, flown) {
   if (random.chance(0.1)) return callIn(ships, owners, flown, places);
   if (random.chance(0.2)) return buildStep(ships, owners, upgrades, flown);
   if (played && random.chance(0.15)) return squadStep(places);
+  if (played && random.chance(0.12)) return groupStep(places);
   if (played && random.chance(0.12)) return ordered(places);
   if (played && random.chance(0.3)) return turn();
   if (played && random.chance(0.35)) return sight(places);

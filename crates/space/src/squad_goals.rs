@@ -30,17 +30,20 @@ impl World {
         squad.alone = false;
     }
 
-    /// A squadron's move is over (`arrived`): it takes the next order queued, else idles, facing the way its order
-    /// did, standing as one that has arrived. Guarding a ship after a move comes with orders given to groups.
+    /// A squadron's move is over (`arrived`): it takes the next order queued; else guards the ship it guards once
+    /// there ([`World::guard_after`]); else idles, facing the way its order did, standing as one that has arrived.
     pub(crate) fn squad_arrived(&mut self, place: usize) {
         let squad = &mut self.squads[place];
-        if squad.queue.is_empty() {
-            let idle = Order { face: squad.order.face, ..Order::of(OrderKind::Idle) };
-            self.set_squad_order(place, idle, false);
-            self.squads[place].alone = true;
-        } else {
+        if !squad.queue.is_empty() {
             let next = squad.queue.remove(0);
             self.set_squad_order(place, next, true);
+        } else if let Some(ship) = self.guard_after(place) {
+            self.set_squad_order(place, Order { target: Some(ship), ..Order::of(OrderKind::Guard) }, false);
+            self.squads[place].alone = false;
+        } else {
+            let idle = Order { face: self.squads[place].order.face, ..Order::of(OrderKind::Idle) };
+            self.set_squad_order(place, idle, false);
+            self.squads[place].alone = true;
         }
     }
 

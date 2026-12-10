@@ -16,12 +16,14 @@ mod capture;
 mod construct;
 mod damage;
 mod dogfight;
+mod escort;
 mod events;
 mod fighter_decide;
 mod fighter_fire;
 mod fighter_flight;
 mod fighter_moves;
 mod fighter_turn;
+mod formation;
 mod garrison;
 mod hardpoint;
 mod hardpoint_aim;
@@ -56,6 +58,7 @@ mod unit_grid;
 mod unit_parts;
 mod unit_type;
 mod weapons;
+mod wings;
 mod world;
 mod world_paths;
 
@@ -77,6 +80,7 @@ pub use fighter_flight::{
     Airspace, Course, Flight, Obstacle, PROBE_CELL, ProbeGrid, fly_toward, move_fighter, wrap_angle,
 };
 pub use fighter_turn::{Handling, handling};
+pub use formation::MoveOptions;
 pub use hardpoint::{FireRules, Hardpoint};
 pub use hardpoint_aim::{Arc, bears_from, can_bear, hardpoint_place, nearest_hardpoint, pick_hardpoint, place_on_unit};
 pub use hit_grid::{Found, HitGrid, Hitter};
@@ -92,7 +96,7 @@ pub use shots::{Launch, STEPS_BEFORE_REUSE, ShotKind, ShotRow, ShotStore};
 pub use sides::{Adjust, Player, PlayerSetup, Stats, Team};
 pub use sight::{SIGHT_EVERY, Sighting, Spotting};
 pub use squad::{FighterState, Replenish, Squad, Wing};
-pub use squad_plan::{About, Chase, Goal, RouteKey, SquadPlan, SquadRoute};
+pub use squad_plan::{About, Chase, EscortPlace, Goal, RouteKey, SquadPlan, SquadRoute};
 pub use status::{Status, StatusSource, definitions};
 pub use strike::HitTargets;
 pub use unit::{Making, Unit};
@@ -106,4 +110,5 @@ pub use unit_type::{
     is_company_type, is_field_type, is_squadron_type, number_or, size_class, space_health_multiplier,
     space_hull_health, space_pop, team_leader_type, text_or,
 };
+pub use wings::GroupWing;
 pub use world::{Refused, World};

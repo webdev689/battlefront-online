@@ -23,7 +23,7 @@ fn kind_of(name: &str) -> OrderKind {
     }
 }
 
-const fn name_of(kind: OrderKind) -> &'static str {
+pub(super) const fn name_of(kind: OrderKind) -> &'static str {
     match kind {
         OrderKind::Idle => "idle",
         OrderKind::Move => "move",
@@ -82,6 +82,8 @@ pub(super) fn order(check: &mut Check<'_>, what: &str, port: &Order, reference: 
     check.text(&format!("{what} kind"), name_of(port.kind), &reference["kind"]);
     pair_or_null(check, &format!("{what} point"), port.point, &reference["point"]);
     check.text(&format!("{what} target"), &optional(port.target), &reference["target"]);
+    check.text(&format!("{what} wing"), &optional(port.wing), &reference["wing"]);
+    check.text(&format!("{what} guard"), &optional(port.guard), &reference["guard"]);
     let [check_x, check_y, check_at] = port.check.unwrap_or([f64::NAN; 3]);
     let numbers = [
         port.face.unwrap_or(f64::NAN),

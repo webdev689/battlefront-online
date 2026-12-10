@@ -1,7 +1,7 @@
 //! A squadron's turn (`sim.js`'s `updateSquad`): its lost wingmen brought back, its hunt, what it attacks and fires
-//! on, where it goes or keeps about, and how far its wingmen are out of formation. Its fighters fly by what it sets
-//! as they decide (`moveFighters`), which comes with them; so do escorts, players' direct control, squadrons in
-//! hyperspace and Space Battlefront's pilots.
+//! on, where it goes or keeps about (escorting the ship its wing escorts, [`crate::escort`]), and how far its wingmen
+//! are out of formation. Its fighters fly by what it sets as they decide (`moveFighters`). Players' direct control
+//! and Space Battlefront's pilots come with their slices.
 
 use std::f64::consts::PI;
 
@@ -24,6 +24,15 @@ const IDLE_NEAR: f64 = 90.0;
 /// How near a squadron guarding keeps to its spot, beyond the guarded one's width.
 const GUARD_KEEP: f64 = 150.0;
 
+/// What a squadron's turn settles before it sets where it goes: what it attacks, the wing its order travels in (on
+/// a move or attack), and where it goes escorting the wing's ship, where it does.
+#[derive(Debug, Clone, Copy)]
+struct Turn {
+    target: Option<u32>,
+    wing: Option<u32>,
+    goal: Option<[f64; 3]>,
+}
+
 impl World {
     /// A squadron's turn (`updateSquad`): one jumping in counts its jump down and stands at the middle of its fighters
     /// ([`World::center_squad`]). Any other brings back lost wingmen and hunts; it settles what it attacks and
@@ -41,7 +50,7 @@ impl World {
         }
         self.replenish_wingmen(database, place, dt);
         self.update_squad_hunt(database, place, dt);
-        let target = self.squad_target(database, place, dt);
+        let turn = self.squad_target(database, place, dt);
         let Some(lead) = self.squads[place].fighters.first().and_then(|&id| self.place_of(id)) else {
             self.dog_remove(place);
             return;
@@ -54,7 +63,7 @@ impl World {
             .fold(f64::INFINITY, |top, other| if other.max_speed < top { other.max_speed } else { top });
         let squad = &mut self.squads[place];
         (squad.x, squad.y, squad.heading, squad.speed) = (fighter.x, fighter.y, fighter.heading, top);
-        self.squad_course(database, place, lead, target);
+        self.squad_course(database, place, lead, turn);
         self.formation_error(place, lead);
     }
 
@@ -98,13 +107,15 @@ impl World {
         self.recount_pop(database);
     }
 
-    /// What a squadron attacks after its turn's look about, set as its target, and what it fires on. A calm team's
+    /// What a squadron attacks after its turn's look about, set as its target, and what it fires on; with the wing its
+    /// move or attack travels in, and where it goes escorting the wing's ship ([`World::escort_goal`]). A calm team's
     /// squadron keeps only what it was ordered to attack. On an attack, it attacks the order's target while that lives
-    /// and is no friend, else an enemy in its dogfight cell, else the attack is over. Off one, an enemy in its
-    /// dogfight cell takes the place of a target lost; and its scan, once its wait runs out, picks anew
-    /// ([`World::squad_pick`]), after it takes where its first fighter is as its home where it idles under a new
-    /// order. What it fires on is dropped once dead, or a squadron with no fighters.
-    fn squad_target(&mut self, database: &Database, place: usize, dt: f64) -> Option<u32> {
+    /// and is no friend, else an enemy in its dogfight cell, else the attack is over; escorting, it keeps what it took
+    /// on for the ship, picks as though guarding it once its wait runs out, and else fires on the order's target. Off
+    /// one, an enemy in its dogfight cell takes the place of a target lost, and its scan picks anew once its wait runs
+    /// out ([`World::squad_pick`]), after it takes where its first fighter is as home where it idles under a new order.
+    /// What it fires on is dropped once dead, or a squadron with no fighters.
+    fn squad_target(&mut self, database: &Database, place: usize, dt: f64) -> Turn {
         let (team, _) = self.team_and_bit(self.squads[place].player);
         let calm = team.is_some_and(|team| self.calm_teams.contains(&team));
         let had = self.squads[place].target;
@@ -121,11 +132,24 @@ impl World {
         }
         squad.plan.cruise = f64::NAN;
         let player = squad.player;
+        let wing =
+            order.wing.filter(|_| matches!(order.kind, OrderKind::Move | OrderKind::AttackMove | OrderKind::Attack));
+        let escorts = wing.filter(|&id| {
+            self.wing(id).is_some_and(|wing| wing.escort.is_some()) && !self.squads[place].fighters.is_empty()
+        });
+        let goal = escorts.and_then(|id| self.escort_goal(database, place, id));
+        let attacking = order.kind == OrderKind::Attack;
+        let ordered = order.target.filter(|&id| attacking && !self.gone(id) && !self.friend_of(player, id));
         if order.kind == OrderKind::Attack {
-            target = order.target.filter(|&id| !self.gone(id) && !self.friend_of(player, id));
+            target = if goal.is_some() {
+                target.filter(|&id| Some(id) != order.target && !self.friend_of(player, id))
+            } else {
+                ordered
+            };
         }
         let squad = &self.squads[place];
-        if target.is_none()
+        if goal.is_none()
+            && target.is_none()
             && squad.plan.dog_key >= 0.0
             && (order.kind == OrderKind::Attack || squad.target.is_some())
             && let Some(enemy) = self.dog_enemy(place)
@@ -137,13 +161,23 @@ impl World {
             }
             (order, target) = (self.squads[place].order, Some(enemy));
         }
-        if order.kind == OrderKind::Attack && target.is_none() {
+        if order.kind == OrderKind::Attack && target.is_none() && goal.is_none() {
             self.attack_over(place);
             order = self.squads[place].order;
         }
         let lead = self.squads[place].fighters.first().and_then(|&id| self.place_of(id));
-        if order.kind == OrderKind::Attack {
+        if order.kind == OrderKind::Attack && goal.is_none() {
             self.squads[place].plan.fire_target = target;
+        } else if order.kind == OrderKind::Attack {
+            if let Some(lead) = lead.filter(|_| self.squads[place].scan_timer <= 0.0) {
+                self.squads[place].scan_timer = 1.0 + self.random.draw() * 0.5;
+                let escorted = escorts.and_then(|id| self.wing(id)).and_then(|wing| wing.escort);
+                target = self.squad_pick(database, place, lead, target, escorted);
+            }
+            let fire_target = self.squads[place].plan.fire_target;
+            if target.is_none() && fire_target.is_none_or(|id| self.gone(id)) {
+                self.squads[place].plan.fire_target = ordered;
+            }
         } else if let Some(lead) = lead.filter(|_| self.squads[place].scan_timer <= 0.0 && !calm) {
             let wait = 1.0 + self.random.draw() * 0.5;
             let (fighter, squad) = (&self.units[lead], &mut self.squads[place]);
@@ -152,7 +186,7 @@ impl World {
                 (squad.plan.home_of, squad.plan.home) = (Some(order.id), Some([fighter.x, fighter.y]));
             }
             let held = squad.no_opportunity || fighter.no_opportunity;
-            target = if held { None } else { self.squad_pick(database, place, lead, target) };
+            target = if held { None } else { self.squad_pick(database, place, lead, target, None) };
         }
         let fire_target = self.squads[place].plan.fire_target;
         let empty = |id: u32| self.squad(id).is_some_and(|other| other.fighters.is_empty());
@@ -160,18 +194,19 @@ impl World {
             self.squads[place].plan.fire_target = None;
         }
         self.squads[place].target = target;
-        target
+        Turn { target, wing, goal }
     }
 
-    /// Where a squadron with a fighter goes (`updateSquad`'s mode). With a target it fights, aiming at it (a
-    /// squadron's first fighter, else the hardpoint it picks of a unit whose hardpoints carry its health, else the
-    /// unit); out of its first fighter's strafe distance and the target's width, unless both fight in one dogfight
-    /// cell, it leaves any dogfight and chases it, else closes out of formation; within that of a unit it runs in
-    /// where the aim is within a quarter turn ahead. With none it leaves any dogfight and chase: on a move, along its
-    /// route until the move is over; guarding, to its spot until within 150 and the guarded one's width, idling once
-    /// that one is dead; idling, home until within 180. Else it keeps about a free idle cell, found afresh where it
-    /// was not idle or its point moved.
-    fn squad_course(&mut self, database: &Database, place: usize, lead: usize, target: Option<u32>) {
+    /// Where a squadron with a fighter goes (`updateSquad`'s mode). With a target it fights, aiming at it (a squadron's
+    /// first fighter, else the hardpoint it picks of a unit whose hardpoints carry its health, else the unit); out of
+    /// its first fighter's strafe distance and the target's width, unless both fight in one dogfight cell, it leaves
+    /// any dogfight and chases it, else closes out of formation; within that of a unit it runs in where the aim is
+    /// within a quarter turn ahead. With none it leaves any dogfight and chase: escorting, by the ship its wing
+    /// follows, else on its route to its place, else there, at the escort's pace; moving, on its route at its wing's
+    /// pace; guarding, to its spot until within 150 and the guarded one's width, idle once it dies; idling, home until
+    /// within 180. Else it keeps about a free idle cell, found anew as it comes to idle or its point moves.
+    fn squad_course(&mut self, database: &Database, place: usize, lead: usize, turn: Turn) {
+        let Turn { target, wing, goal } = turn;
         let squad = &mut self.squads[place];
         let order = squad.order;
         (squad.plan.approach, squad.plan.routed) = (false, false);
@@ -211,7 +246,26 @@ impl World {
             self.squads[place].plan.set_chase(None);
             let at = [self.units[lead].x, self.units[lead].y];
             let distance = |[x, y]: [f64; 2]| (at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y);
-            if order.is_move() {
+            if let (Some(goal), Some(wing)) = (goal, wing) {
+                self.squads[place].plan.cruise = self.escort_speed(place, wing, lead);
+                let point = [goal[0], goal[1]];
+                if self.wing(wing).is_some_and(|wing| wing.follow) {
+                    mode = SquadronMode::Move;
+                    self.squads[place].plan.goal = Some(Goal::Escort);
+                } else if self.squad_route(place, lead, point, RouteKey::Wing(wing)) {
+                    mode = SquadronMode::Move;
+                    let plan = &mut self.squads[place].plan;
+                    (plan.goal, plan.routed) = (Some(Goal::Escort), true);
+                } else {
+                    about = Some(point);
+                    if let Some(wing) = self.wing_mut(wing) {
+                        wing.reached = true;
+                    }
+                }
+            } else if order.is_move() {
+                if let Some(wing) = wing {
+                    self.squads[place].plan.cruise = self.wing_speed(wing);
+                }
                 let point = order.point.unwrap_or([f64::NAN; 2]);
                 if self.squad_route(place, lead, point, RouteKey::Order(order.id)) {
                     mode = SquadronMode::Move;

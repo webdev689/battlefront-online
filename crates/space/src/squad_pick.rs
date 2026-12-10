@@ -7,7 +7,7 @@ use tactical::priority_of;
 use xml::{Database, Object};
 
 use crate::numbers::{STEPS_PER_SECOND, or_zero, truthy};
-use crate::orders::OrderKind;
+use crate::orders::{Order, OrderKind};
 use crate::squad::SQUAD_RADIUS;
 use crate::unit::Unit;
 use crate::unit_type::number_or;
@@ -115,8 +115,16 @@ impl World {
     /// attack, what comes within that range and its reach of the point it keeps about (its home idling, the one it
     /// guards guarding, its first fighter else), and within the range of the fighter but on an attack move; farther
     /// by its type's extension for what hurt it, or the one it guards. Parked, it answers only what hurt it.
-    pub fn squad_pick(&mut self, database: &Database, place: usize, lead: usize, current: Option<u32>) -> Option<u32> {
-        let picking = self.picking(database, place, lead);
+    /// Escorting a ship (`escorted`), it picks as though ordered to guard the ship.
+    pub fn squad_pick(
+        &mut self,
+        database: &Database,
+        place: usize,
+        lead: usize,
+        current: Option<u32>,
+        escorted: Option<u32>,
+    ) -> Option<u32> {
+        let picking = self.picking(database, place, lead, escorted);
         let squad = &self.squads[place];
         let lead_unit = &self.units[lead];
         let lead_kind = database.types.at(lead_unit.kind);
@@ -212,24 +220,25 @@ impl World {
         picked
     }
 
-    /// What a squadron's pick reads of it and its order.
-    fn picking(&self, database: &Database, place: usize, lead: usize) -> Picking {
+    /// What a squadron's pick reads of it and its order: as though guarding the ship it escorts, where it does.
+    fn picking(&self, database: &Database, place: usize, lead: usize, escorted: Option<u32>) -> Picking {
         let squad = &self.squads[place];
         let squad_kind = database.types.at(squad.kind);
         let read = |key: &str| squad_kind.map_or(0.0, |kind| number_or(&kind, key, 0.0));
-        let kind = squad.order.kind;
+        let order = escorted.map_or(squad.order, |ship| Order { target: Some(ship), ..Order::of(OrderKind::Guard) });
+        let kind = order.kind;
         let range = match kind {
             OrderKind::Guard => read("Guard_Chase_Range"),
             OrderKind::AttackMove => read("Attack_Move_Response_Range"),
             OrderKind::Idle => read("Idle_Chase_Range"),
             _ => -1.0,
         };
-        let guarded = squad.order.target.filter(|&id| kind == OrderKind::Guard && !self.gone(id));
+        let guarded = order.target.filter(|&id| kind == OrderKind::Guard && !self.gone(id));
         let lead_unit = &self.units[lead];
         let anchor = match (kind, squad.plan.home) {
             (OrderKind::Guard, _) => match guarded {
                 Some(id) => self.stand_of(id).map_or([f64::NAN; 2], |(stand, _)| stand),
-                None => squad.order.point.unwrap_or([f64::NAN; 2]),
+                None => order.point.unwrap_or([f64::NAN; 2]),
             },
             (OrderKind::Idle, Some(home)) => home,
             _ => [lead_unit.x, lead_unit.y],
