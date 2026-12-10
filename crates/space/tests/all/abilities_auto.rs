@@ -119,7 +119,11 @@ fn units(options: &Options) -> String {
             r#"<SpaceUnit Name="Short_Gunboat"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Max_Speed>5</Max_Speed>
 <Tactical_Health>50</Tactical_Health><Unit_Abilities_Data SubObjectList="Yes">{short}</Unit_Abilities_Data>
 <Abilities SubObjectList="Yes">{FOCUS_SPEC}</Abilities></SpaceUnit>
-<Squadron Name="Mixed_Squadron"><Squadron_Units>Gunboat, Short_Gunboat</Squadron_Units></Squadron>"#
+<SpaceUnit Name="Mend_Gunboat"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Max_Speed>5</Max_Speed>
+<Tactical_Health>50</Tactical_Health><Unit_Abilities_Data SubObjectList="Yes">{focus}<Unit_Ability>
+<Type>REPLENISH_WINGMEN</Type><Recharge_Seconds>1</Recharge_Seconds></Unit_Ability></Unit_Abilities_Data>
+<Abilities SubObjectList="Yes">{FOCUS_SPEC}</Abilities></SpaceUnit>
+<Squadron Name="Mixed_Squadron"><Squadron_Units>Mend_Gunboat, Short_Gunboat</Squadron_Units></Squadron>"#
         ),
         "</Units>".to_owned(),
     ]
@@ -227,27 +231,26 @@ fn the_neutral_side_sees_all_under_fog() {
 }
 
 #[test]
-fn a_squadron_s_fighters_each_aim_anew_where_its_first_s_ability_lasts_whatever_their_own_says() {
+fn a_squadron_s_wingman_brought_back_aims_anew_where_its_first_s_ability_lasts_whatever_its_own_says() {
     let database = database(&Options::default());
     let mut world = world(&database, false);
     let own = world.spawn(&database, &database.object_type("Mixed_Squadron").unwrap(), 1, [0.0; 3]).unwrap();
-    let fighters: Vec<usize> =
-        world.squad(own).unwrap().fighters.clone().into_iter().map(|id| world.place_of(id).unwrap()).collect();
+    // Its fighters share their first's abilities, but one brought back has its own type's: one that lasts no time.
+    let lost = world.squad(own).unwrap().fighters[1];
+    world.kill(&database, lost, None);
+    let squad = world.squads.iter().position(|squad| squad.id == own).unwrap();
+    world.update_squad(&database, squad, 1.0);
+    assert_eq!((world.squad(own).unwrap().fighters.as_slice(), world.random.draws()), (&[2, 4][..], 5));
+    let target = unit(&mut world, &database, "Frigate", 2, [300.0, 0.0, 0.0]);
+    let target = world.units[target].id;
+    let fighters: Vec<usize> = [2, 4].map(|id| world.place_of(id).unwrap()).to_vec();
     for &place in &fighters {
         world.units[place].z = 0.0;
-    }
-    let first = unit(&mut world, &database, "Frigate", 2, [300.0, 0.0, 0.0]);
-    let second = unit(&mut world, &database, "Frigate", 2, [0.0, 300.0, 0.0]);
-    let [first, second] = [first, second].map(|place| world.units[place].id);
-    assert_eq!(world.use_ability(&database, own, "CONCENTRATE_FIRE", true, Some(AbilityTarget::Unit(first))), Ok(()));
-    let states = |world: &World| fighters.iter().map(|&place| used(world, place)).collect::<Vec<_>>();
-    let on = |active: bool, cooldown: f64, id: u32| vec![(active, cooldown, Some(AbilityTarget::Unit(id)))];
-    assert_eq!(states(&world), [on(false, 12.0, 4), on(false, 12.0, 4)]);
-    for &place in &fighters {
         (world.units[place].abilities[0].active, world.units[place].abilities[0].cooldown) = (true, 0.0);
     }
-    assert_eq!(world.use_ability(&database, own, "CONCENTRATE_FIRE", true, Some(AbilityTarget::Unit(second))), Ok(()));
-    assert_eq!(states(&world), [on(true, 0.0, 5), on(true, 0.0, 5)]);
+    assert_eq!(world.use_ability(&database, own, "CONCENTRATE_FIRE", true, Some(AbilityTarget::Unit(target))), Ok(()));
+    let aimed = vec![(true, 0.0, Some(AbilityTarget::Unit(5)))];
+    assert_eq!(fighters.iter().map(|&place| used(&world, place)).collect::<Vec<_>>(), [aimed.clone(), aimed]);
 }
 
 #[test]
