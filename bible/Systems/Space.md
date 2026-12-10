@@ -1472,3 +1472,35 @@ no queue; the limit's team falling back to nobody, as every player's team is the
 has none, a factor of 1; a script's own check of what the pad offers, which `cant_build` makes first; a Lua_Script not
 trimmed, which the XML reader already is; the pad's holder not set again as a station rises, which nothing between
 changes; and a dead pad freed, which `razable` refuses.
+
+25,000 random databases and setups through the reference's own `World`'s step (`updateBegin` and `updateEnd`,
+`sim.js`), made as the fifteenth slice's are, with stations' hardpoints worn and repaired, abilities waiting for their
+targets and used by themselves, campaign battles under fog, skirmishes of three teams paying the sides behind, and more
+than 64 units held: 74,826,715 checks, no difference. Repairs were asked for and taken 1,199 times, and 471 hardpoints
+were being repaired at the end; 282 abilities were waiting at the end, and waits were checked 8,442 times; a side
+overran the other 7 times; 654 of the dead were dropped; the sides behind were paid in 670 steps; and sight was worked
+out 185 times with a squadron of more than one team. Left out are the cases where the reference fails, 42 raising a
+station to a squadron, 2 a pad raising a type that makes nothing and 14 reading a dead fighter dropped but kept in its
+squadron, and three that never end. The comparison found two places the port had not followed: a squadron's fighters
+started or stopped an ability as each one's own definition said, where the reference goes by its first's; and the dead
+dropped left their routes behind and their ids as live units' targets. Both now follow the reference, the targets let
+go at once (Claude's calls, above). It also found the reference's fault in a squadron of more than one team's sight,
+mended. Of 199 changes to the port, 184 were caught: 125 by the comparison (74 by its quick run), 9 by the crate's
+first tests, and 50 by those written once both had run: launches counted from none and units in a jump using nothing
+as a step begins; an overrun weighed every fifteen steps, the first of equal sides winning and seeing at once; the
+sides behind paid by their handicaps, past a rate not a number, and only among three teams; repairs refused on what
+is no station and on a dead one, and a hull held to its most; abilities closing on a target out of reach and the wait
+given up; blasts used by themselves where switched off, healing, and of a range left unset; what is aimed at, at the
+edges of reach and chance; helping droids at the most hurt ally in reach, off the user's line, and none of the
+neutral side's; the neutral side seeing all under fog; a squadron's abilities by its first fighter, and a wingman
+brought back aimed anew as its first's say; and a status from one let go ending as from the dead. The fifteen missed
+cannot change a result: launches and the scan's lists left as they were, which `begin_turns` sets again; the check for
+abilities that fire by themselves dropped, where a unit with none uses nothing and draws nothing; the dropping timer
+read where not a number, which it never is; the neutral side counted playable, which is in no team; the bonus looked
+for among other than three teams, which `losing_side_bonus` pays only among; the overrun's multiple read by
+`number_or`, which reads it the same; a hull at its share exactly, which scales by 1, and the hull held after it is
+mended, which it was already and the share at most 1 keeps it; a blast cooling looked at, which `use_ability` refuses
+and asking whether it would be of use changes nothing; a draw equal to the chance, an exact tie; an ability aimed at a
+point given the unit, which `use_ability` takes as where it stands; a blank chance, which reads as 1 either way; a
+toggle counted as lasting, as toggles are never aimed; and a projectile's mod kept on a unit let go until its time,
+which ends it unread.
