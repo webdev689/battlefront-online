@@ -4,7 +4,7 @@
 //! `upgradeStation`, and `updateUnit`'s turn, on the same files and steps; where the port departs on purpose, the
 //! test says so.
 
-use space::{Adjust, Construction, Event, World};
+use space::{Adjust, Construction, Event, Unbuildable, World};
 
 use crate::building::{database, kind, queues, turns, unit, world};
 
@@ -260,4 +260,36 @@ fn a_pad_asked_to_raise_a_company_that_makes_no_space_unit_charges_and_counts_it
         assert_eq!((unit.building.pad_child, world.units.len()), (None, 1));
         assert!(unit.building.queues.is_empty() && world.queue_holders.is_empty());
     }
+}
+
+#[test]
+fn a_station_an_upgrade_replaced_builds_asks_and_cancels_through_the_queues_the_new_one_took() {
+    let database = database();
+    let mut world = world(&database, true);
+    let frigate = kind(&database, "Frigate");
+    let old = unit(&mut world, &database, "Station", 1, [0.0; 3]);
+    world.team_mut(0).unwrap().station = Some(1);
+    assert_eq!(world.start_build(&database, old, frigate, None), None);
+    world.upgrade_station(&database, 1, None);
+    let raised = world.place_of(2).unwrap();
+    assert_eq!((world.units[old].dead, world.units[raised].kind), (true, kind(&database, "Station_2")));
+    for _ in 0..4 {
+        assert_eq!(world.start_build(&database, old, frigate, None), None);
+    }
+    assert_eq!(world.cant_build(&database, old, frigate, None), Some(Unbuildable::QueueFull));
+    assert_eq!(world.cant_build(&database, raised, frigate, None), Some(Unbuildable::QueueFull));
+    let mut five = vec!["Frigate 3.0 3.0 1"; 5];
+    assert_eq!(queues(&world, raised, &database), format!("1:Tactical_Units=[{}]", five.join("; ")));
+    let held: Vec<_> = world.queues_of(old, 1).iter().map(|&(name, items)| (name.to_owned(), items.len())).collect();
+    assert_eq!(held, [("1:Tactical_Units".to_owned(), 5)]);
+    assert_eq!(world.queue_holders.iter().copied().collect::<Vec<_>>(), [2]);
+    let counted = (world.queued_count(1, frigate, false), world.queued_pop(&database, 1));
+    assert_eq!((counted, world.player(1).unwrap().credits), ((5, 10.0), 3500.0));
+    world.cancel_build(&database, old, "1:Tactical_Units", 1);
+    five.pop();
+    assert_eq!(queues(&world, raised, &database), format!("1:Tactical_Units=[{}]", five.join("; ")));
+    assert_eq!(bought(&world, 1), (4000.0, vec![(frigate, 4.0)]));
+    turns(&mut world, &database, 1, 2.0);
+    five[0] = "Frigate 3.0 1.0 1";
+    assert_eq!(queues(&world, raised, &database), format!("1:Tactical_Units=[{}]", five.join("; ")));
 }
