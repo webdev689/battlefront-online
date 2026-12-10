@@ -12,6 +12,16 @@ pub struct Node {
     pub text: String,
 }
 
+/// Dropped a level at a time, as a file can nest elements deeper than the stack would go dropping them one in another.
+impl Drop for Node {
+    fn drop(&mut self) {
+        let mut pending = core::mem::take(&mut self.children);
+        while let Some(mut node) = pending.pop() {
+            pending.append(&mut node.children);
+        }
+    }
+}
+
 impl Node {
     pub(crate) fn new(tag: String, attrs: Vec<(String, String)>) -> Self {
         Self { tag, attrs, children: Vec::new(), text: String::new() }

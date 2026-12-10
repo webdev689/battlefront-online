@@ -69,7 +69,9 @@ impl Animation {
             return (first, (first + 1) % count);
         }
         let last = self.frames.saturating_sub(2);
-        let first = (frame.floor().min(f64::from(last))) as u32;
+        // A moment not a number takes the last frame.
+        let (floor, last_frame) = (frame.floor(), f64::from(last));
+        let first = (if floor < last_frame { floor } else { last_frame }) as u32;
         (first, (first + 1).min(last))
     }
 

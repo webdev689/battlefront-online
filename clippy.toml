@@ -14,4 +14,6 @@ disallowed-methods = [
   "f32::powf", "f32::powi", "f32::hypot", "f32::cbrt", "f32::sinh", "f32::cosh", "f32::tanh", "f32::asinh",
   "f32::acosh", "f32::atanh", "f32::mul_add",
   "std::time::Instant::now", "std::time::SystemTime::now",
+  # The sign of a zero these give is left to the platform: `js::min` and `js::max` give JavaScript's.
+  "f64::min", "f64::max", "f32::min", "f32::max",
 ]
