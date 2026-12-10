@@ -1,6 +1,7 @@
 #![cfg(test)]
 use js::{
-    finite, hypot, max, min, number, parse_big_int, parse_float, parse_int, sort_by, trim, utf8, utf16, windows_1252,
+    finite, hypot, max, min, number, parse_big_int, parse_float, parse_int, sort_by, to_int32, trim, utf8, utf16,
+    windows_1252,
 };
 
 #[test]
@@ -85,6 +86,15 @@ fn a_whole_number_is_read_as_parse_int_reads_it() {
     assert_eq!(parse_int("99999999999999999999"), 1e20);
     assert_eq!(parse_int("9007199254740993"), 9_007_199_254_740_992.0);
     assert_eq!(parse_int(&"9".repeat(309)), f64::INFINITY);
+}
+
+#[test]
+fn a_number_is_taken_to_32_bits_as_bitwise_operators_take_it() {
+    assert_eq!(
+        [to_int32(3.9), to_int32(-3.9), to_int32(2_147_483_648.0), to_int32(4_294_967_297.0)],
+        [3, -3, i32::MIN, 1]
+    );
+    assert_eq!([to_int32(f64::NAN), to_int32(f64::INFINITY), to_int32(-0.0), to_int32(1e21)], [0, 0, 0, -559_939_584]);
 }
 
 #[test]

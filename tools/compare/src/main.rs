@@ -6,6 +6,7 @@
 mod cases;
 mod javascript;
 mod paths;
+mod scripts;
 mod space;
 mod tactical;
 mod xml;
@@ -72,6 +73,13 @@ const COMPARISONS: &[Comparison] = &[
         quick: 100,
         full: 1_000,
         compare: paths::search::compare,
+    },
+    Comparison {
+        name: "scripts-tables",
+        script: "scripts/tables.mjs",
+        quick: 200,
+        full: 20_000,
+        compare: scripts::tables::compare,
     },
     Comparison {
         name: "space-abilities",

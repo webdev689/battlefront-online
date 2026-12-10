@@ -6,7 +6,7 @@ Lua, the script API, story and tutorials. Columns and values: [[Port Map]].
 |---|---|---|---|---|
 | `public/js/game/cinematiclayer.js` | Lifts a unit, squadron or company onto the space cinematic layer by raising its height for staged shots. | rules | crates/scripts | to port |
 | `public/js/game/cinematictransport.js` | Script-created land transports that land, idle and take off on animation timing, then despawn. | split | cinematicTransportRequest/create/update timing and despawn -> crates/scripts; play/hold clip playback -> client/src/render | to port |
-| `public/js/game/enginehash.js` | CRC32 and a copy of the engine's hash table order, so story plots and events iterate as the original. | rules | crates/scripts | to port |
+| `public/js/game/enginehash.js` | CRC32 and a copy of the engine's hash table order, so story plots and events iterate as the original. | rules | crates/scripts | ported |
 | `public/js/game/galacticbattleevents.js` | Advances story events on battles, conquests, construction, destruction and hero defeats, and makes scoring calls. | rules | crates/scripts | to port |
 | `public/js/game/galacticstory.js` | Galactic story host: runs story and object Lua scripts, script API globals, rewards, neutralize, per-side copies in multiplayer. | rules | crates/scripts | to port |
 | `public/js/game/globalvalues.js` | Copies plain GlobalValue script values between a campaign's galaxy scripts and its battle scripts. | rules | crates/scripts | to port |
@@ -16,8 +16,8 @@ Lua, the script API, story and tutorials. Columns and values: [[Port Map]].
 | `public/js/game/randomstory.js` | Generates random story plots from constants: triggers, rewards, dialog script; saves and restores generated plots. | rules | crates/scripts | to port |
 | `public/js/game/scripts.js` | Tactical Lua script host: loads scripts, exposes units, players, types and globals to Lua, runs threads and events. | rules | crates/scripts | to port |
 | `public/js/game/storyart.js` | Scans story plot XML and Lua scripts recursively for object type names, so their models can be preloaded. | data | crates/bake (types each plot and script can spawn), read by client/src/files for model preloading | to port |
-| `public/js/game/storyenums.js` | Numeric parameter constants for story events and rewards: flash targets, slots, ship classes, regions. | rules | crates/scripts | to port |
-| `public/js/game/storyflags.js` | Story flag store keyed by CRC32 of the upper-cased name, with get, set, increment and snapshot. | rules | crates/scripts | to port |
+| `public/js/game/storyenums.js` | Numeric parameter constants for story events and rewards: flash targets, slots, ship classes, regions. | rules | crates/scripts | ported |
+| `public/js/game/storyflags.js` | Story flag store keyed by CRC32 of the upper-cased name, with get, set, increment and snapshot. | rules | crates/scripts | ported |
 | `public/js/game/storyplots.js` | Base story host: reads plot XML, keeps events and prerequisites, fires rewards on signals like arrival, credits, capture. | rules | crates/scripts (plots, events, prerequisites, signals, common rewards); objective panel update -> event to client/src/interface | to port |
 | `public/js/game/storyrewards.js` | Applies galactic story rewards: credits, ownership, fleets, visibility, powers, and camera, movie and interface effects. | split | credits, ownership, unit removal, fleet moves, invasions, visibility, powers, retreat, random story -> crates/scripts and crates/galaxy; zoom, scroll, planet selection, movies, cinematic mode, cursor, advisor -> client/src/interface and client/src/camera | to port |
 | `public/js/game/storyworldrewards.js` | Story rewards that change a battle: skirmish rules switch, bombard delay, setting units' health. | rules | crates/scripts | to port |

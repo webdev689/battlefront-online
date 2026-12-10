@@ -11,6 +11,7 @@ description = "The port run on the cases the reference's own code answered, and 
 game = { path = "../../crates/game" }
 js = { path = "../../crates/js" }
 paths = { path = "../../crates/paths" }
+scripts = { path = "../../crates/scripts" }
 space = { path = "../../crates/space" }
 tactical = { path = "../../crates/tactical" }
 xml = { path = "../../crates/xml" }
