@@ -31,6 +31,7 @@ mod slots;
 mod state;
 mod table;
 mod thread;
+mod userdata;
 mod value;
 
 pub use chunk::{ChunkError, Constant, Local, MAX_DEPTH, Proto, SIGNATURE, read_chunk};
@@ -47,4 +48,5 @@ pub use registry::Kept;
 pub use state::StateError;
 pub use table::{Table, TableError};
 pub use thread::{Resumed, Status};
+pub use userdata::Userdata;
 pub use value::{FunctionId, StringId, TableId, ThreadId, UserdataId, Value};

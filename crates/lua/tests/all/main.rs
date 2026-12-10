@@ -12,6 +12,7 @@ mod numbers;
 mod pairs;
 mod saving;
 mod tables;
+mod userdata;
 
 use lua::{Heap, Table, Value};
 

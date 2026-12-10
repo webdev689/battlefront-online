@@ -90,18 +90,21 @@ impl Machine {
         Err(self.type_error(wrong.value, wrong.register, "perform arithmetic on"))
     }
 
-    /// `left == right` (`equalobj`, `luaV_equalval`): values of one type, tables by their `__eq` when both have the
-    /// same one.
+    /// `left == right` (`equalobj`, `luaV_equalval`): values of one type, tables and userdata by their `__eq` when
+    /// both have the same one.
     pub(crate) fn equal(&self, left: Value, right: Value) -> Compared {
         match (left, right) {
-            (Value::Table(x), Value::Table(y)) if x != y => {
-                let (first, second) = (self.heap.table(x).metatable(), self.heap.table(y).metatable());
-                match self.same_metamethod(first, second, Event::Equal) {
-                    Some(metamethod) => Compared::Ask { metamethod, left, right, negate: false },
-                    None => Compared::Answer(false),
-                }
-            }
+            (Value::Table(x), Value::Table(y)) if x != y => self.equal_by_metamethod(left, right),
+            (Value::Userdata(x), Value::Userdata(y)) if x != y => self.equal_by_metamethod(left, right),
             _ => Compared::Answer(left == right),
+        }
+    }
+
+    fn equal_by_metamethod(&self, left: Value, right: Value) -> Compared {
+        let (first, second) = (self.metatable_of(left), self.metatable_of(right));
+        match self.same_metamethod(first, second, Event::Equal) {
+            Some(metamethod) => Compared::Ask { metamethod, left, right, negate: false },
+            None => Compared::Answer(false),
         }
     }
 

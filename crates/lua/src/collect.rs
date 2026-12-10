@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use std::mem::replace;
 
 use crate::function::{Code, Function, Upvalue, UpvalueId};
-use crate::heap::{Heap, function_size, size};
+use crate::heap::{Heap, Marks, function_size, size};
 use crate::machine::Machine;
 use crate::memory::next_threshold;
 use crate::meta::Event;
@@ -49,12 +49,13 @@ impl Machine {
             marking.value(*root);
         }
         marking.propagate();
-        let Marking { strings, tables, functions, upvalues, threads, weak, live, .. } = marking;
+        let Marking { strings, tables, functions, upvalues, threads, userdata, weak, live, .. } = marking;
         let gone = |value: Value| match value {
             Value::String(string) => !strings[string.0],
             Value::Table(table) => !tables[table.0],
             Value::Function(function) => !functions[function.0],
             Value::Thread(thread) => !threads[thread.0],
+            Value::Userdata(place) => !userdata[place.0],
             _ => false,
         };
         for (place, table) in self.heap.tables_mut().iter_mut().enumerate() {
@@ -64,7 +65,7 @@ impl Machine {
             }
         }
         self.close_freed(&threads, &upvalues);
-        self.heap.sweep(&strings, &tables, &functions, &upvalues);
+        self.heap.sweep(&Marks { strings, tables, functions, upvalues, userdata });
         let free_thread = || Thread { status: Status::Dead, ..Thread::new(TableId(usize::MAX)) };
         self.threads.sweep(&threads, free_thread);
         (self.heap.in_use, self.heap.threshold) = (live, next_threshold(live, self.heap.memory_limit));
@@ -143,6 +144,7 @@ struct Marking<'heap> {
     functions: Vec<bool>,
     upvalues: Vec<bool>,
     threads: Vec<bool>,
+    userdata: Vec<bool>,
     codes: HashSet<*const Code>,
     gray: Vec<Gray<'heap>>,
     /// Whether each table's keys and values are weak.
@@ -161,6 +163,7 @@ impl<'heap> Marking<'heap> {
             functions: vec![false; heap.functions().len()],
             upvalues: vec![false; heap.upvalues().len()],
             threads: vec![false; all_threads.len()],
+            userdata: vec![false; heap.userdata().len()],
             codes: HashSet::new(),
             gray: Vec::new(),
             weak: vec![(false, false); heap.tables().len()],
@@ -179,6 +182,13 @@ impl<'heap> Marking<'heap> {
             }
             Value::Thread(thread) if !replace(&mut self.threads[thread.0], true) => {
                 self.gray.push(Gray::Thread(thread));
+            }
+            // A userdata keeps its metatable (`markudata`).
+            Value::Userdata(place) if !replace(&mut self.userdata[place.0], true) => {
+                self.live += size::USERDATA;
+                if let Some(metatable) = self.heap.userdata()[place.0].metatable {
+                    self.value(Value::Table(metatable));
+                }
             }
             _ => {}
         }
