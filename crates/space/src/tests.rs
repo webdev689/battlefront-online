@@ -20,6 +20,7 @@ mod shots;
 mod sight;
 mod squads;
 mod squads_edges;
+mod squads_pick;
 mod squads_turn;
 mod squads_turn_edges;
 mod turn;

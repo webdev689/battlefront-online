@@ -5,7 +5,7 @@
 
 use super::moving::{attack, moving_to, unit, world};
 use super::squads_turn::{about, chase, database, move_unit, route, set_on, ship, squadron, turn};
-use crate::{Order, OrderKind, SquadronMode, World};
+use crate::{Order, OrderKind, RouteKey, SquadronMode, World};
 
 use SquadronMode::{Combat, Idle, Move};
 
@@ -113,7 +113,26 @@ fn the_dogfight_and_idle_grids_hold_at_the_map_s_edges_and_on_ties() {
     assert_eq!(cells, expected.map(|at| Some((at, true))));
     let mut wide = super::moving::world(&database);
     wide.max = [20_100.0; 2];
-    assert_eq!(wide.dog_choose(20_050.0, 0.0), 200_803.0);
+    assert_eq!((wide.dog_choose(20_050.0, 0.0), wide.dog_choose(20_090.0, 20_090.0)), (200_803.0, 405_603.0));
+    let last = squadron(&mut wide, &database, "Wing_Squadron", 1, [0.0; 3]);
+    wide.dog_join(last, 98.0 * 4096.0 + 50.0);
+    assert_eq!((wide.squads[last].plan.dog_key, wide.dog_choose(0.0, 20_090.0)), (401_458.0, 401_458.0));
+}
+
+#[test]
+fn a_route_to_a_point_moved_only_across_starts_afresh() {
+    let database = database();
+    let mut world = world(&database);
+    let wing = squadron(&mut world, &database, "Wing_Squadron", 1, [0.0; 3]);
+    let lead = world.place_of(world.squads[wing].fighters[0]).unwrap();
+    let unit = &mut world.units[lead];
+    (unit.x, unit.y, unit.heading) = (0.0, 0.0, 0.0);
+    world.squad_route(wing, lead, [500.0, 0.0], RouteKey::Chase(1));
+    world.units[lead].x = 100.0;
+    world.squad_route(wing, lead, [500.0, 0.0], RouteKey::Chase(1));
+    assert_eq!(route(&world, wing), Some(([500.0, 0.0], [0.0, 0.0], [1.0, 0.0], false)));
+    world.squad_route(wing, lead, [500.0, 300.0], RouteKey::Chase(1));
+    assert_eq!(route(&world, wing), Some(([500.0, 300.0], [100.0, 0.0], [0.8, 0.6], false)));
 }
 
 #[test]
