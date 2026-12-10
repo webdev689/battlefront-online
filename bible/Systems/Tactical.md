@@ -126,8 +126,9 @@ the teams and their earnings is space's and land's own.
 (`prioritySet`) is the set a type's Targeting_Priority_Set names. `priority_of` (`priorityOf`) ranks a target type,
 the lower the sooner attacked: -1 where the set excludes its type, one of its categories or one of its property
 flags; else its type's rank; else the lowest of its categories' ranks, in the order the database gives them, the
-first of equal ranks kept, so 0 and -0 fall as there; else the lowest of its properties'; else infinite. A unit's
-own set before its type's (`setOf`) comes with units.
+first of equal ranks kept, so 0 and -0 fall as there; else the lowest of its properties'; else infinite. A space
+unit's set (`setOf`) is the world's `set_of`, its type's ([[Space]]); the set the AI's plans or a script give a unit
+before its type's comes with them.
 
 ## Build costs
 

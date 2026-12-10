@@ -36,8 +36,8 @@ is general).
   another's.
 - `homing` counts the shots in flight that home.
 
-The shot's other fields, as `World.launch` makes them (its type, target, owner, path and the rest), come with the
-world.
+The shot's other fields, as `World.launch` makes them (its type, target, owner, path and the rest), are `Shot`'s, in
+The world: weapons and the shots they launch.
 
 ## Fighter decisions
 
@@ -186,9 +186,7 @@ What the reference tells its page (`onEvent`) the world keeps as `Event`s, in or
 level lost, a unit killed and died, a team beaten and the battle won.
 
 A unit's cover while it jumps or retreats, the defense a reinforcement lacks as it arrives, an ion storm's hold on
-shields, the abilities a hit turns off (a defend ability when shields fall), a status a hit puts on (engines off
-when its power is drained), Space Battlefront's hook on hits, and a pad's part in a kill come with their slices, as
-do the mods that stop a unit's hits diminishing or change the damage it takes, which abilities set.
+shields, Space Battlefront's hook on hits, and a pad's part in a kill come with their slices.
 The hull's share against its hardpoints (`pullPools`) and the fading of who hurt a unit (`decayAttackers`) came with a
 unit's turn. Hits' and kills' effects, sounds, alarms and voices, a shield's flash and where it was struck, the radar's
 mark, the parts a model shows damaged, the wreck and the music's sense of battle are the client's.
@@ -380,11 +378,11 @@ Claude's calls, for the owner to change:
 
 What abilities fire and set off is in The world: shots in flight and blasts; an energy weapon's and a super laser's fire
 come with models, and buzz droids that swarm from a spec's Object_Type with swarms. A squadron's fighters using one
-together, a lure's pull and deploying are in The world: squadrons and what units keep. With orders come closing on a
-target out of reach (`approach`, `checkPending`); with fields and ion storms, a nebula's lock and what holds shields
-down; with hyperspace, a unit in a jump, whose abilities wait; with the battle's step, clearing the interdictors
-(`updateBegin`); with scripts, telling them an ability ended; and with the AI, its use of them (`aiUseAbilities`).
-Beams, flashes, particles and sounds are the client's.
+together, a lure's pull and deploying are in The world: squadrons and what units keep. With the room's commands comes
+closing on a target out of reach (`approach`), checked as each step begins (`checkPending`); with fields and ion storms,
+a nebula's lock and what holds shields down; with hyperspace, a unit in a jump, whose abilities wait; with the battle's
+step, clearing the interdictors (`updateBegin`); with scripts, telling them an ability ended; and with the AI, its use
+of them (`aiUseAbilities`). Beams, flashes, particles and sounds are the client's.
 
 Claude's calls, for the owner to change:
 
@@ -440,8 +438,8 @@ ported; `update_sight` is its `updateVisibility` short of what the page is shown
 - **Firing shows a unit** (`firedOn`): under fog, to the team of the player's unit it fires on, unless its own, about
   the fog cell it stands in out to its size in cells, for the regrow time.
 
-What fires and moves comes with moving and firing: the shots that show their firer (`revealsFiring`) and those that
-home, and units that move between being filed and looked for. With squadrons' flight come fighters' neighbour scans
+A unit that shows itself firing (REVEAL, `revealsFiring`) does so as it launches each shot, through `fired_on`. With
+squadrons' flight come fighters' neighbour scans
 (`scanjobs.js`'s grids and job threads); with scripts, holding a unit from
 opening fire (`noOpportunity`); with the sandbox, holding a team calm (`calmTeams`); and with the model's shape, the
 size a unit firing is shown by, its model's radius by its scale: until then 10, the reference's for a unit with no
@@ -450,8 +448,7 @@ model. What each player is shown of what their team sees is the room's and the c
 Claude's calls, for the owner to change:
 
 - Sight is the space world's own and lives in `crates/space`, as `updateVisibility` reads only the world's units,
-  teams and revealed places; [[Architecture]] and the [[Port Map]] had put fog in `tactical`, where what both battles
-  share of it, if anything, will go with land battles.
+  teams and revealed places; what both battles share of fog, if anything, goes to `tactical` with land battles.
 - The scan's lists are gathered in the step, as it begins, where the reference gathers them on its job threads: the
   same lists, as they are made from the units as they stood when filed.
 - `bestTarget`, which nothing in the reference calls, is not ported.
@@ -514,13 +511,13 @@ does.
 What comes with later slices: a ship a player flies (`pilot`, from `hangar.js`) and one steered directly (`direct`); a
 unit the story suspends, which stands still (`suspended`); orders refused while the Space Battlefront director or the
 overlord holds a unit (`held`) or by the director's gate (`orderGate`); the Space Battlefront director's height and
-turning (`altitude`, `turnWeight`); a retreat's pursuit, 1 until then; the hardpoint a player aims at, with weapons, let
-go by an order other than an attack; squadrons' flight; the fields ships
-steer round and the points clear of them (`clearOf`), until then fields none and every point clear; units in hyperspace,
-until then none; and the orders the player and the AI give (`orderMove`, `orderAttack`, `orderGuard`, formations, wings
-and attack slots in `orders.js`), which make the orders a ship follows here. Until models, a hardpoint's fire is
-straight ahead (`fireYaw`, read from the model's bones; 0 headless), so a ship faces its target; and a unit's extent for
-the path finder is taken from its type, without the model's box.
+turning (`altitude`, `turnWeight`); a retreat's pursuit, 1 until then; the hardpoint a player aims at, with commands,
+let go by an order other than an attack; squadrons' flight; the fields ships steer round and the points clear of them
+(`clearOf`), until then fields none and every point clear; units in hyperspace, until then none; and the orders the
+player and the AI give (`orderMove`, `orderAttack`, `orderGuard`, formations, wings and attack slots in `orders.js`),
+which make the orders a ship follows here. Until models, a hardpoint's fire is straight ahead (`fireYaw`, read from the
+model's bones; 0 headless), so a ship faces its target; and a unit's extent for the path finder is taken from its type,
+without the model's box.
 
 Claude's calls, for the owner to change:
 
@@ -651,15 +648,15 @@ hardpoint a mesh tells was struck, the edge a blast meets on a mesh and a hardpo
 unit is a sphere of its hit radius, and what falls on a hardpoint falls on its hull), beams and an energy weapon's and
 a super laser's fire; with hyperspace, units in a jump, which nothing strikes, blasts or stuns; with fighters' firing,
 the shots of fighters and a squadron's leader alone setting off its blast; with the rest of the step's end
-(`updateEnd`), its squadrons, superweapons, the losing team's bonus, overrun and dropping the dead. What draws, sounds
+(`updateEnd`), superweapons, the losing team's bonus, overrun and dropping the dead. What draws, sounds
 or hides a shot, a blast, a stun or a heal is the client's.
 
 Claude's calls, for the owner to change:
 
 - A shot fired at a point has no category, where the reference gives it -1, nor a target; where it set off and its aim
   are not numbers, where the reference has none.
-- The step's end runs the shots' flight and sight (`end_turns`); the bonuses' turn and projectiles' mods running out,
-  which the reference runs before the shots fly, run apart until the rest of the step's end comes.
+- The step's end runs squadrons' turns, the shots' flight and sight (`end_turns`); the bonuses' turn and projectiles'
+  mods running out, which the reference runs before the shots fly, run apart until the rest of the step's end comes.
 - The comparison's projectiles leave as survivors an unarmed wreck of its own, as shots of armed survivors leave more
   without end, in the reference as in the port.
 
@@ -712,8 +709,8 @@ ability together and a lure's pull are `abilities.js`'s `useAbility` and `tickAb
   mobile unit or else moves out the unit's flyout distance (else its radius) ahead of the bay, held within the map. It
   then waits its delay. A unit with DEPLOY_SQUAD launches only when that is used, at once and past the step's two.
 
-What comes with later slices: with squadrons' turns (below), a squadron's place, turn, own scan, replenishing and
-dogfights; with squadrons' flight (the fighter decisions and moves), its splitting (`splitSquad`) and centring
+What comes with later slices: with squadrons' flight (the fighter decisions and moves), the dogfight itself, its
+splitting (`splitSquad`) and centring
 (`centerSquad`), and fighters' firing; with models, where a bay sits and faces, a bone's place and a type's extents
 (until then a bay is at its unit's centre facing ahead, and a type's extents are its custom hard ones); with swarms,
 the squadrons a spec's swarm sends; with hyperspace, squadrons jumping in. What a squadron shows, its selection and its
@@ -984,18 +981,19 @@ shots, no difference. Of 182 changes to the port, 159 were caught: 99 by the com
 more by the crate's tests alone, as few random cases reach them or none: an arc's bank and pitch undone, a turret's turn
 at its very edge and one that turns not at all, reach and least reach at their edges, and a hardpoint's restriction; a
 fallen hardpoint neither borne on nor picked, priority sets' hardpoint kinds, order, exclusions and ranks with their
-ties, and a target's hardpoint let go of past its reach and 40; the opportunity cutoff at its edge, a held target's rank,
-next look and bearing, a dead or far enemy, and ties with the held one; a lead's climb, its circle and its straight way,
-an aim that falls out of its arc, a shot fired ahead and its way, and the reach a shot flies; inaccuracy tables read in
-order and the widest, and abilities' scatter; a unit that shows itself firing; a pulse at a target it no longer bears
-on, and pulse delays and recharges by modes and weapon delay; the own weapon's nearest enemy, its wait without a target
-and its energy at cost; and lucky shots' multipliers. None of the 23 missed can change a result: 15 read where a
-hardpoint sits and faces, which is its unit's centre, ahead, until models (its place, facing, nearest, lead offset and
-the hardpoints a unit is borne on by); a yaw asked at a hardpoint's very place; a target's hardpoint let go of exactly
-at its reach and 40, which a target it bears on never reaches; a held target that is the attack's, which comes to that
-check only where it does not bear; a negative inaccuracy, which strays none either way; a hardpoint that cannot fall,
-never picked; an attack's reach looked for before the type's own, which equals it where given; aiming again at the
-hardpoint's own target, which fails the same way and draws nothing; and energy held to its cap, which it never passes.
+ties, and a target's hardpoint let go of past its reach and 40; the opportunity cutoff at its edge, a held target's
+rank, next look and bearing, a dead or far enemy, and ties with the held one; a lead's climb, its circle and its
+straight way, an aim that falls out of its arc, a shot fired ahead and its way, and the reach a shot flies; inaccuracy
+tables read in order and the widest, and abilities' scatter; a unit that shows itself firing; a pulse at a target it no
+longer bears on, and pulse delays and recharges by modes and weapon delay; the own weapon's nearest enemy, its wait
+without a target and its energy at cost; and lucky shots' multipliers. None of the 23 missed can change a result: 15
+read where a hardpoint sits and faces, which is its unit's centre, ahead, until models (its place, facing, nearest, lead
+offset and the hardpoints a unit is borne on by); a yaw asked at a hardpoint's very place; a target's hardpoint let go
+of exactly at its reach and 40, which a target it bears on never reaches; a held target that is the attack's, which
+comes to that check only where it does not bear; a negative inaccuracy, which strays none either way; a hardpoint that
+cannot fall, never picked; an attack's reach looked for before the type's own, which equals it where given; aiming again
+at the hardpoint's own target, which fails the same way and draws nothing; and energy held to its cap, which it never
+passes.
 
 25,000 random databases and setups through the reference's own `updateProjectiles` and what it calls (`makeHitGrid`,
 `shotStrike`, `shotStruck`, `shotFliesOn`, `shotEnded`), `areaDamage`, `delayed`, `detonate`, `instantHeal`, `ionHit`,
@@ -1063,8 +1061,7 @@ none of; a fighter not counted in the way of a set-down, as every fighter is in 
 the first again; the wait set again where it already was; none left to set down, which placing never reaches; a
 fighter's map object, as no fighter is one (twice); a respawned type taken as a squadron, which none is; the host's own
 type among those made, which always is; and a squadron's radius of 0, which also comes to 60. The friend check's faults
-were made afresh after the scan was set right: it judged a friend by the squadron's first fighter, where `scan` and
-`holdScan` judge the squadron (found by the tests, which no random case reached).
+were made on the scan judging a friend by the squadron, as `scan` and `holdScan` do, which only the tests reach.
 
 25,000 random databases and setups through the reference's own `World`'s `updateSquad` and what it calls (`sim.js`),
 made as the tenth slice's are, their squadrons' types given chase ranges, extensions and attack distances and their
@@ -1104,7 +1101,7 @@ never part (twice); going back to an attack, which an attack of its own never ha
 widest an angle can be (twice); a unit with no type; what a sticky pick and a move look at, as a sticky pick has its
 chase or looks no further and a move answers nothing (five times); what hurt a squadron read where it is neither parked
 nor extended; an extension not a number, which is never; and the start of an attack move, which is its first fighter.
-The comparison's checker came to count a value the reference lacks as a difference, where three changes had stopped it.
+The comparison's checker counts a value the reference lacks as a difference, which three of the changes rely on.
 
 Replenishing in play: where units play abilities, the comparison now draws replenishing wingmen often and with a short
 recharge, and kills live fighters among its steps (Claude's calls, under The world: abilities in play). On the first
