@@ -12,6 +12,7 @@ mod leaves;
 mod politics;
 mod production;
 mod respawn;
+mod sabotage;
 mod sell;
 mod slicer;
 mod start;

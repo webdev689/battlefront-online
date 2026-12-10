@@ -32,7 +32,7 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 | `public/js/game/galacticpolitics.js` | Planet political control: influence from presence and abilities, and controller changes over time. | rules | crates/galaxy | ported |
 | `public/js/game/galacticproduction.js` | Galactic production: tech levels, costs, build times, population caps, prerequisites, queues and stepping builds. | rules | crates/galaxy | ported |
 | `public/js/game/galacticrelation.js` | Diplomacy between factions, story-set relations, hidden fleets and conflict checks at a planet. | rules | crates/galaxy | ported |
-| `public/js/game/galacticsabotage.js` | Sabotage ability: targets, prices, destroying a structure, and rewards. | rules | crates/galaxy | to port |
+| `public/js/game/galacticsabotage.js` | Sabotage ability: targets, prices, destroying a structure, and rewards. | rules | crates/galaxy | ported |
 | `public/js/game/galacticsell.js` | Sells galactic units for half their build cost. | rules | crates/galaxy | ported |
 | `public/js/game/galacticslicer.js` | Slicer ability: tech theft options, rolls and effects. | rules | crates/galaxy | ported |
 | `public/js/game/galacticspeed.js` | Galactic game speed steps and their time multipliers, and the speed remembered in local storage. | split | STRATEGIC_FRAMES/strategicMultiplier -> crates/galaxy (room speed); remembered speed in local storage -> client/src/interface | porting |

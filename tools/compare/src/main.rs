@@ -97,6 +97,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: galaxy::respawn::compare,
     },
     Comparison {
+        name: "galaxy-sabotage",
+        script: "galaxy/sabotage.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::sabotage::compare,
+    },
+    Comparison {
         name: "galaxy-sell",
         script: "galaxy/sell.mjs",
         quick: 200,

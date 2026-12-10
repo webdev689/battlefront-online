@@ -9,6 +9,7 @@ pub mod leaves;
 pub mod politics;
 pub mod production;
 pub mod respawn;
+pub mod sabotage;
 pub mod sell;
 pub mod slicer;
 pub mod start;

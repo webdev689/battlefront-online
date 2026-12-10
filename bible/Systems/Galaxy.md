@@ -489,6 +489,23 @@ build cost, whole (`sell_price`); it reports at least 1.
 - **Activating** (`activate_slicer`): with nothing left to unlock, technology rises and it tries again unless at the
   highest; a human's panel is offered the rows; the AI slices a row it can pay, by the engine's roll.
 
+## Sabotage
+
+`galacticsabotage.js`. Factions compare trimmed, in capitals; a yes is yes, true or 1.
+
+- **What it may do** (`sabotage_options`): 0 lower the ground base (its live structures, at most 5), 1 lower a standing
+  starbase, 2 cancel production, 3 destroy a structure of a corrupted planet, 4 halt income from another of the
+  Rebels, Empire and Underworld; each where the ability can (`Can_*`). A hero may sabotage (`can_sabotage_with`) a
+  planet controlled, not in the background, not by a friend, where there is something to do.
+- **Prices** (`sabotage_price`): Sabotage_Cost_Credits times the ability's Sabotage_Cost_Increase_Factor (2) for each
+  sabotage there before, rounded half away from 0; the tutorial's own price there; -1 where none.
+- **Activating** (`activate_sabotage`): one thing, by a draw; a vigilant planet catches a generic hero. Lowering the
+  ground base drops structures needing more and then the last; lowering the starbase gives back a queued upgrade and
+  takes the level below, or none; production loses its first item, space before ground; income halts for
+  Duration_Of_Credit_Halt (10); a structure is offered a human's panel with its prices, or the AI destroys one it can
+  pay. Done, the hero leaves to respawn by the ability's time. `sabotage_structure` destroys one chosen, paid or free
+  (`sabotage_reward`).
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -545,6 +562,10 @@ its place among the trade routes.
 - A force is placed for no faction where the reference's owner is none, as for a hero killed with none.
 - The slicer's sounds and messages, the slice dialog, the story's `despawn` and `signalTech` are the turn's:
   `activate_slicer` and `execute_slice` say what happened (`SliceActivation`, `SliceOutcome`).
+- A hero acting is its unit's record, as the reference's story object holds one: a company it carries is read for
+  sabotage's vigilance; the slicer's vigilance reads the unit's own type, as the reference reads the object's.
+- Sabotage's messages, particle effects, sounds, menu and the story's signals and caches are the turn's:
+  `activate_sabotage` says what it did (`Sabotaged`).
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
@@ -794,3 +815,18 @@ level not a number, part technology levels, a hero respawn time for vigilance to
 change); one more, a draw just above the chance, is caught by the crate's tests; three cannot change a result: a
 curve's point left of the one before, which the walk never reaches; a planet with no controller, which no side is; and
 the engine's roll taken by floor, which differs only at the ends the pick is held within.
+
+`galaxy-sabotage` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticsabotage.js` (its
+random stream seeded for each case; the actor a story object holding the unit's record, as the game's is): structures
+of sabotage prices, tutorial prices and ground levels needed written every way; starbases with levels above and below,
+some above 5; saboteurs generic heroes, companies led by one, and carried in transports; abilities that can each thing
+or not, written every way, with cost factors, halts and respawn times; planets vigilant or not; galaxies of planets
+controlled, corrupted, halted, sabotaged before, with stations, structures alive and dead, and production queued by
+players and the AI; then up to 10 steps of prices, options, checks, structures sabotaged with prices, free, and dead,
+sabotage activated for the AI and for local and remote humans, and a story's rewards; with the rows offered and the
+galaxy and random stream after each. 348,784 checks, no difference.
+
+Fifty-one faults put in on purpose: forty-nine caught by the comparison, forty-seven by seed 1's quick run, after the
+cases were widened for three first missed (dead structures, a level above 5 reached by lowering, saboteurs carried);
+two cannot change a result: a yes not trimmed, which the database already trims; and a halt already past kept, which
+the new end, from now, passes anyway.

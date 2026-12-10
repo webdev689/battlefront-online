@@ -29,6 +29,7 @@ mod queue;
 mod raid;
 mod record;
 mod relation;
+mod sabotage;
 mod sell;
 mod slicer;
 mod speed;
@@ -105,6 +106,10 @@ pub use record::{
     VisibilityModifier, given, key, text_or,
 };
 pub use relation::{ALLIED, ENEMIES, NEUTRAL, conflict_at, diplomacy, enemy, hidden, relation, set_relation};
+pub use sabotage::{
+    Sabotaged, activate_sabotage, can_sabotage_with, sabotage_options, sabotage_price, sabotage_reward,
+    sabotage_structure, structures_of,
+};
 pub use sell::{can_sell, is_hero, locate_record, sell_price, sell_record};
 pub use slicer::{
     Curve, SliceActivation, SliceOutcome, SliceRow, activate_slicer, can_slice, engine_roll, execute_slice, pool,

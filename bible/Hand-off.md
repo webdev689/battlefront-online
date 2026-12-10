@@ -151,7 +151,8 @@ story (`ScriptHost`) are left for their own slices.
 - Built: selling (`galacticsell.js`, with `abilityslots.js`'s `isHero`), compared with the reference (`galaxy-sell`).
 - Built: the slicer (`galacticslicer.js`, with production's `raiseTech` and `engineRoll`), compared with the
   reference (`galaxy-slicer`).
-- Next: the rest of the galactic abilities (slice 10): sabotage, then corruption, hack and spy;
+- Built: sabotage (`galacticsabotage.js`), compared with the reference (`galaxy-sabotage`).
+- Next: the rest of the galactic abilities (slice 10): corruption, then hack and spy;
   those that call victory (`galactichack.js`, `galacticspy.js`, `planetdestruction.js`) wait for or come with it.
 
 ## Open questions
