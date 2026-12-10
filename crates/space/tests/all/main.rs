@@ -9,6 +9,8 @@ mod ability_shots;
 mod arrivals;
 mod blasts;
 mod bonuses;
+mod building;
+mod building_pads;
 mod damage;
 mod fighter_decide;
 mod fighter_flight;

@@ -143,17 +143,17 @@ impl World {
             self.recount_pop(database);
             self.events.push(Event::ReinforcementReady { player, kind });
         } else {
-            self.arrive(database, player, kind, Some(at));
+            self.arrive(database, player, kind, at);
         }
     }
 
-    /// What a player built comes in from hyperspace (`arrive`): at their team's spawn points in turn by how many they
-    /// have built, facing each one's way (0 where it has none), else 400 beyond their builder, their station by
-    /// default; and each way up to 160 off. The room is told it was built. Its number where anything was made.
-    pub fn arrive(&mut self, database: &Database, player: i32, kind: usize, builder: Option<u32>) -> Option<u32> {
+    /// What a player built at a unit comes in from hyperspace (`arrive`): at their team's spawn points in turn by how
+    /// many they have built, facing each one's way (0 where it has none), else 400 beyond the unit; and each way up to
+    /// 160 off. The room is told it was built. Its number where anything was made.
+    pub fn arrive(&mut self, database: &Database, player: i32, kind: usize, builder: u32) -> Option<u32> {
         let owner = self.player(player)?;
         let team = self.team(owner.team)?;
-        let builder = builder.or(team.station).and_then(|id| self.unit(id));
+        let builder = self.unit(builder);
         let [x, y, heading] = match team.spawn_points.len() {
             0 => builder.map_or([400.0, 0.0, 0.0], |builder| [builder.x + 400.0, builder.y, builder.heading]),
             count => {
@@ -241,7 +241,7 @@ impl World {
     /// their type and the first the rest, and its share of health, at least half, for itself and its hardpoints. It
     /// becomes the main station where the old was, and the room is told. A next level that makes no unit stands where
     /// it is made and takes nothing, where the reference fails part way.
-    pub(crate) fn upgrade_station(&mut self, database: &Database, player: i32, at: Option<u32>) {
+    pub fn upgrade_station(&mut self, database: &Database, player: i32, at: Option<u32>) {
         let given = at.and_then(|at| self.place_of(at)).filter(|&at| self.units[at].is_station);
         let main = self.player(player).and_then(|owner| self.team(owner.team)).and_then(|team| team.station);
         let Some(old) = given.or_else(|| main.and_then(|main| self.place_of(main))) else { return };
