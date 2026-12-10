@@ -16,15 +16,15 @@
 // unit grid filed (its lines copied here), the scans due gathered (`ScanAhead`), what waits and is due run, the
 // reveals ended dropped, the units in ships' way filed for the path finder, run as its lockstep mode runs it
 // (`deterministic`), each live squadron's turn (`updateSquad`), the shots in flight stepped (`updateProjectiles`), and
-// sight worked out every quarter second, and before the squadrons' turns the fighters' decisions and flight
-// (`moveFighters`, its lines copied but the firing, and the obstacles `updateBegin` files for it, its lines copied).
-// Fighters do not fire, and abilities' swarms do nothing, as they come with their slices. The world's effects and
-// sounds go nowhere.
+// sight worked out every quarter second, and before the squadrons' turns the fighters' decisions, flight and firing
+// (`moveFighters`, its lines copied, and the obstacles `updateBegin` files for it, its lines copied). Abilities'
+// swarms do nothing, as they come with their slice. The world's effects and sounds go nowhere.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, write } from '../common.mjs';
 import { constantsFile, factionFile, hardpointFile, priorityFile, setupOf, unitFile, useRandom } from './world-files.mjs';
-import { ENDLESS, endIdleCells, keeping, squadOf, takeSquads, tallySquadTurns, tallySquads } from './world-squads.mjs';
+import { ENDLESS, endIdleCells, endSpawnLoops, endWideSweeps, endedBy } from './world-endless.mjs';
+import { keeping, mendAimedHardpoints, squadOf, takeSquads, tallySquadTurns, tallySquads } from './world-squads.mjs';
 
 const given = options();
 const random = new Random(given.seed);
@@ -61,6 +61,9 @@ async function setUp(m) {
   w.modelOpts = { headless: true };
   w.artReady = () => true;
   endIdleCells(w);
+  endSpawnLoops(w, tally);
+  endWideSweeps(w, tally);
+  mendAimedHardpoints(w);
   const events = [];
   w.onEvent = (name, e) => events.push({ name, unit: id(e.unit ?? e.entity ?? e.pad), killer: id(e.killer),
     team: id(e.team), winner: id(e.winner), level: e.level === undefined ? null : encode(e.level),
@@ -246,7 +249,7 @@ function turn(w, dt) {
     w.solid.push(u);
   w.paths.sync();
   w.updateSome(Infinity);
-  // `moveFighters`, but the firing, which comes with its slice.
+  // `moveFighters`.
   w.fighterDecisions.run(dt);
   for (const u of w.units) if (u.isFighter && !u.dead && !u.hyper && u.l1x !== undefined) shiftHistory(u);
   tally.decidedWhole += w.fighterDecisions.kernelSquads.length;
@@ -254,6 +257,15 @@ function turn(w, dt) {
   tally.flown += flown.length;
   tally.tailing += flown.filter(u => u.fstate.partner).length;
   tally.looping += flown.filter(u => u.fstate.loop !== undefined).length;
+  for (const u of flown) {
+    if (u.dead || u.suspended) continue;
+    if (u.fstate.fireAt) tally.fightersSet += 1;
+    const shots = w.projectiles.length,
+      pulsing = u.hardpoints.filter(hp => hp.pulsesLeft > 0).length;
+    w.fireFighterWeapons(u, dt);
+    tally[u.weapon ? 'fighterShots' : 'fighterHardpointShots'] += w.projectiles.length - shots;
+    tally.fighterVolleys += Math.max(0, u.hardpoints.filter(hp => hp.pulsesLeft > 0).length - pulsing);
+  }
   w.ahead.clear();
   const before = w.squads.map(s => s.fighters.length);
   for (const s of w.squads) if (!s.dead) w.updateSquad(s, dt);
@@ -544,8 +556,10 @@ const kept = value =>
         : value;
 
 const cases = [];
-const tally = { flown: 0, decidedWhole: 0, tailing: 0, looping: 0,
-  units: 0, hardpoints: 0, weapons: 0, garrisons: 0, heals: 0, stations: 0, refused: 0, endless: 0, spawnedAfter: 0,
+const tally = { flown: 0, decidedWhole: 0, tailing: 0, looping: 0, fightersSet: 0, fighterShots: 0,
+  fighterHardpointShots: 0, fighterVolleys: 0,
+  units: 0, hardpoints: 0, weapons: 0, garrisons: 0, heals: 0, stations: 0, refused: 0, endless: 0,
+  endedBy: { idleCells: 0, spawnLoops: 0, wideSweeps: 0 }, mostSpawnedInATurn: 0, widestSweep: 0, spawnedAfter: 0,
   events: 0, respawns: 0, dead: 0, hurt: 0, bounties: 0, holders: 0, groups: 0, given: 0, modded: 0, played: 0,
   turns: 0, healed: 0, captured: 0, neutralised: 0, earning: 0, teamIncomeMods: 0, flying: 0, uses: 0, used: 0,
   statuses: 0, held: 0, inPlay: 0, reveals: 0, interdictors: 0, interdicts: 0, jammed: 0,
@@ -558,7 +572,8 @@ const tally = { flown: 0, decidedWhole: 0, tailing: 0, looping: 0,
 const id = entity => (entity ? entity.id : null);
 for (let made = 0; made < Number(given.count); made++) {
   const played = random.chance(0.6);
-  const projectiles = Array.from({ length: random.whole(0, 3) }, (_, index) => `Shot${index}`);
+  // Now and then no projectiles at all, more often one or two, so that fighters have weapons to fire.
+  const projectiles = Array.from({ length: random.pick([0, 1, 1, 2, 2]) }, (_, index) => `Shot${index}`);
   const hardpoints = hardpointFile(projectiles);
   const units = unitFile(projectiles, hardpoints.names, played);
   const texts = {
@@ -666,6 +681,7 @@ for (let made = 0; made < Number(given.count); made++) {
   } catch (error) {
     if (error === ENDLESS) {
       tally.endless++;
+      tally.endedBy[endedBy]++;
       continue;
     }
     // Where a faction is unknown: the port refuses the setup.

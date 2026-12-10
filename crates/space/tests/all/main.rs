@@ -11,6 +11,8 @@ mod bonuses;
 mod damage;
 mod fighter_decide;
 mod fighter_flight;
+mod fighters_firing;
+mod fighters_firing_edges;
 mod firing;
 mod flight;
 mod hit_grid;

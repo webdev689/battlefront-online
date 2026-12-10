@@ -4,7 +4,7 @@
 use std::f64::consts::PI;
 
 use tactical::priority_of;
-use xml::Database;
+use xml::{Database, Object};
 
 use crate::numbers::{STEPS_PER_SECOND, or_zero, truthy};
 use crate::orders::OrderKind;
@@ -32,6 +32,18 @@ pub(crate) fn in_cone_from(unit: &Unit, from: [f64; 3], to: [f64; 3], yaw: f64, 
     libm::atan2(left, forward).abs() <= yaw && libm::atan2(up, js::hypot(&[forward, left])).abs() <= pitch
 }
 
+/// How far across and up from its heading a unit of a type fires its own weapon (`fireConeOf`): its turret's
+/// extents, 360 and 180 degrees where unset, and up without limit where its turret turns only across.
+pub(crate) fn fire_cone(kind: &Object<'_>) -> [f64; 2] {
+    let yaw = number_or(kind, "Turret_Rotate_Extent_Degrees", 360.0) * DEGREE;
+    let pitch = if kind.bool("Turret_XY_Only").unwrap_or(false) {
+        f64::INFINITY
+    } else {
+        number_or(kind, "Turret_Elevate_Extent_Degrees", 180.0) * DEGREE
+    };
+    [yaw, pitch]
+}
+
 /// Whether a point is within a unit's cone from where it is (`inCone`).
 pub(crate) fn in_cone(unit: &Unit, to: [f64; 3], yaw: f64, pitch: f64, reach: f64) -> bool {
     in_cone_from(unit, [unit.x, unit.y, unit.z], to, yaw, pitch, reach)
@@ -50,7 +62,7 @@ impl World {
 
     /// Whether a unit's guns bear on another (`canFire`): never on one cloaked of another player; always where its
     /// type fires forward; else where its weapon's shots, at their top speed (20 a step where unset), meet the other
-    /// somewhere off the unit within its turret's extents.
+    /// within its turret's extents. The reference's also refuses a meeting at the map's centre, a fault mended.
     pub fn can_fire(&self, database: &Database, place: usize, other: usize) -> bool {
         let (unit, other) = (&self.units[place], &self.units[other]);
         if other.cloaked && other.player != unit.player {
@@ -68,15 +80,7 @@ impl World {
         }
         let from = [unit.x, unit.y, unit.z];
         let Some(meet) = crate::launch::lead_of(from, other, [other.x, other.y, other.z], speed) else { return false };
-        if meet.iter().all(|&part| !truthy(part)) {
-            return false;
-        }
-        let yaw = number_or(&kind, "Turret_Rotate_Extent_Degrees", 360.0) * DEGREE;
-        let pitch = if kind.bool("Turret_XY_Only").unwrap_or(false) {
-            f64::INFINITY
-        } else {
-            number_or(&kind, "Turret_Elevate_Extent_Degrees", 180.0) * DEGREE
-        };
+        let [yaw, pitch] = fire_cone(&kind);
         in_cone(unit, meet, yaw, pitch, f64::INFINITY)
     }
 

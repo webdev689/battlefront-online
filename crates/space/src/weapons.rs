@@ -14,13 +14,13 @@ use crate::unit_parts::Weapon;
 use crate::world::World;
 
 /// Whether a unit has the energy its weapon's shot costs (`canShoot`).
-fn can_shoot(unit: &Unit, weapon: &Weapon) -> bool {
+pub(crate) fn can_shoot(unit: &Unit, weapon: &Weapon) -> bool {
     let costs = weapon.energy > 0.0;
     !costs || unit.energy.as_ref().is_some_and(|energy| energy.value >= weapon.energy)
 }
 
 /// The weapon of its own a unit fires now, to change.
-fn own_weapon_mut(unit: &mut Unit) -> Option<&mut Weapon> {
+pub(crate) fn own_weapon_mut(unit: &mut Unit) -> Option<&mut Weapon> {
     unit.weapons.as_mut()?.get_mut(unit.weapon?)?.as_mut()
 }
 

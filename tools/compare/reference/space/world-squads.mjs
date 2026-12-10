@@ -117,31 +117,19 @@ const SQUAD_TALLY = [['idling', s => s.mode === 'idle'], ['moving', s => s.mode 
   ['aimingAtHardpoints', s => s.aimHp], ['idleCells', s => s.about?.cell], ['squadsGuarding', s => s.guardAt],
   ['homes', s => s.home], ['squadsHunting', s => s.order.hunt], ['routesDone', s => s.route?.done]];
 
-// A case the reference never ends, left out of the comparison: `idleCell` looks for ever for a cell from a point not
-// a number where another idle squadron keeps about a cell not a number, as one does once its fighters fly infinitely
-// fast. `idleCell`'s lines that find the two are copied; any other call is the reference's own.
-export const ENDLESS = Symbol('endless');
-const IDLE_CELL = 120;
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-export function endIdleCells(w) {
-  const look = w.idleCell;
-  w.idleCell = function (s, p) {
-    const C = IDLE_CELL,
-      mn = this.map.playMin,
-      mx = this.map.playMax,
-      ox = mn[0],
-      oy = mn[1];
-    const cols = Math.max(1, Math.floor((mx[0] - ox) / C)),
-      rows = Math.max(1, Math.floor((mx[1] - oy) / C));
-    const lost = this.squads.some(q => {
-      if (q === s || q.dead || q.mode !== 'idle' || !q.about || !q.about.cell) return false;
-      const r = Math.round((q.about.y - oy - C / 2) / C);
-      return Number.isNaN(r * cols + Math.round((q.about.x - ox - C / 2 - (r & 1 ? C / 2 : 0)) / C));
-    });
-    const r0 = Math.floor((p.y - oy) / C),
-      row = clamp(r0, 0, rows - 1);
-    const col = clamp(Math.floor((Math.max(p.x - (r0 & 1 ? C / 2 : 0), ox) - ox) / C), 0, cols - 1);
-    if (lost && Number.isNaN(row * cols + col)) throw ENDLESS;
-    return look.call(this, s, p);
+
+// The port's mend of `fireFighter` (`bible/Systems/Space.md`, fighters' firing): a squadron's aimed hardpoint is fired
+// at only where it is the unit's own; hidden from a pulse at any other, and put back after. The port's other mend
+// there, an aim at the map's very centre, is inside `launch` and `canFire`, where this cannot reach.
+export function mendAimedHardpoints(w) {
+  const fire = w.fireFighter;
+  w.fireFighter = function (u, weapon, target, ...rest) {
+    const squad = u.squad, aimed = squad?.aimHp;
+    if (aimed && aimed.unit !== target) squad.aimHp = null;
+    try {
+      return fire.call(this, u, weapon, target, ...rest);
+    } finally {
+      if (aimed) squad.aimHp = aimed;
+    }
   };
 }

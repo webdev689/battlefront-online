@@ -571,13 +571,12 @@ shots of `abilities.js` launch through `launch`.
   point off its target's centre, held in the target's own frame; a rocket flies its path. A unit that shows itself
   firing is shown to its target's team.
 
-What comes with later slices: with models, where hardpoints sit, their fire
-bones, turrets that turn and units' muzzles (until then a hardpoint sits and fires at its unit's centre, and a unit's
-own weapon from half its height up); with commands, a hardpoint a player sets (`assignManual`, and the player's wait
-before setting another) and the hardpoint of a target a player aims at; gunners, pilots, direct control and a
-captained ship firing over its deck; the priority sets the AI's plans give; and fighters' firing, their own places'
-shift and the squadron leader that alone fires a squadron's lucky shot. What only draws or sounds a shot, and hiding it
-under a viewer's fog, are the client's.
+What comes with later slices: with models, where hardpoints sit, their fire bones, turrets that turn and units' muzzles
+(until then a hardpoint sits and fires at its unit's centre, and a unit's own weapon from half its height up); with
+commands, a hardpoint a player sets (`assignManual`, and the player's wait before setting another) and the hardpoint of
+a target a player aims at; gunners, pilots, direct control and a captained ship firing over its deck; the priority sets
+the AI's plans give; and the squadron leader that alone fires a squadron's lucky shot. What only draws or sounds a shot,
+and hiding it under a viewer's fog, are the client's.
 
 Claude's calls, for the owner to change:
 
@@ -645,11 +644,10 @@ blast are `abilities.js`'s.
 
 What comes with later slices: with models, the hit boxes, collision meshes and spheres units are struck as, the
 hardpoint a mesh tells was struck, the edge a blast meets on a mesh and a hardpoint's own share of a hull (until then a
-unit is a sphere of its hit radius, and what falls on a hardpoint falls on its hull), beams and an energy weapon's and
-a super laser's fire; with hyperspace, units in a jump, which nothing strikes, blasts or stuns; with fighters' firing,
-the shots of fighters and a squadron's leader alone setting off its blast; with the rest of the step's end
-(`updateEnd`), superweapons, the losing team's bonus, overrun and dropping the dead. What draws, sounds
-or hides a shot, a blast, a stun or a heal is the client's.
+unit is a sphere of its hit radius, and what falls on a hardpoint falls on its hull), beams and an energy weapon's and a
+super laser's fire; with hyperspace, units in a jump, which nothing strikes, blasts or stuns; a squadron's leader alone
+setting off its blast; with the rest of the step's end (`updateEnd`), superweapons, the losing team's bonus, overrun and
+dropping the dead. What draws, sounds or hides a shot, a blast, a stun or a heal is the client's.
 
 Claude's calls, for the owner to change:
 
@@ -709,12 +707,10 @@ ability together and a lure's pull are `abilities.js`'s `useAbility` and `tickAb
   mobile unit or else moves out the unit's flyout distance (else its radius) ahead of the bay, held within the map. It
   then waits its delay. A unit with DEPLOY_SQUAD launches only when that is used, at once and past the step's two.
 
-What comes with later slices: with squadrons' flight (the fighter decisions and moves), the dogfight itself, its
-splitting (`splitSquad`) and centring
-(`centerSquad`), and fighters' firing; with models, where a bay sits and faces, a bone's place and a type's extents
-(until then a bay is at its unit's centre facing ahead, and a type's extents are its custom hard ones); with swarms,
-the squadrons a spec's swarm sends; with hyperspace, squadrons jumping in. What a squadron shows, its selection and its
-health bar are the client's.
+What comes with later slices: a squadron's splitting (`splitSquad`) and centring (`centerSquad`); with models, where a
+bay sits and faces, a bone's place and a type's extents (until then a bay is at its unit's centre facing ahead, and a
+type's extents are its custom hard ones); with swarms, the squadrons a spec's swarm sends; with hyperspace, squadrons
+jumping in. What a squadron shows, its selection and its health bar are the client's.
 
 Claude's calls, for the owner to change:
 
@@ -792,10 +788,9 @@ Claude's calls, for the owner to change:
 
 `decide_fighters` is `fighterdecisions.js`'s `FighterDecisions.run` with `fitsKernel`, `pack` and `unpack`;
 `update_fighter`, `dogfight` and `tail` are `sim.js`'s `updateFighter`, `dogfight` and `tail`, and `handling` its
-`flight`; `file_obstacles` and `move_fighters` are the obstacles `updateBegin` files and its `moveFighters`, short of
-firing, with `fightermoves.js`'s `FighterMoves.run`. A fighter of a player, in its turn, waits to decide with the
-others; once the units' turns are over and before the squadrons take theirs, the fighters decide and fly, as
-`updateEnd` has it.
+`flight`; `file_obstacles` and `move_fighters` are the obstacles `updateBegin` files and its `moveFighters`, with
+`fightermoves.js`'s `FighterMoves.run`. A fighter of a player, in its turn, waits to decide with the others; once the
+units' turns are over and before the squadrons take theirs, the fighters decide and fly, as `updateEnd` has it.
 
 - **Obstacles.** As the step begins, each live unit of a type fighters look ahead at (no field, on the capital,
   frigate, corvette, structure or supercapital layer) is filed in every probe cell within its reach (its radius or
@@ -820,10 +815,10 @@ others; once the units' turns are over and before the squadrons take theirs, the
   its course ([[#Fighter flight]]) in the order asked, round the obstacles as they stand, with its type's lift, roll
   (5 degrees a step where none), thrust and bank, its loop, steering clear and turn kept from step to step.
 
-What comes with later slices: fighters' firing (`fireFighterWeapons`) and Space Battlefront's keeping out
-(`keepOut`); players' direct control (`direct`), Space Battlefront's pilots and steering (`pilot`, `smoothTail`,
-`flightWing`, `detour`, `evade`); squadrons in hyperspace; and `centerSquad` and `splitSquad`, which nothing ported
-calls. With models, the boxes and meshes fighters look ahead at, and the reach a unit is filed by.
+What comes with later slices: Space Battlefront's keeping out (`keepOut`); players' direct control (`direct`), Space
+Battlefront's pilots and steering (`pilot`, `smoothTail`, `flightWing`, `detour`, `evade`); squadrons in hyperspace; and
+`centerSquad` and `splitSquad`, which nothing ported calls. With models, the boxes and meshes fighters look ahead at,
+and the reach a unit is filed by.
 
 Claude's calls, for the owner to change:
 
@@ -836,6 +831,47 @@ Claude's calls, for the owner to change:
   fighter at a time only where a fighter takes no turn, which comes with hyperspace and retreats.
 - Until models, no obstacle has a box or mesh, so fighters steer round none, as the reference's do without models;
   the steering itself was compared alone ([[#Fighter flight]]).
+
+## The world: fighters' firing
+
+`fire_fighters` is the end of `sim.js`'s `moveFighters`, with its `fireFighterWeapons`, `pulseDone`,
+`updateFighterHardpoints`, `fireFighter` and `nearestOf`; `launch` takes the cone `fireFighter` gives it
+(`fireConeOf`). Once the fighters have flown, each live one that asked fires, in the order they flew, at what it was
+set to fire at as it decided, which it then forgets.
+
+- **Its own weapon.** Nothing while cloaked. Between volleys the weapon recharges; recharged, it fires where the unit
+  it was set on, or that squadron's live fighter nearest it, stands within the weapon's reach to that one's edge on
+  the plane, and it has the energy. Its pulses go a delay apart: one at a unit now dead or a squadron dead or with no
+  fighters ends the volley, and one it lacks the energy for, or that does not launch, waits for its next turn; a
+  volley whose first pulse does not launch ends there. Its last pulse fired, it recharges a whole number of steps up
+  to ten past its recharge, the longer for its mods and the shorter for its fire rate bonus.
+- **A pulse.** From 8 ahead of the fighter, turned with its pitch, at the unit, or at the squadron's live fighter
+  nearest that point; at the hardpoint its squadron aims at, where the unit is the squadron's target and that hardpoint
+  is the unit's and lives, else at one `launch` picks; straight ahead where its type fires so, a bomb along its heading
+  whatever its turret, else only where its aim is within its turret's cone (Turret_Rotate_Extent_Degrees across, 360
+  where unset, and Turret_Elevate_Extent_Degrees up, 180 where unset and without limit where Turret_XY_Only). Launched,
+  it pays the shot's energy.
+- **Hardpoints.** A fighter with no weapon of its own fires its hardpoints, none while it holds its fire: each live
+  weapon hardpoint in the modes its squadron's abilities allow (its first fighter's; a fighter in none, its own).
+  Recharged, one takes the unit, or the squadron's live fighter nearest the fighter, where it may fire at it, it lives
+  and it stands within the hardpoint's reach to its edge, past its least range and within its half-arc (0.4 at the
+  least) of the fighter's heading on the plane; the first pulse fires the turn after. Its pulses fire a delay apart at
+  that target where it lives, whether or not they launch, and it recharges once they come to exactly none.
+
+What comes with later slices: a fighter breaking off (Space Battlefront's), a free point to fire at (direct control)
+and a fighter suspended (scripts); with models, a fighter's muzzles. Its sounds are the client's.
+
+Claude's calls, for the owner to change:
+
+- A squadron's aimed hardpoint is fired at only where it is the unit's own. The reference fires at it wherever the
+  squadron's target is that unit: a squadron given a new target between its turn and its fighters' keeps the old
+  one's hardpoint, and its fighters' shots then fly at the old target's hardpoint and, striking the new target, hurt
+  the old one's hardpoint. Mended as a fault ([[Perfect, and Better Than the Source]]).
+- A fighter's guns bear on, and it fires at, a target whose lead is exactly the map's centre. The reference refuses
+  any aim there, in `canFire` and in `launch`'s turret check, as if every part 0 meant no aim; its leads are points on
+  the map, so a target standing at the centre could never be fired on by a turreted fighter. Mended as a fault
+  ([[Perfect, and Better Than the Source]]); an aim not a number is still refused, by the cone.
+- Until models, a fighter fires its own weapon from 8 ahead of it, as the reference's does without one.
 
 ## Checked
 
@@ -1184,3 +1220,28 @@ obstacles and units are filed in; a dogfight given to a squadron with no target;
 time (twice), which comes with hyperspace and retreats. The other three change a result only where no case reached: a
 formation error not a number, which only a slot not a number makes, and a first fighter's wanted speed not a number
 (twice).
+
+25,000 random databases and setups through the reference's own `World`'s `fireFighterWeapons`, `pulseDone`,
+`updateFighterHardpoints`, `fireFighter` and `nearestOf` (`sim.js`), made as the twelfth slice's are, but with what
+squadrons are made of armed more often, now and then with hardpoints alone, and projectiles given more often. Each step
+the fighters fire as `moveFighters` has them once they have flown: 46,818,707 checks, no difference. Fighters were set
+to fire 197,783 times; their own weapons fired 2,170 shots and their hardpoints 2,809, in 1,653 volleys. No case reached
+either mend: the comparison mirrors the aimed hardpoint's (`mendAimedHardpoints`), the centre's lying inside `launch`
+and `canFire`. Five cases of the 25,000 are left out, where a step of the reference never ends: two of fighters flying
+infinitely fast that then look for an idle cell for ever, one of survivors that blast, and two of ships routed far off
+the map; the comparison counts each kind. Two such kinds are new: survivors that blast in their first turn and kill a
+unit whose survivors do the same, all in one `updateSome`, found past 1,000 spawned in one (the most in a case kept was
+44); and a ship routed far off the map, whose path finder's sweep would look through more than 100,000,000 cells (the
+widest in a case kept, 327,488). Of 98 changes to the port, 78 were caught: 60 by the crate's tests, 21 of them by those
+written once the first tests and the comparison had run (pulse counts not whole, waits to recharge not a number, slower
+weapons and a faster fire rate, hardpoints' modes and their delays, the hardpoint aimed at and the mend, a squadron
+moved off, the fighter nearest the muzzle, a dead gun, a bomb past its turret and the map's centre); and 18 more by the
+comparison, run on what the tests missed (4 by its quick run). 15 of the 20 missed cannot change a result: a fighter
+dead between flying and firing, and a unit dead that it was set on (twice), as none dies there; a dead fighter in its
+squadron, a dead squadron with fighters, and what it was set on gone from the world, none of which is kept; hardpoints
+fired by a fighter none of whose hardpoints fire; the muzzle's offset to the left, 0 until models; energy above its
+capacity; a fighter of no squadron; a hardpoint's target dead, and its aimed hardpoint left set, which a fighter's never
+are (twice); a cone given to a fighter firing ahead, which it never is; and a turret's extents where unset, each of
+which already reaches every way (three times). The other five change a result only where no case reached: reach and the
+least range at their very edges (three times), a least range below 0, and a volley going on as its fighter is set on a
+squadron made hollow.

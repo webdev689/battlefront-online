@@ -15,6 +15,7 @@ mod damage;
 mod dogfight;
 mod events;
 mod fighter_decide;
+mod fighter_fire;
 mod fighter_flight;
 mod fighter_moves;
 mod fighter_turn;

@@ -62,9 +62,9 @@ impl World {
         }
     }
 
-    /// The fighters' part of the step's end (`moveFighters`, its firing and Space Battlefront's keeping out still to
-    /// come): each that came to its decision decides ([`World::decide_fighters`]); every live fighter that has
-    /// taken a turn keeps where it was before it moves (`shiftHistory`); and each live one that asked flies.
+    /// The fighters' part of the step's end (`moveFighters`, Space Battlefront's keeping out still to come): each
+    /// that came to its decision decides ([`World::decide_fighters`]); every live fighter that has taken a turn
+    /// keeps where it was before it moves (`shiftHistory`); each live one that asked flies, and then fires.
     pub(crate) fn move_fighters(&mut self, database: &Database, dt: f64) {
         let asked = self.decide_fighters(database);
         for unit in &mut self.units {
@@ -76,6 +76,7 @@ impl World {
             }
         }
         self.fly_fighters(database, &asked, dt);
+        self.fire_fighters(database, &asked, dt);
     }
 
     /// Flies each live fighter that asked, in the order asked (`FighterMoves.run`), round the obstacles filed as

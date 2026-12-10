@@ -109,7 +109,7 @@ impl Arc {
 
 /// Whether a hardpoint may not fire at a unit (`restricted`): it names the unit's size class or one of its type's
 /// categories among those it fires at only.
-fn restricted(database: &Database, hardpoint: &Hardpoint, target: &Unit) -> bool {
+pub(crate) fn restricted(database: &Database, hardpoint: &Hardpoint, target: &Unit) -> bool {
     if hardpoint.restrict.is_empty() {
         return false;
     }
