@@ -90,6 +90,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: galaxy::production::compare,
     },
     Comparison {
+        name: "galaxy-respawn",
+        script: "galaxy/respawn.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::respawn::compare,
+    },
+    Comparison {
         name: "galaxy-start",
         script: "galaxy/start.mjs",
         quick: 100,

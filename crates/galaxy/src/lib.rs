@@ -14,11 +14,13 @@ mod fleet_management;
 mod fleets;
 mod fog;
 mod forces;
+mod hero_respawn;
 mod invasion;
 mod invasion_result;
 mod movement;
 mod overrides;
 mod owner;
+mod panel;
 mod planet_abilities;
 mod politics;
 mod prerequisites;
@@ -61,6 +63,9 @@ pub use forces::{
     ForceKind, OrbitEntry, force_kind, is_human_faction, name_galactic_units, place_starting_force,
     replace_first_fleet, stamp_ids,
 };
+pub use hero_respawn::{
+    Respawned, ability_respawn_time, force_hero_respawn, schedule_hero_respawn, step_hero_respawns,
+};
 pub use invasion::{
     Embark, Invaded, InvadingForce, InvasionResult, StructureLeft, can_land, carried_company, company_space_form,
     company_transport, embark_ground, invasion_forces, land_friendly, raise_ground, space_battle_type,
@@ -70,6 +75,7 @@ pub use invasion_result::apply_invasion_result;
 pub use movement::{MoveHooks, MoveOrder, Moved, Stepped, order_move, retreat_fleet, step_fleets};
 pub use overrides::{ability_enabled, set_ability_override, yes_unless_no};
 pub use owner::{change_galactic_owner, fleet_of, ship_owner};
+pub use panel::{PanelOffer, PanelOffers, PanelSide, panel_side};
 pub use planet_abilities::{
     Upgrades, battle_upgrades, corruption_upgrade, galaxy_wide_upgrades, give_free_upgrades, planet_bonuses_on,
     step_gambling, tech_factor,
@@ -92,9 +98,9 @@ pub use production::{
 pub use queue::{Built, Completed, ProductionAi, cancel_production, queue_ai_production, queue_unit, step_production};
 pub use raid::{is_raid_force, raid_capable};
 pub use record::{
-    BaseLevels, CorruptionWork, Fiscal, Fleet, GalacticUnit, Galaxy, Gambling, Intel, Leg, Link, Planet, Player,
-    PoliticalEffect, Production, ProductionItem, Route, TacticalStructure, UnitPlace, Visibility, VisibilityModifier,
-    given, key, text_or,
+    BaseLevels, CorruptionWork, Fiscal, Fleet, GalacticUnit, Galaxy, Gambling, Intel, KilledHero, Leg, Link, Planet,
+    Player, PoliticalEffect, Production, ProductionItem, Route, TacticalStructure, UnitPlace, Visibility,
+    VisibilityModifier, given, key, text_or,
 };
 pub use relation::{ALLIED, ENEMIES, NEUTRAL, conflict_at, diplomacy, enemy, hidden, relation, set_relation};
 pub use speed::{STRATEGIC_DEFAULT, STRATEGIC_FRAMES, strategic_index_of, strategic_multiplier};

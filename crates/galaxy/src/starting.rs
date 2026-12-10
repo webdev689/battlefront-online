@@ -119,7 +119,7 @@ pub fn starting_galaxy(database: &Database, data: &CampaignData, campaign: usize
             let faction = faction.name();
             galaxy.planets[planet].forces.push((faction.to_owned(), kind.place()));
             galaxy.planets[planet].owner = Some(faction.to_owned());
-            place_starting_force(&mut galaxy, database, (planet, faction, kind.place()), &mut entered);
+            place_starting_force(&mut galaxy, database, (planet, Some(faction), kind.place()), &mut entered);
         }
     }
     let mut factions: Vec<&String> = Vec::new();

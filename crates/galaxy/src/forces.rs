@@ -49,17 +49,17 @@ pub struct OrbitEntry {
 }
 
 /// Whether two factions start allied: the same, or the first naming the second among its Allies, in capitals.
-fn start_allied(database: &Database, a: Option<&str>, b: &str) -> bool {
-    let (a_key, b_key) = (a.unwrap_or("").to_uppercase(), b.to_uppercase());
+fn start_allied(database: &Database, a: Option<&str>, b: Option<&str>) -> bool {
+    let (a_key, b_key) = (a.unwrap_or("").to_uppercase(), b.unwrap_or("").to_uppercase());
     a_key == b_key
         || a.filter(|a| !a.is_empty())
             .and_then(|a| database.faction(a))
             .is_some_and(|faction| faction.list("Allies").iter().any(|name| name.to_uppercase() == b_key))
 }
 
-fn new_fleet(galaxy: &mut Galaxy, planet: usize, owner: &str) -> usize {
+fn new_fleet(galaxy: &mut Galaxy, planet: usize, owner: Option<&str>) -> usize {
     let planet = i64::try_from(planet).expect("a galaxy's planets are few");
-    galaxy.fleets.push(Fleet { owner: Some(owner.to_owned()), planet, dest: -1, ..Fleet::default() });
+    galaxy.fleets.push(Fleet { owner: owner.map(str::to_owned), planet, dest: -1, ..Fleet::default() });
     galaxy.fleets.len() - 1
 }
 
@@ -76,7 +76,7 @@ fn type_only(kind: usize) -> GalacticUnit {
 pub fn place_starting_force(
     galaxy: &mut Galaxy,
     database: &Database,
-    (planet, owner, kind): (usize, &str, usize),
+    (planet, owner, kind): (usize, Option<&str>, usize),
     entered: &mut Vec<OrbitEntry>,
 ) -> Option<UnitPlace> {
     place(galaxy, database, (planet, owner, kind), entered, &mut Vec::new())
@@ -85,7 +85,7 @@ pub fn place_starting_force(
 fn place(
     galaxy: &mut Galaxy,
     database: &Database,
-    (planet, owner, kind): (usize, &str, usize),
+    (planet, owner, kind): (usize, Option<&str>, usize),
     entered: &mut Vec<OrbitEntry>,
     seen: &mut Vec<usize>,
 ) -> Option<UnitPlace> {
@@ -96,13 +96,13 @@ fn place(
         return None;
     }
     seen.push(kind);
-    let owned = |kind: usize| GalacticUnit { kind, owner: Some(owner.to_owned()), ..GalacticUnit::default() };
+    let owned = |kind: usize| GalacticUnit { kind, owner: owner.map(str::to_owned), ..GalacticUnit::default() };
     let mut record = None;
     match force {
         Some(ForceKind::Station) => {
             let at = &mut galaxy.planets[planet];
             at.station = Some(kind);
-            at.station_owner = Some(owner.to_owned());
+            at.station_owner = owner.map(str::to_owned);
             at.space_level = object.num("Base_Level").unwrap_or(0.0);
         }
         Some(ForceKind::GroundStructure) => {
@@ -121,7 +121,7 @@ fn place(
         }
         Some(ForceKind::Company) => record = place_company(galaxy, database, (planet, owner, kind), open, entered),
         Some(ForceKind::Squadron | ForceKind::Starship) => {
-            entered.push(OrbitEntry { planet, owner: owner.to_owned(), units: Vec::new() });
+            entered.push(OrbitEntry { planet, owner: owner.unwrap_or_default().to_owned(), units: Vec::new() });
             let fleet = new_fleet(galaxy, planet, owner);
             let group = next_group(galaxy, planet);
             galaxy.fleets[fleet].units.push(GalacticUnit { group: Some(group), ..type_only(kind) });
@@ -144,7 +144,7 @@ fn next_group(galaxy: &mut Galaxy, planet: usize) -> u32 {
 fn place_company(
     galaxy: &mut Galaxy,
     database: &Database,
-    (planet, owner, kind): (usize, &str, usize),
+    (planet, owner, kind): (usize, Option<&str>, usize),
     open: bool,
     entered: &mut Vec<OrbitEntry>,
 ) -> Option<UnitPlace> {
@@ -175,7 +175,7 @@ fn place_company(
     let room = (surface as f64) < database.constants().num("Max_Ground_Forces_On_Planet").unwrap_or(10.0);
     if open && !orbit && room {
         let garrison = &mut galaxy.planets[planet].garrison;
-        garrison.push(GalacticUnit { kind, owner: Some(owner.to_owned()), ..GalacticUnit::default() });
+        garrison.push(GalacticUnit { kind, owner: owner.map(str::to_owned), ..GalacticUnit::default() });
         return Some(UnitPlace::Garrison { planet, unit: garrison.len() - 1 });
     }
     let fleet = new_fleet(galaxy, planet, owner);
@@ -194,7 +194,7 @@ fn place_company(
     let carrier = transport.map_or(kind, |transport| transport.place());
     let record = GalacticUnit { kind: carrier, carries: Some(kind), group: Some(group), ..GalacticUnit::default() };
     galaxy.fleets[fleet].units.push(record.clone());
-    entered.push(OrbitEntry { planet, owner: owner.to_owned(), units: vec![record] });
+    entered.push(OrbitEntry { planet, owner: owner.unwrap_or_default().to_owned(), units: vec![record] });
     Some(UnitPlace::Fleet { fleet, unit: 0 })
 }
 

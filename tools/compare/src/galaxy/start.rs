@@ -160,7 +160,7 @@ fn step(
             let placed = place_starting_force(
                 galaxy,
                 database,
-                (whole(&step["planet"]), text(&step["owner"]), kind),
+                (whole(&step["planet"]), Some(text(&step["owner"])), kind),
                 &mut entered,
             );
             tally.text(index, "placed", &normal(&place_of(placed)), &normal(&answer[0]));
@@ -194,7 +194,7 @@ fn step(
                 place_starting_force(
                     galaxy,
                     database,
-                    (whole(&step["planet"]), text(&step["owner"]), kind),
+                    (whole(&step["planet"]), Some(text(&step["owner"])), kind),
                     &mut Vec::new(),
                 );
             }
