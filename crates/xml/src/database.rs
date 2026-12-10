@@ -10,7 +10,7 @@ use js::{parse_big_int, parse_float, trim};
 use std::collections::BTreeMap;
 
 /// Where the data files lie.
-const FOLDER: &str = "Data/XML/";
+pub(crate) const FOLDER: &str = "Data/XML/";
 /// The faction files read when FactionFiles.xml names none.
 const FACTION_FILES: [&str; 2] = ["Factions.xml", "Expansion_Factions.xml"];
 

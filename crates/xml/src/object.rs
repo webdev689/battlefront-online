@@ -46,6 +46,10 @@ impl Record {
         self.values.entry(key).or_default().push(value);
     }
 
+    pub(crate) fn push_block(&mut self, key: String, block: Node) {
+        self.blocks.entry(key).or_default().push(block);
+    }
+
     /// This record's own values of a tag, without its parent's.
     pub fn own(&self, key: &str) -> Option<&[String]> {
         self.values.get(&key.to_lowercase()).map(Vec::as_slice)

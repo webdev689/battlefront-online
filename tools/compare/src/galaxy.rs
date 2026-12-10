@@ -1,5 +1,6 @@
 //! The galaxy comparisons (`reference/galaxy/`).
 
+pub mod economy;
 pub mod leaves;
 pub mod stealth;
 
