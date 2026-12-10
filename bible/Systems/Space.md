@@ -1157,3 +1157,30 @@ recharge, and kills live fighters among its steps (Claude's calls, under The wor
 five seeds, 25,000 cases: 42,747,242 checks, 129 wingmen brought back, no difference. Four changes to the port's
 replenishing (a member made off the leader's height, the population not counted again, the recharge set wrong, and the
 wait at exactly 0 not yet over) were each caught on the first seed's first 1,000 cases.
+
+25,000 random databases and setups through the reference's own `World`'s `updateFighter`, `dogfight`, `tail` and
+`flight` (`sim.js`), its `FighterDecisions` and `FighterMoves` (`fighterdecisions.js`, `fightermoves.js`) and the
+obstacles its `updateBegin` files, made as the eleventh slice's are, with map objects now and then within 300 of each
+other, half of them squadrons, fighters kept as often as not, fighters' types given lift, thrust and a follow distance,
+and two squadrons set on each other among the steps. Each step the fighters decide and fly as `updateEnd` has them;
+after each, each fighter's flight (its partner, attack, what it fires on, lock, loop, steering clear, turn and the move
+it asked for), and at the end of each case each squadron and unit as the earlier slices compare them: 45,741,621 checks,
+no difference. 869,829 fighters' turns were flown, 7,913 on another's tail and 33,348 in a loop; 612,276 squadrons'
+turns were decided whole, and 27,083 were in a dogfight. Two differences were mended: a fighter of a squadron set on an
+empty squadron, decided one at a time, was given a height to fly to where the reference's has none and flies level; and
+a status set by a squadron (buzz droids) ended at once, as the port looked for a unit by its number. Three cases of the
+25,000 are left out: fighters flying infinitely fast came to stand nowhere and the reference then looked for an idle
+cell for ever. Of 161 changes to the port, 135 were caught: 107 by the comparison (85 by its quick run), and 28 more by
+the crate's tests alone, as few random cases reach them or none: tailing at the other's speed out to the follow distance
+and a pairing's end at its very time; obstacles by any of their layers however written, filed by the greater reach and
+the pad; a fighter dead after the units' turns, and a fire target dead by then; braking onto a route by the type's
+deceleration at its own speed; closing on an empty squadron decided whole; and the dogfight, the loop and a hollow
+squadron's height. 23 of the 26 missed cannot change a result: the order fighters fly in; a squadron's fighters dead or
+out of it (twice); a fighting squadron's aim and a moving one's goal, which it always has (five times); a cruise only
+escorts set; an empty squadron in a dogfight cell, which it never is; the dead in their cell and squadron (twice); a
+negative reach, passed over either way; an obstacle's heading and scale, read only with models (twice); a dead fighter
+flown; steering clear, as no obstacle is seen until models; the yaw rate, read only with a spin time (twice); the order
+obstacles and units are filed in; a dogfight given to a squadron with no target; and closing decided one fighter at a
+time (twice), which comes with hyperspace and retreats. The other three change a result only where no case reached: a
+formation error not a number, which only a slot not a number makes, and a first fighter's wanted speed not a number
+(twice).
