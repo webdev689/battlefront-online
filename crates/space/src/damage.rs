@@ -112,7 +112,7 @@ impl World {
     pub fn damage(&mut self, database: &Database, target: u32, amount: f64, hit: &Hit) {
         let Some(place) = self.place_of(target) else { return };
         let unit = &self.units[place];
-        if unit.dead || unit.limbo || (unit.invulnerable && !hit.script) {
+        if unit.dead || unit.in_jump() || unit.limbo || (unit.invulnerable && !hit.script) {
             return;
         }
         let (owner, kind) = (unit.player, unit.kind);
@@ -125,8 +125,8 @@ impl World {
         {
             amount *= self.diminishing.hit(&mut self.units[place].last_normal_hit, self.time);
         }
-        let unit = &self.units[place];
-        amount *= unit.mods.damage_taken * unit.bonus.defense;
+        let damage_taken = self.units[place].mods.damage_taken;
+        amount *= damage_taken * self.defense_of(place);
         if let Some(projectile) = &projectile {
             let unit_type = database.types.at(kind);
             let struck = unit_type.as_ref().map(|unit_type| Struck { unit: target, dead: false, kind: unit_type });

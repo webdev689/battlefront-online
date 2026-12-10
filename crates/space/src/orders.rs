@@ -276,7 +276,7 @@ impl World {
     }
 
     /// The enemy a hunt from a point goes for (`nearestHuntTarget`): of a player of another team than the hunter's
-    /// player, a target, seen by the hunter's team, nearest on the plane, a structure counted twice as far; the first
+    /// player, a target in the battle, seen by the hunter's team, nearest on the plane, a structure counted twice as far; the first
     /// where two are as near.
     pub(crate) fn nearest_hunt_target(&self, [x, y]: [f64; 2], player: i32) -> Option<usize> {
         let (team, bit) = self.team_and_bit(player);
@@ -288,6 +288,7 @@ impl World {
                 || other.player < 0
                 || other_team == team
                 || !other.targetable_unit
+                || other.in_jump()
                 || other.seen_by & bit == 0
             {
                 continue;

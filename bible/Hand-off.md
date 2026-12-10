@@ -28,10 +28,10 @@ and damaged input; each note's Checked section gives the runs.
 - `paths`: all of `pathcore.js` and `pathfind.js` but the WebAssembly search and the route threads, which a room does
   not need ([[Paths]]).
 - `space`: what its world calls (the hit grid, the shots' store, fighters' decisions and flight, abilities as types
-  give them), and the world in thirteen slices, each compared with the reference's headless battle thread
+  give them), and the world in fourteen slices, each compared with the reference's headless battle thread
   (`space-world`): sides and units; damage and kills; bonuses; a unit's own turn; abilities in play; sight and the
   scan; orders and ships' movement; weapons and the shots they launch; shots' flight and blasts; squadrons and what
-  units keep; squadrons' turns; squadrons' flight; fighters' firing ([[Space]]).
+  units keep; squadrons' turns; squadrons' flight; fighters' firing; hyperspace and reinforcing ([[Space]]).
 - `reference/`: our fork, pinned at `d708a3a`, its `lua50.js` mended to run compiled scripts as 5.0 does
   ([[The Reference's Lua Translation Is Mended]]).
 - The [[Port Map]]: all 685 code files of the reference, each with where its port goes, and the 48 [[Gaps]].
@@ -66,18 +66,22 @@ What it found that only the room can settle, as the reference has it too:
 
 ## Next
 
-1. Space, the next slices ([[Space]], The world): building and reinforcing, then the rest of the step (`updateBegin`,
-   `updateEnd`), each compared with the reference's battle thread. `centerSquad` and `splitSquad` come with whatever
-   first calls them; fighters steering round obstacles in the world, with models. Letting a ship's route go (`forget`)
-   comes as `updateEnd` drops the dead; a hardpoint a player sets or aims at with the room's commands; where hardpoints
-   sit and fire from, and the shapes shots strike, with models. `spacegunner.js`, `superweapon.js`, `orders.js` and
-   `tacticalobjects.js` come with the slices that make what they act on.
+1. Space, the next slices ([[Space]], The world): building (`buildOptions`, `cantBuild`, `startBuild`, `cancelBuild`,
+   `completeBuild`, `arrive`, which calls what it builds in through hyperspace at a spawn point, build queues,
+   `raiseOnPad`, `finishConstruction`, `upgradeStation`, `buildersOf`), then the rest of the step (`updateBegin`,
+   `updateEnd`), each compared with the reference's battle thread. The AI's call-ins (`reinforceStep`) come with the AI,
+   whose pool they draw on. `splitSquad` comes with whatever first calls it; fighters steering round obstacles in the
+   world, with models. Letting a ship's route go (`forget`) comes as `updateEnd` drops the dead; a hardpoint a player
+   sets or aims at with the room's commands; where hardpoints sit and fire from, and the shapes shots strike, with
+   models. `spacegunner.js`, `superweapon.js`, `orders.js` and `tacticalobjects.js` come with the slices that make what
+   they act on.
 2. Then the rest of `tactical`'s rows, which wait on the battle's objects (`retreat.js`, `tacticalautoresolve.js`,
    `tacticalbattle.js`, `tacticalobjects.js`; [[Architecture]], The battle's objects).
-3. `lua`'s bridge to the engine, with `crates/scripts`: `print`, `math.random` from the room's stream, each script's
-   `require`, engine objects to Lua and to saved states, and the room's memory limit. A parallel session has it
-   (Scripts, below).
-4. The reference's tests whose code is ported only in part ([[Porting]], step 5): their cases come over as the rest
+3. The scripts' host (`scripts.js`), once the space world's step, `orders.js` and the AI are ported, and the room's
+   memory limit for Lua (Scripts, below).
+4. Galactic conquest, into `crates/galaxy`: a parallel session ports it, leaves first, beside the space world; it
+   writes where it stands in a section of its own here.
+5. The reference's tests whose code is ported only in part ([[Porting]], step 5): their cases come over as the rest
    of their code does. Those whose code is all ported are brought over, but `test-space-asteroid-route.mjs`, which
    reads the game's own maps and waits for the check against a real install.
 

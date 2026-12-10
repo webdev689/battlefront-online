@@ -24,8 +24,9 @@ fn ambient_delay(kind: &Object<'_>, random: &mut game::Random) -> f64 {
 
 impl World {
     /// Every live unit's turn of a step of `dt` seconds, in order (`updateSome`): who hurt it fades where due, all but
-    /// a fighter keep where they were at their last two turns, then [`World::update_unit`]. Hyperspace and retreats
-    /// come with their slices.
+    /// a fighter out of hyperspace keep where they were at their last two turns; one jumping in goes on with its jump
+    /// ([`World::update_hyper`]), a ship of a player that shows firing as it would on arrival
+    /// ([`World::arrival_fire`]); any other takes [`World::update_unit`]. Retreats come with theirs.
     pub fn update_units(&mut self, database: &Database, dt: f64) {
         let mut place = 0;
         while place < self.units.len() {
@@ -38,10 +39,18 @@ impl World {
                 let unit = &mut self.units[place];
                 let now = [unit.x, unit.y, unit.z];
                 let [last, _] = *unit.history.get_or_insert([now, [f64::NAN; 3]]);
-                if !unit.is_fighter {
+                if !unit.is_fighter || unit.hyper.is_some() {
                     unit.history = Some([now, last]);
                 }
-                self.update_unit(database, place, dt);
+                if self.units[place].hyper.is_some() {
+                    self.update_hyper(place, dt);
+                    let unit = &self.units[place];
+                    if unit.hyper.is_some_and(|jump| jump.shown) && !unit.is_fighter && !unit.dead && unit.player >= 0 {
+                        self.arrival_fire(database, place, dt);
+                    }
+                } else {
+                    self.update_unit(database, place, dt);
+                }
             }
             place += 1;
         }

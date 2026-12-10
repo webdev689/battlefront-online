@@ -15,8 +15,8 @@ pub struct Team {
     /// Its main station's unit, and the first it had.
     pub station: Option<u32>,
     pub first_station: Option<u32>,
-    /// Where its reinforcements may come in, as the setup gives them.
-    pub spawn_points: Vec<[f64; 2]>,
+    /// Where its reinforcements may come in, and the way they face (not a number where none), as the setup gives them.
+    pub spawn_points: Vec<[f64; 3]>,
     /// The upgrades its players hold, by name, in the order first given, and what they do to its income, in the
     /// order given (`incomeMods`).
     pub upgrades: IndexSet<String>,

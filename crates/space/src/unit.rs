@@ -9,6 +9,7 @@ use xml::{Database, Object};
 
 use crate::abilities::{abilities, automatic_abilities};
 use crate::hardpoint::Hardpoint;
+use crate::hyperspace::{Jump, Vulnerable};
 use crate::income::IncomeModAbility;
 use crate::numbers::{STEPS_PER_SECOND, truthy};
 use crate::orders::Order;
@@ -21,7 +22,8 @@ use crate::unit_parts::{
     weapons,
 };
 use crate::unit_type::{
-    build_list_for, is_build_pad_type, is_field_type, number_or, size_class, space_hull_health, space_pop, text_or,
+    build_list_for, craft_scale_for, is_build_pad_type, is_field_type, number_or, size_class, space_hull_health,
+    space_pop, text_or,
 };
 
 const DEGREE: f64 = std::f64::consts::PI / 180.0;
@@ -185,6 +187,9 @@ pub struct Unit {
     pub invulnerable: bool,
     pub limbo: bool,
     pub cannot_die: bool,
+    /// Its jump in from hyperspace while it lasts, and its arrival vulnerability while that does.
+    pub hyper: Option<Jump>,
+    pub vulnerable: Option<Vulnerable>,
     /// A station's level as its fallen hardpoints last left it (`stationLevel`), none until one falls.
     pub station_level: Option<f64>,
     /// Whether its type sounds as it flies by (`flyBy`), and the seconds until it next may, drawn on its first turn.
@@ -367,6 +372,8 @@ impl Unit {
             invulnerable: false,
             limbo: false,
             cannot_die: false,
+            hyper: None,
+            vulnerable: None,
             station_level: None,
             flies_by: behaves("AMBIENT_SFX") && !kind.str("SFXEvent_Ambient_Moving").is_empty(),
             fly_timer: None,
@@ -580,17 +587,4 @@ impl Unit {
         }
         self.max_health = next;
     }
-}
-
-/// How many times its size a type is made (`craftScaleFor`): the world's craft scale for a fighter or bomber that
-/// flies as a fighter, where that scale is above 0 and not 1; else 1.
-#[must_use]
-pub fn craft_scale_for(database: &Database, kind: &Object<'_>, behaviors: &[String], craft_scale: f64) -> f64 {
-    let fighter = behaviors.iter().any(|behavior| behavior == "FIGHTER_LOCOMOTOR");
-    #[expect(clippy::float_cmp, reason = "the reference asks for exactly 1")]
-    let plain = craft_scale == 1.0;
-    if craft_scale.is_nan() || craft_scale <= 0.0 || plain || !fighter {
-        return 1.0;
-    }
-    if matches!(size_class(database, kind), "FIGHTER" | "BOMBER") { craft_scale } else { 1.0 }
 }

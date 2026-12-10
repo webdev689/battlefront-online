@@ -109,7 +109,7 @@ struct Picking {
 
 impl World {
     /// What a squadron goes after, and what its guns fire on (`squadPick`), from among live units of a player of
-    /// another team, targets, seen by its team, about its first fighter (`lead`) and the point it keeps about. It
+    /// another team, targets in the battle, seen by its team, about its first fighter (`lead`) and the point it keeps about. It
     /// answers what comes within its first fighter's reach of that fighter (its type's longest attack distance, else
     /// its weapons', else 400) while idle or guarding; else, by its type's ranges for idling, guarding or moving to
     /// attack, what comes within that range and its reach of the point it keeps about (its home idling, the one it
@@ -141,6 +141,7 @@ impl World {
                 || self.team_and_bit(other.player).0 == team
                 || other.player < 0
                 || !other.targetable_unit
+                || other.in_jump()
                 || other.seen_by & sight == 0)
         };
         let was = squad.plan.fire_target.and_then(|id| self.resolve_target(id)).filter(|&was| valid(&self.units[was]));

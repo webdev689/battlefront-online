@@ -178,3 +178,16 @@ pub fn team_leader_type<'a>(database: &'a Database, squadron: &Object<'a>) -> Op
 pub fn is_field_type(kind: &Object<'_>) -> bool {
     ["Is_Asteroid_Field", "Is_Nebula", "Is_Ion_Storm"].iter().any(|key| kind.bool(key).unwrap_or(false))
 }
+
+/// How many times its size a type is made (`craftScaleFor`): the world's craft scale for a fighter or bomber that
+/// flies as a fighter, where that scale is above 0 and not 1; else 1.
+#[must_use]
+pub fn craft_scale_for(database: &Database, kind: &Object<'_>, behaviors: &[String], craft_scale: f64) -> f64 {
+    let fighter = behaviors.iter().any(|behavior| behavior == "FIGHTER_LOCOMOTOR");
+    #[expect(clippy::float_cmp, reason = "the reference asks for exactly 1")]
+    let plain = craft_scale == 1.0;
+    if craft_scale.is_nan() || craft_scale <= 0.0 || plain || !fighter {
+        return 1.0;
+    }
+    if matches!(size_class(database, kind), "FIGHTER" | "BOMBER") { craft_scale } else { 1.0 }
+}

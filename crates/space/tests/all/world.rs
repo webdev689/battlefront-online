@@ -217,7 +217,7 @@ fn setup() -> Setup {
         teams: vec![
             TeamSetup {
                 faction: "Empire".to_owned(),
-                spawn_points: vec![[5.0, 6.0]],
+                spawn_points: vec![[5.0, 6.0, f64::NAN]],
                 station: Some(2),
                 ..TeamSetup::default()
             },
@@ -262,10 +262,10 @@ fn a_setup_places_the_maps_objects_and_names_each_teams_station() {
     // The setup names the Rebels' station as the map's first object, whosever it is.
     let stations: Vec<_> = world.teams.iter().map(|team| (team.station, team.first_station)).collect();
     assert_eq!(stations, [(Some(2), Some(2)), (Some(1), Some(1))]);
-    assert_eq!(
-        (world.teams[0].spawn_points.as_slice(), world.teams[0].players.as_slice()),
-        (&[[5.0, 6.0]][..], &[4][..])
-    );
+    assert_eq!(world.teams[0].players, [4]);
+    let points: Vec<[f64; 2]> = world.teams[0].spawn_points.iter().map(|&[x, y, _]| [x, y]).collect();
+    assert_eq!(points, [[5.0, 6.0]]);
+    assert!(world.teams[0].spawn_points[0][2].is_nan(), "a spawn point with no facing keeps none");
     let players: Vec<_> = world
         .players
         .iter()

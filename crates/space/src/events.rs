@@ -46,6 +46,12 @@ pub enum Event {
         pad: u32,
         player: i32,
     },
+    /// Something a player called in came, the unit or squadron it made where it made one (`built`).
+    Built {
+        player: i32,
+        kind: usize,
+        unit: Option<u32>,
+    },
     /// A unit's interdiction was switched on or off (`interdict`).
     Interdict {
         unit: u32,

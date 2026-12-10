@@ -32,7 +32,7 @@ impl Solids for SolidUnits<'_> {
             structure: unit.is_structure,
             offset: unit.path_offset,
             dead: unit.dead,
-            hyper: false,
+            hyper: unit.hyper.is_some(),
             order_goal: unit.order.point,
         }
     }
@@ -58,13 +58,18 @@ fn keep_body(database: &Database, unit: &mut Unit) {
 }
 
 impl World {
-    /// The units that stand in ships' way as the step begins (`updateBegin`'s `solid`): live, neither fighters nor
-    /// build pads, and not flown through; the path finder files those that stand still ([`paths::Pathfinder::sync`]).
-    /// Hyperspace comes with its slice.
+    /// The units that stand in ships' way as the step begins (`updateBegin`'s `solid`): live, out of hyperspace,
+    /// neither fighters nor build pads, and not flown through; the path finder files those that stand still
+    /// ([`paths::Pathfinder::sync`]).
     pub fn file_solids(&mut self, database: &Database) {
         self.solid.clear();
         for (place, unit) in self.units.iter_mut().enumerate() {
-            if unit.dead || unit.is_fighter || (unit.is_pad && !unit.is_station) || unit.flown_through {
+            if unit.dead
+                || unit.hyper.is_some()
+                || unit.is_fighter
+                || (unit.is_pad && !unit.is_station)
+                || unit.flown_through
+            {
                 continue;
             }
             keep_body(database, unit);

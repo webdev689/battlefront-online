@@ -52,7 +52,7 @@ fn blast_tier(distance: f64, radius: f64, tiers: f64) -> f64 {
 }
 
 impl World {
-    /// Hits the units about a point with a blast (`areaDamage`): each live target projectiles collide with whose edge
+    /// Hits the units about a point with a blast (`areaDamage`): each live target in the battle whose edge
     /// it reaches, of a player not on the owner's team, or, where its projectile names a faction immune to it, of any
     /// other faction. A unit whose hardpoints can fall takes it on those within reach that stand, shared among all
     /// within reach, and is spared only on the hardpoint struck; any other takes it whole, but the unit struck. Where
@@ -75,7 +75,7 @@ impl World {
         let mut victims = 0.0;
         for place in 0..self.units.len() {
             let unit = &self.units[place];
-            if unit.dead || !unit.targetable_unit {
+            if unit.dead || unit.in_jump() || !unit.targetable_unit {
                 continue;
             }
             if immune.is_empty() {
@@ -260,7 +260,8 @@ impl World {
         }
     }
 
-    /// Heals a player's team's live units about a point by a projectile (`instantHeal`): those within its radius (100
+    /// Heals a player's team's live units out of hyperspace about a point by a projectile (`instantHeal`): those within
+    /// its radius (100
     /// where none), of its categories where it names any, each mended by its health increase.
     fn instant_heal(&mut self, database: &Database, projectile: &Object<'_>, owner: i32, at: Point) {
         let radius = number_or(projectile, "Projectile_Instant_Heal_Radius", 100.0);
@@ -275,7 +276,7 @@ impl World {
         for place in 0..self.units.len() {
             let unit = &self.units[place];
             let (dx, dy) = (unit.x - at[0], unit.y - at[1]);
-            if unit.dead || self.team_of(unit) != team || dx * dx + dy * dy > radius * radius {
+            if unit.dead || unit.hyper.is_some() || self.team_of(unit) != team || dx * dx + dy * dy > radius * radius {
                 continue;
             }
             if !named.is_empty() {
@@ -357,7 +358,8 @@ impl World {
         }
     }
 
-    /// Stuns a live unit that ions stun with a projectile's ions (`ionStun`): for the projectile's stun, on from the
+    /// Stuns a live unit out of hyperspace that ions stun with a projectile's ions (`ionStun`): for the projectile's
+    /// stun, on from the
     /// stun it is under where stuns stack, it is slowed and fires slower by the shares the projectile takes (at most
     /// 99%), and its shields hold; a defence it has on goes off. What its model shows of it comes with models.
     fn ion_stun(&mut self, database: &Database, place: usize, projectile: &Object<'_>) {
@@ -366,7 +368,7 @@ impl World {
             .types
             .at(unit.kind)
             .is_some_and(|kind| kind.behaviors().iter().any(|behavior| behavior == "ION_STUN_EFFECT"));
-        if unit.dead || !stunned {
+        if unit.dead || unit.hyper.is_some() || !stunned {
             return;
         }
         let duration = number_or(projectile, "Projectile_Ion_Stun_Duration", 0.0);

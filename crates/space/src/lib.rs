@@ -24,12 +24,14 @@ mod hardpoint;
 mod hardpoint_aim;
 mod heal;
 mod hit_grid;
+mod hyperspace;
 mod income;
 mod kill;
 mod launch;
 mod moving;
 mod numbers;
 mod orders;
+mod reinforce;
 mod scan;
 mod setup;
 mod shot_flight;
@@ -70,10 +72,12 @@ pub use fighter_turn::{Handling, handling};
 pub use hardpoint::{FireRules, Hardpoint};
 pub use hardpoint_aim::{Arc, bears_from, can_bear, hardpoint_place, nearest_hardpoint, pick_hardpoint, place_on_unit};
 pub use hit_grid::{Found, HitGrid, Hitter};
+pub use hyperspace::{Jump, Vulnerable};
 pub use income::{IncomeMod, IncomeModAbility};
 pub use launch::Shot;
 pub use moving::side_firepower;
 pub use orders::{Order, OrderKind};
+pub use reinforce::{Barred, Carried};
 pub use scan::ScanAhead;
 pub use setup::{MapObject, PlayerEntry, Setup, TeamSetup};
 pub use shots::{Launch, STEPS_BEFORE_REUSE, ShotKind, ShotRow, ShotStore};
@@ -83,15 +87,15 @@ pub use squad::{FighterState, Replenish, Squad, Wing};
 pub use squad_plan::{About, Chase, Goal, RouteKey, SquadPlan, SquadRoute};
 pub use status::{Status, StatusSource, definitions};
 pub use strike::HitTargets;
-pub use unit::{Making, Unit, craft_scale_for};
+pub use unit::{Making, Unit};
 pub use unit_grid::{UNIT_CELL, UNIT_PAD, UnitGrid};
 pub use unit_parts::{
     AbilityData, AbilityState, AbilityTarget, Bonus, Capture, Energy, Garrison, Heal, Hurt, Income, ModSource, Mods,
     Weapon, attach_abilities, weapons,
 };
 pub use unit_type::{
-    SIZE_CLASSES, build_list_for, company_space_units, created_team, inaccuracy, is_build_pad_type, is_company_type,
-    is_field_type, is_squadron_type, number_or, size_class, space_health_multiplier, space_hull_health, space_pop,
-    team_leader_type, text_or,
+    SIZE_CLASSES, build_list_for, company_space_units, craft_scale_for, created_team, inaccuracy, is_build_pad_type,
+    is_company_type, is_field_type, is_squadron_type, number_or, size_class, space_health_multiplier,
+    space_hull_health, space_pop, team_leader_type, text_or,
 };
 pub use world::{Refused, World};

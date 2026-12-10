@@ -23,7 +23,7 @@ const FIGHTER_BAY: &str = "HARD_POINT_FIGHTER_BAY";
 
 /// Half a type's extents on the plane (`boxHalfOf`, `hardExtentsOf`), until models its custom hard extents where above
 /// 0, scaled by its scale factor (1 where none), else 0.
-fn box_half(kind: &Object<'_>) -> [f64; 2] {
+pub(crate) fn box_half(kind: &Object<'_>) -> [f64; 2] {
     let scale = number_or(kind, "Scale_Factor", 1.0);
     let scale = if crate::numbers::truthy(scale) { scale } else { 1.0 };
     let across = number_or(kind, "Custom_Hard_XExtent", 0.0);
@@ -37,10 +37,10 @@ fn flies(kind: &Object<'_>) -> bool {
 }
 
 impl World {
-    /// Whether a unit stands in the way of a box about a point: live, no fighter, in no squadron and not of the
-    /// supercapital layer alone, its own box on the plane touching it.
+    /// Whether a unit stands in the way of a box about a point: live, out of hyperspace, no fighter, in no squadron
+    /// and not of the supercapital layer alone, its own box on the plane touching it.
     fn stands_in(&self, database: &Database, other: &Unit, at: [f64; 2], half: [f64; 2]) -> bool {
-        if other.dead || other.is_fighter || other.wing.is_some() || other.layer == 8 {
+        if other.dead || other.is_fighter || other.hyper.is_some() || other.wing.is_some() || other.layer == 8 {
             return false;
         }
         let other_half = database.types.at(other.kind).map_or([0.0; 2], |kind| box_half(&kind));
