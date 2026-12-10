@@ -163,3 +163,59 @@ fn sight_is_worked_out_again_every_quarter_second() {
     world.look_about(&database, 0.125);
     assert_eq!((world.units[enemy].seen_by, world.sight_timer), (REBEL, SIGHT_EVERY));
 }
+
+/// The next draw of the reference test's own generator, from 0 up to 1.
+fn draw(seed: &mut u32) -> f64 {
+    *seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+    f64::from(*seed) / 4_294_967_296.0
+}
+
+/// The reference's `tools/test-space-visibility.mjs`: on six random battles of 400 ships and 80 close groups of six
+/// that share a reveal range, some of no range, cloaked or dead, each live unit is seen by just the teams a look from
+/// every live unit gives: its own, and each one's whose reveal range and the unit's hit radius, or 160 where the unit
+/// is cloaked, reach it.
+#[test]
+fn sight_worked_out_by_cells_is_a_look_from_every_unit() {
+    let database = database_with("");
+    let mut seed = 11;
+    for round in 0..6 {
+        let mut world = world(&database);
+        (world.fog, world.time) = (true, f64::from(round));
+        let add = |world: &mut World, seed: &mut u32, count: usize, x: f64, y: f64| {
+            let place = ship(world, &database, [1, 2, 3][count % 3], [x, y, 0.0]);
+            let unit = &mut world.units[place];
+            unit.reveal_range = if draw(seed) < 0.02 { f64::NAN } else { 200.0 + draw(seed) * 1800.0 };
+            unit.hit_radius = 5.0 + draw(seed) * 300.0;
+            (unit.cloaked, unit.dead) = (draw(seed) < 0.05, draw(seed) < 0.03);
+            place
+        };
+        for count in 0..400 {
+            let (x, y) = (draw(&mut seed) * 30_000.0 - 15_000.0, draw(&mut seed) * 30_000.0 - 15_000.0);
+            add(&mut world, &mut seed, count, x, y);
+        }
+        for count in 0..80 {
+            let (x, y) = (draw(&mut seed) * 30_000.0 - 15_000.0, draw(&mut seed) * 30_000.0 - 15_000.0);
+            let range = 300.0 + draw(&mut seed) * 900.0;
+            for _ in 0..6 {
+                let (dx, dy) = (draw(&mut seed) * 1200.0 - 600.0, draw(&mut seed) * 1200.0 - 600.0);
+                let place = add(&mut world, &mut seed, count, x + dx, y + dy);
+                world.units[place].reveal_range = range;
+            }
+        }
+        world.update_sight(&database);
+        let live: Vec<_> = world.units.iter().filter(|unit| !unit.dead).collect();
+        let widest = live.iter().fold(f64::NEG_INFINITY, |widest, unit| js::max(widest, unit.hit_radius));
+        let bit = |player: i32| if player == 2 { REBEL } else { EMPIRE };
+        for unit in &live {
+            let mut seen = bit(unit.player);
+            for other in live.iter().filter(|other| js::max(other.reveal_range + widest, 160.0) >= 0.0) {
+                let reach = if unit.cloaked { 160.0 } else { other.reveal_range + unit.hit_radius };
+                let (dx, dy) = (unit.x - other.x, unit.y - other.y);
+                if dx * dx + dy * dy <= reach * reach {
+                    seen |= bit(other.player);
+                }
+            }
+            assert_eq!(unit.seen_by, seen, "round {round}, unit {}", unit.id);
+        }
+    }
+}

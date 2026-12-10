@@ -47,7 +47,7 @@ The reference's development tools and tests. Columns and values: [[Port Map]].
 | `tools/test-bench-process-stats.mjs` | Checks benchmark process figures are summarised as min, average and max and written to the overlay and bug report. | tool | client/src/debug tests | to port |
 | `tools/test-bink.mjs` | Plays real Bink movies: advancing, hologram transparency, native frame rate, pause time and chunk release. | tool | client/src/video tests | to port |
 | `tools/test-black-market.mjs` | Checks black market purchases switch unit abilities on in battles, and the prices at each item level. | tool | crates/galaxy tests | to port |
-| `tools/test-bonus-groups.mjs` | Checks combat bonus groups in a space battle: allies share one bonus per category, taken back with its sources. | tool | crates/tactical tests | to port |
+| `tools/test-bonus-groups.mjs` | Checks combat bonus groups in a space battle: allies share one bonus per category, taken back with its sources. | tool | crates/space tests (`tests/all/bonuses.rs`) | ported |
 | `tools/test-bounty.mjs` | Checks bounty values per type, overrides, category defaults and the bounty book paying allies. | tool | crates/tactical tests | ported |
 | `tools/test-buildable-unit-tech.mjs` | Checks unlocking the last slicer-locked type at a level raises the Rebel tech level and tells the story. | tool | crates/galaxy tests | to port |
 | `tools/test-campaign-menu.mjs` | Checks the campaign menu rows from campaign set data, their variants, dialog choice and Escape handling. | tool | client/src/interface tests | to port |
@@ -207,9 +207,9 @@ The reference's development tools and tests. Columns and values: [[Port Map]].
 | `tools/test-space-hit-damage.mjs` | Checks space damage: diminishing firepower, projectile overrides, blast dropoff, shields in ion storms, sensor jamming. | tool | crates/space tests; crates/tactical tests (diminishing firepower) | to port |
 | `tools/test-space-hooks.mjs` | Checks battle events from the battle thread are made plain for the page and guarded against errors. | replaced | crates/protocol tests (battle events sent to clients) | not ported |
 | `tools/test-space-mirror.mjs` | Runs a space battle on a worker and checks the page mirror matches every unit, hardpoint, ability and event. | replaced | crates/room snapshot tests and client/src/network tests | not ported |
-| `tools/test-space-proximity-range.mjs` | Checks script proximity searches with huge ranges are clipped to the grid cells that hold units. | tool | crates/space tests | to port |
+| `tools/test-space-proximity-range.mjs` | Checks script proximity searches with huge ranges are clipped to the grid cells that hold units. | tool | crates/space tests | ported |
 | `tools/test-space-stuck-idle.mjs` | Checks fixes for idle squadrons and stalled ships: escort replies, detours near fields, steering at map edges. | tool | crates/space tests | to port |
-| `tools/test-space-visibility.mjs` | Checks space visibility matches a scan from every observer. | tool | crates/space tests | to port |
+| `tools/test-space-visibility.mjs` | Checks space visibility matches a scan from every observer. | tool | crates/space tests | ported |
 | `tools/test-spawn-reward.mjs` | Checks story spawn rewards: planet choice, counts, nearest owned planet, radar flash for the local player only. | tool | crates/scripts tests; client/src/interface tests (radar flash) | to port |
 | `tools/test-speech.mjs` | Checks speech playback: localized file paths, queueing, completion without estimates, one transition per update. | tool | client/src/audio tests | to port |
 | `tools/test-squadron-refill.mjs` | Checks battle results merge surviving fighters into earlier squadrons and disband small remnants. | tool | crates/galaxy tests | to port |
@@ -243,7 +243,7 @@ The reference's development tools and tests. Columns and values: [[Port Map]].
 | `tools/test-tooltip-gate.mjs` | Checks tooltip delays: shown after the rest delay, rebuilt only when their content changes. | tool | client/src/interface tests | to port |
 | `tools/test-ui-meshes.mjs` | Checks interface mesh hierarchies and bone transforms of galactic interface models, mods included. | tool | client/src/interface tests | to port |
 | `tools/test-wav-adpcm.mjs` | Checks MS ADPCM wave files convert to PCM with the right predictors and deltas. | tool | client/src/audio tests | to port |
-| `tools/test-weapon-scatter.mjs` | Checks weapon scatter: projectile counts, inaccuracy by hardpoint and target category, doubled in space. | tool | crates/tactical tests | to port |
+| `tools/test-weapon-scatter.mjs` | Checks weapon scatter: projectile counts, inaccuracy by hardpoint and target category, doubled in space. | tool | crates/space tests (`tests/all/firing.rs`) | ported |
 | `tools/test-weather-lightning.mjs` | Checks weather lightning flash timing and frames. | tool | client/src/render tests | to port |
 | `tools/test-wind-disturbance.mjs` | Checks particle wind from moving units: wake weight, the front sector and the radius. | tool | client/src/render tests | to port |
 | `tools/test-xml-nested-list.mjs` | Checks a value list nested inside a second copy of its own tag is still read. | tool | crates/xml tests | ported |

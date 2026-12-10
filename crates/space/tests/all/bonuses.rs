@@ -56,6 +56,19 @@ const UNITS: &str = r#"
     </Battlefield_Modifier_Ability>
   </Abilities>
 </SpaceUnit>
+<SpaceUnit Name="Rogue_Fighter">
+  <Behavior>FIGHTER_LOCOMOTOR</Behavior><Tactical_Health>50</Tactical_Health><CategoryMask>Fighter</CategoryMask>
+  <Abilities SubObjectList="Yes">
+    <Combat_Bonus_Ability Name="Wingmates"><Activation_Style>Space_Automatic</Activation_Style>
+      <Damage_Bonus_Percentage>0.25</Damage_Bonus_Percentage><Applicable_Unit_Categories>Fighter</Applicable_Unit_Categories>
+    </Combat_Bonus_Ability>
+  </Abilities>
+</SpaceUnit>
+<SpaceUnit Name="Wing_Fighter">
+  <Behavior>FIGHTER_LOCOMOTOR</Behavior><Tactical_Health>50</Tactical_Health><CategoryMask>Fighter</CategoryMask>
+</SpaceUnit>
+<Squadron Name="Rogue_Squadron"><Squadron_Units>Rogue_Fighter, Rogue_Fighter</Squadron_Units></Squadron>
+<Squadron Name="Wing_Squadron"><Squadron_Units>Wing_Fighter, Wing_Fighter</Squadron_Units></Squadron>
 <UpgradeObject Name="Plating">
   <Abilities SubObjectList="Yes">
     <Combat_Bonus_Ability Name="Plates"><Health_Bonus_Percentage>0.2</Health_Bonus_Percentage>
@@ -158,6 +171,37 @@ fn a_group_gives_its_first_unit_once_a_second_joins_and_lasts_while_any_lives() 
     for id in [frigate, late] {
         assert_eq!(bonus(&world, id), PLAIN);
     }
+}
+
+/// The reference's `tools/test-bonus-groups.mjs`: fighters of one type and owner that offer a bonus share one source,
+/// however many squadrons bring them, which gives allied fighters and not enemies' and lasts while any of them lives;
+/// the last left takes a plain fighter's bonus.
+#[test]
+fn a_squadrons_fighters_share_one_source_that_lasts_while_any_of_them_lives() {
+    let database = database();
+    let mut world = world(&database);
+    let fighters = |world: &World, squad: u32| world.squad(squad).unwrap().fighters.clone();
+    let (wing, other) =
+        (spawn(&mut world, &database, "Wing_Squadron", 1), spawn(&mut world, &database, "Wing_Squadron", 2));
+    let (ally, enemy) = (fighters(&world, wing)[0], fighters(&world, other)[0]);
+    let (plain, enemy_plain) = (bonus(&world, ally), bonus(&world, enemy));
+    let mut rogues = vec![spawn(&mut world, &database, "Rogue_Squadron", 1)];
+    let boosted = bonus(&world, ally);
+    assert_ne!(boosted, plain);
+    assert_eq!(bonus(&world, enemy), enemy_plain);
+    let sources = world.bonus_holders.len();
+    rogues.extend((0..9).map(|_| spawn(&mut world, &database, "Rogue_Squadron", 1)));
+    assert_eq!((bonus(&world, ally), world.bonus_holders.len()), (boosted, sources));
+    let hosts: Vec<u32> = rogues.iter().flat_map(|&squad| fighters(&world, squad)).collect();
+    let survivor = hosts[hosts.len() - 2];
+    for &host in hosts.iter().filter(|&&host| host != survivor) {
+        world.kill(&database, host, None);
+    }
+    world.tick_bonuses(&database);
+    assert_eq!((bonus(&world, ally), bonus(&world, survivor)), (boosted, enemy_plain));
+    world.kill(&database, survivor, None);
+    world.tick_bonuses(&database);
+    assert_eq!((bonus(&world, ally), world.bonus_holders.len()), (plain, 0));
 }
 
 #[test]

@@ -105,6 +105,20 @@ fn near_lists_the_units_filed_within_reach_and_pad_in_their_order_then_those_mad
     assert_eq!((UNIT_CELL, UNIT_PAD), (1024.0, 200.0));
 }
 
+/// The reference's `tools/test-space-proximity-range.mjs`: a script's reach far past the map, as the stock buoy's
+/// 20,000,000, walks only the cells that hold units.
+#[test]
+fn a_reach_past_the_map_walks_only_the_cells_units_are_filed_in() {
+    let database = database_with("");
+    let mut world = world(&database);
+    for at in [[-3000.0, 100.0, 0.0], [2000.0, -1500.0, 0.0], [500.0, 500.0, 0.0]] {
+        ship(&mut world, &database, 1, at);
+    }
+    world.file_units();
+    assert_eq!(world.near(0.0, 0.0, 100.0), [2]);
+    assert_eq!(world.near(0.0, 0.0, 20_000_000.0), [0, 1, 2]);
+}
+
 #[test]
 fn the_span_takes_each_live_units_cell_each_way_on_its_own() {
     let database = database_with("");
