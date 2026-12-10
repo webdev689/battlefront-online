@@ -1,12 +1,12 @@
 # Space
 
 Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
-decisions and flight, units' abilities as their types give them, and the world's first fifteen slices: its sides and the
+decisions and flight, units' abilities as their types give them, and the world's first sixteen slices: its sides and the
 units made from their types, then damage and kills, then the bonuses units give each other, then a unit's own turn short
 of moving and firing, then abilities in play, then sight and the scan, then orders and ships' movement, then weapons and
 the shots they launch, then shots in flight and blasts, then squadrons and what units keep, then squadrons' turns, then
-squadrons' flight, then fighters' firing, then hyperspace and reinforcing, then building ([[Architecture]], The battle's
-objects).
+squadrons' flight, then fighters' firing, then hyperspace and reinforcing, then building, then the step
+([[Architecture]], The battle's objects).
 
 ## The hit grid
 
@@ -378,11 +378,12 @@ shields' flash and bar, an income's floating text, a capture's and a pad's sound
 
 What abilities fire and set off is in The world: shots in flight and blasts; an energy weapon's and a super laser's fire
 come with models, and buzz droids that swarm from a spec's Object_Type with swarms. A squadron's fighters using one
-together, a lure's pull and deploying are in The world: squadrons and what units keep. With the room's commands comes
-closing on a target out of reach (`approach`), checked as each step begins (`checkPending`); with fields and ion storms,
-a nebula's lock and what holds shields down; a unit in a jump, whose abilities wait, is in The world: hyperspace and
-reinforcing; with the battle's step, clearing the interdictors (`updateBegin`); with scripts, telling them an ability
-ended; and with the AI, its use of them (`aiUseAbilities`). Beams, flashes, particles and sounds are the client's.
+together, a lure's pull and deploying are in The world: squadrons and what units keep. Closing on a target out of
+reach (`approach`), checked as each step begins (`checkPending`), clearing the interdictors (`updateBegin`) and the
+abilities units use by themselves (`aiUseAbilities`'s automatic part) are in The world: the step. With fields and ion
+storms comes a nebula's lock and what holds shields down; a unit in a jump, whose abilities wait, is in The world:
+hyperspace and reinforcing; with scripts, telling them an ability ended; and with the AI, the rest of its use of them.
+Beams, flashes, particles and sounds are the client's.
 
 Claude's calls, for the owner to change:
 
@@ -398,8 +399,8 @@ Claude's calls, for the owner to change:
 
 ## The world: sight and the scan
 
-`begin_turns` and `end_turns` are what `sim.js`'s `updateBegin` and `updateEnd` do about the units' turns, as far as
-ported; `update_sight` is its `updateVisibility` short of what the page is shown, `fired_on` its `firedOn`, `scan` its
+`begin_turns` is what `sim.js`'s `updateBegin` does to file the world for the units' turns (The world: the step);
+`update_sight` is its `updateVisibility` short of what the page is shown, `fired_on` its `firedOn`, `scan` its
 `scan` and `holdScan`, and `ScanAhead` the lists `scanjobs.js`'s `ScanAhead` gathers.
 
 - **The unit grid.** As a step begins its live units are filed by the cell their centres fall in (`UNIT_CELL`, 1,024
@@ -595,7 +596,7 @@ Claude's calls, for the owner to change:
 its own. A barrage, cluster bombs, the projectiles abilities set off, a laser defence's shots and a self-destruction's
 blast are `abilities.js`'s.
 
-- **The step.** As a step ends the shots in flight fly, in the order fired (`end_turns`); as the next begins, what
+- **The step.** As a step ends the shots in flight fly, in the order fired (`update_end`); as the next begins, what
   waits and is due happens, in the order set (`begin_turns`). A shot a defence shot down leaves at once.
 - **What shots strike.** The live targets projectiles collide with (Collidable_By_Projectile_Living), of a player or of
   the map's and coming back once destroyed, are filed by cell (256 across) as the step's shots set off: with one to
@@ -646,15 +647,13 @@ What comes with later slices: with models, the hit boxes, collision meshes and s
 hardpoint a mesh tells was struck, the edge a blast meets on a mesh and a hardpoint's own share of a hull (until then a
 unit is a sphere of its hit radius, and what falls on a hardpoint falls on its hull), beams and an energy weapon's and a
 super laser's fire; a squadron's leader alone
-setting off its blast; with the rest of the step's end (`updateEnd`), superweapons, the losing team's bonus, overrun and
-dropping the dead. What draws, sounds or hides a shot, a blast, a stun or a heal is the client's.
+setting off its blast; with superweapons, theirs. The losing team's bonus, overrun and dropping the dead are in The
+world: the step. What draws, sounds or hides a shot, a blast, a stun or a heal is the client's.
 
 Claude's calls, for the owner to change:
 
 - A shot fired at a point has no category, where the reference gives it -1, nor a target; where it set off and its aim
   are not numbers, where the reference has none.
-- The step's end runs squadrons' turns, the shots' flight and sight (`end_turns`); the bonuses' turn and projectiles'
-  mods running out, which the reference runs before the shots fly, run apart until the rest of the step's end comes.
 - The comparison's projectiles leave as survivors an unarmed wreck of its own, as shots of armed survivors leave more
   without end, in the reference as in the port.
 
@@ -993,6 +992,63 @@ Claude's calls, for the owner to change:
 - A pad's build list is worked out each time it is asked, where the reference keeps it for each player.
 - Upgrades' objects are never let go, as nothing ends one until scripts come; the reference lets go of those ended as it
   makes each.
+
+## The world: the step
+
+`step.rs` is `sim.js`'s `update`, `updateBegin` and `updateEnd`, with `losingTeamBonus` and `checkOverrun`;
+`repairs.rs` is its `repairHardpoint` and `tickRepairs`; `ability_auto.rs` is `abilities.js`'s `useAbility` closing on
+a target (`approach`), `sim.js`'s `checkPending`, and `abilities.js`'s `aiUseAbilities`, `blastUseful`, `hurtAlly`,
+`supportSwarm` and `canSee`, which the step runs for automatic abilities alone.
+
+- **A step.** Time passes and launches are counted from none; the map's objects due come back; hardpoints being
+  repaired take their step; no unit interdicts yet; the world is filed for the turns (The world: sight and the scan);
+  every half second, the abilities waiting for their targets, then those used by themselves, take their turn. Then
+  each unit's turn. Then the fighters decide and fly, the gathered enemies no scan read are dropped, each live
+  squadron takes its turn, bonuses and projectiles' mods run out, a skirmish pays the losing sides every half second,
+  the shots in flight take their step, sight is worked out every quarter second, a campaign battle checks for an
+  overrun every 15 steps, and the dead are dropped every 3 seconds that more than 64 units are held.
+- **Repairs.** A player asks to repair a hardpoint of a live station, by its place on it: refused where it has fallen,
+  is whole, or the player already pays for it. Each step, each player paying, in turn, pays the hardpoint's
+  Repair_Cost_Per_Frame and mends it Repair_Amount_Per_Frame a frame (30 to the second, none where unset), the hull
+  raised to keep up with the hardpoints' share of health; one who cannot pay stops. Once it is whole or none pays, it
+  is let be; so too once its station dies or it falls.
+- **Abilities that wait.** A player's use of an ability aimed at a unit out of its reach (`use_ability_closing`) sets a
+  squadron, or a unit that moves, to attack it (its squadron, where it is in one), closing to 0.85 of the reach and its
+  own hit radius, and it waits 90 seconds to use it there. It gives up where it leads no fighter, its target is dead,
+  its time is up, it no longer attacks that target (or its squadron) closing to a reach, or it lacks the ability; once
+  the target is within reach, it uses it, the attack now closing to its weapons' reach.
+- **Abilities used by themselves.** Each live unit of a player, out of hyperspace, with an ability set to fire by
+  itself uses its automatic abilities as the AI would (a squadron's for it, by its first fighter). First, one ready
+  that sets off a blast about it, where that is of use: one that heals, where it would mend a unit of its side; any
+  other, where an enemy it sees, out of hyperspace and targetable, stands within 0.8 of the blast's range (150 where
+  unset). Then, at its target (a squadron's, or that squadron's first fighter), one drawn among those ready with a
+  spec that may be used on it and reach it, each first passing its Activation_Chance: buzz droids that help go to the
+  most hurt ally in reach, under 0.9 of its health; any other is used at the target or where it stands.
+- **The losing sides' bonus.** A skirmish of three teams with players of playable factions pays the sides behind
+  Multiplayer_Losing_Team_Bonus_Credit_Percentage of their lead's earnings (`losing_side_bonus`, The tactical rules):
+  each team's earnings are what its players' live, finished units earn by the second, and a team is paid while its
+  main station stands; each player is paid as their handicap pays them, and counts it earned.
+- **An overrun.** A campaign battle under fog, once it has run Minimum_Tactical_Overrun_Time_In_Secs (30 where unset),
+  weighs its two sides' AI_Combat_Power: where the stronger, the first of equals, holds more than
+  Tactical_Overrun_Multiple of the other's, the fog lifts for it, the first time, and the room is told.
+- **The dead dropped.** The dead units and squadrons are let go, with the units whose income modifiers count and the
+  dead's routes; the unit grid is let go until the next step files it.
+
+What comes with later slices: with group orders (`orders.js`), their wings merged and forces rechecked (`mergeWings`,
+`recheckForces`); special weapons and tactical superweapons with theirs; with fields, a nebula's hold on abilities
+(`abilityLock`); with swarms, the swarms a hurt ally is looked for among. Beams are the page's, and the path finder
+answers at once, as its lockstep mode does.
+
+Claude's calls, for the owner to change:
+
+- The dead are let go once dropped, where the reference keeps those still named by what lives. What names one treats it
+  as dead: a status from a source let go runs out as from the dead. A unit whose target is let go has none: the
+  reference keeps the dead one until its next scan, an idle ship turning to where it died; the comparison mirrors it.
+  The unit grid made stale is let go; the reference keeps it unread, and the comparison reports it as none.
+- A squadron whose live fighters belong to more than one team (one captured from it) sees fighter by fighter, each for
+  its own team. The reference's sight looks through a squadron's fighters together for its first's team, so a fighter
+  captured showed the other team what its squadron saw. Mended as a fault ([[Perfect, and Better Than the Source]]);
+  the comparison mirrors the mend (`mendMixedSight`).
 
 ## Checked
 
