@@ -75,6 +75,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: paths::search::compare,
     },
     Comparison {
+        name: "scripts-bridge",
+        script: "scripts/bridge.mjs",
+        quick: 100,
+        full: 5_000,
+        compare: scripts::bridge::compare,
+    },
+    Comparison {
         name: "scripts-tables",
         script: "scripts/tables.mjs",
         quick: 200,

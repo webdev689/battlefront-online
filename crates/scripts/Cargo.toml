@@ -10,6 +10,7 @@ description = "The game's script API, which its Lua calls: story flags, the engi
 [dependencies]
 indexmap.workspace = true
 js = { path = "../js" }
+lua = { path = "../lua" }
 
 [lints]
 workspace = true

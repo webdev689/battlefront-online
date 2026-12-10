@@ -147,8 +147,8 @@ Claude's calls, for the owner to change:
   unchanged).
 - Past 262,143 constants, "constant table overflow" is given as `loadstring`'s message, plainly. 5.0 raises it as an
   error of the run, so an `xpcall` handler around the `loadstring` is called on it first.
-- `require` comes with the engine: the reference gives each script's globals a `require` of its own that loads the
-  game's scripts by name (`requireFunction`), where 5.0's searches `LUA_PATH` for files.
+- `require` comes with the engine ([[Scripts]]): the reference gives each script's globals a `require` of its own that
+  loads the game's scripts by name (`requireFunction`), where 5.0's searches `LUA_PATH` for files.
 
 ## Saved states
 
@@ -233,6 +233,12 @@ Claude's calls, for the owner to change:
 - What the error let go is collected where it is caught, or at the next instruction outside a native, before it is
   met again. Each collection the limit forces before one is due counts a step of the run for every 16 bytes live,
   so a script meeting the limit over and over runs out of time rather than collecting for ever.
+
+## The host
+
+The host gives its natives a value of its own (`set_host`), which a native reaches through the machine (`host`): the
+files `require` loads, the engine a script's calls reach ([[Scripts]]). It is the host's, not the state's: a saved
+state does not hold it, and a machine restored into keeps its own.
 
 ## Libraries
 
