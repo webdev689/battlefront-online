@@ -2,15 +2,16 @@
 
 use lua::{TableId, Value};
 
-use crate::machine::ScriptMachine;
+use crate::machine::Scripts;
 use crate::value::{HostValue, LuaRef, Record};
 
 /// How deep `get` reads tables in tables: one deeper reads as nil.
 const DEEPEST: usize = 6;
 
-impl ScriptMachine {
+impl Scripts<'_> {
     /// `push`: a value of the engine's made Lua's. A list becomes a table numbered from 1, a record a table by its
-    /// keys as text, in its order; nil in either sets nothing. A function freed is nil.
+    /// keys as text, in its order; nil in either sets nothing. A function freed is nil; an engine object is its
+    /// userdata and an engine function a native calling it.
     pub fn push(&mut self, value: &HostValue) -> Value {
         match value {
             HostValue::Nil => Value::Nil,
@@ -18,6 +19,8 @@ impl ScriptMachine {
             HostValue::Number(number) => Value::Number(*number),
             HostValue::Text(text) => self.machine.string(text),
             HostValue::Function(reference) => reference.kept().map_or(Value::Nil, |kept| self.machine.kept(kept)),
+            HostValue::Object(object) => self.push_object(object),
+            HostValue::Engine(function) => self.push_function(function),
             HostValue::List(items) => {
                 let table = self.machine.heap.new_table();
                 for (index, item) in items.iter().enumerate() {
@@ -38,7 +41,8 @@ impl ScriptMachine {
         }
     }
 
-    /// `get`: a value of Lua's made the engine's. A function is held as a [`LuaRef`]; threads and userdata are nil.
+    /// `get`: a value of Lua's made the engine's. A function is held as a [`LuaRef`], a userdata of the engine's is its
+    /// object; threads and other userdata are nil.
     pub fn get(&mut self, value: Value) -> HostValue {
         self.get_at(value, 0)
     }
@@ -51,9 +55,10 @@ impl ScriptMachine {
             Value::String(text) => HostValue::Text(self.machine.heap.bytes(text).to_vec()),
             Value::Function(_) => {
                 let kept = self.machine.keep(value);
-                HostValue::Function(LuaRef::new(kept, &self.released))
+                HostValue::Function(LuaRef::new(kept, &self.bridge.released))
             }
             Value::Table(table) if depth <= DEEPEST => self.table(table, depth),
+            Value::Userdata(userdata) => self.object_of(userdata).map_or(HostValue::Nil, HostValue::Object),
             _ => HostValue::Nil,
         }
     }

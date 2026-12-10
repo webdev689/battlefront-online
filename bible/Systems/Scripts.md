@@ -37,6 +37,25 @@ numbers, text, lists, records and held functions.
 - **Records** keep their keys as a JavaScript object does: array indices (whole numbers from 0 to 2^32 - 2, written
   plainly) first, in ascending order, then the rest in the order each was first set.
 
+## Engine objects
+
+The engine's objects and functions as scripts see them (`lua.js`'s objects marked `__wrap`, its metatable's
+`__index`, `__call` and `__tostring`, `fn`, `ret`, `Multi` and `engineLacksMethod`).
+
+- **An object** (`EngineObject`) is a userdata of its own, the same one each time the engine gives it while Lua holds
+  it, so scripts compare objects and key tables by them. A table of weak values finds it by the object's place.
+- **Reading** `object.key` asks the object (`member`), where the key is text: a value, which Lua is given as any
+  value is; a method, which Lua reads as a function, a new one each time; or nothing, which is nil. An object answers
+  for methods it lacks as the reference's `__missing` does. A key not text reads nil.
+- **Calling** a method gives it every argument, the object first where a script calls it with `:`; calling an object
+  calls its `__call`, or raises "attempt to call something of the engine that cannot be called".
+- **Results**: a function of the engine's gives any number of results, none for the reference's `undefined` and one
+  nil for its `null`. Its error is raised as 5.0's `luaL_error` raises one, after where the script called it. A
+  function of the engine's may call Lua again.
+- **`tostring`** writes an object's name, or "userdata".
+- `engine_lacks_method` is `engineLacksMethod`: a force's own methods, and a type's `Get_Type`, which other objects
+  lack rather than answer for.
+
 ## Require
 
 Each script's `require` loads the game's scripts by name into its globals, once each (`requireFunction`). A name's key
@@ -87,8 +106,19 @@ The bridge follows 5.0 where Fengari departs from it, as the machine does ([[Lua
 
 - Names and values are taken as text: the reference turns what it is given to text first (`String`, `parseInt`), and
   the callers that hand it numbers are not ported yet.
-- The tables came first, then values and environments; engine objects (`member`, `fn`, `raw`, `Multi`,
-  `engineLacksMethod`, light userdata) come next, as they need the machine to make userdata.
+- The tables came first, then values and environments, then the machine's userdata ([[Lua]]) and engine objects on
+  them.
+- An engine object is a full userdata, where the reference's is Fengari's light userdata: 5.0's light userdata have no
+  metatable. `getmetatable` on one gives the port's metatable, not the reference's.
+- A method read from an object is asked for again by its key when it is called, where the reference keeps the function
+  it read; so an object need not keep its methods, and reading one makes nothing that lasts.
+- Each object and function of the engine's that Lua is given is kept for the machine's life, found by its place; the
+  reference lets JavaScript collect them.
+- The reference's raw functions (`__raw`: `Spawn_Unit`, `Create_Generic_Object`, `Reinforce_Unit`,
+  `Spawn_From_Reinforcement_Pool`) take Fengari's state only to wait for models to load in the browser; the room has
+  them at hand, so they come as ordinary functions of the engine's, with `scripts.js`.
+- `callHook`, by which the galaxy's story runs its multiplayer copies, comes with `galacticstory.js`; and the names a
+  saved state gives the engine's values (`origins`, `envInfo`, `member`), with `luapersist.js`.
 - `require` never waits: a room has every script at hand, where the reference yields while a browser fetches one.
 - A reference the engine drops is let go at the machine's next call, where the reference lets it go when JavaScript
   collects it, at no fixed time; so a saved state holds the same registry on every machine.
@@ -115,6 +145,17 @@ not made true; `_G` not set; a thread given arguments on every resume; its first
 the same only when one; never the same; a number error not a message; a thread's error read as its end; a call's
 last result given; globals read raw. Four were first missed (numbers to 1e20, arguments on every resume, a number
 error, the last result), and the cases were widened until each was caught.
+
+`scripts-engine` at seeds 1 to 3, 2,000 random cases each: a toy engine described in each case and built alike on
+both sides, objects with names or none, fields holding values and other objects, methods that echo, count, give two
+results, nothing, null, objects, lists and records, throw, or call back into Lua, objects answering for missing
+methods or called; scripts reading fields, calling methods with `.` and `:`, counting results, comparing objects and
+keying tables by them as the engine gives them again, calling what cannot be called and catching errors, and the
+engine's values given to Lua and read back. 95,904 checks, no difference; 5.0's words for calling nil read in
+Fengari's order. Twelve faults put in on purpose, each caught at once: a new userdata each time; `__call` given the
+object; no name; one result; an engine error without its position; userdata read as nil; fields as nil; arguments
+without the first; an engine function's without its first; nothing as false; nil results dropped; keys not text read
+as text.
 
 `scripts-tables` at seeds 1 to 5, 5,000 random cases each, through the reference's own
 `enginehash.js`, `storyflags.js` and `storyenums.js`: CRCs of text from ASCII names to any character; hash runs of up

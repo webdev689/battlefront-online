@@ -1,11 +1,13 @@
 //! Values as the engine holds them on its side of the bridge: what the reference's JavaScript holds (`undefined`, a
-//! boolean, a number, a string, an array, a plain object, a `LuaRef`).
+//! boolean, a number, a string, an array, a plain object, a `LuaRef`, an engine object, a function).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use indexmap::IndexMap;
 use lua::Kept;
+
+use crate::engine::{EngineFunction, EngineRef};
 
 /// A value on the engine's side.
 #[derive(Debug, Clone, PartialEq)]
@@ -20,6 +22,10 @@ pub enum HostValue {
     Record(Record),
     /// A Lua function the engine holds (`LuaRef`).
     Function(LuaRef),
+    /// An object of the engine's (one marked `__wrap`).
+    Object(EngineRef),
+    /// A function of the engine's.
+    Engine(EngineFunction),
 }
 
 impl HostValue {

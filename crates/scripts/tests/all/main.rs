@@ -4,4 +4,5 @@
 #![cfg(test)]
 
 mod bridge;
+mod engine;
 mod tables;
