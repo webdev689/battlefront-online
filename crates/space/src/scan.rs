@@ -153,14 +153,12 @@ impl World {
     }
 
     /// A unit's scan (`scan`). A unit of a team held calm lists no enemies and targets only what it is ordered to
-    /// attack. Otherwise it lists the enemies it may fire on: as gathered when the step began, those since dead
-    /// left out, else those filed near it, live, of a player, of another team, targets, in the battle, open to fire
-    /// and seen by its team, within its reach and 250 more on the plane; then those made since. A unit in a squadron
-    /// does no more: its squadron picks for it, and a calm team's targets nothing. Otherwise it targets
-    /// what it is ordered to attack, where that lives and is no friend; else nothing, where it may not open fire;
-    /// else it keeps its target where it ranks first or would fall within the time its type sticks; else it waits
-    /// until it may pick again, then picks after a second and up to half more: of those within its reach to their
-    /// edge, not excluded, first the low on health, then the higher ranked, then the nearer.
+    /// attack. Otherwise it lists the enemies it may fire on: as gathered when the step began, those since dead left
+    /// out, else those filed near it, live, of a player, of another team, targets, in the battle, open to fire and seen
+    /// by its team, within its reach and 250 more on the plane; then those made since. A unit in a squadron does no
+    /// more: its squadron picks for it, and a calm team's targets nothing. Otherwise it targets what it is ordered to
+    /// attack, where that lives and is no friend; else nothing, where it may not open fire; else what it picks
+    /// ([`World::pick_target`]).
     pub fn scan(&mut self, database: &Database, place: usize) {
         let (own, bit) = self.team_and_bit(self.units[place].player);
         if own.is_some_and(|team| self.calm_teams.contains(&team)) {
@@ -225,7 +223,10 @@ impl World {
         enemies
     }
 
-    /// The target a unit picks from the enemies it lists (`scan`'s pick), and when it may next pick.
+    /// The target a unit picks from the enemies it lists (`scan`'s pick), and when it may next pick: it keeps its
+    /// target where that ranks first or would fall within the time its type sticks; else it waits until it may pick
+    /// again, then picks after a second and up to half more: of those within its reach to their edge, not excluded,
+    /// first the low on health, then the higher ranked, then the nearer.
     fn pick_target(&mut self, database: &Database, place: usize, bit: i32, enemies: &[usize]) -> Option<usize> {
         let unit = &self.units[place];
         let kind = database.types.at(unit.kind)?;

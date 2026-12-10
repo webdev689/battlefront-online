@@ -363,16 +363,14 @@ impl World {
         self.units[place].refresh_mods(definitions);
     }
 
-    /// What an ability's kind does as it starts: a reveal shows its point to the team; a weakening and a focus of
-    /// fire put their statuses on the enemies about the point and on the target, a focus of fire then recharging;
-    /// a corruption drains the target's shields; buzz droids go to the nearest enemy a shot can hit about the point,
-    /// from the unit's squadron where it has one; an ion cannon shot and a lucky shot (a squadron's leader's alone)
-    /// launch their projectile from the unit at the target, a lucky shot's damage multiplied by its own multiplier;
-    /// a beam's and a super laser's owner in no squadron is set on its target; deploying launches what the unit
-    /// keeps, or recharges at once where nothing launched; a cluster bomb drops its bombs (12 Proj_Cluster_Bomb where
-    /// its spec names none) from just above the unit, each a moment after the last, at points scattered within 170
-    /// of the point; and a kind with no handler of its own sets off its blast where the unit stands (a squadron's
-    /// leader alone), after its countdown where it has one (a harmonic bomb's 1.5 seconds where none).
+    /// What an ability's kind does as it starts: a reveal shows its point to the team; a weakening and a focus of fire
+    /// put their statuses on the enemies about the point and on the target, a focus then recharging; a corruption
+    /// drains the target's shields; buzz droids go to the nearest enemy a shot can hit about the point, from the unit's
+    /// squadron where it has one; an ion cannon shot and a lucky shot (a squadron leader's alone, by its own
+    /// multiplier) launch their projectile at the target; a beam's and a super laser's owner in no squadron is set on
+    /// its target; deploying launches what the unit keeps, or recharges at once where none launched; a cluster bomb
+    /// drops its bombs about the point; any other kind sets off its blast where the unit (a squadron's leader alone)
+    /// stands, after its countdown (a harmonic bomb's 1.5 seconds where none).
     fn act(
         &mut self,
         database: &Database,
@@ -490,6 +488,8 @@ impl World {
                 }
             }
             "CLUSTER_BOMB" => {
+                // Its bombs (12 Proj_Cluster_Bomb where none are named), one by one from just above the unit, each
+                // to a point drawn within 170 of the point.
                 let Some((x, y)) = point else { return };
                 let named = definition.spec.and_then(|spec| spec.val("Bomb_Type")).unwrap_or("");
                 let bomb = database.object_type(named).or_else(|| database.object_type("Proj_Cluster_Bomb"));
