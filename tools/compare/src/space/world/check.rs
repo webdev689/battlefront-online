@@ -64,7 +64,7 @@ impl Check<'_> {
     }
 }
 
-fn type_name(database: &Database, place: usize) -> String {
+pub fn type_name(database: &Database, place: usize) -> String {
     database.types.at(place).map_or_else(|| "none".to_owned(), |kind| kind.name().to_owned())
 }
 
@@ -262,13 +262,6 @@ pub fn unit(check: &mut Check<'_>, database: &Database, port: &Unit, reference: 
     }
     let built: Vec<String> = port.build_list.iter().map(|&kind| type_name(database, kind)).collect();
     check.texts("build list", &built, &reference["buildList"]);
-    let garrison = list(&reference["garrison"]);
-    check.number("garrison", port.garrison.len() as f64, &Value::from(garrison.len()));
-    for (port, reference) in port.garrison.iter().zip(garrison) {
-        check.text("garrison type", &type_name(database, port.kind), &reference["type"]);
-        check.number("garrison want", port.want, &reference["want"]);
-        check.number("garrison remaining", port.remaining, &reference["remaining"]);
-    }
     match port.capture {
         Some(capture) => {
             check.text("capture by", &optional(capture.by), &reference["capture"]["by"]);

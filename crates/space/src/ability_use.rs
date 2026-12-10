@@ -1,9 +1,7 @@
-//! Using a space unit's abilities (`abilities.js`'s `useAbility`, `recharge`, `retarget`, `start` and `stop`): the
-//! checks before one starts, and what each kind does as it starts and stops. A squadron's abilities, moving into
-//! reach to use one, and a nebula's and an ion storm's hold on abilities come with squadrons, orders and fields. The
-//! kinds that set off a spec's swarm or deploy a squadron come with squadrons: until then they start and do nothing
-//! more. A squadron's lucky shot and blast are its leader's alone, with squadrons. Its sounds, animations and effects
-//! are the client's.
+//! Using a space unit's or a squadron's abilities (`abilities.js`'s `useAbility`, `recharge`, `retarget`, `start` and
+//! `stop`): the checks before one starts, and what each kind does as it starts and stops. Moving into reach to use
+//! one, and a nebula's and an ion storm's hold on abilities, come with orders and fields; a spec's swarm with swarms:
+//! until then it starts and does nothing more. Its sounds, animations and effects are the client's.
 
 use std::f64::consts::TAU;
 
@@ -148,68 +146,94 @@ impl World {
         other.player >= 0 && self.team_of(unit) != self.team_of(other)
     }
 
-    /// Uses a unit's ability of a kind, on or off, at a target (`useAbility`). To start, it may not be held back by a
-    /// campaign's black market nor switched off by a story; one in play that runs for a time and needs no new target
-    /// is left as it is; an interdiction needs its gravity well, and one recharging waits. Its target is checked as
-    /// its kind needs ([`World::aim`]). Then one in play takes a new target where it runs for a time; else it starts,
-    /// or stops, where not already so.
+    /// Uses the ability of a kind of a unit or of a squadron's fighters, on or off, at a target (`useAbility`). The
+    /// unit, or the squadron's first fighter, is checked. To start, it may not be held back by a campaign's black
+    /// market nor switched off by a story; one in play that runs for a time and needs no new target is left as it
+    /// is; an interdiction needs its gravity well, and one recharging waits. Its target is checked as its kind needs
+    /// ([`World::aim`]). Then, for each, one in play takes a new target where it runs for a time; else it starts, or
+    /// stops, where not already so and not recharging. Not ready where none did.
     pub fn use_ability(
         &mut self,
         database: &Database,
-        unit: u32,
+        user: u32,
         kind: &str,
         on: bool,
         target: Option<AbilityTarget>,
     ) -> Result<(), Refusal> {
-        let place = self.place_of(unit).ok_or(Refusal::NoSuchAbility)?;
-        let definitions = definitions(database, &self.units[place]);
+        let (members, squad) = match self.place_of(user) {
+            Some(place) => (vec![place], None),
+            None => {
+                let squad = self.squad(user).ok_or(Refusal::NoSuchAbility)?;
+                let fighters = squad.fighters.iter().filter_map(|&fighter| self.place_of(fighter)).collect();
+                (fighters, Some(squad))
+            }
+        };
+        let from = squad.map(|squad| [squad.x, squad.y]);
+        let squad_kind = squad.map(|squad| squad.kind);
+        let &lead = members.first().ok_or(Refusal::NoSuchAbility)?;
+        let definitions = definitions(database, &self.units[lead]);
         let index = definitions.iter().position(|definition| definition.kind == kind).ok_or(Refusal::NoSuchAbility)?;
         let definition = &definitions[index];
-        let state = self.units[place].abilities[index];
+        let state = self.units[lead].abilities[index];
         let timed = definition.toggle || definition.duration > 0.0;
         let mut target = target;
         if on {
-            self.allowed(database, place, definition)?;
+            self.allowed(database, lead, squad_kind, definition)?;
             if state.active && timed && (definition.target == Target::None || target.is_none()) {
                 return Ok(());
             }
-            if kind == "DEFEND" && self.units[place].ion_until > self.time {
+            if kind == "DEFEND" && self.units[lead].ion_until > self.time {
                 return Err(Refusal::IonStunned);
             }
             let fallen = |hardpoint: &Hardpoint| hardpoint.kind == "HARD_POINT_GRAVITY_WELL" && !hardpoint.alive;
-            if kind == "INTERDICT" && self.units[place].hardpoints.iter().any(fallen) {
+            if kind == "INTERDICT" && self.units[lead].hardpoints.iter().any(fallen) {
                 return Err(Refusal::GravityWellDestroyed);
             }
             if state.cooldown > 0.0 {
                 return Err(Refusal::Recharging(state.cooldown.ceil()));
             }
-            target = self.aim(database, place, definition, target)?;
+            target = self.aim(database, lead, from, definition, target)?;
         }
         let aimed = definition.target != Target::None && target.is_some();
-        if on && state.active && (kind == "SUPER_LASER" || (!definition.toggle && definition.duration > 0.0 && aimed)) {
-            if kind == "SUPER_LASER" {
-                return Err(Refusal::NotReady);
+        let mut any = false;
+        for place in members {
+            let definitions = crate::status::definitions(database, &self.units[place]);
+            let Some(index) = definitions.iter().position(|definition| definition.kind == kind) else { continue };
+            let (definition, state) = (&definitions[index], self.units[place].abilities[index]);
+            let timed = definition.toggle || definition.duration > 0.0;
+            if on && state.active && kind == "SUPER_LASER" {
+                continue;
             }
-            self.retarget(place, index, definition, target);
-            return Ok(());
-        }
-        if state.active == on && timed {
-            return Err(Refusal::NotReady);
-        }
-        if on {
-            if state.cooldown > 0.0 {
-                return Err(Refusal::NotReady);
+            if on && state.active && !definition.toggle && definition.duration > 0.0 && aimed {
+                self.retarget(place, index, definition, target);
+                any = true;
+                continue;
             }
-            self.start(database, place, index, &definitions, target);
-        } else if state.active {
-            self.stop(database, place, index, &definitions);
+            if state.active == on && timed {
+                continue;
+            }
+            if on {
+                if state.cooldown > 0.0 {
+                    continue;
+                }
+                self.start(database, place, index, &definitions, target);
+            } else if state.active {
+                self.stop(database, place, index, &definitions);
+            }
+            any = true;
         }
-        Ok(())
+        if any { Ok(()) } else { Err(Refusal::NotReady) }
     }
 
     /// Whether a unit may use an ability at all: not where a campaign's black market holds it back from the unit's
-    /// faction, nor where a story switched it off for the faction's units of its type.
-    fn allowed(&self, database: &Database, place: usize, definition: &Ability<'_>) -> Result<(), Refusal> {
+    /// faction, nor where a story switched it off for the faction's units of its type or of its squadron's.
+    fn allowed(
+        &self,
+        database: &Database,
+        place: usize,
+        squad: Option<usize>,
+        definition: &Ability<'_>,
+    ) -> Result<(), Refusal> {
         let unit = &self.units[place];
         let faction = self.player(unit.player).map_or("", |player| player.faction_name.as_str());
         let name = js::trim(definition.gui).to_uppercase();
@@ -217,29 +241,37 @@ impl World {
         if self.campaign && definition.must_buy && !definition.gui.is_empty() && held {
             return Err(Refusal::MustBeBought);
         }
-        let kind = database.types.at(unit.kind);
-        if kind.is_some_and(|kind| self.powers.switched_off(faction, kind.name(), definition.gui)) {
+        let off = |kind: usize| {
+            database.types.at(kind).is_some_and(|kind| self.powers.switched_off(faction, kind.name(), definition.gui))
+        };
+        if squad.is_some_and(off) || off(unit.kind) {
             return Err(Refusal::NotAvailable);
         }
         Ok(())
     }
 
     /// The target an ability is used at, as its kind needs it (`useAbility`'s checks): a live enemy unit its spec
-    /// allows, in reach where it has one; or a point, a unit's where given one, in reach where it has one (a
-    /// barrage's its owner's longest reach and more) but for a reveal. A kind aimed at nothing takes what it is given.
+    /// allows (a squadron's first fighter), in reach where it has one; or a point, a unit's or squadron's where given
+    /// one, in reach of the user (a squadron's own place) where it has one (a barrage's its owner's longest reach and
+    /// more) but for a reveal. A kind aimed at nothing takes what it is given.
     fn aim(
         &self,
         database: &Database,
         place: usize,
+        from: Option<[f64; 2]>,
         definition: &Ability<'_>,
         target: Option<AbilityTarget>,
     ) -> Result<Option<AbilityTarget>, Refusal> {
         let unit = &self.units[place];
+        let [from_x, from_y] = from.unwrap_or([unit.x, unit.y]);
         match definition.target {
             Target::None => Ok(target),
             Target::Unit => {
                 let found = match target {
-                    Some(AbilityTarget::Unit(id)) => self.unit(id),
+                    Some(AbilityTarget::Unit(id)) => self.unit(id).or_else(|| {
+                        let first = self.squad(id).and_then(|squad| squad.fighters.first().copied());
+                        first.and_then(|first| self.unit(first))
+                    }),
                     _ => None,
                 };
                 let other = found.filter(|other| !other.dead).ok_or(Refusal::SelectEnemy)?;
@@ -257,12 +289,15 @@ impl World {
             Target::Point => {
                 let point = match target {
                     Some(AbilityTarget::Point { x, y }) => Some((x, y)),
-                    Some(AbilityTarget::Unit(id)) => self.unit(id).map(|other| (other.x, other.y)),
+                    Some(AbilityTarget::Unit(id)) => match self.unit(id) {
+                        Some(other) => Some((other.x, other.y)),
+                        None => self.squad(id).map(|squad| (squad.x, squad.y)),
+                    },
                     None => None,
                 };
                 let (x, y) = point.ok_or(Refusal::SelectLocation)?;
                 let reach = if definition.kind == "BARRAGE" { unit.max_range * 1.15 } else { definition.range };
-                let far = js::hypot(&[x - unit.x, y - unit.y]) > reach;
+                let far = js::hypot(&[x - from_x, y - from_y]) > reach;
                 if truthy(reach) && definition.kind != "FOW_REVEAL_PING" && far {
                     return Err(Refusal::OutOfRange);
                 }
@@ -271,14 +306,18 @@ impl World {
         }
     }
 
-    /// Sets an ability in play on a new target (`retarget`), keeping how long it has run; a beam's owner is set on it.
+    /// Sets an ability in play on a new target (`retarget`), keeping how long it has run; a beam's owner is set on it,
+    /// where in no squadron.
     fn retarget(&mut self, place: usize, index: usize, definition: &Ability<'_>, target: Option<AbilityTarget>) {
         let unit = &mut self.units[place];
         let state = state_mut(unit, index);
         let time = state.data.map_or(0.0, |data| data.time);
         state.data = Some(AbilityData { target, time, fired: false });
         let beam = matches!(definition.kind.as_str(), "TRACTOR_BEAM" | "ENERGY_WEAPON" | "LEECH_SHIELDS");
-        if beam && let Some(AbilityTarget::Unit(id)) = target {
+        if beam
+            && unit.wing.is_none()
+            && let Some(AbilityTarget::Unit(id)) = target
+        {
             unit.target = Some(id);
         }
     }
@@ -324,14 +363,14 @@ impl World {
         self.units[place].refresh_mods(definitions);
     }
 
-    /// What an ability's kind does as it starts: a reveal shows its point to the team; a weakening and a focus of
-    /// fire put their statuses on the enemies about the point and on the target, a focus of fire then recharging;
-    /// a corruption drains the target's shields; buzz droids go to the nearest enemy a shot can hit about the point;
-    /// an ion cannon shot and a lucky shot launch their projectile from the unit at the target, a lucky shot's damage
-    /// multiplied by its own multiplier; a beam's and a super laser's owner is set on its target; a cluster bomb drops
-    /// its bombs (12 Proj_Cluster_Bomb where its spec names none) from just above the unit, each a moment after the
-    /// last, at points scattered within 170 of the point; and a kind with no handler of its own sets off its blast
-    /// where the unit stands, after its countdown where it has one (a harmonic bomb's 1.5 seconds where none).
+    /// What an ability's kind does as it starts: a reveal shows its point to the team; a weakening and a focus of fire
+    /// put their statuses on the enemies about the point and on the target, a focus then recharging; a corruption
+    /// drains the target's shields; buzz droids go to the nearest enemy a shot can hit about the point, from the unit's
+    /// squadron where it has one; an ion cannon shot and a lucky shot (a squadron leader's alone, by its own
+    /// multiplier) launch their projectile at the target; a beam's and a super laser's owner in no squadron is set on
+    /// its target; deploying launches what the unit keeps, or recharges at once where none launched; a cluster bomb
+    /// drops its bombs about the point; any other kind sets off its blast where the unit (a squadron's leader alone)
+    /// stands, after its countdown (a harmonic bomb's 1.5 seconds where none).
     fn act(
         &mut self,
         database: &Database,
@@ -342,6 +381,7 @@ impl World {
     ) {
         let unit = &self.units[place];
         let (id, owner, team) = (unit.id, unit.player, self.team_of(unit).unwrap_or(-1));
+        let (squad, leads) = (unit.wing.map(|wing| wing.squad), self.leads(place));
         let (point, aimed) = match target {
             Some(AbilityTarget::Point { x, y }) => (Some((x, y)), None),
             Some(AbilityTarget::Unit(aimed)) => (None, Some(aimed)),
@@ -415,7 +455,7 @@ impl World {
                         victim = Some(other.id);
                     }
                 }
-                let mut status = Status::new("BUZZ", StatusSource::Unit(id), 20.0);
+                let mut status = Status::new("BUZZ", StatusSource::Unit(squad.unwrap_or(id)), 20.0);
                 status.damage_per_second = 12.0;
                 status.sparks = true;
                 status.owner = Some(owner);
@@ -424,6 +464,9 @@ impl World {
                 }
             }
             "ION_CANNON_SHOT" | "LUCKY_SHOT" => {
+                if definition.kind == "LUCKY_SHOT" && !leads {
+                    return;
+                }
                 let projectile = database.object_type(definition.node.val("Projectile_Types_Override").unwrap_or(""));
                 let Some((projectile, aimed)) = projectile.zip(aimed.and_then(|aimed| self.place_of(aimed))) else {
                     return;
@@ -435,8 +478,18 @@ impl World {
                 let firing = Firing { mult, ..Firing::new(Gun::Ability, [unit.x, unit.y, unit.z]) };
                 self.launch(database, &projectile, place, aimed, firing);
             }
-            "SUPER_LASER" | "TRACTOR_BEAM" | "ENERGY_WEAPON" | "LEECH_SHIELDS" => self.units[place].target = aimed,
+            "SUPER_LASER" | "TRACTOR_BEAM" | "ENERGY_WEAPON" | "LEECH_SHIELDS" if squad.is_none() => {
+                self.units[place].target = aimed;
+            }
+            "SUPER_LASER" | "TRACTOR_BEAM" | "ENERGY_WEAPON" | "LEECH_SHIELDS" => {}
+            "DEPLOY_SQUAD" => {
+                if !self.deploy_squad(database, place) {
+                    state_mut(&mut self.units[place], index).cooldown = 0.0;
+                }
+            }
             "CLUSTER_BOMB" => {
+                // Its bombs (12 Proj_Cluster_Bomb where none are named), one by one from just above the unit, each
+                // to a point drawn within 170 of the point.
                 let Some((x, y)) = point else { return };
                 let named = definition.spec.and_then(|spec| spec.val("Bomb_Type")).unwrap_or("");
                 let bomb = database.object_type(named).or_else(|| database.object_type("Proj_Cluster_Bomb"));
@@ -454,7 +507,7 @@ impl World {
                 }
             }
             _ => {
-                let Some(blast) = &definition.blast else { return };
+                let Some(blast) = definition.blast.as_ref().filter(|_| leads) else { return };
                 let bomb = definition.kind == "HARMONIC_BOMB";
                 let countdown = definition.node.num("Bomb_Countdown_Seconds").unwrap_or(if bomb { 1.5 } else { 0.0 });
                 let unit = &self.units[place];

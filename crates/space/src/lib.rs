@@ -1,8 +1,9 @@
 //! Space battles' rules: so far, the units a shot can hit filed by map cell ([`HitGrid`]), the store of shots in
 //! flight ([`ShotStore`]), the steering decisions of squadrons' fighters ([`decide_squadron`]), their flight round
 //! obstacles ([`move_fighter`]), units' abilities as their types give them ([`abilities`]), and the battle's world
-//! ([`World`]), so far its sides, the units made from their types, damage and kills, the bonuses units give, a unit's
-//! own turn, abilities in play, what each team sees, the scan, ships' movement, their firing and the shots' flight.
+//! ([`World`]), so far its sides, the units and squadrons made from their types, damage and kills, the bonuses units
+//! give, a unit's own turn, abilities in play, what each team sees, the scan, ships' movement, their firing and the
+//! shots' flight.
 
 mod abilities;
 mod ability_turn;
@@ -14,6 +15,7 @@ mod damage;
 mod events;
 mod fighter_decide;
 mod fighter_flight;
+mod garrison;
 mod hardpoint;
 mod hardpoint_aim;
 mod heal;
@@ -30,6 +32,7 @@ mod shot_flight;
 mod shots;
 mod sides;
 mod sight;
+mod squad;
 mod status;
 mod strike;
 #[cfg(test)]
@@ -64,7 +67,8 @@ pub use setup::{MapObject, PlayerEntry, Setup, TeamSetup};
 pub use shots::{Launch, STEPS_BEFORE_REUSE, ShotKind, ShotRow, ShotStore};
 pub use sides::{Adjust, Player, PlayerSetup, Stats, Team};
 pub use sight::{SIGHT_EVERY, Sighting, Spotting};
-pub use status::{Status, StatusSource};
+pub use squad::{Replenish, Squad, Wing};
+pub use status::{Status, StatusSource, definitions};
 pub use strike::HitTargets;
 pub use unit::{Making, Unit, craft_scale_for};
 pub use unit_grid::{UNIT_CELL, UNIT_PAD, UnitGrid};
@@ -73,8 +77,8 @@ pub use unit_parts::{
     Weapon, attach_abilities, weapons,
 };
 pub use unit_type::{
-    SIZE_CLASSES, build_list_for, created_team, inaccuracy, is_build_pad_type, is_company_type, is_field_type,
-    is_squadron_type, number_or, size_class, space_health_multiplier, space_hull_health, space_pop, team_leader_type,
-    text_or,
+    SIZE_CLASSES, build_list_for, company_space_units, created_team, inaccuracy, is_build_pad_type, is_company_type,
+    is_field_type, is_squadron_type, number_or, size_class, space_health_multiplier, space_hull_health, space_pop,
+    team_leader_type, text_or,
 };
 pub use world::{Refused, World};

@@ -2,20 +2,21 @@
 //! draining shields and dealing damage; abilities waiting to start doing so; and each ability in play doing what its
 //! kind does each step until it ends, a unit that destroys itself setting off its blast as it dies. An energy weapon's
 //! fire and a super laser's turn and burn are beams, which come with models, as does where a laser defence's beam
-//! sets off; a lure's pull on squadrons comes with squadrons: until then those kinds do nothing in play but count
-//! their time. A jump's hold on abilities waiting comes with hyperspace.
+//! sets off: until then those kinds do nothing in play but count their time. A jump's hold on abilities waiting
+//! comes with hyperspace.
 
 use std::f64::consts::TAU;
 
 use xml::Database;
 
-use crate::abilities::{Ability, abilities, automatic_abilities};
+use crate::abilities::{Ability, automatic_abilities};
 use crate::ability_use::{in_range, spec_number, state_mut};
 use crate::damage::Hit;
 use crate::events::Interdictor;
 use crate::hardpoint_aim::hardpoint_place;
 use crate::numbers::{or_zero, truthy};
-use crate::status::{Status, StatusSource};
+use crate::orders::OrderKind;
+use crate::status::{Status, StatusSource, definitions};
 use crate::unit::Unit;
 use crate::unit_parts::{AbilityData, AbilityTarget};
 use crate::world::World;
@@ -31,7 +32,7 @@ impl World {
             return;
         }
         let Some(kind) = database.types.at(self.units[place].kind) else { return };
-        let mut ticked = abilities(database, &kind);
+        let mut ticked = definitions(database, &self.units[place]);
         ticked.extend(automatic_abilities(&kind));
         for index in 0..ticked.len() {
             if !self.tick_ability(database, place, index, &ticked, dt) {
@@ -156,8 +157,8 @@ impl World {
     /// What an ability in play does this step by its kind, `held` the place of the unit it is set on: a barrage fires
     /// at its point; a blast fires once charged, readying the unit's guns; a tractor beam holds its target and a
     /// shield leech drains it while in reach, and end once not; a laser defence shoots a shot down each time it is
-    /// ready, and a lure counts; a sensor jammer jams the moving enemies about it; an interdiction holds them. Whether
-    /// it goes on to run out.
+    /// ready; a squadron's leader's lure draws the enemy squadrons about it each second; a sensor jammer jams the
+    /// moving enemies about it; an interdiction holds them. Whether it goes on to run out.
     fn act_in_play(
         &mut self,
         database: &Database,
@@ -220,7 +221,14 @@ impl World {
                     self.shoot_down(database, place, definition);
                 }
             }
-            "LURE" => state_mut(&mut self.units[place], index).accumulated += dt,
+            "LURE" => {
+                let state = state_mut(&mut self.units[place], index);
+                state.accumulated += dt;
+                if state.accumulated >= 1.0 && self.units[place].wing.is_some() && self.leads(place) {
+                    state_mut(&mut self.units[place], index).accumulated = 0.0;
+                    self.lure(place);
+                }
+            }
             "SENSOR_JAMMING" => {
                 let reach = definition.node.num("Effective_Radius").unwrap_or(0.0);
                 if reach <= 0.0 {
@@ -304,17 +312,37 @@ impl World {
         let shot = self.projectiles.iter().find(|shot| {
             let row = &self.shots[shot.row];
             let away = [row.x - at[0], row.y - at[1], or_zero(row.z) - at[2]];
+            // A shot whose place is NaN is not out of reach: the reference passes over only one farther away.
+            let distance = away[0] * away[0] + away[1] * away[1] + away[2] * away[2];
             let projectile = database.types.at(shot.projectile);
             let category =
                 || projectile.map(|kind| kind.str("Projectile_Category").trim().to_uppercase()).unwrap_or_default();
             !row.dead
-                && away[0] * away[0] + away[1] * away[1] + away[2] * away[2] <= reach * reach
+                && (distance.is_nan() || distance <= reach * reach)
                 && self.player(shot.owner).is_some_and(|owner| Some(owner.team) != team)
                 && (if kinds.is_empty() { shot.missile } else { kinds.contains(&category()) })
                 && or_zero(row.flown) > least
         });
         if let Some(row) = shot.map(|shot| shot.row) {
             self.shots[row].dead = true;
+        }
+    }
+
+    /// A squadron's lure draws the squadrons of other teams within 900 of its leader, but those moving, to attack
+    /// the lure's squadron.
+    fn lure(&mut self, place: usize) {
+        let unit = &self.units[place];
+        let (Some(wing), team, at) = (unit.wing, self.team_of(unit), [unit.x, unit.y]) else { return };
+        for other in 0..self.squads.len() {
+            let squad = &self.squads[other];
+            let theirs = self.player(squad.player).map(|player| player.team);
+            if squad.dead || theirs == team || squad.order.kind == OrderKind::Move {
+                continue;
+            }
+            let (dx, dy) = (squad.x - at[0], squad.y - at[1]);
+            if dx * dx + dy * dy < 900.0 * 900.0 {
+                self.squads[other].target = Some(wing.squad);
+            }
         }
     }
 }

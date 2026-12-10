@@ -161,13 +161,15 @@ impl Heal {
     }
 }
 
-/// A unit a station keeps in the field (`garrison`'s rows): how many it wants out and how many it can still send, -1
-/// without end, and the ones out now.
+/// A kind of unit a unit keeps in the field (`garrison`'s rows): how many it wants out and how many it can still send,
+/// -1 without end.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Garrison {
     pub kind: usize,
     pub want: f64,
     pub remaining: f64,
+    /// How many it launched (`spawned`), and those it launched still alive, units or squadrons by number.
+    pub spawned: f64,
     pub live: Vec<u32>,
 }
 

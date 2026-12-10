@@ -1,10 +1,11 @@
 # Space
 
 Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
-decisions and flight, units' abilities as their types give them, and the world's first nine slices: its sides and the
+decisions and flight, units' abilities as their types give them, and the world's first ten slices: its sides and the
 units made from their types, then damage and kills, then the bonuses units give each other, then a unit's own turn short
 of moving and firing, then abilities in play, then sight and the scan, then orders and ships' movement, then weapons and
-the shots they launch, then shots in flight and blasts ([[Architecture]], The battle's objects).
+the shots they launch, then shots in flight and blasts, then squadrons and what units keep ([[Architecture]], The
+battle's objects).
 
 ## The hit grid
 
@@ -139,7 +140,7 @@ deals ([[Game]]), where the reference keeps these for the page.
   them, then each object the map places for its owner (one of an unknown type or owner left out), then each team's
   main station by the map object the setup names, whosever it is.
 
-Squadrons and companies come with the squads and fighters slice: until then making one makes nothing. A unit's model's
+Squadrons and companies are made as The world: squadrons and what units keep says. A unit's model's
 shape (its radius, hit and collision shapes, hardpoints' and muzzles' places) comes with the slice that first reads it;
 until then it is as the reference makes a unit without a model. The bonus sources a type offers and takes came with
 bonuses and the income modifiers' effects with a unit's turn; map markers, fields, superweapons, saved battles and units
@@ -186,8 +187,8 @@ level lost, a unit killed and died, a team beaten and the battle won.
 
 A unit's cover while it jumps or retreats, the defense a reinforcement lacks as it arrives, an ion storm's hold on
 shields, the abilities a hit turns off (a defend ability when shields fall), a status a hit puts on (engines off
-when its power is drained), Space Battlefront's hook on hits, and a squadron's and a pad's part in a kill come with
-their slices, as do the mods that stop a unit's hits diminishing or change the damage it takes, which abilities set.
+when its power is drained), Space Battlefront's hook on hits, and a pad's part in a kill come with their slices, as
+do the mods that stop a unit's hits diminishing or change the damage it takes, which abilities set.
 The hull's share against its hardpoints (`pullPools`) and the fading of who hurt a unit (`decayAttackers`) came with a
 unit's turn. Hits' and kills' effects, sounds, alarms and voices, a shield's flash and where it was struck, the radar's
 mark, the parts a model shows damaged, the wreck and the music's sense of battle are the client's.
@@ -266,9 +267,9 @@ key that names the holder, the type, the ability and the source.
   bonuses that do not apply to themselves; a group with none left, and a holder whose unit died, take their bonuses back
   and go. Until then a dead group still gives to a unit made.
 
-The bonuses a squadron's fighters hold and take, a company's carried by the unit it makes (`carryBonuses`) and a
-reinforcement's as it arrives (`bonusArrival`) come with their slices, the upgrade bought that offers its own
-(`applyUpgrade`) with a unit's turn, and a saved battle's carried bonuses (`carry`, `carriedBy`) with saves.
+The bonuses a squadron's fighters hold and take and a company's carried by the unit it makes (`carryBonuses`) came
+with squadrons, and the upgrade bought that offers its own (`applyUpgrade`) with a unit's turn; a reinforcement's as it
+arrives (`bonusArrival`) comes with its slice, and a saved battle's carried bonuses (`carry`, `carriedBy`) with saves.
 
 ## The world: a unit's turn
 
@@ -308,8 +309,9 @@ reinforcement's as it arrives (`bonusArrival`) come with their slices, the upgra
   holder, and a capture point owner, with its build list, and the room is told it was captured or lost.
 - **Fly-bys and scans.** A unit that flies by with a sound draws when it may next be heard
   (`SFXEvent_Ambient_Moving_Min_Delay_Seconds` to Max), and draws again each time that comes; a player's armed unit
-  counts down to its next scan and draws the wait after (0.4 seconds, 1.2 for a fighter, and up to 0.2 more), then
-  scans where it is no fighter (The world: sight and the scan).
+  counts down to its next scan, as does one in a squadron, and draws the wait after (0.4 seconds, 1.2 for a fighter,
+  and up to 0.2 more), then scans where it is no fighter (The world: sight and the scan).
+- **What it keeps** (`updateGarrison`), but a skirmish's station's: The world: squadrons and what units keep.
 - **Fading** (`decayAttackers`): each record of who hurt a unit falls by AI_SpaceThreatDecayStep (0.05) of its health
   and shields, those left with none forgotten; the next fading is 5 seconds on while any is left.
 - **Projectiles' mods** whose time is up come off, each unit losing what its projectile gave and working its bonuses
@@ -320,10 +322,9 @@ bonuses), and gives the team its income modifiers and bounties ([[Tactical]], bo
 
 A unit's turn starts with its abilities and statuses (The world: abilities in play); while ions stun it its shields hold
 (The world: shots in flight and blasts). Swarms, building and build queues, a pad with a building on it, fields and ion
-storms come with their slices, and the units a unit keeps and launches (`updateGarrison`) with squadrons; so does a unit
-in hyperspace or retreating, which the turn passes over. A capture point looks through the unit grid (The world: sight
-and the scan). A heal's look and sound, the shields' flash and bar, an income's floating text, a capture's and a pad's
-sounds and a fly-by's sound are the client's.
+storms come with their slices; so does a unit in hyperspace or retreating, which the turn passes over. A capture point
+looks through the unit grid (The world: sight and the scan). A heal's look and sound, the shields' flash and bar, an
+income's floating text, a capture's and a pad's sounds and a fly-by's sound are the client's.
 
 Claude's calls, for the owner to change:
 
@@ -378,12 +379,12 @@ Claude's calls, for the owner to change:
   (ENGINES_OFF) for its Projectile_Disable_Engines_Duration.
 
 What abilities fire and set off is in The world: shots in flight and blasts; an energy weapon's and a super laser's fire
-come with models, and buzz droids that swarm from a spec's Object_Type with squadrons. With squadrons come a squadron's
-members using one together, a lure's pull and deploying; with orders, closing on a target out of reach (`approach`,
-`checkPending`); with fields and ion storms, a nebula's lock and what holds shields down; with hyperspace, a unit in a
-jump, whose abilities wait; with the battle's step, clearing the interdictors (`updateBegin`); with scripts, telling
-them an ability ended; and with the AI, its use of them (`aiUseAbilities`). Beams, flashes, particles and sounds are the
-client's.
+come with models, and buzz droids that swarm from a spec's Object_Type with swarms. A squadron's fighters using one
+together, a lure's pull and deploying are in The world: squadrons and what units keep. With orders come closing on a
+target out of reach (`approach`, `checkPending`); with fields and ion storms, a nebula's lock and what holds shields
+down; with hyperspace, a unit in a jump, whose abilities wait; with the battle's step, clearing the interdictors
+(`updateBegin`); with scripts, telling them an ability ended; and with the AI, its use of them (`aiUseAbilities`).
+Beams, flashes, particles and sounds are the client's.
 
 Claude's calls, for the owner to change:
 
@@ -391,10 +392,10 @@ Claude's calls, for the owner to change:
   the numbers it reads where a spec lacks them.
 - A unit's abilities are read from its type each time they act, as the unit keeps their states but not them; reading
   them once for each type can come with the work on speed.
-- The comparison takes turns and uses abilities only in the three cases in five whose abilities are all of kinds
-  ported; the others hold the kinds whose play comes with models and squadrons (an energy weapon, a super laser and
-  deploying). No self-destruction in its databases is on by default, as a type whose survivors are its own kind would
-  multiply without end, in the reference as in the port.
+- The comparison takes turns and uses abilities only in the three cases in five whose abilities are all of kinds ported;
+  the others hold the kinds whose play comes with models and squadrons' flight (an energy weapon, a super laser and
+  replenishing wingmen). No self-destruction in its databases is on by default, as a type whose survivors are its own
+  kind would multiply without end, in the reference as in the port.
 
 ## The world: sight and the scan
 
@@ -439,7 +440,7 @@ ported; `update_sight` is its `updateVisibility` short of what the page is shown
   the fog cell it stands in out to its size in cells, for the regrow time.
 
 What fires and moves comes with moving and firing: the shots that show their firer (`revealsFiring`) and those that
-home, and units that move between being filed and looked for. With squadrons come fighters' neighbour scans
+home, and units that move between being filed and looked for. With squadrons' flight come fighters' neighbour scans
 (`scanjobs.js`'s grids and job threads); with scripts, holding a unit from
 opening fire (`noOpportunity`); with the sandbox, holding a team calm (`calmTeams`); and with the model's shape, the
 size a unit firing is shown by, its model's radius by its scale: until then 10, the reference's for a unit with no
@@ -513,7 +514,7 @@ What comes with later slices: a ship a player flies (`pilot`, from `hangar.js`) 
 unit the story suspends, which stands still (`suspended`); orders refused while the Space Battlefront director or the
 overlord holds a unit (`held`) or by the director's gate (`orderGate`); the Space Battlefront director's height and
 turning (`altitude`, `turnWeight`); a retreat's pursuit, 1 until then; the hardpoint a player aims at, with weapons, let
-go by an order other than an attack; squadrons, a hunt's prey among them attacked as its squadron; the fields ships
+go by an order other than an attack; squadrons' flight; the fields ships
 steer round and the points clear of them (`clearOf`), until then fields none and every point clear; units in hyperspace,
 until then none; and the orders the player and the AI give (`orderMove`, `orderAttack`, `orderGuard`, formations, wings
 and attack slots in `orders.js`), which make the orders a ship follows here. Until models, a hardpoint's fire is
@@ -647,8 +648,8 @@ blast are `abilities.js`'s.
 What comes with later slices: with models, the hit boxes, collision meshes and spheres units are struck as, the
 hardpoint a mesh tells was struck, the edge a blast meets on a mesh and a hardpoint's own share of a hull (until then a
 unit is a sphere of its hit radius, and what falls on a hardpoint falls on its hull), beams and an energy weapon's and
-a super laser's fire; with hyperspace, units in a jump, which nothing strikes, blasts or stuns; with squadrons, the
-shots of fighters and a squadron's leader alone setting off its blast; with the rest of the step's end
+a super laser's fire; with hyperspace, units in a jump, which nothing strikes, blasts or stuns; with fighters' firing,
+the shots of fighters and a squadron's leader alone setting off its blast; with the rest of the step's end
 (`updateEnd`), its squadrons, superweapons, the losing team's bonus, overrun and dropping the dead. What draws, sounds
 or hides a shot, a blast, a stun or a heal is the client's.
 
@@ -660,6 +661,68 @@ Claude's calls, for the owner to change:
   which the reference runs before the shots fly, run apart until the rest of the step's end comes.
 - The comparison's projectiles leave as survivors an unarmed wreck of its own, as shots of armed survivors leave more
   without end, in the reference as in the port.
+
+## The world: squadrons and what units keep
+
+`make_squad` and `set_squad_order` are `sim.js`'s `Squad` (its constructor and `setOrder`); `spawn` makes squadrons
+and companies as its `spawn` does, with `companySpaceUnits` (`company_space_units`) and `carryBonuses`
+(`carry_bonuses`); `resolve_target`, `stand_of` (`posOf`) and `gone` look up a unit or squadron by its number;
+`update_garrison`, `deploy_squad`, `place_starting_spawns`, `bay_flyout_spot` and `free_spot` are its `updateGarrison`,
+`deploySquad`, `placeStartingSpawns`, `bayFlyoutSpot` and `freeSpot`, with `boxHalfOf`. A squadron's part in a kill, in
+the population, in the scan and in a hunt is in `kill`, `recountPop`, `scan` and `updateHunt`; its fighters' use of an
+ability together and a lure's pull are `abilities.js`'s `useAbility` and `tickAbilities`.
+
+- **Squadrons.** A squadron's type, a lone fighter's (FIGHTER_LOCOMOTOR) or a type that leads a squadron's team makes
+  a squadron, of a player the world has. Its fighters are one for each of its Squadron_Units the database has (a lone
+  fighter's, itself), each in its slot about the point given by its Squadron_Offsets (back 30 a place and out 30 to
+  each side by turns where it has none), turned the squadron's way, at 0.8 of its top speed, holding its type's bonus
+  sources and taking what every live holder gives. Where any offset rises, its fighters rise 35 and their own rise.
+  The squadron holds its type's bonus sources, goes at its slowest fighter's top speed, is of its first fighter's size
+  class, draws when it first scans, and counts its population once, where no unit launched it. Its fighters share
+  their abilities: the first fighter's, each replaced by the squadron's or its team's (Create_Team_Type) of the same
+  kind where that says more, and the kinds only they have after. A fighter with REPLENISH_WINGMEN leads the squadron's
+  replenishing, by its recharge (60 where none).
+- **Companies.** A company makes each of its space units in turn: for each of its Company_Units the database has, the
+  unit its Unique_Space_Unit names, then itself; or, where that makes none, its transports; each once, of those with a
+  space model or a squadron's units. The last made carries the bonuses of the company's type and its units' that it
+  did not make, and stands for the company.
+- **Orders and targets.** A squadron is ordered as a unit is. An attack on a squadron is on its first fighter, alive
+  or not, while the squadron lives. The scan takes no target of an attack on a live friend's squadron, whatever its
+  first fighter; a ship's attack ends on a friend only where that fighter is a live one, so it holds on a friend's
+  squadron whose first fighter lies dead. A guard on a squadron stands by its first fighter, or the squadron where it
+  has none, follows at twice its speed and keeps its reach (60). A fighter in a squadron lists the enemies it may fire
+  on but picks no target, as its squadron picks. A hunt's prey that is a fighter is attacked as its squadron.
+- **Kills.** A fighter killed leaves its squadron, paying its bounty; the squadron dies with its last. A fighter is no
+  map object, so none comes back.
+- **Abilities.** A squadron's ability is its fighters': the first is checked (its reach from the squadron's place, and
+  a story's switch for the squadron's type too), then each takes it as a unit would; not ready where none did. A lure,
+  each second, draws the squadrons of other teams within 900 of its squadron's leader, but those moving, to attack the
+  lure's squadron.
+- **What units keep.** A unit keeps the units its type spawns. Those it starts with are set down once, where it is to
+  keep any: out ahead of it by half its extents' diagonal, or the flyout distance of a bone drawn among those it names;
+  each where clear about that point (on rings 1.2 times its widest extent apart, from 45° before its heading round by
+  22.5°, out to 2,500), facing its way. Squadrons and fighters wait for its bays where it has one up. Each turn, but a
+  skirmish's station's, what it keeps forgets the dead; where one was full and loses one, it waits its delay
+  (Spawned_Squadron_Delay_Seconds, 5) before launching again, as long as those before it were full. With a fighter bay
+  up its wait runs down, and then, within the step's two launches, it launches one of a kind it is short of and has
+  left, from a kind drawn round: from a bay drawn among those up, a squadron at the bay facing its way, a ship where the
+  bay sets it down clear (its flyout distance ahead, else on rings 200 apart out to 800, each from ahead round by
+  eighths), or none where none is clear, waiting again. A squadron launched rises from the unit's height, and guards a
+  mobile unit or else moves out the unit's flyout distance (else its radius) ahead of the bay, held within the map. It
+  then waits its delay. A unit with DEPLOY_SQUAD launches only when that is used, at once and past the step's two.
+
+What comes with later slices: with squadrons' flight (`updateSquad`, the fighter decisions and moves), a squadron's
+place, turn, own scan and replenishing, its splitting (`splitSquad`) and centring (`centerSquad`), dogfights and their
+grid (`dogRemove`), and fighters' firing; with models, where a bay sits and faces, a bone's place and a type's extents
+(until then a bay is at its unit's centre facing ahead, and a type's extents are its custom hard ones); with swarms,
+the squadrons a spec's swarm sends; with hyperspace, squadrons jumping in. What a squadron shows, its selection and its
+health bar are the client's.
+
+Claude's calls, for the owner to change:
+
+- A squadron takes no bonus. Where its type has categories a bonus fits, the reference fails, calling on the squadron
+  a unit's method (`applyBonuses`) it lacks; the comparison's squadrons have no categories.
+- A slot's offset that is not a number is held as NaN, as the reference's; its fighter stands nowhere on the map.
 
 ## Checked
 
@@ -905,3 +968,32 @@ and a shot at a point fired at its own place, which goes off before it moves. Ev
 radius turns nothing away, and the turn of nothing it puts a homing shot with nothing to home on through changed no
 result in the comparison or the tests. Two change a result only on exact ties no case reached: an aim off the centre
 where a random spread comes out exactly 0 on one axis, and a deflector exactly level with a shot across its way.
+
+25,000 random databases and setups through the reference's own `World`'s `Squad`, `spawn`, `kill`, `updateGarrison`
+and `deploySquad` (`sim.js`) and `useAbility` and `tickAbilities` (`abilities.js`), made as the ninth slice's are with
+fighters among the ships; three squadrons of up to four ships that keep nothing, some missing, their slots placed in
+every way the reference reads one and now and then none, some bombers, some flying as a team, a container or another
+squadron; two companies of ships, squadrons, a hero and missing types, some with transports; and units that start
+with and hold in reserve ships, squadrons and companies, with delays, bones and flyout distances; then steps among
+which squadrons are ordered, with queues, and units told to launch. At the end of each case, each squadron (its
+fighters, order and queue, target, carrier, place and numbers, and its replenishing), each unit's place in its
+squadron, what launched it and what it keeps, what each launch by hand answered, and each unit as the earlier slices
+compare it: 42,447,653 checks over 42,662 squadrons (3,071 dead) of 56,116 fighters, 9,253 units and squadrons a unit
+launched (884 fighters from bays), 9,190 kept alive, and 2,509 launches by hand (1,245 launching), no difference. Of
+179 changes to the port, 168 were caught: 138 by the comparison (72 by its quick run), and 30 more by the crate's tests
+alone, as few random cases reach them or none: a squadron's number gone where the world has none; a squadron's name and
+a team of itself; a dock setting ships down over a squadron's ship and a supercapital, and its bay's flyout ahead and
+round from its heading; a loss's wait where a kind before was not full or the lost one was not; a ship set down on a
+ring past 1,500, launched on its bay's last ring with no flyout named, at its flyout point where clear, by eighths, and
+none where none is clear, waiting; a lone fighter launched at its unit, sent out held within the map; a hero's space
+unit made before it; a story's switch for a squadron's type; an ability aimed at a squadron's first fighter; a super
+laser firing, not ready; a fighter recharging that sits out its squadron's use; a lure passing over squadrons that move;
+a laser defence shooting down a shot at a place not a number; a friend judged by the squadron ordered against in the
+scan and by its first fighter in an attack; and a guard held to twice a moving squadron's speed. The 11 missed cannot
+change a result: an ability's kind trimmed again where the reader trims it; a dead squadron's fighters, which it has
+none of; a fighter not counted in the way of a set-down, as every fighter is in a squadron; the last bearing of a ring,
+the first again; the wait set again where it already was; none left to set down, which placing never reaches; a
+fighter's map object, as no fighter is one (twice); a respawned type taken as a squadron, which none is; the host's own
+type among those made, which always is; and a squadron's radius of 0, which also comes to 60. The friend check's faults
+were made afresh after the scan was set right: it judged a friend by the squadron's first fighter, where `scan` and
+`holdScan` judge the squadron (found by the tests, which no random case reached).

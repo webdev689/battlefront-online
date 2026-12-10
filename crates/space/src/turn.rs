@@ -49,12 +49,12 @@ impl World {
 
     /// A unit's own turn (`updateUnit`): its abilities and statuses take their turn ([`World::tick_abilities`]), and
     /// where it lives on, its energy refills and its shields recharge, paying in energy, by its intervals; its hull is
-    /// held to its hardpoints; its heals, income and capture point take their turns; one that flies by draws when it
-    /// may next be heard; one of a player that fires counts down to its next scan, which draws the scan after, and
-    /// scans ([`World::scan`]); a ship of a player moves ([`World::update_ship`]); and one of a player, a fighter
-    /// aside, fires ([`World::update_weapons`], [`World::update_turret`]). Swarms, building, the units a station keeps,
-    /// fields, ion storms, fighters' flight and firing and scripts' holding units still come with their
-    /// slices.
+    /// held to its hardpoints; its heals, income and capture point take their turns, and what it keeps, but a
+    /// skirmish's station's ([`World::update_garrison`]); one that flies by draws when it may next be heard; one of a
+    /// player that fires or is in a squadron counts down to its next scan, which draws the scan after, and scans where
+    /// it is no fighter ([`World::scan`]); a ship of a player moves ([`World::update_ship`]); and one of a player, a
+    /// fighter aside, fires ([`World::update_weapons`], [`World::update_turret`]). Swarms, building, fields, ion
+    /// storms, fighters' flight and firing and scripts' holding units still come with their slices.
     pub fn update_unit(&mut self, database: &Database, place: usize, dt: f64) {
         let unit = &self.units[place];
         if !unit.abilities.is_empty() || !unit.statuses.is_empty() || !unit.passives.is_empty() {
@@ -74,6 +74,10 @@ impl World {
         }
         self.earn(database, place, dt);
         self.capture(database, place, dt);
+        let unit = &self.units[place];
+        if !unit.garrison.is_empty() && !(unit.is_station && self.skirmish) {
+            self.update_garrison(database, place, dt, false);
+        }
         let Self { units, random, .. } = self;
         let unit = &mut units[place];
         if unit.flies_by
@@ -88,7 +92,7 @@ impl World {
         if unit.player < 0 {
             return;
         }
-        if unit.has_weapons {
+        if unit.has_weapons || unit.wing.is_some() {
             unit.scan_timer -= dt;
             if unit.scan_timer <= 0.0 {
                 let wait = if unit.is_fighter { 1.2 } else { 0.4 };

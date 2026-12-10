@@ -1,8 +1,9 @@
 //! The bonuses units give each other (`sim.js`'s `bonusSource`, `takeBonuses`, `giveBonus`, `refreshBonuses` and
 //! `tickBonuses`): each source of bonuses a type offers ([`tactical::bonus_sources`]) gives its combat modifiers to the
 //! units it fits while its holder lives. Units of one type and owner hold their sources together, as a group; a unit
-//! alone takes its own kind's bonus only where the ability applies to itself. Squadrons' fighters, companies and the
-//! bonuses a reinforcement carries in come with their slices.
+//! alone takes its own kind's bonus only where the ability applies to itself. A squadron holds its type's, as its
+//! fighters hold theirs, and the last unit or squadron a company makes carries the company's. The bonuses a
+//! reinforcement carries in come with their slice.
 
 use indexmap::IndexSet;
 use tactical::{BonusSource, SPACE, bonus_sources};
@@ -57,11 +58,6 @@ impl BonusHolder {
 }
 
 impl World {
-    /// Whether a unit is dead or gone, by its number.
-    fn gone(&self, id: u32) -> bool {
-        self.unit(id).is_none_or(|unit| unit.dead)
-    }
-
     /// Whether a holder still gives: a group while it has hosts, the dead among them until the step forgets them;
     /// another while its host lives, or always where it has none.
     fn holder_live(&self, holder: &BonusHolder) -> bool {
@@ -116,6 +112,27 @@ impl World {
         for place in 0..self.units.len() {
             let id = self.units[place].id;
             self.give_bonus(database, at, id);
+        }
+    }
+
+    /// Offers the bonuses a company's types offer to the last unit or squadron it made, which carries them
+    /// (`carryBonuses`): the company's own and its units' the database has, but the host's own type and those the
+    /// company made.
+    pub(crate) fn carry_bonuses(
+        &mut self,
+        database: &Database,
+        company: &Object<'_>,
+        owner: i32,
+        host: u32,
+        made: &[Object<'_>],
+    ) {
+        let host_kind = self.unit(host).map(|unit| unit.kind).or_else(|| self.squad(host).map(|squad| squad.kind));
+        let units = company.list("Company_Units").into_iter().filter_map(|name| database.object_type(name));
+        for kind in std::iter::once(*company).chain(units) {
+            if Some(kind.place()) == host_kind || made.contains(&kind) || bonus_sources(&kind, SPACE).is_empty() {
+                continue;
+            }
+            self.bonus_source(database, &kind, owner, Some(host), false, true);
         }
     }
 
@@ -245,7 +262,7 @@ impl World {
         for mut holder in holders {
             if let Some(hosts) = &mut holder.hosts {
                 let before = hosts.len();
-                hosts.retain(|&host| self.units.iter().any(|unit| unit.id == host && !unit.dead));
+                hosts.retain(|&host| !self.gone(host));
                 let last = hosts.first().copied().filter(|_| hosts.len() == 1 && hosts.len() < before);
                 if let Some(last) = last {
                     self.take_back(database, &holder, last, |source| !source.on_self);

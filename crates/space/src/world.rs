@@ -1,7 +1,7 @@
-//! A space battle's world (`sim.js`'s `World`), so far its sides and its units: teams and players, the neutral side,
-//! units made from their types (`spawn`), each side's main station, tech level and population (`recountPop`); damage
-//! and kills are in `damage` and `kill`, the bonuses units give each other in `bonuses`. The reference holds its entities' numbers for the page; each world counts its
-//! own, from 1.
+//! A space battle's world (`sim.js`'s `World`), so far its sides, units and squadrons: teams and players, the neutral
+//! side, units and squadrons made from their types (`spawn`), each side's main station, tech level and population
+//! (`recountPop`); damage and kills are in `damage` and `kill`, the bonuses units give each other in `bonuses`. The
+//! reference holds its entities' numbers for the page; each world counts its own, from 1.
 
 use game::{Random, RuleMode, UnitNames};
 use indexmap::{IndexMap, IndexSet};
@@ -15,10 +15,11 @@ use crate::launch::Shot;
 use crate::scan::ScanAhead;
 use crate::shots::ShotStore;
 use crate::sides::{Player, PlayerSetup, Team};
+use crate::squad::Squad;
 use crate::strike::HitTargets;
 use crate::unit::{Making, Unit};
 use crate::unit_grid::UnitGrid;
-use crate::unit_type::{created_team, is_company_type, is_squadron_type, space_pop};
+use crate::unit_type::{company_space_units, created_team, is_company_type, is_squadron_type, space_pop};
 
 /// Why a world could not be made or a player added: the reference fails where a faction is unknown.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,8 +36,9 @@ pub enum Refused {
 #[derive(Debug, Clone)]
 pub struct World {
     pub time: f64,
-    /// Its units, in the order made.
+    /// Its units, in the order made, a squadron's fighters among them, and its squadrons.
     pub units: Vec<Unit>,
+    pub squads: Vec<Squad>,
     /// Its teams, each at the place of its number, and its players, in the order added.
     pub teams: Vec<Team>,
     pub players: Vec<Player>,
@@ -106,6 +108,8 @@ pub struct World {
     /// The units the step's shots can hit, filed (`makeHitGrid`), and what waits its time to happen (`timers`).
     pub hit: HitTargets,
     pub timers: Vec<Timer>,
+    /// How many units bays launched this step (`launches`).
+    pub launches: u32,
     /// The team that won, once one has.
     pub winner: Option<i32>,
     /// What has happened, in order, for the room to take.
@@ -120,6 +124,7 @@ impl World {
         Ok(Self {
             time: 0.0,
             units: Vec::new(),
+            squads: Vec::new(),
             teams: Vec::new(),
             players: Vec::new(),
             neutral,
@@ -161,6 +166,7 @@ impl World {
             next_shot: 1,
             hit: HitTargets::default(),
             timers: Vec::new(),
+            launches: 0,
             winner: None,
             events: Vec::new(),
         })
@@ -240,20 +246,64 @@ impl World {
         level
     }
 
-    /// Makes a unit of a type for a player where they stand and face (`spawn`), its number returned. It holds the
-    /// bonus sources its type offers and takes what every live holder gives. A station made for a team whose main
-    /// station is gone or dead takes its place. A squadron, a fighter, a type that leads a
-    /// squadron's team and a company come with the squads slice: until then they make nothing, and none is returned.
-    /// Nor does a player the world lacks.
+    /// Makes a unit or a squadron of a type for a player where they stand and face (`spawn`), its number returned.
+    /// A company makes each of its space units in turn, the last of them carrying the bonuses of the company's types
+    /// that it did not make, and stands for that last one; a type that leads a squadron's team makes the squadron.
+    /// A squadron, or a lone fighter, is made as one, holding the bonus sources its type offers. A unit holds them
+    /// and takes what every live holder gives; a station made for a team whose main station is gone or dead takes
+    /// its place. Nothing for a player the world lacks.
     pub fn spawn(&mut self, database: &Database, kind: &Object<'_>, player: i32, place: [f64; 3]) -> Option<u32> {
         if is_company_type(kind) {
-            return None;
+            let made = company_space_units(database, kind);
+            let mut last = None;
+            for unit_kind in &made {
+                last = self.spawn(database, unit_kind, player, place);
+            }
+            if let Some(host) = last {
+                self.carry_bonuses(database, kind, player, host, &made);
+            }
+            return last;
         }
         let kind = created_team(database, kind).unwrap_or(*kind);
         let behaviors = kind.behaviors();
         if is_squadron_type(&kind) || behaviors.iter().any(|behavior| behavior == "FIGHTER_LOCOMOTOR") {
-            return None;
+            self.player(player)?;
+            let squad = self.make_squad(database, &kind, player, place);
+            let id = squad.id;
+            self.squads.push(squad);
+            if is_squadron_type(&kind) && !bonus_sources(&kind, SPACE).is_empty() {
+                self.bonus_source(database, &kind, player, Some(id), false, false);
+            }
+            self.recount_pop(database);
+            return Some(id);
         }
+        let at = self.make_unit(database, &kind, player, place)?;
+        let (id, is_station) = (self.units[at].id, self.units[at].is_station);
+        if !bonus_sources(&kind, SPACE).is_empty() {
+            self.bonus_source(database, &kind, player, Some(id), false, false);
+        }
+        self.take_bonuses(database, id);
+        if is_station && player >= 0 {
+            let team = self.player(player).map(|owner| owner.team);
+            let current = team.and_then(|team| self.team(team)).and_then(|team| team.station);
+            let gone = current.is_none_or(|station| self.unit(station).is_none_or(|station| station.dead));
+            if gone && let Some(team) = team.and_then(|team| self.team_mut(team)) {
+                team.station = Some(id);
+            }
+        }
+        self.recount_pop(database);
+        Some(id)
+    }
+
+    /// Makes a unit of a type for a player (the `Unit` constructor) and adds it to the world's, its place returned;
+    /// none for a player the world lacks.
+    pub(crate) fn make_unit(
+        &mut self,
+        database: &Database,
+        kind: &Object<'_>,
+        player: i32,
+        place: [f64; 3],
+    ) -> Option<usize> {
         let tech_level = self.tech_level(database, self.player(player)?);
         let id = self.next_id;
         self.next_id += 1;
@@ -271,31 +321,18 @@ impl World {
             random,
             names: names.as_mut(),
         };
-        let unit = Unit::new(database, &kind, making, place);
+        let unit = Unit::new(database, kind, making, place);
         if unit.modifies_income {
             self.income_mod_units.push(id);
         }
-        let is_station = unit.is_station;
         self.units.push(unit);
-        if !bonus_sources(&kind, SPACE).is_empty() {
-            self.bonus_source(database, &kind, player, Some(id), false, false);
-        }
-        self.take_bonuses(database, id);
-        if is_station && player >= 0 {
-            let team = self.player(player).map(|owner| owner.team);
-            let current = team.and_then(|team| self.team(team)).and_then(|team| team.station);
-            let gone = current.is_none_or(|station| self.unit(station).is_none_or(|station| station.dead));
-            if gone && let Some(team) = team.and_then(|team| self.team_mut(team)) {
-                team.station = Some(id);
-            }
-        }
-        self.recount_pop(database);
-        Some(id)
+        Some(self.units.len() - 1)
     }
 
     /// Counts each player's population and its limit again (`recountPop`). The limit is the setup's fixed one where
     /// above 0, else their faction's where above 0, else the room their units give (a station's going to every player
-    /// of its team). Outside a campaign, the reinforcements waiting count too.
+    /// of its team). A fighter counts in its squadron, which counts last, where no unit launched it; outside a
+    /// campaign, the reinforcements waiting count before.
     pub fn recount_pop(&mut self, database: &Database) {
         for player in &mut self.players {
             player.pop = 0.0;
@@ -314,7 +351,9 @@ impl World {
                 .at(unit.kind)
                 .map_or(0.0, |kind| kind.num("Additional_Population_Capacity").unwrap_or(0.0));
             let Some(team) = self.player(owner).map(|player| player.team) else { continue };
-            if let Some(player) = self.player_mut(owner) {
+            if unit.wing.is_none()
+                && let Some(player) = self.player_mut(owner)
+            {
                 player.pop += pop;
             }
             if capacity != 0.0 {
@@ -337,6 +376,16 @@ impl World {
                 for &reinforcement in &player.reinforcements {
                     player.pop += database.types.at(reinforcement).map_or(0.0, |kind| space_pop(&kind));
                 }
+            }
+        }
+        for place in 0..self.squads.len() {
+            let squad = &self.squads[place];
+            if squad.dead || squad.carrier.is_some() {
+                continue;
+            }
+            let (owner, pop) = (squad.player, squad.pop);
+            if let Some(player) = self.player_mut(owner) {
+                player.pop += pop;
             }
         }
     }
