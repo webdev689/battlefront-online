@@ -179,6 +179,9 @@ fn a_blast_goes_off_by_itself_where_an_enemy_it_sees_stands_within_most_of_its_r
     // The next is looked at where one cools down or is on; the second's range is 150 unset, 120 of it.
     let cooling = |world: &mut World, miner: usize, _: usize| world.units[miner].abilities[0].cooldown = 1.0;
     assert_eq!(mines(false, 2, 100.0, cooling), (vec![(false, 1.0, None), (false, 10.0, None)], 2));
+    let wide = 120.0 + 40.0;
+    assert_eq!(mines(false, 2, wide, cooling), (vec![(false, 1.0, None), (false, 10.0, None)], 2));
+    assert_eq!(mines(false, 2, wide * 1.000_001, cooling), (vec![(false, 1.0, None), IDLE], 2));
     let active = |world: &mut World, miner: usize, _: usize| world.units[miner].abilities[0].active = true;
     assert_eq!(mines(false, 2, 100.0, active), (vec![(true, 0.0, None), (false, 10.0, None)], 2));
     // One that a story switched off is refused, and the next looked at.
@@ -384,6 +387,9 @@ fn helping_droids_go_to_the_most_hurt_ally_in_reach_and_to_none_beyond_their_own
         ("Frigate", 3, [100.0, 50.0], 0.5),
     ];
     assert_eq!(droids(&plain, &reach, none), (vec![IDLE], 7));
+    // With none in between, the next most hurt in reach.
+    let next = [reach[0], reach[2]];
+    assert_eq!(droids(&plain, &next, none), (vec![(false, 30.0, point(100.0, 50.0))], 6));
     let equals = [("Frigate", 3, [-100.0, 0.0], 0.5), ("Frigate", 1, [100.0, 50.0], 0.5)];
     assert_eq!(droids(&plain, &equals, none), (vec![(false, 30.0, point(-100.0, 0.0))], 6));
     // None below 0.9 of its side's, nor an enemy, the neutral side, a fighter, the dead or one in a jump.
@@ -402,6 +408,19 @@ fn helping_droids_go_to_the_most_hurt_ally_in_reach_and_to_none_beyond_their_own
     let at_target = (vec![(false, 30.0, point(500.0, 0.0))], 5);
     assert_eq!(droids(&Options { dps: Some("5"), ..Options::default() }, &ally, none), at_target.clone());
     assert_eq!(droids(&Options { droid: Some(""), ..Options::default() }, &ally, none), at_target);
+}
+
+#[test]
+fn the_neutral_side_s_droids_help_none_of_their_own() {
+    let database = database(&Options::default());
+    let mut world = world(&database, false);
+    let droider = unit(&mut world, &database, "Droider", -1, [0.0; 3]);
+    let enemy = unit(&mut world, &database, "Frigate", 2, [500.0, 0.0, 0.0]);
+    world.units[droider].target = Some(world.units[enemy].id);
+    let hurt = unit(&mut world, &database, "Frigate", -1, [-100.0, 0.0, 0.0]);
+    world.units[hurt].health = 50.0;
+    world.ai_use_abilities(&database, world.units[droider].id, false);
+    assert_eq!((used(&world, droider), world.random.draws()), (vec![IDLE], 5));
 }
 
 /// A squadron of Gunboats of player 1 and one of Ties of player 2 at 300, the first set on what is chosen, and its

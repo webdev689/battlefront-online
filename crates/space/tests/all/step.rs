@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use space::{AbilityTarget, Event, Jump, World};
+use space::{AbilityTarget, Event, Jump, Status, StatusSource, World};
 use xml::Database;
 
 use crate::building::{unit, world};
@@ -210,6 +210,9 @@ fn the_dead_are_dropped_every_three_seconds_that_more_than_64_units_are_held() {
     world.units[ships[0]].target = Some(victim);
     world.units[ships[2]].target = Some(kept);
     world.income_mod_units = vec![victim, other, fifth];
+    // A status the victim put on another, until long after.
+    let status = Status { until: 100.0, ..Status::new("WEAKEN", StatusSource::Unit(victim), 100.0) };
+    world.units[ships[2]].statuses.push(status);
     for dead in [victim, fifth, ninth] {
         world.kill(&database, dead, None);
     }
@@ -224,6 +227,10 @@ fn the_dead_are_dropped_every_three_seconds_that_more_than_64_units_are_held() {
     // The reference keeps the dead target until the unit's next scan: a departure.
     assert_eq!((target_of(live), target_of(other)), (None, Some(kept)));
     assert_eq!((world.income_mod_units.clone(), world.units.iter().any(|unit| unit.dead)), (vec![other], false));
+    // A status from one let go ends as from the dead.
+    let place = world.place_of(other).unwrap();
+    world.tick_abilities(&database, place, 0.1);
+    assert!(world.units[place].statuses.is_empty());
 }
 
 #[test]
