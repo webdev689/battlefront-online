@@ -5,13 +5,13 @@
 // passing, the map's objects coming back, bounties bought, bonus sources offered, the step's turn for bonuses, story
 // powers switched, upgrades taking effect, projectiles' mods running out, units told to launch what they keep and,
 // where units play abilities, their own turns and their abilities and squadrons' used, units and squadrons ordered
-// (`setOrder`, with orders queued after) and ordered in groups (`orders.js`), held from fire and calmed, sight worked out, units shown by their firing and
-// the unit grid looked through; after each step every unit with statuses written with them and the mods they set, and
-// after each turn and look about every unit's sight, scan and place; and every unit with its combat modifiers,
-// abilities, statuses, sight, scan, movement, firing, squadron and what it keeps, every squadron, player and team
-// written with the world's events, what abilities left on the world, the holders of bonuses, what the grid found, the
-// shots in flight and the random stream's draws; after each turn, what each unit's hardpoints and weapon fired and the
-// shots in flight.
+// (`setOrder`, with orders queued after) and ordered in groups (`orders.js`), held from fire and calmed, sight worked
+// out, units shown by their firing and the unit grid looked through; after each step every unit with statuses written
+// with them and the mods they set, and after each turn and look about every unit's sight, scan and place; and every
+// unit with its combat modifiers, abilities, statuses, sight, scan, movement, firing, squadron and what it keeps, every
+// squadron, player and team written with the world's events, what abilities left on the world, the holders of bonuses,
+// what the grid found, the shots in flight and the random stream's draws; after each turn, what each unit's hardpoints
+// and weapon fired and the shots in flight.
 // A turn is the reference's step (`update`), its lines copied here so that the tally can count within it: time passing,
 // the map's objects due coming back, hardpoints repaired, interdictors cleared, the unit grid filed, the scans due
 // gathered (`ScanAhead`), what waits and is due run, the reveals ended dropped, the units in ships' way filed for the
@@ -20,9 +20,9 @@
 // (`updateSquad`), bonuses and projectiles' mods running out, the losing sides paid, the shots in flight stepped
 // (`updateProjectiles`), sight worked out every quarter second, an overrun checked and the dead dropped
 // (`world-step.mjs`), with group orders' wings joined (`mergeWings`). What comes with later slices (forces sent at a
-// target, special weapons) is never held
-// here. A case also has a station's hardpoint worn and repaired, and the two sides a campaign battle weighs for an
-// overrun. Abilities' swarms do nothing, as they come with their slice. The world's effects and sounds go nowhere.
+// target, special weapons) is never held here. A case also has a station's hardpoint worn and repaired, and the two
+// sides a campaign battle weighs for an overrun. Abilities' swarms do nothing, as they come with their slice. The
+// world's effects and sounds go nowhere.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, write } from '../common.mjs';

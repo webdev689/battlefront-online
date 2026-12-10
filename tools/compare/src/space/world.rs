@@ -1,10 +1,10 @@
 //! A space battle's world (`reference/space/world.mjs`): each case's database and setup set up by the port, the same
 //! steps taken after (units, squadrons and companies hit, killed and made, time passing, the map's objects coming back,
 //! bounties bought, bonus sources offered, the step's turn for bonuses, story powers switched, upgrades taking effect,
-//! projectiles' mods running out, units told to launch what they keep, the units' own turns and their abilities and
-//! squadrons' used), the units with statuses compared after each step, and every unit, squadron, player and team
-//! compared with the world's events, what abilities answered and left on it, the holders of bonuses, the random
-//! stream's draws and its state.
+//! projectiles' mods running out, units told to launch what they keep, units and squadrons ordered alone and in groups,
+//! the units' own turns and their abilities and squadrons' used), the units with statuses compared after each step, and
+//! every unit, squadron, player and team compared with the world's events, what abilities answered and left on it, the
+//! holders of bonuses, the wings, the random stream's draws and its state.
 
 mod arrive;
 mod build;
