@@ -141,7 +141,10 @@ story (`ScriptHost`) are left for their own slices.
   the reference (`galaxy-production`).
 - Built: fleets (`galacticbribe.js`, `humanroute.js`, `fleetretreat.js`, `fleets.js`), compared with the reference
   (`galaxy-fleets`); the AI's route filter (`airoute.js`) is left to the AI behind `AiRoutes`.
-- Next: fog (the rest of `galacticfog.js`: each player's intelligence and what a viewer may know).
+- Built: fog (the rest of `galacticfog.js`: each viewer's intelligence, each human's in a game of humans, and what a
+  viewer may know of units, owners, incomes and fleets in hyperspace), compared with the reference (`galaxy-fog`).
+- Next: invasion and battles' bookkeeping (`invasion.js`, `galacticbounty.js`, `raid.js`, `fleetmanagement.js`'s
+  rules, `galacticbattles.js`'s finding of conflicts).
 
 ## Open questions
 

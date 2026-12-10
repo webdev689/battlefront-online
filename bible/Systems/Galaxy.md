@@ -371,6 +371,33 @@ a ground or orbital structure, a company, a squadron and a starship.
   (`arrival_slot`). `pull_in` brings into orbit at once the fleets bound for a planet that its arriving fleet's owner or
   the planet's owner sends.
 
+## Fog
+
+The rest of `galacticfog.js`. Factions are compared in capitals, untrimmed.
+
+- **Stepping** (`step_visibility`, `advance`): a viewer's fog steps by whole frames, the fraction carried. Each planet
+  the viewer controls (`politicalOwner` before owner) unless its controller is neutral, each one corrupted for a side
+  that gains from corruption, and each one its unstealthed fleet has watched past 30 times Planet_Reveal_Delay_Time
+  (0.5) frames is found; with it, unless the galaxy turns that off (`autoReveal`), each neighbour within
+  MaximumFleetMovementDistance (100; any distance at 0) or along a trade route. A planet in the background, or any for
+  an observer, is found; a story may have revealed one first.
+- **What a viewer sees** (`VIS` bits, `vis`): all at a planet it targets (`politicalTargetOwner`) or controls, else
+  0x11 for the Rebel and Underworld sides; its spies' (`spy_masks`: its planets', stations', structures', garrisons'
+  and ships' automatic spy abilities, at their planet or within Galactic_Influence_Range); stories' grants until they
+  expire; all where corrupted for it. Losing sight of an owner remembers it. A stealthy ground base or starbase
+  (Planet_Groundbase_Stealth, Planet_Starbase_Stealth) not the viewer's hides its level and contents unless corrupted;
+  a level shows at Minimum_Visible_Base_Level (1). Whether the owner is known follows the reference's rule
+  (`ownerKnown`).
+- **Told**: a planet found shows on the next step of at least a frame (`revealed`, `reveal_pending`).
+- **Humans** (`stepOtherVisibility`): in a game of humans each keeps its own fog by faction in capitals; switching
+  viewer keeps the last one's. Otherwise a new viewer keeps only what was found.
+- **Shown** (`unit_visible`, `display_owner`, `display_income`, `connection_owner`, `visible_transit`): a unit by the
+  mask, heroes by their kind and stealth; the owner where found and known, else the neutral faction; income where it
+  shows, else credit value; a link's owner known or remembered; a fleet in hyperspace that is the viewer's, bound for
+  its planet, or, from a found planet and not all stealthed, within reveal range of the viewer's planets
+  (Hyperspace_Fleet_Reveal_Range) or of a planet of corruption 5 (Bribery_Fleet_Reveal_Range) for a side that gains
+  from corruption.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -407,7 +434,13 @@ its place among the trade routes.
 - The galaxy's hooks for fleets (`onBounce`, `onDepart`, `storyEntry`) are the caller's: `order_move` says whether a
   fleet moved, bounced or was denied its bribes, `step_fleets` which arrived and bounced, and the story's entry rule is
   handed in (`MoveHooks`).
-- A fleet's view of the fog is the galaxy's `visibility`, as the reference holds one viewer's; the fog slice fills it.
+- A fleet's view of the fog is the galaxy's `visibility`, as the reference holds one viewer's; `step_visibility`
+  fills it.
+- The fog's neighbours are worked out at each step, where the reference keeps them for the galaxy: planets and routes
+  do not move, so the answer is the same.
+- `visible_transit` tests stealth as the reference's `every` does, handing each unit its place as owner: the first by
+  its type, the rest as for an owner no player is. Kept, as the reference does it.
+- A viewer is a name, never none; the reference's never is either.
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
@@ -558,3 +591,21 @@ cases were widened for five first missed (enemies to block fleets, names with sp
 cannot change a result: a trade route's speed of 0 read as 1, which the fastest route's at least 1 already is; fleets
 in jumps left out of a planet's slots, which planet -1 already leaves out; and a jump's steps left below 0, which
 only a jump loaded without its steps could have.
+
+`galaxy-fog` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticfog.js` (routes by
+`galaxy.js`'s `loadCampaignData`, switches cleared and the roster set for each case): planet types with stealthy
+ground bases and starbases, reveal ranges and spies; units stealthed, spying, heroes named and generic, squadrons;
+factions that gain from corruption, allied, neutral, with base levels shown; constants of range, delay and bribery
+reveal written every way; galaxies of planets on a grid and off it, owned, held politically and targeted, corrupted,
+with stations, structures to past five, garrisons, the background, stories' reveals and grants of sight expiring;
+fleets in orbit and in hyperspace; humans, a viewer's fog held or not and each human's; then up to 12 steps of fog
+stepped by fractions and whole frames, other humans' fog, units, owners, incomes, sight levels named in text and fleets
+in transit asked about, switches set, and planets and fleets changed between. 146,438 checks, no difference.
+
+Ninety-seven faults put in on purpose: ninety-one caught by the comparison, seventy-eight by seed 1's quick run, after
+the cases were widened for nine first missed (planets a range apart, spying planets, six structures, masks of the most
+powerful ship and of the income breakdown alone, frames summing near a whole one, delays of fractions of a frame,
+grants expiring at the galaxy's time, heroes asked about for another side); three more, stealth read for the owner
+whose cloak a story switched in orbit and by place in hyperspace, and a fleet at exactly the reveal range, are caught
+by the crate's tests; three cannot change a result: neighbours and spies reaching planets in the background, which are
+found anyway, and a fleet's watch past the delay without the sum past it, which it then always is.

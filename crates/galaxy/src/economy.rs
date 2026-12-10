@@ -33,13 +33,13 @@ fn round_to_f32(value: f64) -> f64 {
     f64::from(single)
 }
 
-fn neutral(database: &Database, faction: Option<&str>) -> bool {
+pub(crate) fn neutral(database: &Database, faction: Option<&str>) -> bool {
     given(faction)
         .and_then(|faction| database.faction(faction))
         .is_some_and(|faction| faction.bool("Is_Neutral") == Some(true))
 }
 
-fn benefits(database: &Database, faction: Option<&str>) -> bool {
+pub(crate) fn benefits(database: &Database, faction: Option<&str>) -> bool {
     given(faction)
         .and_then(|faction| database.faction(faction))
         .is_some_and(|faction| faction.bool("Benefits_From_Corruption") == Some(true))

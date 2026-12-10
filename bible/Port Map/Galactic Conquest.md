@@ -21,7 +21,7 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 | `public/js/game/galacticcorruption.js` | Underworld corruption: types, requirements, starting, stepping and removing it, siphons, AI choice, success and failure holograms. | split | startCorruption/stepCorruption/removal/siphon/requirements/aiPick/executeCorruption -> crates/galaxy; playHologram speech, hologram movie and subtitle -> client/src/audio | to port |
 | `public/js/game/galacticdetect.js` | Detects stealthed heroes at planets with anti-stealth units, sending them to respawn and clearing siphons. | rules | crates/galaxy | to port |
 | `public/js/game/galacticeconomy.js` | Planet and player income, fiscal cycles, credit caps and credit changes. | rules | crates/galaxy | ported |
-| `public/js/game/galacticfog.js` | Galactic fog of war: per-player planet intelligence, stealth, unit visibility and what each viewer may know. | rules | crates/galaxy | porting |
+| `public/js/game/galacticfog.js` | Galactic fog of war: per-player planet intelligence, stealth, unit visibility and what each viewer may know. | rules | crates/galaxy | ported |
 | `public/js/game/galactichack.js` | Hack superweapon ability: who can hack, its cost, and its effect on the planet. | rules | crates/galaxy | to port |
 | `public/js/game/galacticherorespawn.js` | Schedules and performs hero respawns after death or ability use. | rules | crates/galaxy | to port |
 | `public/js/game/galacticlogdata.js` | Droid log state, faction history samples, summary rows and tech tree data for the galactic log. | split | sampleHistory/updateHistory (every faction's power and economy) -> crates/galaxy; logState/appendLog/logRows/logLegend/historyChart/techTreeDialog -> client/src/interface | to port |
