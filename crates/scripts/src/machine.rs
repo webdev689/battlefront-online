@@ -1,12 +1,14 @@
 //! The game's scripts' machine (`lua.js`'s `LuaVM`): the Lua machine with its libraries, each script's globals of its
 //! own (`environment`), and the engine's calls into it (`run`, `call`, `callRef`, `ref`, `set`, `read`, `thread`,
-//! `resume`, `sameRef`, `free`).
+//! `resume`, `sameRef`, `free`). The engine reaches them through [`Scripts`], which its own functions are given too,
+//! so a function of the engine's that Lua called may call Lua again.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use lua::{Kept, LuaError, Machine, Resumed, SIGNATURE, ThreadId, Value, compile, read_chunk};
 
+use crate::engine::{EngineNatives, Objects, open_engine};
 use crate::require::open_require;
 use crate::value::{HostValue, LuaRef, Record, Released};
 
@@ -14,9 +16,18 @@ use crate::value::{HostValue, LuaRef, Record, Released};
 /// folders, without `.lua`), or none.
 pub type Source = Box<dyn FnMut(&[u8]) -> Option<Vec<u8>>>;
 
-/// What the natives reach of the host through the machine.
+/// What the bridge keeps beside the machine, which its natives reach through the machine's host value.
 pub(crate) struct Bridge {
     pub source: RefCell<Source>,
+    pub released: Released,
+    /// `function(t, k) return t[k] end`, `function(t, k, v) t[k] = v end` and the base library's `tostring`, for
+    /// what the reference does through Fengari's API.
+    index: Kept,
+    new_index: Kept,
+    to_string: Kept,
+    pub require: lua::NativeId,
+    pub engine: EngineNatives,
+    pub objects: RefCell<Objects>,
 }
 
 /// A script's globals (`environment`): its own table, falling back to the machine's, and the scripts it has required.
@@ -56,17 +67,23 @@ pub enum Step {
     Failed(Vec<u8>),
 }
 
-/// The scripts' machine.
+/// The scripts' machine, owning the Lua machine.
 #[derive(Debug)]
 pub struct ScriptMachine {
-    pub(crate) machine: Machine,
-    pub(crate) released: Released,
-    /// `function(t, k) return t[k] end`, `function(t, k, v) t[k] = v end` and the base library's `tostring`, for
-    /// what the reference does through Fengari's API.
-    index: Kept,
-    new_index: Kept,
-    to_string: Kept,
-    require: lua::NativeId,
+    machine: Machine,
+}
+
+/// The scripts' machine borrowed, for the engine's calls into it.
+#[derive(Debug)]
+pub struct Scripts<'machine> {
+    pub(crate) machine: &'machine mut Machine,
+    pub(crate) bridge: Rc<Bridge>,
+}
+
+impl std::fmt::Debug for Bridge {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("Bridge")
+    }
 }
 
 const HELPERS: &[u8] = b"return function(t, k) return t[k] end, function(t, k, v) t[k] = v end, tostring";
@@ -81,30 +98,51 @@ impl ScriptMachine {
         machine.open_string();
         machine.open_math(draws);
         let require = open_require(&mut machine);
-        machine.set_host(Rc::new(Bridge { source: RefCell::new(source) }));
+        let (engine, objects) = open_engine(&mut machine);
         let helpers = compile(HELPERS, b"=helpers").map(|proto| machine.load(proto, b"=helpers", None));
         let helpers = helpers.ok().and_then(|chunk| machine.call(chunk, &[]).ok()).unwrap_or_default();
         let mut kept = helpers.into_iter().map(|helper| machine.keep(helper));
         let (index, new_index, to_string) = (kept.next(), kept.next(), kept.next());
         let none = Kept(0);
-        Self {
-            machine,
+        machine.set_host(Rc::new(Bridge {
+            source: RefCell::new(source),
             released: Rc::default(),
             index: index.unwrap_or(none),
             new_index: new_index.unwrap_or(none),
             to_string: to_string.unwrap_or(none),
             require,
-        }
+            engine,
+            objects: RefCell::new(objects),
+        }));
+        Self { machine }
+    }
+
+    /// The machine, for the engine's calls into it.
+    pub fn scripts(&mut self) -> Scripts<'_> {
+        Scripts::of(&mut self.machine).unwrap_or_else(|| unreachable!("a script machine has its bridge"))
     }
 
     /// The Lua machine, for what the bridge does not cover (saving, limits, output).
     pub fn machine(&mut self) -> &mut Machine {
         &mut self.machine
     }
+}
+
+impl<'machine> Scripts<'machine> {
+    /// The scripts' machine a native runs in; none for a machine without the bridge.
+    pub(crate) fn of(machine: &'machine mut Machine) -> Option<Self> {
+        let bridge = machine.host::<Bridge>()?;
+        Some(Self { machine, bridge })
+    }
+
+    /// The Lua machine, for what the bridge does not cover.
+    pub fn machine(&mut self) -> &mut Machine {
+        self.machine
+    }
 
     /// Gives back the places of references dropped since the last run.
     fn release_dropped(&mut self) {
-        let released = std::mem::take(&mut *self.released.borrow_mut());
+        let released = std::mem::take(&mut *self.bridge.released.borrow_mut());
         for kept in released {
             self.machine.release(kept);
         }
@@ -112,18 +150,18 @@ impl ScriptMachine {
 
     /// `t[k]` with metamethods, as `lua_getfield`; nil where it fails.
     pub(crate) fn index(&mut self, table: Value, key: Value) -> Value {
-        let index = self.machine.kept(self.index);
+        let index = self.machine.kept(self.bridge.index);
         self.machine.call(index, &[table, key]).ok().and_then(|values| values.first().copied()).unwrap_or(Value::Nil)
     }
 
     fn new_index(&mut self, table: Value, key: Value, value: Value) {
-        let new_index = self.machine.kept(self.new_index);
+        let new_index = self.machine.kept(self.bridge.new_index);
         let _ = self.machine.call(new_index, &[table, key, value]);
     }
 
     /// An error's value as `tostring` writes it (`luaL_tolstring`).
     fn error_text(&mut self, error: LuaError) -> Vec<u8> {
-        let to_string = self.machine.kept(self.to_string);
+        let to_string = self.machine.kept(self.bridge.to_string);
         match self.machine.call(to_string, &[error.value]).ok().and_then(|values| values.first().copied()) {
             Some(Value::String(text)) => self.machine.heap.bytes(text).to_vec(),
             _ => Vec::new(),
@@ -143,7 +181,7 @@ impl ScriptMachine {
     /// finding the rest in the machine's.
     pub fn environment(&mut self, values: &Record) -> Environment {
         self.release_dropped();
-        let machine = &mut self.machine;
+        let machine = &mut *self.machine;
         let table = machine.heap.new_table();
         let meta = machine.heap.new_table();
         let key = machine.string("__index");
@@ -154,7 +192,7 @@ impl ScriptMachine {
         let kept_table = machine.keep(Value::Table(table));
         let loaded = machine.heap.new_table();
         let kept_loaded = machine.keep(Value::Table(loaded));
-        let require = crate::require::require_function(machine, self.require, table, loaded);
+        let require = crate::require::require_function(machine, self.bridge.require, table, loaded);
         let key = machine.string("require");
         let _ = machine.heap.set(table, key, require);
         for (name, value) in values.entries() {
@@ -170,7 +208,7 @@ impl ScriptMachine {
     pub fn run(&mut self, source: &[u8], name: &[u8], environment: Environment) -> Option<Vec<u8>> {
         self.release_dropped();
         let table = self.environment_table(environment);
-        let chunk = match load_chunk(&mut self.machine, source, name, table) {
+        let chunk = match load_chunk(self.machine, source, name, table) {
             Ok(chunk) => chunk,
             Err(message) => return Some(message),
         };

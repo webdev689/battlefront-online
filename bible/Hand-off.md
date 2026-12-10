@@ -99,8 +99,9 @@ A parallel session ports the script bridge into `crates/scripts` ([[Scripts]]), 
   (`storyenums.js`), compared with the reference (`scripts-tables`); the scripts' machine (`LuaVM`): each script's
   globals and `require`, runs, calls, threads, held functions and values to and from Lua (`scripts-bridge`). `lua`
   gained a host value its natives reach (`set_host`) and userdata the host makes, kept in saved states.
-- Next: engine objects on those userdata (`member`, `fn`, `raw`, `Multi`, `engineLacksMethod`), compared with the
-  reference's light userdata; then `globalvalues.js`, which judges values as they cross from Lua.
+  Engine objects on those userdata, with the engine's functions (`scripts-engine`): `lua.js` is ported.
+- Next: `globalvalues.js`, which judges values as they cross from Lua; then `scripts.js`'s pieces that stand on what
+  is ported.
 - `scripts.js` imports the orders, abilities, AI and world, not yet ported: only what stands on what is ported comes
   with it, and the rest is listed here when it does.
 
