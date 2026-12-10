@@ -44,12 +44,14 @@ const UNITS: &str = r#"<Units>
 <Squadron Name="Ace_Squadron"><Squadron_Units>Ace</Squadron_Units></Squadron>
 <SpaceUnit Name="Ship"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
 <Custom_Hard_XExtent>50</Custom_Hard_XExtent><Custom_Hard_YExtent>50</Custom_Hard_YExtent></SpaceUnit>
+<SpaceUnit Name="Tug"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
+<Custom_Hard_XExtent>50</Custom_Hard_XExtent><Custom_Hard_YExtent>50</Custom_Hard_YExtent></SpaceUnit>
 <SpaceUnit Name="Hulk"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
 <Custom_Hard_XExtent>50</Custom_Hard_XExtent><Custom_Hard_YExtent>50</Custom_Hard_YExtent></SpaceUnit>
 </Units>"#;
 
 const PRIORITIES: &str = r#"<Priority_Sets>
-<Priority_Set Name="Ranks"><Attack_Priorities>Ship, 0.5</Attack_Priorities><Unit_Exclusions>Hulk</Unit_Exclusions>
+<Priority_Set Name="Ranks"><Attack_Priorities>Ship, 0.5, Tug, 0</Attack_Priorities><Unit_Exclusions>Hulk</Unit_Exclusions>
 </Priority_Set>
 </Priority_Sets>"#;
 
@@ -139,6 +141,8 @@ fn a_units_guns_bear_where_its_shots_meet_the_other_within_its_turrets_extents()
     assert!(fires(&world, first, other));
     (world.units[other].speed, world.units[other].heading) = (30.0, PI / 2.0);
     assert!(fires(&world, first, other));
+    world.units[other].speed = 10.0;
+    assert!(fires(&world, first, other));
     world.units[other].speed = 0.0;
     put(&mut world, other, [300.0, 0.0, 150.0]);
     world.units[first].pitch = 0.5;
@@ -214,6 +218,7 @@ fn a_squadron_answers_farther_what_hurt_any_of_its_fighters_by_any_of_theirs_as_
     world.units[first_at].x = 1100.0;
     world.file_units();
     world.units[first_at].x = 900.0;
+    world.squads[gun].plan.fire_target = None;
     let reach = world.unit_grid.as_ref().unwrap().hit_reach;
     assert_eq!((reach, pick(&mut world, &database, gun)), (20.0, (Some(4), Some(4))));
     world.units[first_at].x = 1020.5;
@@ -260,6 +265,7 @@ fn a_squadron_guarding_another_answers_about_it_within_its_width_and_farther_wha
     world.units[far_at].x = 1100.0;
     world.file_units();
     world.units[far_at].x = 830.0;
+    world.squads[gun].plan.fire_target = None;
     assert_eq!(pick(&mut world, &database, gun), (Some(8), Some(8)));
 }
 
@@ -313,7 +319,7 @@ fn a_squadron_without_a_weapon_of_its_own_never_weighs_where_its_guns_bear() {
 }
 
 #[test]
-fn what_a_squadron_fires_on_sticks_while_it_ranks_first_or_is_near_its_end_never_where_it_is_excluded() {
+fn what_a_squadron_fires_on_sticks_while_it_ranks_first_or_is_near_its_end_ranked_0_or_more() {
     let database = database();
     let mut world = world(&database);
     let picky = squadron(&mut world, &database, "Picky_Squadron", 1, [0.0; 3]);
@@ -323,6 +329,9 @@ fn what_a_squadron_fires_on_sticks_while_it_ranks_first_or_is_near_its_end_never
     let hulk_at = unit(&mut world, &database, "Hulk", 2, [3000.0, 0.0, 0.0]);
     let hulk = world.units[hulk_at].id;
     world.units[hulk_at].seen_by = 3;
+    let tug_at = unit(&mut world, &database, "Tug", 2, [5000.0, 0.0, 0.0]);
+    let tug = world.units[tug_at].id;
+    world.units[tug_at].seen_by = 3;
     let [was_at, near_at] = [was, near].map(|id| place(&world, id));
     world.time = 4.0;
     let unit = &mut world.units[was_at];
@@ -338,6 +347,11 @@ fn what_a_squadron_fires_on_sticks_while_it_ranks_first_or_is_near_its_end_never
     world.units[near_at].seen_by = 0;
     world.squads[picky].plan.fire_target = Some(hulk);
     assert_eq!(pick(&mut world, &database, picky), (Some(3), Some(3)));
+    put(&mut world, tug_at, [280.0, 0.0, 0.0]);
+    (world.units[tug_at].loss_rate, world.units[tug_at].loss_at) = (100.0, 4.0);
+    (world.units[hulk_at].seen_by, world.units[was_at].health) = (0, 20.0);
+    world.squads[picky].plan.fire_target = Some(tug);
+    assert_eq!((tug, pick(&mut world, &database, picky)), (6, (Some(6), Some(6))), "ranked 0, near its end");
 }
 
 /// A squadron's order's kind and target, whether it is automatic, what it goes back to after, whether it stood
