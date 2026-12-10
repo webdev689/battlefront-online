@@ -23,6 +23,10 @@ pub enum Event {
     Died {
         unit: u32,
     },
+    /// A campaign battle's stronger side overran the other and sees the whole map (`overrun`).
+    Overrun {
+        team: i32,
+    },
     /// A team lost its main station while others stand, the first of them named (`teamDefeated`).
     TeamDefeated {
         team: i32,

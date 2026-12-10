@@ -93,8 +93,9 @@ land's `LandUnit`, `LandSquad` and `LandWorld` (`land.js`).
   stream each takes. Teams and players are held by number, a hardpoint by its unit and place. What the reference keeps
   module-wide (`nextId`, `shotIds`, the random stream, the rule mode) is the world's own.
 - **References become ids.** Where the reference reads a unit after it leaves the world, held by another (a target's
-  last place), the port keeps what is read; which fields, is settled when the step's end drops the dead
-  (`updateEnd`): until then a dead unit stays in the world's list, read by its id.
+  last place), the port keeps what is read while the dead stay in the world's list; once the step's end drops them
+  (`updateEnd`), what names one let go treats it as dead, and a target let go is none ([[Space]], The world: the
+  step).
 - **Drawing and sound become events**, in the shape the battle thread's hooks (`spacebattlehooks.js`) give them. What
   the rules read from models (hardpoints, muzzles, proxies, bones, collision, clip lengths) comes from `models`,
   headless.

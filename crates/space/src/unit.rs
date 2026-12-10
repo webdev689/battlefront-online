@@ -8,6 +8,7 @@ use tactical::{CombatMods, Mod, starting_weapon};
 use xml::{Database, Object};
 
 use crate::abilities::{abilities, automatic_abilities};
+use crate::ability_auto::PendingAbility;
 use crate::build::Building;
 use crate::hardpoint::Hardpoint;
 use crate::hyperspace::{Jump, Vulnerable};
@@ -153,6 +154,8 @@ pub struct Unit {
     pub order: Order,
     /// The orders to take once this one is over (`queue`).
     pub queue: Vec<Order>,
+    /// The ability it closes on a target to use (`pendingAbility`).
+    pub pending_ability: Option<PendingAbility>,
     pub enemies: Vec<u32>,
     pub pick_at: Option<f64>,
     /// Whether a script keeps it from opening fire and others from picking it (`noOpportunity`).
@@ -354,6 +357,7 @@ impl Unit {
             target: None,
             order: Order::default(),
             queue: Vec::new(),
+            pending_ability: None,
             enemies: Vec::new(),
             pick_at: None,
             no_opportunity: false,

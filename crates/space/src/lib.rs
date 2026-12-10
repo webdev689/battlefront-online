@@ -6,6 +6,7 @@
 //! shots' flight.
 
 mod abilities;
+mod ability_auto;
 mod ability_turn;
 mod ability_use;
 mod blast;
@@ -34,6 +35,7 @@ mod moving;
 mod numbers;
 mod orders;
 mod reinforce;
+mod repairs;
 mod scan;
 mod setup;
 mod shot_flight;
@@ -46,6 +48,7 @@ mod squad_pick;
 mod squad_plan;
 mod squad_turn;
 mod status;
+mod step;
 mod strike;
 mod turn;
 mod unit;
@@ -57,6 +60,7 @@ mod world;
 mod world_paths;
 
 pub use abilities::{Ability, Target, abilities, automatic_abilities};
+pub use ability_auto::PendingAbility;
 pub use ability_use::Refusal;
 pub use blast::{Blast, Delayed, Timer};
 pub use bonuses::{BonusHolder, Giver};

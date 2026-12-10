@@ -14,6 +14,7 @@ mod moves;
 mod play;
 mod sight;
 mod squads;
+mod step;
 
 use game::RuleMode;
 use serde_json::Value;
@@ -169,6 +170,8 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
             || fire::take(world, step)
             || arrive::take(database, world, step, calls)
             || build::take(database, world, step, asked)
+            || step::take(world, step, uses)
+            || step::close(database, world, step, uses)
         {
         } else if let Some(kill) = given(&step["kill"]) {
             if let Some(unit) = world.units.get_mut(whole(kill)) {
@@ -220,11 +223,7 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
             world.tick_bonuses(database);
         } else if let Some(turn) = given(&step["turn"]) {
             for _ in 0..whole(&step["times"]) {
-                world.time += number(turn);
-                world.interdictors.clear();
-                world.begin_turns(database, number(turn));
-                world.update_units(database, number(turn));
-                world.end_turns(database, number(turn));
+                world.update(database, number(turn));
             }
         } else if let Some(user) = given(&step["use"]) {
             let able = given(&step["able"]).is_some_and(flag);
@@ -311,7 +310,12 @@ fn use_ability(database: &Database, world: &mut World, user: u32, round: bool, s
             Some(point())
         }
     });
-    world.use_ability(database, user, &kind, flag(&step["on"]), target).err().map(Refusal::message)
+    let used = if flag(&step["approach"]) && flag(&step["on"]) {
+        world.use_ability_closing(database, user, &kind, target)
+    } else {
+        world.use_ability(database, user, &kind, flag(&step["on"]), target)
+    };
+    used.err().map(Refusal::message)
 }
 
 /// A player's bounties from a type's Bounty_On_Faction_Ability, as buying the type gives them (`upgradeStation`'s
@@ -346,6 +350,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         };
         world.priority_sets = priority_sets;
         world.fog_lifted = integer(&case["setup"]["fogLifted"]);
+        step::sides(&mut world, &case["setup"]);
         let After { made, deploys, uses, held, looks, scans, fires, calls, asked } =
             afterwards(&database, &mut world, &case["setup"]["afterwards"]);
         check.text("refused", "false", &answer["refused"]);
@@ -389,6 +394,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         check::world(&mut check, &database, &world, answer);
         arrive::check(&mut check, &database, &world, &calls, &answer["arrivals"]);
         build::check(&mut check, &database, &world, &asked, &answer["builds"]);
+        step::check(&mut check, &world, &answer["step"]);
         sight::world(&mut check, &world, answer);
         let income: Vec<f64> = world.income_mod_units.iter().map(|&id| f64::from(id)).collect();
         check.numbers("income modifying units", &income, &answer["incomeModUnits"]);

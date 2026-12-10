@@ -243,12 +243,12 @@ impl World {
     }
 
     /// Takes off the projectiles' mods whose time is up (`updateEnd`), each unit losing what its projectile gave and
-    /// taking its modifiers again where that changed them. Those on dead units go unseen.
+    /// taking its modifiers again where that changed them. Those on dead units, or units let go, go unseen.
     pub fn expire_projectile_mods(&mut self, database: &Database) {
         let units = &self.units;
         let ended: Vec<(u32, usize)> = self
             .projectile_mods
-            .tick(self.time, |id| units.iter().any(|unit| unit.id == id && unit.dead))
+            .tick(self.time, |id| !units.iter().any(|unit| unit.id == id && !unit.dead))
             .into_iter()
             .map(|(id, made)| (id, made.projectile))
             .collect();

@@ -6,6 +6,7 @@ use tactical::{SPACE, bonus_sources};
 use xml::{Database, Node, Object};
 
 use crate::abilities::{Ability, abilities, automatic_abilities};
+use crate::ability_auto::PendingAbility;
 use crate::fighter_flight::Course;
 use crate::numbers::{or_zero, truthy};
 use crate::orders::{Order, OrderKind};
@@ -94,6 +95,8 @@ pub struct Squad {
     pub members: Vec<String>,
     pub order: Order,
     pub queue: Vec<Order>,
+    /// The ability its fighters close on a target to use (`pendingAbility`).
+    pub pending_ability: Option<PendingAbility>,
     /// What it attacks, by number: a unit or a squadron.
     pub target: Option<u32>,
     pub dead: bool,
@@ -232,6 +235,7 @@ impl World {
             },
             order: Order::of(OrderKind::Idle),
             queue: Vec::new(),
+            pending_ability: None,
             target: None,
             dead: false,
             carrier: None,
