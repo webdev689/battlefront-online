@@ -93,8 +93,7 @@ const size = () => random.pick(['0', '40', '150', '400', '-5', 'x', '']);
 const scale = () => random.pick(['0', '0.5', '1', '2', '-1', 'x', '']);
 const offset = () => random.pick(['0', '30', '-50', '120', 'x', '']);
 const UNIT_FLAGS = ['Disregard_Space_Layer_For_Guard_Attack_Move', 'Is_Valid_Target',
-  'Should_Be_Destroyed_When_All_Hardpoints_Destroyed', 'Tactical_Buildable_Constructed',
-  'Influences_Capture_Point', 'Fires_Forward', 'Keep_Moving_In_Battle', 'Turret_XY_Only'];
+  'Should_Be_Destroyed_When_All_Hardpoints_Destroyed', 'Influences_Capture_Point', 'Fires_Forward', 'Keep_Moving_In_Battle', 'Turret_XY_Only'];
 const MODS = ['COMBAT_MOD_DEFENSE', 'Combat_Mod_Damage', 'COMBAT_MOD_HEALTH', 'COMBAT_MOD_SHIELD', 'COMBAT_MOD_ENERGY',
   'COMBAT_MOD_SPEED', 'COMBAT_MOD_FIRE_RATE', 'COMBAT_MOD_SIGHT', 'COMBAT_MOD_FIRE_RANGE', 'COMBAT_MOD_NONE'];
 const ARMORS = ['Armor_Frigate', 'Armor_Capital', 'Armor_Default', 'Shield_Frigate', 'Shield_Default'];
@@ -391,10 +390,17 @@ export function unitFile(projectileNames, hardpoints, played) {
     inner += some(0.3, 'Targeting_Fire_Inaccuracy', () => `${cased(random.pick(CATEGORIES))}, ${numberText()}`);
     inner += some(0.5, 'Targeting_Priority_Set', () => cased(random.pick([...SETS, 'Missing'])));
     inner += some(0.4, 'Property_Flags', () => list(PROPERTIES, 0, 2));
-    const types = () => Array.from({ length: random.whole(0, 3) }, () => cased(random.pick([...ships, ...upgrades])));
-    const built = () => [cased(random.pick(FACTIONS)), ...types()].join(', ');
-    inner += some(0.3, 'Tactical_Buildable_Objects_Multiplayer', built);
-    inner += some(0.3, 'Tactical_Buildable_Objects_Campaign', built);
+    const types = () => Array.from({ length: random.whole(0, 4) },
+      () => cased(random.pick([...ships, ...ships, ...upgrades, ...upgrades, ...squadrons, ...companies])));
+    // Most factions' parts, so that builders offer their players something, often.
+    const built = () => FACTIONS.filter(() => random.chance(0.7)).map(faction => [cased(faction), ...types()].join(', '))
+      .join(', ');
+    inner += some(0.6, 'Tactical_Buildable_Objects_Multiplayer', built);
+    inner += some(0.4, 'Tactical_Buildable_Objects_Campaign', built);
+    inner += buildFields([...ships, ...upgrades]);
+    inner += some(0.25, 'Tactical_Buildable_Constructed', () => cased(random.pick([...ships, 'Missing', 'Yes'])));
+    inner += some(0.2, 'Next_Level_Base', () => cased(random.pick([...ships, 'Missing'])));
+    inner += some(0.15, 'Destroy_When_Child_Dies', () => random.pick(WORDS));
     if (keeps[index] && random.chance(0.6))
       inner += tier('Starting_Spawned_Units_Tech_', [...kept, ...squadrons, ...squadrons, ...companies, 'Missing']);
     if (keeps[index] && random.chance(0.5))
@@ -448,7 +454,10 @@ export function unitFile(projectileNames, hardpoints, played) {
   for (const name of upgrades) {
     let inner = some(0.7, 'Tactical_Build_Increments_Tech_Level', () => random.pick(WORDS));
     inner += some(0.5, 'CategoryMask', () => list([...CATEGORIES, 'All'], 1, 2));
+    inner += buildFields([...ships, ...upgrades]) + some(0.3, 'Lua_Script', () => random.pick(['Script', ' ', '']));
     let offered = bonuses(ships) + incomeMods(ships, 0.5);
+    for (let count = random.pick([0, 0, 1, 2]); count > 0; count--)
+      offered += random.pick(['<Starbase_Upgrade_Ability/>', '<STARBASE_UPGRADE_ABILITY></STARBASE_UPGRADE_ABILITY>']);
     for (let count = random.pick([0, 0, 1]); count > 0; count--) {
       const share = some(0.8, 'Bounty_Percentage_Amount', () => random.pick(['0.25', '1', '.5']));
       offered += `<Bounty_On_Faction_Ability>${share}${some(0.8, 'Target_Faction_Names', () => list(FACTIONS, 0, 2))}`
@@ -483,7 +492,7 @@ function squadronsOf(ships, kept, squadrons, projectiles, played) {
     inner += some(0.3, 'Population_Value', numberText) + some(0.2, 'Space_Override_Population_Value', numberText);
     for (const [tag, values] of SQUADRON_RANGES) inner += some(0.6, tag, () => random.pick([...values, 'x', '-1']));
     inner += abilities(ships, projectiles, played) + unitAbilities(ships, projectiles, played);
-    text += `<Squadron Name="${name}">${inner}</Squadron>`;
+    text += `<Squadron Name="${name}">${inner}${buildFields(ships)}</Squadron>`;
   }
   return text + `<SpaceUnit Name="Team0">${abilities(ships, projectiles, played)}` +
     `${unitAbilities(ships, projectiles, played)}</SpaceUnit>`;
@@ -499,7 +508,7 @@ function companiesOf(ships, kept, squadrons, companies) {
     inner += some(0.3, 'Company_Transport_Unit', () => list([...kept, ...squadrons, 'Missing'], 1, 2));
     const offered = bonuses(ships);
     if (offered) inner += `<Abilities SubObjectList="Yes">${offered}</Abilities>`;
-    text += `<GroundCompany Name="${name}">${inner}</GroundCompany>`;
+    text += `<GroundCompany Name="${name}">${inner}${buildFields(ships)}</GroundCompany>`;
   }
   return text;
 }
@@ -567,6 +576,24 @@ export function constantsFile() {
 
 const point = () => ({ x: random.number(-3000, 3000), y: random.number(-3000, 3000) });
 const maybe = (chance, make) => (random.chance(chance) ? make() : undefined);
+// What building a type reads: its costs, often none of the battle's, its times, its queue, its limits, what it
+// requires (types, upgrades and none) and its text's key; whether its builder is its team's and whether its pad goes
+// with what stands on it.
+const BUILD_LIMITS = ['Build_Limit_Current_Per_Player', 'Build_Limit_Current_For_All_Allies',
+  'Build_Limit_Lifetime_Per_Player', 'Build_Limit_Lifetime_For_All_Allies'];
+export function buildFields(types) {
+  let inner = some(0.5, 'Build_Cost_Credits', usual(['0', '100', '500', '2000']));
+  inner += some(0.2, 'Tactical_Build_Cost_Multiplayer', usual(['0', '150', '900']));
+  inner += some(0.15, 'Tactical_Build_Cost_Campaign', usual(['0', '300', '1200']));
+  inner += some(0.5, 'Tactical_Build_Time_Seconds', usual(['0', '0.5', '2', '5']));
+  inner += some(0.3, 'Build_Time_Seconds', usual(['1', '3', '20']));
+  inner += some(0.4, 'Tactical_Production_Queue', () => random.pick(['Tactical_Units', 'Tactical_Structures', 'Q2', '']));
+  for (const tag of BUILD_LIMITS) inner += some(0.08, tag, usual(['0', '1', '2']));
+  inner += some(0.15, 'Tactical_Build_Prerequisites', () => list([...types, 'Missing'], 1, 2));
+  inner += some(0.3, 'Text_ID', () => random.pick(['TEXT_UNIT_ONE', 'Text_Two', ' TEXT_THREE ', '']));
+  inner += some(0.15, 'Is_Community_Property', () => random.pick(WORDS));
+  return inner;
+}
 const odd = () => random.number(-2, 5000, 0.08, [NaN, 0, -0, Infinity]);
 
 const unitAt = () => random.whole(0, 12);
@@ -707,9 +734,56 @@ const callIn = (ships, owners, flown, places) => {
   ])();
 };
 
+// Building: a type started, asked about or finished at a unit, for its own player or now and then another; what is
+// queued cancelled; a pad raising a type for scripts, checked or not; what was built coming in at its builder; a
+// station raised; a pad or a type locked; a pad's holder and a player's credits set; and what may be built where, how
+// many are owned and queued and the population queued, asked. Turns after, often, for what is queued and rising to
+// finish.
+const buildStep = (ships, owners, upgrades, flown) => {
+  const types = [...ships, ...upgrades, ...upgrades, ...flown],
+    // A type by its name, or often by its place among what the builder offers the player, counted round.
+    type = () => (random.chance(0.7) ? { pick: random.whole(0, 5) } : { type: cased(random.pick(types)) }),
+    named = () => cased(random.pick(types)),
+    player = random.pick(owners),
+    other = () => maybe(0.3, () => random.pick(owners));
+  const after = () => (random.chance(0.6) ? [{ turn: random.pick([0.5, 1, 3]), times: random.whole(1, 10) }] : []);
+  const pay = () => (random.chance(0.6) ? [{ credits: player, amount: random.pick([5000, 100000, 120.5]) }] : []);
+  // A builder of the player's, often, by its place among them.
+  const builder = () => (random.chance(0.6) ? { among: player } : {});
+  return random.pick([
+    () => [...pay(), { build: unitAt(), ...builder(), ...type(), player: other() }, ...after()],
+    () => [...pay(), { build: unitAt(), ...builder(), ...type(), player: other() },
+      { build: unitAt(), ...builder(), ...type() }, ...after()],
+    () => [...pay(), { build: unitAt(), among: player, ...type() }, { build: unitAt(), among: player, ...type() },
+      { build: unitAt(), among: player, ...type() }, ...after(), ...after()],
+    () => {
+      const pad = random.whole(0, 3);
+      return [{ padOwner: pad, pads: true, player: maybe(0.9, () => random.pick(owners)) }, ...pay(),
+        { build: pad, pads: true, ...type(), player: other() }, ...after(), ...after()];
+    },
+    () => [{ padOwner: random.whole(0, 3), pads: true, player: maybe(0.9, () => random.pick(owners)) },
+      { scriptBuild: random.whole(0, 3), pads: true, ...type(), check: random.chance() }, ...after()],
+    () => ({ cantBuild: unitAt(), ...builder(), ...type(), player: other() }),
+    () => ({ cancel: unitAt(), queue: random.whole(0, 2), index: random.whole(0, 2) }),
+    () => [{ scriptBuild: unitAt(), ...(random.chance(0.9) ? type() : {}), check: random.chance() }, ...after()],
+    () => ({ complete: unitAt(), ...builder(), ...type(), player: other() }),
+    () => ({ arrive: player, type: named(), builder: unitAt() }),
+    () => ({ raise: player, at: maybe(0.7, unitAt) }),
+    () => ({ lockPad: random.whole(0, 3), pads: true }),
+    () => ({ lockTech: player, type: named() }),
+    () => ({ credits: player, amount: random.pick([0, 500, 5000, 100000, 120.5]) }),
+    () => ({ builders: player }),
+    () => ({ options: unitAt(), player }),
+    () => ({ owned: player, name: named() }),
+    () => ({ queued: player, type: named(), teamWide: random.chance() }),
+    () => ({ queuedPop: player })
+  ])();
+};
+
 // A step taken once the world is set up, its units and squadrons by their places among the world's.
 function step(ships, projectiles, owners, upgrades, played, places, flown) {
   if (random.chance(0.1)) return callIn(ships, owners, flown, places);
+  if (random.chance(0.2)) return buildStep(ships, owners, upgrades, flown);
   if (played && random.chance(0.15)) return squadStep(places);
   if (played && random.chance(0.12)) return ordered(places);
   if (played && random.chance(0.3)) return turn();
@@ -743,7 +817,7 @@ export function setupOf(ships, upgrades, projectiles, played, flown) {
     name: maybe(0.3, () => random.pick(['', 'Ace', 'Bot'])),
     difficulty: maybe(0.3, () => random.pick(['easy', 'hard'])),
     adjust: maybe(0.3, () => ({ health: random.pick([1, 0.5, 2, 1.25]), shield: random.pick([1, 0.5, 3]),
-      damage: random.pick([1, 1.5, 0.5]), credit: random.pick([1, 2, 0.75]), buildSpace: 1 })),
+      damage: random.pick([1, 1.5, 0.5]), credit: random.pick([1, 2, 0.75]), buildSpace: random.pick([1, 0.5, 2, 0]) })),
     aiPlayerType: maybe(0.2, () => 'Easy_AI'),
     campaignTech: maybe(0.2, () => random.pick([1, 2, 3, 5, 0, NaN, 2.5])),
     creditCap: maybe(0.2, () => random.pick([1000, Infinity, NaN, 0])),

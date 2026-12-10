@@ -313,7 +313,7 @@ impl World {
         }
         let made = self.spawn_from_hyperspace(database, &object, player, [x, y, heading.unwrap_or(0.0)]);
         self.bonus_arrival(database, player, kind, made);
-        self.events.push(Event::Built { player, kind, unit: made });
+        self.events.push(Event::Built { player, kind, unit: made, replaced: None });
         Ok(made)
     }
 

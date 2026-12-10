@@ -1,11 +1,11 @@
 # Space
 
 Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
-decisions and flight, units' abilities as their types give them, and the world's first fourteen slices: its sides and
-the units made from their types, then damage and kills, then the bonuses units give each other, then a unit's own turn
-short of moving and firing, then abilities in play, then sight and the scan, then orders and ships' movement, then
-weapons and the shots they launch, then shots in flight and blasts, then squadrons and what units keep, then squadrons'
-turns, then squadrons' flight, then fighters' firing, then hyperspace and reinforcing ([[Architecture]], The battle's
+decisions and flight, units' abilities as their types give them, and the world's first fifteen slices: its sides and the
+units made from their types, then damage and kills, then the bonuses units give each other, then a unit's own turn short
+of moving and firing, then abilities in play, then sight and the scan, then orders and ships' movement, then weapons and
+the shots they launch, then shots in flight and blasts, then squadrons and what units keep, then squadrons' turns, then
+squadrons' flight, then fighters' firing, then hyperspace and reinforcing, then building ([[Architecture]], The battle's
 objects).
 
 ## The hit grid
@@ -187,11 +187,11 @@ What the reference tells its page (`onEvent`) the world keeps as `Event`s, in or
 level lost, a unit killed and died, a team beaten and the battle won.
 
 A unit's cover while it jumps and the defense a reinforcement lacks as it arrives are in The world: hyperspace and
-reinforcing. Its cover while it retreats, an ion storm's hold on shields, Space Battlefront's hook on hits, and a pad's
-part in a kill come with their slices.
-The hull's share against its hardpoints (`pullPools`) and the fading of who hurt a unit (`decayAttackers`) came with a
-unit's turn. Hits' and kills' effects, sounds, alarms and voices, a shield's flash and where it was struck, the radar's
-mark, the parts a model shows damaged, the wreck and the music's sense of battle are the client's.
+reinforcing. A pad's part in a kill is in The world: building. Its cover while it retreats, an ion storm's hold on
+shields and Space Battlefront's hook on hits come with their slices. The hull's share against its hardpoints
+(`pullPools`) and the fading of who hurt a unit (`decayAttackers`) came with a unit's turn. Hits' and kills' effects,
+sounds, alarms and voices, a shield's flash and where it was struck, the radar's mark, the parts a model shows damaged,
+the wreck and the music's sense of battle are the client's.
 
 Claude's calls, for the owner to change:
 
@@ -301,13 +301,13 @@ arrives (`bonusArrival`) is in The world: hyperspace and reinforcing, and a save
   category. Each turn it pays each player of its team its rate times the turn, by their credit adjustment and within
   their limit, counted as earned.
 - **Capture points** (`updateCapture`). A point's holder is the player holding a build pad, else its own player unless
-  neutral; a held point waits Space_Capture_Allowed_Countdown_Seconds (30) into the battle. The units that count stand
-  within its reach in three dimensions: live, not pads, not neutral, of a faction its Affiliation names where it names
-  any, and of a type that Influences_Capture_Point. A held point is kept while only its holder's team stands, and a
-  capture point, as against a pad, while none stands either; one not held goes to the one team that stands, to its
-  first player found.
-  Progress towards where it goes builds by the turn and falls back while it stays; once at its time a pad changes
-  holder, and a capture point owner, with its build list, and the room is told it was captured or lost.
+  neutral; a held point waits Space_Capture_Allowed_Countdown_Seconds (30) into the battle. A pad with something
+  standing on it is not taken. The units that count stand within its reach in three dimensions: live, not pads, not
+  neutral, of a faction its Affiliation names where it names any, and of a type that Influences_Capture_Point. A held
+  point is kept while only its holder's team stands, and a capture point, as against a pad, while none stands either;
+  one not held goes to the one team that stands, to its first player found. Progress towards where it goes builds by the
+  turn and falls back while it stays; once at its time a pad changes holder, and a capture point owner, with its build
+  list, its build queues emptied, and the room is told it was captured or lost.
 - **Fly-bys and scans.** A unit that flies by with a sound draws when it may next be heard
   (`SFXEvent_Ambient_Moving_Min_Delay_Seconds` to Max), and draws again each time that comes; a player's armed unit
   counts down to its next scan, as does one in a squadron, and draws the wait after (0.4 seconds, 1.2 for a fighter,
@@ -318,20 +318,16 @@ arrives (`bonusArrival`) is in The world: hyperspace and reinforcing, and a save
 - **Projectiles' mods** whose time is up come off, each unit losing what its projectile gave and working its bonuses
   out again where that changed them; those on dead units go unseen ([[Tactical]], its projectile mods).
 
-A player's upgrade (`applyUpgrade`) is held by their team by name, offers its bonus sources as an alias (The world:
-bonuses), and gives the team its income modifiers and bounties ([[Tactical]], bounties).
+A player's upgrade (`applyUpgrade`) is held by their team by name, but one that raises a station (The world: building);
+it offers its bonus sources as an alias (The world: bonuses), and gives the team its income modifiers and bounties
+([[Tactical]], bounties).
 
 A unit's turn starts with its abilities and statuses (The world: abilities in play); while ions stun it its shields hold
-(The world: shots in flight and blasts). Swarms, building and build queues, a pad with a building on it, fields and ion
-storms come with their slices; so does a unit retreating, which the turn passes over. A unit jumping in takes its jump's
-turn in its place (The world: hyperspace and reinforcing). A capture point looks through the unit grid (The world: sight
-and the scan). A heal's look and sound, the shields' flash and bar, an income's floating text, a capture's and a pad's
-sounds and a fly-by's sound are the client's.
-
-Claude's calls, for the owner to change:
-
-- An upgrade that raises the station is refused until the building slice brings the station's upgrade: it changes
-  nothing and the world says so, where the reference also takes its bonuses, income modifiers and bounties.
+(The world: shots in flight and blasts). Then a building rising on a pad counts down, and does nothing more, and a
+builder's queues count down (The world: building). Swarms, fields and ion storms come with their slices; so does a unit
+retreating, which the turn passes over. A unit jumping in takes its jump's turn in its place (The world: hyperspace and
+reinforcing). A capture point looks through the unit grid (The world: sight and the scan). A heal's look and sound, the
+shields' flash and bar, an income's floating text, a capture's and a pad's sounds and a fly-by's sound are the client's.
 
 ## The world: abilities in play
 
@@ -924,11 +920,11 @@ Claude's calls, for the owner to change:
   its hard extents, reckoned on along its heading for 115 frames where it is not static and moves faster than 0.5. An
   ion storm, a nebula or an asteroid field in the lane is named; anything else is in the way.
 
-What comes with later slices: building, which calls in what it builds at a spawn point (the next slice); the AI's own
-call-ins (`reinforceStep`, whose pool is the AI's); with scripts, a tactical superweapon's unit, which does not jump
-(`tacticalSuperweapons`), and a campaign's and scripts' hooks (`buildGate`, `reinforcementsOff`, `onReinforce`); with
-the step's start, abilities fired by themselves, which pass over a unit jumping; with fields, asteroids' damage, which
-passes over it too; and retreats. A jump's streak, its scale and sounds, and a reinforcement's sound are the client's.
+What comes with later slices: the AI's own call-ins (`reinforceStep`, whose pool is the AI's); with scripts, a tactical
+superweapon's unit, which does not jump (`tacticalSuperweapons`), and a campaign's and scripts' hooks (`buildGate`,
+`reinforcementsOff`, `onReinforce`); with the step's start, abilities fired by themselves, which pass over a unit
+jumping; with fields, asteroids' damage, which passes over it too; and retreats. A jump's streak, its scale and sounds,
+and a reinforcement's sound are the client's.
 
 Claude's calls, for the owner to change:
 
@@ -937,6 +933,66 @@ Claude's calls, for the owner to change:
   not yet shown, so such a ship was a target or not by which of the two a scan used. Mended as a fault
   ([[Perfect, and Better Than the Source]]); the comparison mirrors the mend (`mendArrivalLists`).
 - `cantReinforce`'s footprint, which it no longer reads, is not ported.
+
+## The world: building
+
+`build.rs` is `sim.js`'s `buildCost`, `buildTime`, `isUpgradeType`, `ownedCount`, `holdQueues`, `withQueues`,
+`queuedCount`, `queuesOf`, `buildOptions`, `cantBuild`, `companyCount`, `queuedPop` and `buildersOf`; `construct.rs` is
+its `startBuild`, `raiseOnPad`, `scriptBuild`, `cancelBuild`, `completeBuild`, `arrive`, `finishConstruction`,
+`upgradeObject` and `upgradeStation`, and `updateUnit`'s turn of a building rising and of build queues. `kill`'s freeing
+of a pad is `free_pad`; `applyUpgrade` now raises a station.
+
+- **What may be built.** A builder offers a player its own build list where it is theirs, and a station's or community
+  property's to its team; a pad, what its type builds for its holder's faction while nothing stands on it. Of what is
+  offered, a type is refused (`cant_build`, in the reference's words) where the builder is locked; an upgrade its team
+  holds or has queued; where what it requires is neither held, an upgrade, nor owned (live units but fighters, the
+  team's stations, and squadrons of it or leading its team, by name in any case); where a limit is reached, of what
+  stands (owned, queued, in companies, waiting to come in) or was ever bought, by the player or their whole team; a unit
+  that would take the population past the cap with what they queue; a type scripts lock them out of; a human's queue at
+  a builder with Max_Build_Queue (5 where unset) in it; and what they cannot afford.
+- **Building.** A player pays for a type and counts it bought. On a pad it rises at once; else it waits in the builder's
+  queue for its production queue (the player's number and Tactical_Production_Queue, Tactical_Units where unset), for
+  its build time (its tactical time, else its time, else 10) stretched by their adjustment and the builder's build
+  modifiers. Cancelled, they are paid back and count it bought once less. Each turn the first of each of a builder's
+  queues counts down and, once done, is built: an upgrade takes effect there, and makes its own object for scripts where
+  its type runs one; a human's unit waits to be called in (The world: hyperspace and reinforcing); else it comes in from
+  hyperspace at its team's spawn points in turn, by how many the player has built, facing each one's way, else 400
+  beyond the builder, and up to 160 off each way. The builders that hold queues are kept in the order they first did,
+  and those dead let go as they are next passed.
+- **Pads.** What rises on a pad is made where the pad stands and faces, stands on it, and, a unit, rises for its build
+  time by its player's adjustment, taking that turn in place of its own; risen, it leaves the world and what its type
+  becomes (Tactical_Buildable_Constructed) is made on the pad for its player. Scripts may raise a type there for the
+  pad's holder, free but counted bought, where nothing stands on it and, if asked, they could build it. A pad with
+  something on it is not captured; once what stands on it dies, it holds nothing and nobody, its capture starts again,
+  and where its type goes with its child (Destroy_When_Child_Dies) and may be razed, it leaves the world, to come back
+  in time.
+- **A station raised.** An upgrade with a Starbase_Upgrade_Ability, which its team does not then hold by name, raises
+  the station it was built at, else the player's main one, where it lives and its type names a Next_Level_Base. The old
+  leaves the world and the next is made where it stood, on its pad, with the pad's holder; it takes the old one's
+  queues, the squadrons and units it carried, each garrison those of its type and the first the rest, and the old one's
+  share of health, at least half, for itself and its hardpoints. It is the main station where the old was, and the room
+  is told.
+
+What comes with later slices: with a campaign's battle (`spacefleet.js`), its hold on what may be built (`buildGate`);
+with the AI, what is built going into its pool; with scripts, locking a player out of types (`lockedTech`) and handing a
+station over (`handOverStation`). The sounds, a pad's look and what is selected are the client's.
+
+Claude's calls, for the owner to change:
+
+- A station's queues pass to the station raised in its place, which its turn goes on through. The reference shares one
+  queue map between the two, so the old one, gone from the world, still names them; the comparison reads the old one's
+  from the new one's (`replaced_by`).
+- What is still needed is named by its text's key, and its words in the player's language are the client's; the
+  reference words it in the room's language.
+- A spawn point facing no number is faced as 0, as in a call-in.
+- A next level that makes no unit, a squadron or nothing, stops once made and takes nothing of the old one's, where the
+  reference fails part way through; the comparison leaves a squadron's out.
+- A squadron raised on a pad stands on it, but neither rises nor knows its pad.
+- A pad raising a type that makes nothing raises nothing, the purchase paid and counted. The reference fails there; the
+  comparison leaves such a case out (`PAD_FAILS`).
+- A pad's build list is worked out each time it is asked, where the reference keeps it for each player.
+- Upgrades' objects are never let go, as nothing ends one until scripts come; the reference lets go of those ended as it
+  makes each.
 
 ## Checked
 
@@ -1334,3 +1390,29 @@ and the frames where its steps meet, which come to the same distance (three time
 frames; a weapon of a unit's own counted apart from its weapons, among which it always is; turning the turret of a unit
 with none; a parallel lane's closest points sought from its middle, which find the same gap; a squadron's jump time
 below 0, which it never falls to; and an empty side's defense modifiers, of which it has none.
+
+25,000 random databases and setups through the reference's own `World`'s `startBuild`, `cantBuild`, `cancelBuild`,
+`scriptBuild`, `completeBuild`, `arrive`, `upgradeStation`, `applyUpgrade`, `buildOptions`, `buildersOf`, `ownedCount`,
+`queuedCount`, `queuedPop` and `kill`, and its turn (`sim.js`), made as the fourteenth slice's are, with builders, pads
+and stations, build lists, prerequisites, limits, population caps, credits, locked pads and types, upgrades that raise
+stations, and queues cancelled, done and run down: 48,947,109 checks, no difference. 757 builds were started and 1,402
+refused (749 not available, 190 at the population cap, 158 for what they require, 92 not the player's, 84 for credits,
+65 in progress, 43 at a limit, 12 locked and 9 already researched); scripts asked for 1,685 buildings on pads; 719
+builds were done, 43 buildings rose and 76 were still rising at the end; a station was raised, or asked to be, 4,405
+times. Left out are the cases where the reference fails, 36 raising a station to a squadron and 10 a pad raising a type
+that makes nothing, and two that never end. The comparison found two places the port had not followed: a pad with
+something on it was captured, and a capture point that is no pad kept its queues as it changed hands; both now follow
+the reference. Of 216 changes to the port, 207 were caught: 140 by the comparison (85 by its quick run, and 15 by
+failing outright or never ending), 44 by the crate's first tests, and 23 by those written once both had run: an upgrade
+by its tag in any case; a company's distinct space units, and a type that is no company; a squadron counted by the name
+of the unit leading it; one player's queues apart from another's whose number begins the same; an upgrade's population,
+and a unit that fits the cap exactly; what waits to come in counted to a limit, and an ally's queue not to the player's
+own; items left at a builder that changed sides; the last item cancelled at the faction's price, and a count bought at
+none; a script building on a unit held as a pad that is none; an item whose time is not a number; an upgrade's object at
+no height facing no way; two raising upgrades done in one turn; a pad freed but kept; and a capture point that is no pad
+changing hands. The nine missed cannot change a result: holders kept with no queues, which hold nothing to count; a
+builder's player not checked to be the world's, which it always is; a human's queue limit checked at a pad, which holds
+no queue; the limit's team falling back to nobody, as every player's team is there; the builder's modifiers read when it
+has none, a factor of 1; a script's own check of what the pad offers, which `cant_build` makes first; a Lua_Script not
+trimmed, which the XML reader already is; the pad's holder not set again as a station rises, which nothing between
+changes; and a dead pad freed, which `razable` refuses.

@@ -1,7 +1,7 @@
 //! The battle's sides (`sim.js`'s `Team` and `Player`): teams by their number, players by the number the battle's
 //! setup gives them, -1 being the neutral side's.
 
-use indexmap::IndexSet;
+use indexmap::{IndexMap, IndexSet};
 
 use crate::income::IncomeMod;
 
@@ -94,6 +94,10 @@ pub struct Player {
     pub credit_cap: f64,
     /// The types waiting to come in as their reinforcements.
     pub reinforcements: Vec<usize>,
+    /// How many of each type they ever bought, by its place (`everBought`), and the types scripts lock them out of
+    /// building (`lockedTech`).
+    pub ever_bought: IndexMap<usize, f64>,
+    pub locked_tech: IndexSet<usize>,
     pub adjust: Option<Adjust>,
     pub ai_player_type: Option<String>,
     /// Whether their units fire abilities by themselves, where the setup says.
@@ -147,6 +151,8 @@ impl Player {
             campaign_tech: None,
             credit_cap: f64::INFINITY,
             reinforcements: Vec::new(),
+            ever_bought: IndexMap::new(),
+            locked_tech: IndexSet::new(),
             adjust: None,
             ai_player_type: None,
             autofire: None,

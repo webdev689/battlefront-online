@@ -10,15 +10,15 @@ use crate::world::World;
 impl World {
     /// A capture point's turn (`updateCapture`). Its holder is the player holding it, for a build pad, else its own
     /// player unless neutral; a held point cannot be taken before the battle's countdown has passed. The units that
-    /// count stand within its reach in three dimensions, live, out of hyperspace, not pads, not neutral, of a faction it
-    /// lets take it
-    /// and of a type that influences capture points. A held point is kept while only its holder's team stands, and a
-    /// held capture point, as against a build pad, with none either; one not held goes to the one team that stands.
-    /// Progress towards where it goes builds by the turn, and falls while it stays as it is. The units looked at are
-    /// those the unit grid finds near it ([`World::near`]). A pad with a building on it comes with building.
+    /// count stand within its reach in three dimensions, live, out of hyperspace, not pads, not neutral, of a faction
+    /// it lets take it and of a type that influences capture points. A held point is kept while only its holder's team
+    /// stands, and a held capture point, as against a build pad, with none either; one not held goes to the one team
+    /// that stands. Progress towards where it goes builds by the turn, and falls while it stays as it is. The units
+    /// looked at are those the unit grid finds near it ([`World::near`]). A pad with something standing on it is not
+    /// taken.
     pub(crate) fn capture(&mut self, database: &Database, place: usize, dt: f64) {
         let pad = &self.units[place];
-        let Some(capture) = pad.capture else { return };
+        let Some(capture) = pad.capture.filter(|_| pad.building.pad_child.is_none()) else { return };
         let Some(kind) = database.types.at(pad.kind) else { return };
         let owner = if pad.is_pad { pad.pad_owner } else { Some(pad.player).filter(|&player| player >= 0) };
         let countdown = number_or(&database.constants(), "Space_Capture_Allowed_Countdown_Seconds", 30.0);
@@ -98,6 +98,7 @@ impl World {
             pad.player = toward.unwrap_or(-1);
             let built = faction.map(|faction| build_list_for(database, &kind, &faction, rules));
             pad.build_list = built.unwrap_or_default().iter().map(xml::Object::place).collect();
+            pad.building.queues.clear();
         }
         let id = pad.id;
         match (toward, owner) {

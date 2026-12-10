@@ -313,37 +313,58 @@ pub fn unit(check: &mut Check<'_>, database: &Database, port: &Unit, reference: 
 }
 
 /// What an event names, as the reference writes them.
-const EVENT_KEYS: [&str; 7] = ["unit", "killer", "team", "winner", "level", "player", "by"];
+const EVENT_KEYS: [&str; 10] =
+    ["unit", "killer", "team", "winner", "level", "player", "by", "replaced", "station", "old"];
 
-/// An event as the reference names it, with the numbers of what it names, by [`EVENT_KEYS`]; and whether it says
-/// something was switched on, where it does.
-fn event(port: &Event) -> (&'static str, [Option<f64>; 7], Option<bool>) {
+/// An event as the reference names it, with the numbers of what it names, by [`EVENT_KEYS`]; whether it says
+/// something was switched on, where it does; and the type it names, where it names one.
+fn event(port: &Event) -> (&'static str, [Option<f64>; 10], Option<bool>, Option<usize>) {
     let id = |id: u32| Some(f64::from(id));
     let player = |id: i32| Some(f64::from(id));
     let (name, numbers) = match *port {
         Event::Interdict { unit, on } => {
-            return ("interdict", [id(unit), None, None, None, None, None, None], Some(on));
+            return ("interdict", [id(unit), None, None, None, None, None, None, None, None, None], Some(on), None);
         }
-        Event::BaseAttacked { unit } => ("baseAttacked", [id(unit), None, None, None, None, None, None]),
+        Event::Built { player: by, kind, unit, replaced } => {
+            let numbers =
+                [unit.and_then(id), None, None, None, None, player(by), None, replaced.and_then(id), None, None];
+            return ("built", numbers, None, Some(kind));
+        }
+        Event::Upgrade { player: by, kind } => {
+            return ("upgrade", [None, None, None, None, None, player(by), None, None, None, None], None, Some(kind));
+        }
+        Event::ReinforcementReady { player: by, kind } => {
+            let numbers = [None, None, None, None, None, player(by), None, None, None, None];
+            return ("reinforcementReady", numbers, None, Some(kind));
+        }
+        Event::StationUpgraded { player: by, station, old } => {
+            ("stationUpgraded", [None, None, None, None, None, player(by), None, None, id(station), id(old)])
+        }
+        Event::BaseAttacked { unit } => {
+            ("baseAttacked", [id(unit), None, None, None, None, None, None, None, None, None])
+        }
         Event::StationLevelLost { unit, level } => {
-            ("stationLevelLost", [id(unit), None, None, None, Some(level), None, None])
+            ("stationLevelLost", [id(unit), None, None, None, Some(level), None, None, None, None, None])
         }
-        Event::Killed { unit, killer } => ("killed", [id(unit), killer.and_then(player), None, None, None, None, None]),
-        Event::Died { unit } => ("died", [id(unit), None, None, None, None, None, None]),
+        Event::Killed { unit, killer } => {
+            ("killed", [id(unit), killer.and_then(player), None, None, None, None, None, None, None, None])
+        }
+        Event::Died { unit } => ("died", [id(unit), None, None, None, None, None, None, None, None, None]),
         Event::TeamDefeated { team, winner } => {
-            ("teamDefeated", [None, None, player(team), player(winner), None, None, None])
+            ("teamDefeated", [None, None, player(team), player(winner), None, None, None, None, None, None])
         }
-        Event::GameOver { winner } => ("gameover", [None, None, None, player(winner), None, None, None]),
-        Event::Healed { unit, by } => ("healed", [id(unit), None, None, None, None, None, id(by)]),
-        Event::Captured { pad, player: taker } => ("captured", [id(pad), None, None, None, None, player(taker), None]),
-        Event::Built { player: by, unit, .. } => {
-            ("built", [unit.and_then(id), None, None, None, None, player(by), None])
+        Event::GameOver { winner } => {
+            ("gameover", [None, None, None, player(winner), None, None, None, None, None, None])
+        }
+        Event::Healed { unit, by } => ("healed", [id(unit), None, None, None, None, None, id(by), None, None, None]),
+        Event::Captured { pad, player: taker } => {
+            ("captured", [id(pad), None, None, None, None, player(taker), None, None, None, None])
         }
         Event::Neutralised { pad, player: holder } => {
-            ("neutralised", [id(pad), None, None, None, None, player(holder), None])
+            ("neutralised", [id(pad), None, None, None, None, player(holder), None, None, None, None])
         }
     };
-    (name, numbers, None)
+    (name, numbers, None, None)
 }
 
 /// The world's events, the map's objects waiting to come back and gone, the winner, the time and the base alerts.
@@ -351,9 +372,11 @@ pub fn world(check: &mut Check<'_>, database: &Database, world: &World, referenc
     let events = list(&reference["events"]);
     check.number("events", world.events.len() as f64, &Value::from(events.len()));
     for (port, reference) in world.events.iter().zip(events) {
-        let (name, numbers, on) = event(port);
+        let (name, numbers, on, kind) = event(port);
         check.text("event", name, &reference["name"]);
         check.text("event on", &optional(on), &reference["on"]);
+        let kind = kind.map_or_else(|| "null".to_owned(), |kind| type_name(database, kind));
+        check.text("event type", &kind, &reference["type"]);
         for (number, key) in numbers.iter().zip(EVENT_KEYS) {
             match (number, &reference[key]) {
                 (None, Value::Null) => {}

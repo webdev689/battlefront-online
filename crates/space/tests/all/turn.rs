@@ -421,7 +421,7 @@ fn income_takes_its_teams_upgrades_and_the_largest_of_each_category_its_side_giv
     let mine = spawn(&mut world, &database, "Mine", 1, 0.0);
     spawn(&mut world, &database, "Booster", 1, 0.0);
     spawn(&mut world, &database, "Booster", 3, 0.0);
-    assert!(world.apply_upgrade(&database, 1, &database.object_type("Refinery").unwrap()));
+    assert!(world.apply_upgrade(&database, 1, &database.object_type("Refinery").unwrap(), None));
     turn(&mut world, &database, 1.0, 1);
     let income = world.units[mine].income.unwrap();
     assert_eq!((income.rate, income.timer), (Some(16.5), 1.0));
@@ -471,15 +471,18 @@ fn income_comes_by_the_second_and_a_campaign_pays_none_that_is_for_skirmishes() 
 }
 
 #[test]
-fn an_upgrade_takes_effect_for_its_team_but_one_raising_the_station_waits_for_building() {
+fn an_upgrade_takes_effect_for_its_team_but_one_raising_the_station_is_not_held_by_name() {
     let database = database();
     let mut world = world(&database);
     let raise = database.object_type("Station_Upgrade").unwrap();
-    assert!(!world.apply_upgrade(&database, 1, &raise));
-    assert!(world.teams[0].income_mods.is_empty() && world.teams[0].upgrades.is_empty());
+    assert!(world.apply_upgrade(&database, 1, &raise, None));
+    assert!(world.teams[0].upgrades.is_empty());
+    let multipliers: Vec<f64> = world.teams[0].income_mods.iter().map(|made| made.multiplier).collect();
+    assert_eq!(multipliers, [3.0]);
+    world.teams[0].income_mods.clear();
     let refinery = database.object_type("Refinery").unwrap();
-    assert!(!world.apply_upgrade(&database, 9, &refinery));
-    assert!(world.apply_upgrade(&database, 2, &refinery));
+    assert!(!world.apply_upgrade(&database, 9, &refinery, None));
+    assert!(world.apply_upgrade(&database, 2, &refinery, None));
     let team = &world.teams[1];
     let made = &team.income_mods[0];
     assert_eq!(team.upgrades.iter().collect::<Vec<_>>(), ["REFINERY"]);

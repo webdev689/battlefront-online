@@ -10,6 +10,7 @@ use xml::{Database, Object, PrioritySets};
 
 use crate::blast::Timer;
 use crate::bonuses::BonusHolder;
+use crate::construct::UpgradeObject;
 use crate::events::{Event, Interdictor, Respawn, Reveal};
 use crate::fighter_flight::ProbeGrid;
 use crate::launch::Shot;
@@ -128,6 +129,10 @@ pub struct World {
     pub winner: Option<i32>,
     /// What has happened, in order, for the room to take.
     pub events: Vec<Event>,
+    /// The units holding build queues, by number, in the order first kept (`queueHolders`), and finished upgrades'
+    /// own objects (`upgradeObjects`).
+    pub queue_holders: IndexSet<u32>,
+    pub upgrade_objects: Vec<UpgradeObject>,
 }
 
 impl World {
@@ -189,6 +194,8 @@ impl World {
             launches: 0,
             winner: None,
             events: Vec::new(),
+            queue_holders: IndexSet::new(),
+            upgrade_objects: Vec::new(),
         })
     }
 

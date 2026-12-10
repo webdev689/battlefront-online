@@ -26,6 +26,7 @@ import { constantsFile, factionFile, hardpointFile, priorityFile, setupOf, unitF
 import { ENDLESS, endIdleCells, endSpawnLoops, endWideSweeps, endedBy } from './world-endless.mjs';
 import { keeping, mendAimedHardpoints, squadOf, takeSquads, tallySquadTurns, tallySquads } from './world-squads.mjs';
 import { arrivalsOf, countArrivals, mendArrivalLists, takeArrivals, tallyArrivals } from './world-arrive.mjs';
+import { PAD_FAILS, RAISE_FAILS, buildsOf, countBuilds, takeBuilds, tallyBuilds } from './world-build.mjs';
 
 const given = options();
 const random = new Random(given.seed);
@@ -66,10 +67,12 @@ async function setUp(m) {
   endWideSweeps(w, tally);
   mendAimedHardpoints(w);
   countArrivals(w);
+  countBuilds(w);
   const events = [];
   w.onEvent = (name, e) => events.push({ name, unit: id(e.unit ?? e.entity ?? e.pad), killer: id(e.killer),
     team: id(e.team), winner: id(e.winner), level: e.level === undefined ? null : encode(e.level),
-    player: id(e.player), by: id(e.by), on: e.on ?? null });
+    player: id(e.player), by: id(e.by), replaced: id(e.replaced), station: id(e.station), old: id(e.old),
+    type: e.type ? e.type.name : 'null', on: e.on ?? null });
   await w.paths.deterministic();
   w.spawnSwarm = () => {};
   // The number of the world's first shot: the reference counts shots across worlds.
@@ -100,13 +103,14 @@ async function setUp(m) {
   const teams = m.teams.map((tm, i) => {
     const t = w.addTeam(new sim.Team(i, tm.faction));
     t.mapSide = !!tm.mapSide;
-    t.spawnPoints.push(...tm.spawnPoints);
+    // A heading not a number is none, as the port reads one: a unit called in there faces 0 (`arrive`).
+    t.spawnPoints.push(...tm.spawnPoints.map(s => (Number.isNaN(s.heading) ? { ...s, heading: undefined } : s)));
     return t;
   });
   for (const p of m.players) {
     const pl = w.addPlayer(new sim.Player(p.id, teams[p.team], { human: p.human, credits: p.credits, popCap: p.popCap,
       color: new THREE.Color(p.color), difficulty: p.difficulty, name: p.name }));
-    if (p.adjust) pl.adjust = p.adjust;
+    if (p.adjust) pl.adjust = { ...p.adjust, build: { space: p.adjust.buildSpace } };
     if (p.aiPlayerType) pl.aiPlayerType = p.aiPlayerType;
     if (p.campaignTech !== undefined) pl.campaignTech = p.campaignTech;
     if (Number.isFinite(p.creditCap)) pl.creditCap = p.creditCap;
@@ -141,9 +145,10 @@ async function setUp(m) {
     looks = [],
     scans = [],
     fires = [],
-    calls = [];
+    calls = [],
+    asked = [];
   m.afterwards.forEach((step, index) => {
-    made.push(...take(w, step, byId, uses, looks, deploys, calls));
+    made.push(...take(w, step, byId, uses, looks, deploys, calls, asked));
     for (const u of w.units)
       if (u.statuses.length)
         held.push({ step: index, unit: u.id, statuses: u.statuses.map(status), abilityMods: abilityMods(u) });
@@ -152,7 +157,7 @@ async function setUp(m) {
       fires.push({ step: index, units: w.units.map(firing), shots: w.projectiles.length,
         flying: w.projectiles.map(flying(w)), timers: w.timers.length });
   });
-  return { w, made, deploys, events, uses, held, looks, scans, fires, calls };
+  return { w, made, deploys, events, uses, held, looks, scans, fires, calls, asked };
 }
 
 // Whether ships pass through a unit (`sim.js`'s `flownThrough`, copied): a field, or a structure that is no obstacle.
@@ -312,10 +317,11 @@ const orderMade = (w, at) => given => {
 };
 
 // A step once the world is set up: the number of a unit it made, if it makes one. What a use answers is kept.
-function take(w, step, byId, uses, looks, deploys, calls) {
+function take(w, step, byId, uses, looks, deploys, calls, asked) {
   const at = index => (index === undefined ? null : w.units[index] ?? null);
   if (takeSquads(w, step, orderMade(w, at), deploys)) return [];
   if (takeArrivals(w, step, byId, db, calls)) return [];
+  if (takeBuilds(w, step, byId, db, asked)) return [];
   if (step.kill !== undefined) {
     if (w.units[step.kill]) w.units[step.kill].dead = true;
   } else if (step.hit !== undefined) {
@@ -538,7 +544,7 @@ const moving = u => ({ order: order(u.order), queue: (u.queue || []).map(order),
 const player = p => ({
   id: p.id, team: p.team.id, factionName: p.factionName, human: !!p.human, name: p.name, difficulty: p.difficulty,
   aiPlayerType: p.aiPlayerType, autofire: p.autofire ?? null, spawn: p.spawn ? encoded([p.spawn.x, p.spawn.y]) : null,
-  adjust: p.adjust && numbers(p.adjust), stats: numbers(p.stats), techLevel: encode(p.techLevel),
+  adjust: p.adjust && (({ build, ...rest }) => numbers({ ...rest, buildSpace: build.space }))(p.adjust), stats: numbers(p.stats), techLevel: encode(p.techLevel),
   numbers: encoded([p.credits, p.pop, p.popCap, p.popCapFixed, p.popExtra ?? NaN, p.bounty, p.campaignTech ?? NaN,
     p.creditCap])
 });
@@ -603,7 +609,7 @@ for (let made = 0; made < Number(given.count); made++) {
   const setup = setupOf(units.ships, units.upgrades, projectiles, played, units.flown);
   let answer;
   try {
-    const { w, made: after, deploys, events, uses, held, looks, scans, fires, calls } = await setUp(setup);
+    const { w, made: after, deploys, events, uses, held, looks, scans, fires, calls, asked } = await setUp(setup);
     const first = (w.firstShot ?? 1) - 1;
     for (const fired of fires) for (const shot of fired.flying) shot[0] -= first;
     const respawns = w.respawns.map(r => ({ type: r.type.name, owner: r.owner.id, old: r.old.id, mapIndex: r.mapIndex,
@@ -619,9 +625,10 @@ for (let made = 0; made < Number(given.count); made++) {
         w.unitGridCells.minY, w.unitGridCells.maxY]) : null,
       reveals: w.reveals.map(r => ({ team: r.team.id, numbers: encoded([r.x, r.y, r.r, r.until]) })),
       interdictors: w.interdictors.map(i => ({ team: i.team.id, numbers: encoded([i.x, i.y]) })),
-      arrivals: arrivalsOf(w, calls), draws: simRandomDraws(), state: simRandomState() };
+      arrivals: arrivalsOf(w, calls), builds: buildsOf(w, asked), draws: simRandomDraws(), state: simRandomState() };
     tallySquads(tally, w, deploys);
     tallyArrivals(tally, w, calls);
+    tallyBuilds(tally, w, asked);
     tally.events += events.length;
     tally.respawns += respawns.length;
     tally.dead += w.units.filter(u => u.dead).length;
@@ -690,6 +697,14 @@ for (let made = 0; made < Number(given.count); made++) {
     if (error === ENDLESS) {
       tally.endless++;
       tally.endedBy[endedBy]++;
+      continue;
+    }
+    if (error === RAISE_FAILS) {
+      tally.raisedToSquadrons = (tally.raisedToSquadrons || 0) + 1;
+      continue;
+    }
+    if (error === PAD_FAILS) {
+      tally.raisedNothing = (tally.raisedNothing || 0) + 1;
       continue;
     }
     // Where a faction is unknown: the port refuses the setup.
