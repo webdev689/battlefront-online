@@ -35,6 +35,14 @@ pub struct Galaxy {
     pub fiscal: Option<Fiscal>,
     /// The most credits a player may hold, where a campaign sets it; 0 where it does not (`creditCapOverride`).
     pub credit_cap_override: f64,
+    /// The campaign it was made from, by its place among the campaign data's campaigns.
+    pub campaign: Option<usize>,
+    /// Whether planets are revealed by themselves, where the campaign says (`autoReveal`).
+    pub auto_reveal: Option<bool>,
+    /// Whether the AI's fleets find their way by pathfinders (`aiPathfinders`).
+    pub ai_pathfinders: bool,
+    /// The id the next fleet or unit stamped takes (`nextId`).
+    pub next_id: u32,
 }
 
 impl Default for Galaxy {
@@ -54,6 +62,10 @@ impl Default for Galaxy {
             random: Random::seeded(0),
             fiscal: None,
             credit_cap_override: 0.0,
+            campaign: None,
+            auto_reveal: None,
+            ai_pathfinders: false,
+            next_id: 0,
         }
     }
 }
@@ -78,6 +90,19 @@ pub struct Planet {
     /// Its type's place among the database's types.
     pub kind: usize,
     pub index: usize,
+    /// Its type's name, as written.
+    pub name: String,
+    pub selectable: bool,
+    /// The forces the campaign started it with: each faction and type.
+    pub forces: Vec<(String, usize)>,
+    pub revealed: bool,
+    pub restricted: bool,
+    /// The types only it may build, in capitals (`specialProduction`).
+    pub special_production: Vec<String>,
+    /// The groups its forces were last placed in (`fleetSeq`).
+    pub fleet_seq: u32,
+    /// Its ground base level, where set.
+    pub ground_level: Option<f64>,
     pub pos: [f64; 3],
     pub radius: f64,
     pub background: bool,
@@ -178,6 +203,8 @@ pub struct GalacticUnit {
     pub stealth: Option<bool>,
     /// The id orders name it by (`nid`).
     pub id: Option<u32>,
+    /// Its name, once looked for: none where its type deals none (`unitName`).
+    pub unit_name: Option<Option<String>>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -193,6 +220,8 @@ pub struct Fleet {
     pub leg: Option<Leg>,
     /// Its place among the fleets at a planet, 0 to 2, where it has one.
     pub slot: Option<u32>,
+    /// The id orders name it by (`nid`).
+    pub id: Option<u32>,
 }
 
 /// A jump between two planets under way.
@@ -232,6 +261,28 @@ pub struct Player {
     pub credit_multiplier: Option<f64>,
     /// The planets it was paid for taking, by type name (`captureRewards`).
     pub capture_rewards: Vec<String>,
+    /// The AI that plays it, where the campaign names one.
+    pub ai: Option<String>,
+    /// Its technology level and the most it may reach.
+    pub tech: f64,
+    pub max_tech: f64,
+    /// Its home planet's place, or -1.
+    pub home: i64,
+    /// Types unlocked, locked and disabled for it, by name, and those its last rise in technology unlocked.
+    pub unlocked_types: Vec<String>,
+    pub locked_types: Vec<String>,
+    pub disabled_types: Vec<String>,
+    pub tech_unlocked: Vec<String>,
+    /// How many of each type it has built (`builtCounts`).
+    pub built_counts: IndexMap<String, f64>,
+    /// The black market's items it holds.
+    pub black_market: Vec<String>,
+    /// The corruption missions of each kind it has run.
+    pub corruption_missions: [f64; 8],
+    /// Whether it is shown the advisor's hints in the galaxy, in space and on land, and where its hints stand.
+    pub advisor_hints: [bool; 3],
+    pub advisor_hint_index: f64,
+    pub advisor_hint_frame: f64,
     /// Units' abilities a story switched off (true) or on (false), by the type's and ability's names in capitals
     /// joined by `|` (`abilityOverrides`). None until a story switches one.
     pub ability_overrides: Option<IndexMap<String, bool>>,
