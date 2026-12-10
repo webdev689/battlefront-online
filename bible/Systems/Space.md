@@ -1,11 +1,11 @@
 # Space
 
 Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
-decisions and flight, units' abilities as their types give them, and the world's first ten slices: its sides and the
-units made from their types, then damage and kills, then the bonuses units give each other, then a unit's own turn short
-of moving and firing, then abilities in play, then sight and the scan, then orders and ships' movement, then weapons and
-the shots they launch, then shots in flight and blasts, then squadrons and what units keep ([[Architecture]], The
-battle's objects).
+decisions and flight, units' abilities as their types give them, and the world's first eleven slices: its sides and
+the units made from their types, then damage and kills, then the bonuses units give each other, then a unit's own turn
+short of moving and firing, then abilities in play, then sight and the scan, then orders and ships' movement, then
+weapons and the shots they launch, then shots in flight and blasts, then squadrons and what units keep, then squadrons'
+turns ([[Architecture]], The battle's objects).
 
 ## The hit grid
 
@@ -711,9 +711,9 @@ ability together and a lure's pull are `abilities.js`'s `useAbility` and `tickAb
   mobile unit or else moves out the unit's flyout distance (else its radius) ahead of the bay, held within the map. It
   then waits its delay. A unit with DEPLOY_SQUAD launches only when that is used, at once and past the step's two.
 
-What comes with later slices: with squadrons' flight (`updateSquad`, the fighter decisions and moves), a squadron's
-place, turn, own scan and replenishing, its splitting (`splitSquad`) and centring (`centerSquad`), dogfights and their
-grid (`dogRemove`), and fighters' firing; with models, where a bay sits and faces, a bone's place and a type's extents
+What comes with later slices: with squadrons' turns (below), a squadron's place, turn, own scan, replenishing and
+dogfights; with squadrons' flight (the fighter decisions and moves), its splitting (`splitSquad`) and centring
+(`centerSquad`), and fighters' firing; with models, where a bay sits and faces, a bone's place and a type's extents
 (until then a bay is at its unit's centre facing ahead, and a type's extents are its custom hard ones); with swarms,
 the squadrons a spec's swarm sends; with hyperspace, squadrons jumping in. What a squadron shows, its selection and its
 health bar are the client's.
@@ -723,6 +723,72 @@ Claude's calls, for the owner to change:
 - A squadron takes no bonus. Where its type has categories a bonus fits, the reference fails, calling on the squadron
   a unit's method (`applyBonuses`) it lacks; the comparison's squadrons have no categories.
 - A slot's offset that is not a number is held as NaN, as the reference's; its fighter stands nowhere on the map.
+
+## The world: squadrons' turns
+
+`update_squad` is `sim.js`'s `updateSquad` short of what the next paragraphs leave for later, with `replenish`;
+`squad_pick` is its `squadPick`, with `canFire`, `inCone`, `inConeFrom` and `hurtBy`; `closing`, `squad_route` and
+`idle_cell` are its `closing`, `squadRoute` and `idleCell`; `dog_choose`, `dog_centre`, `dog_join`, `dog_remove`,
+`dog_enemy`, `dog_answer`, `auto_attack` and `attack_over` are its `dogChoose`, `dogCentre`, `dogJoin` (with `dogAdd`),
+`dogRemove`, `dogEnemy`, `dogAnswer`, `autoAttack` and `attackOver`. A squadron's hunt and guard spot are `updateHunt`
+and `guardSpot` as a unit's. Each step, after the scan's lists are set aside and before shots fly, each live squadron
+takes its turn, as `updateEnd` has it.
+
+- **Replenishing.** While its replenishing leader lives and members are lost, a squadron's recharge runs down; when it
+  runs out it is full again, and each lost member is made again about the leader, as at first but at the leader's
+  height, and the players' population is counted again. Otherwise the recharge waits full.
+- **What it attacks.** A target that died is dropped, and the squadron looks again at once. A calm team's squadron
+  keeps only an attack it was ordered to. On an attack it attacks the order's target while that lives and is no
+  friend; in a dogfight, a lost target (on an attack or not) gives way to the first enemy squadron in its cell that is
+  not held from opening fire, where neither it nor its first fighter is; an attack left with none is over. Off an
+  attack, each time its wait (1 to 1.5 seconds, drawn) runs out it takes where its first fighter is as home where it
+  idles under a new order, and picks anew, unless held from opening fire.
+- **The pick.** Of live units of another team, targetable, of a player and seen by its team, ranked by its first
+  fighter's priority set (those ranked below 0 passed over), it fires on the best: at low health first, then the
+  better rank, then one its guns bear on where it is armed, then the nearest. What it fired on stays while within
+  reach or answered, where that ranks first or the squadron would kill it within its type's stickiness time. Off a
+  move, it goes after the best of those it answers, else keeps a target it still answers. It answers what comes within
+  its first fighter's reach (its type's longest attack distance, else its weapons', else 400) idling or guarding; else,
+  by its type's range for idling, guarding or an attack move, what comes within that range and reach of the point it
+  keeps about (home idling, the guarded one guarding, else its first fighter), its first fighter within the range of
+  that point but on an attack move; farther by its type's extension for what hurt it or the one it guards. Idling where
+  it was not left alone, it answers only what hurt it. A fighter it picks stands for its squadron.
+- **Where it goes.** It stands where its first fighter is, at its slowest fighter's top speed. With a target, it fights
+  (aiming at a squadron's first fighter, else the hardpoint it picks of a unit whose hardpoints carry its health,
+  keeping it while it stands, else the unit). Out of its first fighter's strafe distance and the target's width (a
+  squadron's 60), unless both fight in the same dogfight cell, it leaves any dogfight and chases where the target
+  stood, looking again each second and going for where it stands now once that is more than half its reach from the
+  point, along a straight route; a type that keeps moving in battle closes on it out of formation instead. Within that
+  of a unit it runs in where the aim is within a quarter turn ahead, across and up, and within reach. With none it
+  leaves any dogfight and chase: on a move, along its route until its first fighter passes the point, when the move is
+  over (the next order queued, else idling facing the way it was told, as one left alone); guarding, to its spot until
+  within 150 and the guarded one's width, idling alone once the guarded one is dead; idling, home until within 180.
+  Otherwise it idles about a cell of the idle grid (120 wide, odd rows set half over): its point's, else ring by ring
+  the free cell nearest it, else, after 64 looked at, the point; found afresh where it was not idle or the point moved.
+- **Formation.** How far its wingmen are out of their slots along and up from its first fighter's way and pitch, the
+  worst of them, a stacked squadron's heights counted.
+- **Dogfights.** A dogfight is fought in a cell of the dogfight grid (400 wide, odd rows set half over): about a point,
+  the first cell of its own and those about it already fought in, else the empty one whose middle is nearest. A
+  squadron set upon there attacks the one that set upon it of itself, unless it has no fighters, is held from opening
+  fire, moves, plays an ion cannon shot or a lucky shot, or already fights a live squadron; the attack keeps its queue
+  and, once over, goes back to the order it broke off (but an attack), as one left alone where that idled or it so
+  stood before. A squadron leaves its dogfight when it dies. Squadrons join and answer as the fighters' `dogfight` has
+  them, which comes with their flight.
+
+What comes with later slices: with squadrons' flight, a fighter's own turn (`updateFighter`), who flies to a dogfight
+cell and tails whom (`dogfight`, `tail`) and the fighters' moves (`moveFighters`); with groups' orders, escorts and
+wings (`escortGoal`, a wing's pace) and guarding a ship after a move (`guardAfter`); an attack order's own hardpoint;
+players' direct control (`direct`), Space Battlefront's pilots (`pilot`), and squadrons in hyperspace (`hyper`) and
+units in a jump passed over in the pick (`inJump`).
+
+Claude's calls, for the owner to change:
+
+- The reference tells orders apart as objects: the home a squadron took, its route and an automatic attack's way back
+  are kept by the order they were for. The world numbers each order, and an order a squadron goes back to keeps its
+  number, as the reference's object stays itself; a chase is numbered the same way. The order an automatic attack goes
+  back to is kept by the squadron, read only while it is on that attack.
+- Where an idle cell has no point to look from (one not a number), it keeps about the point, not a cell; the reference
+  looks for a cell for ever. The comparison's slots are numbers so that no squadron's first fighter stands nowhere.
 
 ## Checked
 
@@ -997,3 +1063,43 @@ fighter's map object, as no fighter is one (twice); a respawned type taken as a 
 type among those made, which always is; and a squadron's radius of 0, which also comes to 60. The friend check's faults
 were made afresh after the scan was set right: it judged a friend by the squadron's first fighter, where `scan` and
 `holdScan` judge the squadron (found by the tests, which no random case reached).
+
+25,000 random databases and setups through the reference's own `World`'s `updateSquad` and what it calls (`sim.js`),
+made as the tenth slice's are, their squadrons' types given chase ranges, extensions and attack distances and their
+fighters strafe distances and turret extents, and among the steps squadrons held from opening fire, put in a dogfight
+cell, set upon there and taken out as the fighters' `dogfight` does it. Each live squadron takes its turn each step; at
+the end of each case, what each is set on (its mode, what it fires on, its dogfight cell, home, aim and the hardpoint
+aimed at, goal, idle cell, chase, route, guard, formation error and the order an automatic attack goes back to) and each
+unit as the earlier slices compare it: 42,676,007 checks over 42,127 squadrons (3,155 dead), no difference. Over the
+squadrons' turns, 629,160 idled, 142,369 moved and 23,438 fought; 96,017 chased, 11,730 closed out of formation and
+1,270 ran in; 125,650 fired on something, 29,397 at a hardpoint; 759,430 kept about an idle cell; 12,402 guarded, 10,838
+hunted and 2,402 routes were done; 278 were in a dogfight, and 4,303 attacked of themselves, 4,252 with an order to go
+back to. Of 272 changes to the port, 246 were caught: 147 by the comparison (97 by its quick run), and 99 more by the
+crate's tests alone, as few random cases reach them or none: replenishing (a dead leader, the wait at exactly 0, a
+member made at the leader's height, only those lost made again, the population counted again); what it fires on dropped
+where gone or an empty squadron; a lost target given way to a dogfight's enemy in cell 0, as the attack order's own
+target; the same dogfight cell, the strafe distance's edge, running in up and across; the guard kept at exactly 150 and
+its width, home at 180; an idle cell found afresh only idling where the point moved; a hardpoint aimed at kept for its
+own target, and where it is on its unit; the formation error pitched and stacked; a move's queue; a chase numbered anew;
+a route's way at its point, done short of 40, passed within a thousandth, and moved only across; the idle grid's odd
+rows, ring edges, ties, and the 64th look, which ends the search even where it ends a ring with a free cell, the middle
+cell looked at in every ring; the dogfight grid's odd rows as 32-bit whole numbers, its columns, ties, its cells counted
+down and its last rows; guns bearing on a mover at the shot's speed a second, pitched, at a point at the origin, on a
+cloaked friend and level only; the pick's reach (400 where none is given) and ranges at their edges, what hurt a
+squadron by another fighter of the squadron that did, a parked squadron answering only what hurt it, a guarded
+squadron's width and what hurt it, one guarded gone, the grid looked through as far as the extension and the width, low
+health first (and its share, 0.33), an unarmed fighter's guns never weighed, and what it fires on sticking with its
+shields counted, at the time's exact edge, ranked 0 and never excluded; in a dogfight, an ally and a squadron with no
+fighters never fought, no answer playing an ion cannon or lucky shot, held or already firing on a live squadron, and an
+answer to one whose target is dead; an attack of its own keeping its queue, going back to the order before the first,
+standing as before, never to an order left from before an ordered attack, forgetting its home, and alone after where it
+goes back to idling. The 26 missed cannot change a result: a cruise only escorts set; a target, twice, and standing
+alone, set where the turn sets them again before they are read; a home read only idling, where it is home; an idle
+squadron with no point to keep about, which has one; the height of a slot in a squadron not stacked, 0; the first
+fighter's own error, 0; a route's done set again where it is; a point not a cell counted taken, which lies in a taken
+cell; a column clamped twice; a dogfight cell of -1 left; a squadron in a cell twice or its key without the cell, which
+never part (twice); going back to an attack, which an attack of its own never has; turret extents' defaults past the
+widest an angle can be (twice); a unit with no type; what a sticky pick and a move look at, as a sticky pick has its
+chase or looks no further and a move answers nothing (five times); what hurt a squadron read where it is neither parked
+nor extended; an extension not a number, which is never; and the start of an attack move, which is its first fighter.
+The comparison's checker came to count a value the reference lacks as a difference, where three changes had stopped it.

@@ -7,7 +7,8 @@ const id = entity => (entity ? entity.id : null);
 const encoded = list => list.map(encode);
 
 // Takes a step about squadrons, where it is one: whether it was. `made` makes a step's order as the reference has it.
-// A unit told to launch is one of those that keep any, by its place among them; what it answered is kept.
+// A unit told to launch is one of those that keep any, by its place among them; what it answered is kept. A squadron
+// is put in a dogfight cell, set upon there or taken out as the dogfight's own calls do it.
 export function takeSquads(w, step, made, deploys) {
   if (step.squadOrder !== undefined) {
     const squad = w.squads[step.squadOrder];
@@ -16,6 +17,16 @@ export function takeSquads(w, step, made, deploys) {
   } else if (step.deploy !== undefined) {
     const keepers = w.units.filter(u => u.garrison.length);
     if (keepers.length) deploys.push(w.deploySquad(keepers[step.deploy % keepers.length]));
+  } else if (step.squadOpportunity !== undefined) {
+    if (w.squads[step.squadOpportunity]) w.squads[step.squadOpportunity].noOpportunity = step.held;
+  } else if (step.dogJoin !== undefined) {
+    if (w.squads[step.dogJoin]) w.dogJoin(w.squads[step.dogJoin], w.dogChoose(step.x, step.y));
+  } else if (step.dogAnswer !== undefined) {
+    const s = w.squads[step.dogAnswer],
+      by = w.squads[step.by];
+    if (s && by) w.dogAnswer(s, by);
+  } else if (step.dogLeave !== undefined) {
+    if (w.squads[step.dogLeave]) w.dogRemove(w.squads[step.dogLeave]);
   } else return false;
   return true;
 }
@@ -28,7 +39,33 @@ export const squadOf = order => s => ({
   carrier: id(s.carrier), sizeClass: s.sizeClass, flags: [s.dead, s.isBomber, s.alone, s.stacked],
   numbers: encoded([s.x, s.y, s.heading, s.scanTimer, s.pop, s.size, s.speed]),
   replenish: s.replenish ? { leader: s.replenish.leader.id, numbers: encoded([s.replenish.every, s.replenish.timer]) }
-    : null
+    : null,
+  plan: plan(s, order)
+});
+
+const point = p => (p ? encoded([p.x ?? NaN, p.y ?? NaN]) : null);
+const hardpointOf = (unit, hp) => (hp ? [unit.id, unit.hardpoints.indexOf(hp)] : null);
+// What a squadron is set on after its turn: its mode, what it fires on, its dogfight cell, whether it closes out of
+// formation, follows a route, runs in and is held from opening fire, its hunt's wait, cruise and formation error, its
+// home and whether it took that under the order it is under, its aim and the hardpoint aimed at, the hardpoint it
+// last picked, its goal, the point it keeps about, where that was found from, its chase, its route and whether that
+// was set for its order or its chase, its guard, and the order an automatic attack goes back to.
+const plan = (s, order) => ({
+  mode: s.mode ?? null, fireTarget: id(s.fireTarget), dogKey: encode(s.dogKey),
+  flags: [!!s.approach, !!s.routed, !!s.runIn, !!s.noOpportunity],
+  numbers: encoded([s.huntTimer ?? 0, s.cruise ?? NaN, s.err ?? NaN]),
+  home: point(s.home), homeIsOrder: s.homeOf === s.order,
+  aim: s.aim ? encoded([s.aim.x, s.aim.y, s.aim.z ?? NaN]) : null, aimHp: s.aimHp ? hardpointOf(s.aimHp.unit, s.aimHp)
+    : null,
+  pick: s.pickOf ? [s.pickOf.id, s.pickHp ? s.pickOf.hardpoints.indexOf(s.pickHp) : null] : null,
+  goal: point(s.goal), about: s.about ? { at: point(s.about), cell: !!s.about.cell } : null,
+  idleFrom: point(s.idleFrom),
+  chase: s.chase ? { of: id(s.chase.of), at: point(s.chase), lookAt: encode(s.chase.at) } : null,
+  route: s.route ? { goal: encoded([s.route.gx, s.route.gy]), from: encoded([s.route.sx, s.route.sy]),
+    way: encoded([s.route.dx, s.route.dy]), done: s.route.done, isOrder: s.route.key === s.order,
+    isChase: !!s.chase && s.route.key === s.chase } : null,
+  guard: [id(s.guardFollow), point(s.guardAt), id(s.guardOf)],
+  resume: s.order.auto && s.order.resume ? order(s.order.resume) : null
 });
 
 // A unit's place in its squadron (its slot's missing offsets not numbers), whether a carrier launched it, what
@@ -54,3 +91,15 @@ export function tallySquads(tally, w, deploys) {
   tally.deployed += deploys.filter(Boolean).length;
   tally.kept += w.units.reduce((sum, u) => sum + u.garrison.reduce((count, g) => count + g.live.length, 0), 0);
 }
+
+// The tally's counts of live squadrons by what they are set on after a turn.
+export function tallySquadTurns(tally, w) {
+  const live = w.squads.filter(s => !s.dead);
+  for (const [key, test] of SQUAD_TALLY) tally[key] = (tally[key] ?? 0) + live.filter(test).length;
+}
+const SQUAD_TALLY = [['idling', s => s.mode === 'idle'], ['moving', s => s.mode === 'move'],
+  ['inCombat', s => s.mode === 'combat'], ['chasing', s => s.chase], ['approaching', s => s.approach],
+  ['runningIn', s => s.runIn], ['firingOn', s => s.fireTarget], ['inDogfights', s => s.dogKey >= 0],
+  ['autoAttacks', s => s.order.auto], ['resuming', s => s.order.auto && s.order.resume],
+  ['aimingAtHardpoints', s => s.aimHp], ['idleCells', s => s.about?.cell], ['squadsGuarding', s => s.guardAt],
+  ['homes', s => s.home], ['squadsHunting', s => s.order.hunt], ['routesDone', s => s.route?.done]];

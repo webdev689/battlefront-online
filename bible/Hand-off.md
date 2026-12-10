@@ -8,7 +8,7 @@ Where the port stands.
   and the Port Map, format, lints, tests, the WebAssembly build, and a quick run of the comparisons with the
   reference) and CI running it on every pull request and on `main`, with the reference checked out. The comparisons
   themselves, in `tools/compare`, run in full from a seed by `cargo xtask compare` ([[Porting]], step 6): so far
-  those of `paths`, of `js::number`, of space abilities' reading, of bounties and of the space world's first ten
+  those of `paths`, of `js::number`, of space abilities' reading, of bounties and of the space world's first eleven
   slices.
 - `crates/meg`: an archive's index and its files, ported from `readMegIndex` in the reference's `tools/megfs.mjs`,
   with damaged archives refused rather than read past. Tested offline.
@@ -80,56 +80,60 @@ Where the port stands.
   from `battlepowers.js`: the same on 100,000 random runs, 3,000,000 checks. Victory requests and their countdown,
   from `tacticalvictory.js`: the same on 100,000 random battles, 6,000,000 checks. What a kill is worth and the
   bounties it pays, from `bounty.js`: the same on 60,000 random databases, 3,964,300 checks. Tested offline.
-- `crates/space`, space battles' rules ([[Space]]), begun with what the world's projectile step stands on: the units
-  a shot can hit filed by map cell, from `hitgrid.js`, and the rows of shots in flight, from `shots.js`'s store: the
-  same as the reference on 20,300 random grids and 20,300 random runs of shots, 26,113,850 checks, and no failure on
-  4,000 grids of extreme input. Squadrons' steering decisions, from `fighterdecide.js`: the same to the bit, with
-  `libm`'s sine and cosine, on 100,000 random squadrons, 2,845,780 checks. Fighters' flight round obstacles, from
-  `fighterflight.js`: the same to the bit, with `libm`'s sine, cosine and arc tangent, on 100,000 random runs,
-  3,300,363 checks. Units' abilities as their types give them, from `abilities.js`'s `parseAbilities` and
-  `autoSpecials`: the same on 60,000 random databases read by its `loadGameData`, 6,191,411 checks. And the world's
-  first slice, its sides and the units made from their types (`World`, `Team`, `Player`, `Hardpoint`, the `Unit`
-  constructor and `setup`, `spawn`, `recountPop` and `techLevel` in `sim.js`, and `setUp`'s sides and placed units in
-  `spacebattleworker.js`): the same as the reference's own world on 20,000 random databases and setups, 14,227,207
-  checks, its random stream drawn the same. And the second, damage and kills (`damage`, `applyDamage`,
-  `destroyHardpoint`, `kill`, `collectBounty`, `respawnLater`, `respawnDue` and `checkVictory`): the same on 25,000
-  random databases and setups with hits, deaths, time passing, map objects coming back and bounties bought after them,
-  18,791,364 checks. And the third, the bonuses units give each other (`bonusSource`, `takeBonuses`, `giveBonus`,
-  `refreshBonuses` and `tickBonuses`): the same on 25,000 random databases and setups whose types and upgrades offer
-  combat bonuses and sight, with sources offered, story powers switched and the step's turn for bonuses taken among the
-  other steps, 22,241,801 checks. And the fourth, a unit's own turn short of moving and firing (`updateSome`,
-  `updateUnit`, `decayAttackers`, `pullPools`, `updateHeal`, `updateCapture`, `applyUpgrade` and the end of
-  projectiles' mods): the same on 25,000 random databases and setups with heals, incomes and their modifiers, capture
-  points, fly-bys and upgrades, turns taken among the other steps, 21,932,576 checks. And the fifth, abilities in play
-  (`useAbility`, `tickAbilities`, `addStatus`, `refreshMods`, and what hits and fallen hardpoints switch off): the same
-  on 25,000 random databases and setups whose units use abilities of every kind ported, on and off, at enemies, units
-  and points, among turns and the other steps, their statuses compared after each step, 24,273,308 checks. And the
-  sixth, sight and the scan (the unit grid and its lookups, `updateVisibility` short of what the page is shown,
-  `firedOn`, `scan`, `holdScan` and `scanjobs.js`'s `ScanAhead`): the same on 25,000 random databases and setups with
-  targeting priority sets and fog, whose units scan in their turns and out of them, are ordered to attack, held from
-  fire and calmed, are shown by firing and looked for about points, 26,277,612 checks. And the seventh, orders and
-  ships' movement (`setOrder`, `arrived`, `guardSpot`, `updateHunt`, `updateShip` and what it calls, `orders.js`'s
-  `leadPoint`, and the path finder filing the units in ships' way as the step begins and asked each ship's way): the
-  same on 25,000 random databases and setups whose ships are given orders of every kind, queued and kept, in
-  formations, at targets, friends and points, guard, hunt and idle among the other steps, 30,194,710 checks. And the
-  eighth, weapons and the shots they launch (`updateWeapons`, `updateTurret`, `hardpointTarget`, `aimHardpoint`,
-  `canBear` and the firing arc, `fireHardpoint`, `launch`, the places a ship keeps that shots lead by, and the ion
-  cannon and lucky shots of `abilities.js`): the same on 25,000 random databases and setups whose hardpoints and own
-  weapons fire every category of projectile, by their rules, at targets ordered and their own, 33,996,380 checks with
-  5,310 shots compared. And the ninth, the shots' flight and what they strike and set off (`updateProjectiles`,
-  `makeHitGrid`, `shotStrike`, `shotStruck`, `shotFliesOn`, `shotEnded`, `areaDamage`, `delayed`, `detonate`,
-  `instantHeal`, `ionHit`, `ionStun` and `launchPoint`, and the barrage, cluster bombs, blasts, laser defence and
-  self-destruction of `abilities.js`): the same on 25,000 random databases and setups whose shots strike, fall, home,
-  are turned away and shot down, blast, stun and heal, every shot in flight compared after each turn, 34,022,196
-  checks. And the tenth, squadrons and what units keep (`Squad`, `spawn`'s squadrons and companies,
-  `companySpaceUnits`, `carryBonuses`, `resolveTarget`, `posOf`, `updateGarrison`, `deploySquad`,
-  `placeStartingSpawns`, `bayFlyoutSpot` and `freeSpot`, and a squadron's part in kills, the population, the scan,
-  hunts, abilities and lures): the same on 25,000 random databases and setups whose types make squadrons, lone
-  fighters, teams and companies, whose units keep them, launch them from their bays and deploy them by hand, and whose
-  squadrons are ordered, attacked, guarded and use their abilities among the other steps, 42,447,653 checks; 168 of
-  179 changes to the port caught, the 11 missed unable to change a result. A test whose values the reference gave
-  found the scan judging a friend by a squadron's first fighter, where the reference judges the squadron; set right.
-  Tested offline.
+- `crates/space`, space battles' rules ([[Space]]), begun with what the world's projectile step stands on: the units a
+  shot can hit filed by map cell, from `hitgrid.js`, and the rows of shots in flight, from `shots.js`'s store: the same
+  as the reference on 20,300 random grids and 20,300 random runs of shots, 26,113,850 checks, and no failure on 4,000
+  grids of extreme input. Squadrons' steering decisions, from `fighterdecide.js`: the same to the bit, with `libm`'s
+  sine and cosine, on 100,000 random squadrons, 2,845,780 checks. Fighters' flight round obstacles, from
+  `fighterflight.js`: the same to the bit, with `libm`'s sine, cosine and arc tangent, on 100,000 random runs, 3,300,363
+  checks. Units' abilities as their types give them, from `abilities.js`'s `parseAbilities` and `autoSpecials`: the same
+  on 60,000 random databases read by its `loadGameData`, 6,191,411 checks. And the world's first slice, its sides and
+  the units made from their types (`World`, `Team`, `Player`, `Hardpoint`, the `Unit` constructor and `setup`, `spawn`,
+  `recountPop` and `techLevel` in `sim.js`, and `setUp`'s sides and placed units in `spacebattleworker.js`): the same as
+  the reference's own world on 20,000 random databases and setups, 14,227,207 checks, its random stream drawn the same.
+  And the second, damage and kills (`damage`, `applyDamage`, `destroyHardpoint`, `kill`, `collectBounty`,
+  `respawnLater`, `respawnDue` and `checkVictory`): the same on 25,000 random databases and setups with hits, deaths,
+  time passing, map objects coming back and bounties bought after them, 18,791,364 checks. And the third, the bonuses
+  units give each other (`bonusSource`, `takeBonuses`, `giveBonus`, `refreshBonuses` and `tickBonuses`): the same on
+  25,000 random databases and setups whose types and upgrades offer combat bonuses and sight, with sources offered,
+  story powers switched and the step's turn for bonuses taken among the other steps, 22,241,801 checks. And the fourth,
+  a unit's own turn short of moving and firing (`updateSome`, `updateUnit`, `decayAttackers`, `pullPools`, `updateHeal`,
+  `updateCapture`, `applyUpgrade` and the end of projectiles' mods): the same on 25,000 random databases and setups with
+  heals, incomes and their modifiers, capture points, fly-bys and upgrades, turns taken among the other steps,
+  21,932,576 checks. And the fifth, abilities in play (`useAbility`, `tickAbilities`, `addStatus`, `refreshMods`, and
+  what hits and fallen hardpoints switch off): the same on 25,000 random databases and setups whose units use abilities
+  of every kind ported, on and off, at enemies, units and points, among turns and the other steps, their statuses
+  compared after each step, 24,273,308 checks. And the sixth, sight and the scan (the unit grid and its lookups,
+  `updateVisibility` short of what the page is shown, `firedOn`, `scan`, `holdScan` and `scanjobs.js`'s `ScanAhead`):
+  the same on 25,000 random databases and setups with targeting priority sets and fog, whose units scan in their turns
+  and out of them, are ordered to attack, held from fire and calmed, are shown by firing and looked for about points,
+  26,277,612 checks. And the seventh, orders and ships' movement (`setOrder`, `arrived`, `guardSpot`, `updateHunt`,
+  `updateShip` and what it calls, `orders.js`'s `leadPoint`, and the path finder filing the units in ships' way as the
+  step begins and asked each ship's way): the same on 25,000 random databases and setups whose ships are given orders of
+  every kind, queued and kept, in formations, at targets, friends and points, guard, hunt and idle among the other
+  steps, 30,194,710 checks. And the eighth, weapons and the shots they launch (`updateWeapons`, `updateTurret`,
+  `hardpointTarget`, `aimHardpoint`, `canBear` and the firing arc, `fireHardpoint`, `launch`, the places a ship keeps
+  that shots lead by, and the ion cannon and lucky shots of `abilities.js`): the same on 25,000 random databases and
+  setups whose hardpoints and own weapons fire every category of projectile, by their rules, at targets ordered and
+  their own, 33,996,380 checks with 5,310 shots compared. And the ninth, the shots' flight and what they strike and set
+  off (`updateProjectiles`, `makeHitGrid`, `shotStrike`, `shotStruck`, `shotFliesOn`, `shotEnded`, `areaDamage`,
+  `delayed`, `detonate`, `instantHeal`, `ionHit`, `ionStun` and `launchPoint`, and the barrage, cluster bombs, blasts,
+  laser defence and self-destruction of `abilities.js`): the same on 25,000 random databases and setups whose shots
+  strike, fall, home, are turned away and shot down, blast, stun and heal, every shot in flight compared after each
+  turn, 34,022,196 checks. And the tenth, squadrons and what units keep (`Squad`, `spawn`'s squadrons and companies,
+  `companySpaceUnits`, `carryBonuses`, `resolveTarget`, `posOf`, `updateGarrison`, `deploySquad`, `placeStartingSpawns`,
+  `bayFlyoutSpot` and `freeSpot`, and a squadron's part in kills, the population, the scan, hunts, abilities and lures):
+  the same on 25,000 random databases and setups whose types make squadrons, lone fighters, teams and companies, whose
+  units keep them, launch them from their bays and deploy them by hand, and whose squadrons are ordered, attacked,
+  guarded and use their abilities among the other steps, 42,447,653 checks; 168 of 179 changes to the port caught, the
+  11 missed unable to change a result. A test whose values the reference gave found the scan judging a friend by a
+  squadron's first fighter, where the reference judges the squadron; set right. And the eleventh, squadrons' turns
+  (`updateSquad` short of escorts, direct control, pilots and hyperspace, `replenish`, `squadPick`, `canFire`, `hurtBy`,
+  `closing`, `squadRoute`, `idleCell`, and the dogfight grid's `dogChoose`, `dogJoin`, `dogRemove`, `dogEnemy`,
+  `dogAnswer`, `autoAttack` and `attackOver`): the same on 25,000 random databases and setups whose squadrons idle,
+  move, guard, hunt, chase, close, run in and fire, are held from opening fire, and are set upon and answer in dogfights
+  among the other steps, 42,676,007 checks; 246 of 272 changes to the port caught, the 26 missed unable to change a
+  result. Tested offline.
 - `crates/paths`, path search and routes ([[Paths]]), begun with the geometry the space search stands on, from
   `pathcore.js`: whether two ships' outlines meet along their steps, where a run meets the circle onto a final facing,
   the time to change speed, the states a search may spend, and the route read back from the search's nodes: the same
@@ -178,27 +182,27 @@ the crate next changes, and each new port brings its own.
    ported, and `bounty.js`. The objects' plan is [[Architecture]], The battle's objects: space first, the rows its world
    calls before it (`hitgrid.js`, `shots.js`, `fighterdecide.js`, `fighterflight.js`, `pathcore.js`, `pathfind.js`,
    `bounty.js` and the reading of `abilities.js`, all ported), then the world in slices, each checked against the
-   reference's headless battle thread run in Node (`space-world` in `tools/compare`). The first ten, teams, players and
-   spawning, then damage and kills, then bonuses, then a unit's own turn, then abilities in play, then sight and the
+   reference's headless battle thread run in Node (`space-world` in `tools/compare`). The first eleven, teams, players
+   and spawning, then damage and kills, then bonuses, then a unit's own turn, then abilities in play, then sight and the
    scan, then orders and ships' movement, then weapons and the shots they launch, then the shots' flight and what they
-   strike and set off, then squadrons and what units keep, are done ([[Space]], The world); next is squadrons' flight
-   (`updateSquad`, `centerSquad`, `splitSquad`, replenishing, dogfights and `fighterdecisions.js` and `fightermoves.js`
-   driving the ported decisions and flight), then fighters' firing, then building and reinforcing, then the rest of the
-   step that runs them (`updateBegin`, `updateEnd`). A hardpoint a player sets or aims at comes with the room's
-   commands, and where hardpoints sit and fire from, and the shapes shots strike, with models. Unchecked: on the
-   comparison's sixth seed, case 1,198 of 2,500, a ship of no size (Scale_Factor 0) moving makes the reference's
-   `stillGood` walk a route of points without end; whether the port does the same is not yet seen. The shape a unit
-   takes from its model and what [[Space]] lists as coming with later slices (building, orders, a retreat's and a jump's
-   cover, fields, ion storms) come with the slices that first need them. The world calls the path finder as `sim.js`
-   does: `sync` once a step, just after it rebuilds its list of solid objects, `next` as each ship moves (`updateShip`),
-   and `trackOf` for a formation's attack; it keeps the ships in its own order, which the path finder reads through
-   `Solids`. Letting a ship's route go (`forget`) as the step's end drops the dead comes with the step that runs them.
-   Mending what [[Paths]] found in the reference was measured: the loop at the goal changes no search seen, the short
-   distance timed from rest 4% of them; both stay as the reference has them while the world is checked against it.
-   `spacegunner.js`, `superweapon.js`, `orders.js` and `tacticalobjects.js` act on the world's own objects (its firing
-   arcs, time, players, units, launches and the map's placed objects), so they come with the slices that make those; of
-   `orders.js`, `leadPoint` is ported, the orders the player and the AI give to come with the room's commands and the
-   AI.
+   strike and set off, then squadrons and what units keep, then squadrons' turns, are done ([[Space]], The world); next
+   is squadrons' flight (`updateFighter`, `dogfight`, `tail`, `moveFighters`, `centerSquad`, `splitSquad`, and
+   `fighterdecisions.js` and `fightermoves.js` driving the ported decisions and flight), then fighters' firing, then
+   building and reinforcing, then the rest of the step that runs them (`updateBegin`, `updateEnd`). A hardpoint a player
+   sets or aims at comes with the room's commands, and where hardpoints sit and fire from, and the shapes shots strike,
+   with models. Unchecked: on the comparison's sixth seed, case 1,198 of 2,500, a ship of no size (Scale_Factor 0)
+   moving makes the reference's `stillGood` walk a route of points without end; whether the port does the same is not
+   yet seen. The shape a unit takes from its model and what [[Space]] lists as coming with later slices (building,
+   orders, a retreat's and a jump's cover, fields, ion storms) come with the slices that first need them. The world
+   calls the path finder as `sim.js` does: `sync` once a step, just after it rebuilds its list of solid objects, `next`
+   as each ship moves (`updateShip`), and `trackOf` for a formation's attack; it keeps the ships in its own order, which
+   the path finder reads through `Solids`. Letting a ship's route go (`forget`) as the step's end drops the dead comes
+   with the step that runs them. Mending what [[Paths]] found in the reference was measured: the loop at the goal
+   changes no search seen, the short distance timed from rest 4% of them; both stay as the reference has them while the
+   world is checked against it. `spacegunner.js`, `superweapon.js`, `orders.js` and `tacticalobjects.js` act on the
+   world's own objects (its firing arcs, time, players, units, launches and the map's placed objects), so they come with
+   the slices that make those; of `orders.js`, `leadPoint` is ported, the orders the player and the AI give to come with
+   the room's commands and the AI.
 
 Not yet checked against a real install: `gamefs`, `xml`, `text`, `models` and `maps` are tested on files built in
 memory. The first check against the operator's copy comes with the bake.

@@ -8,6 +8,7 @@ use xml::{Database, Node, Object};
 use crate::abilities::{Ability, abilities, automatic_abilities};
 use crate::numbers::{or_zero, truthy};
 use crate::orders::{Order, OrderKind};
+use crate::squad_plan::SquadPlan;
 use crate::unit_parts::attach_abilities;
 use crate::unit_type::{space_pop, team_leader_type};
 use crate::world::World;
@@ -76,6 +77,18 @@ pub struct Squad {
     pub size: f64,
     pub speed: f64,
     pub size_class: &'static str,
+    /// Whether a script holds it from opening fire, or being picked, in a dogfight (`noOpportunity`).
+    pub no_opportunity: bool,
+    /// What it is set on as its turn leaves it.
+    pub plan: SquadPlan,
+}
+
+/// A squadron type's offsets for its members (`Squadron_Offsets`), as numbers.
+fn offsets_of(kind: &Object<'_>) -> Vec<Vec<f64>> {
+    kind.tuples("Squadron_Offsets")
+        .iter()
+        .map(|tuple| tuple.iter().map(|part| js::parse_float(part)).collect())
+        .collect()
 }
 
 /// An ability's Unit_Ability element of a type that names a kind, trimmed and in any case.
@@ -195,40 +208,53 @@ impl World {
             size: 1.0,
             speed: 100.0,
             size_class: "FIGHTER",
+            no_opportunity: false,
+            plan: SquadPlan::default(),
         };
-        let offsets: Vec<Vec<f64>> = kind
-            .tuples("Squadron_Offsets")
-            .iter()
-            .map(|tuple| tuple.iter().map(|part| js::parse_float(part)).collect())
-            .collect();
-        squad.stacked = offsets.iter().any(|offset| offset.get(2).is_some_and(|&rise| truthy(rise)));
+        squad.stacked = offsets_of(kind).iter().any(|offset| offset.get(2).is_some_and(|&rise| truthy(rise)));
         for (member, name) in squad.members.clone().iter().enumerate() {
-            let Some(fighter_kind) = database.object_type(name) else { continue };
-            let spaced = member as f64;
-            let fallback = [-(spaced * 30.0), if member % 2 == 1 { 30.0 } else { -30.0 } * spaced, 0.0];
-            let offset = offsets.get(member).map_or(fallback.to_vec(), Clone::clone);
-            let along = |at: usize| offset.get(at).copied().unwrap_or(f64::NAN);
-            let slot = [along(0), along(1), or_zero(along(2))];
-            let (cosine, sine) = (libm::cos(place[2]), libm::sin(place[2]));
-            let at =
-                [place[0] + cosine * slot[0] - sine * slot[1], place[1] + sine * slot[0] + cosine * slot[1], place[2]];
-            let Some(fighter) = self.make_unit(database, &fighter_kind, player, at) else { continue };
-            let unit = &mut self.units[fighter];
-            let abilities_of = [None; 3];
-            unit.wing = Some(Wing { squad: id, slot, member, abilities_of, launched: false });
-            if squad.stacked {
-                unit.z += 35.0 + slot[2];
-            }
-            unit.speed = unit.max_speed * 0.8;
-            let fighter_id = unit.id;
-            squad.fighters.push(fighter_id);
-            if !bonus_sources(&fighter_kind, SPACE).is_empty() {
-                self.bonus_source(database, &fighter_kind, player, Some(fighter_id), false, false);
-            }
-            self.take_bonuses(database, fighter_id);
+            let made = self.launch_member(database, kind, (id, player, squad.stacked), member, name, place);
+            squad.fighters.extend(made);
         }
         self.replenish_and_share(database, kind, &mut squad);
         squad
+    }
+
+    /// Makes a squadron's member (`launch`): a fighter of its type, where its offset (else one of a line by its
+    /// place) places it about the point, facing its way, raised where the squadron is stacked, at 80% of its top
+    /// speed, holding its type's bonus sources and taking what every live holder gives; none where the database lacks
+    /// its type. `squad` is the squadron's number, its player and whether it is stacked.
+    pub(crate) fn launch_member(
+        &mut self,
+        database: &Database,
+        kind: &Object<'_>,
+        (squad, player, stacked): (u32, i32, bool),
+        member: usize,
+        name: &str,
+        place: [f64; 3],
+    ) -> Option<u32> {
+        let fighter_kind = database.object_type(name)?;
+        let spaced = member as f64;
+        let fallback = [-(spaced * 30.0), if member % 2 == 1 { 30.0 } else { -30.0 } * spaced, 0.0];
+        let offset = offsets_of(kind).get(member).map_or(fallback.to_vec(), Clone::clone);
+        let along = |at: usize| offset.get(at).copied().unwrap_or(f64::NAN);
+        let slot = [along(0), along(1), or_zero(along(2))];
+        let (cosine, sine) = (libm::cos(place[2]), libm::sin(place[2]));
+        let at = [place[0] + cosine * slot[0] - sine * slot[1], place[1] + sine * slot[0] + cosine * slot[1], place[2]];
+        let fighter = self.make_unit(database, &fighter_kind, player, at)?;
+        let unit = &mut self.units[fighter];
+        let abilities_of = [None; 3];
+        unit.wing = Some(Wing { squad, slot, member, abilities_of, launched: false });
+        if stacked {
+            unit.z += 35.0 + slot[2];
+        }
+        unit.speed = unit.max_speed * 0.8;
+        let fighter_id = unit.id;
+        if !bonus_sources(&fighter_kind, SPACE).is_empty() {
+            self.bonus_source(database, &fighter_kind, player, Some(fighter_id), false, false);
+        }
+        self.take_bonuses(database, fighter_id);
+        Some(fighter_id)
     }
 
     /// A new squadron's replenishing leader, its size, the abilities its fighters share, its speed and size class.

@@ -97,7 +97,8 @@ pub(super) fn order(check: &mut Check<'_>, what: &str, port: &Order, reference: 
     ];
     check.numbers(&format!("{what} numbers"), &numbers, &reference["numbers"]);
     pair_or_null(check, &format!("{what} offset"), port.offset, &reference["offset"]);
-    check.flags(&format!("{what} flags"), &[port.reached, port.hunt], &reference["flags"]);
+    let flags = [port.reached, port.hunt, port.auto, port.was_alone];
+    check.flags(&format!("{what} flags"), &flags, &reference["flags"]);
 }
 
 /// How a unit moves, against how the reference's does.

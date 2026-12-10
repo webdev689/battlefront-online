@@ -100,10 +100,15 @@ impl World {
     }
 
     /// What the step does once its units' turns are over (`updateEnd`), as far as ported: the gathered enemies no scan
-    /// read are dropped, the shots in flight take their step ([`World::update_projectiles`]), and every quarter second
-    /// each team's sight is worked out again.
+    /// read are dropped, each live squadron takes its turn ([`World::update_squad`]), the shots in flight take their
+    /// step ([`World::update_projectiles`]), and every quarter second each team's sight is worked out again.
     pub fn end_turns(&mut self, database: &Database, dt: f64) {
         self.scan_ahead = ScanAhead::default();
+        for place in 0..self.squads.len() {
+            if !self.squads[place].dead {
+                self.update_squad(database, place, dt);
+            }
+        }
         self.update_projectiles(database, dt);
         self.look_about(database, dt);
     }
@@ -136,13 +141,19 @@ impl World {
     /// Whether the unit or squadron a number names is a unit's friend (`befriended`): live, of a player on the
     /// unit's team.
     pub(crate) fn befriended(&self, place: usize, id: u32) -> bool {
-        let (live, player) = match (self.unit(id), self.squad(id)) {
+        self.friend_of(self.units[place].player, id)
+    }
+
+    /// Whether the unit or squadron a number names is a player's friend (`befriended`): live, of a player on the
+    /// player's team.
+    pub(crate) fn friend_of(&self, player: i32, id: u32) -> bool {
+        let (live, theirs) = match (self.unit(id), self.squad(id)) {
             (Some(other), _) => (!other.dead, other.player),
             (None, Some(squad)) => (!squad.dead, squad.player),
             (None, None) => return false,
         };
-        let (own, _) = self.team_and_bit(self.units[place].player);
-        live && player >= 0 && self.team_and_bit(player).0 == own
+        let (own, _) = self.team_and_bit(player);
+        live && theirs >= 0 && self.team_and_bit(theirs).0 == own
     }
 
     /// What a unit's scan targets of what it is ordered to attack: that where it lives and the unit or squadron the

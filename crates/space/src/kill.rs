@@ -2,8 +2,8 @@
 //! `checkVictory` and `addCredits`): it leaves the battle, the map's object to come back where its type says, its
 //! survivors made around it and its hardpoints with it; its owner's loss and its killer's kill are counted, the
 //! bounties paid, and a side whose main station falls is beaten; a fighter leaves its squadron, which dies with its
-//! last. The wreck, explosions and voices are the client's, but the numbers the wreck draws are drawn. A building's
-//! pad comes with its slice.
+//! last, leaving its dogfight. The wreck, explosions and voices are the client's, but the numbers the wreck draws are
+//! drawn. A building's pad comes with its slice.
 
 use std::f64::consts::PI;
 
@@ -92,6 +92,7 @@ impl World {
             self.collect_bounty(database, place, attacker);
             if self.squads[squad].fighters.is_empty() {
                 self.squads[squad].dead = true;
+                self.dog_remove(squad);
                 self.events.push(Event::Died { unit: self.squads[squad].id });
             }
         } else {
