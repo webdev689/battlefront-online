@@ -30,6 +30,7 @@ mod raid;
 mod record;
 mod relation;
 mod sell;
+mod slicer;
 mod speed;
 mod starting;
 mod stats;
@@ -105,6 +106,10 @@ pub use record::{
 };
 pub use relation::{ALLIED, ENEMIES, NEUTRAL, conflict_at, diplomacy, enemy, hidden, relation, set_relation};
 pub use sell::{can_sell, is_hero, locate_record, sell_price, sell_record};
+pub use slicer::{
+    Curve, SliceActivation, SliceOutcome, SliceRow, activate_slicer, can_slice, engine_roll, execute_slice, pool,
+    raise_tech, respawn_roll, slice_options, vigilant,
+};
 pub use speed::{STRATEGIC_DEFAULT, STRATEGIC_FRAMES, strategic_index_of, strategic_multiplier};
 pub use starting::{PLANET_RADIUS, starting_galaxy};
 pub use stats::{planet_credit_value, planet_max_ground_slots, planet_max_starbase, planet_politics};

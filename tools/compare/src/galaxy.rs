@@ -10,6 +10,7 @@ pub mod politics;
 pub mod production;
 pub mod respawn;
 pub mod sell;
+pub mod slicer;
 pub mod start;
 pub mod stealth;
 

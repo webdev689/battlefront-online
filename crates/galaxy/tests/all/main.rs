@@ -13,6 +13,7 @@ mod politics;
 mod production;
 mod respawn;
 mod sell;
+mod slicer;
 mod start;
 mod stealth;
 

@@ -470,6 +470,25 @@ Sellable_Always), else unless it is a hero (`is_hero`: it, the company it carrie
 super weapon (CategoryMask Super). A sale (`sell_record`) removes it, and its fleet left empty, and pays half its
 build cost, whole (`sell_price`); it reports at least 1.
 
+## The slicer
+
+`galacticslicer.js`, with production's `raiseTech` and `engineRoll`. Factions compare trimmed, in capitals.
+
+- **What may be unlocked** (`pool`): types a slicer may unlock (Build_Can_Be_Unlocked_By_Slicer), locked at first, of
+  the player's affiliation and technology, not unlocked, nor locked by a story where those count.
+- **Rows** (`slice_options`): each type's cost, Slice_Cost_Credits times the ability's curve by the planet's
+  Planet_Tech_Availability_Rating, plus its affinity; its chance, 1 plus the curves by the base level the type is judged
+  by and by Planet_Slice_Difficulty_Rating, plus its affinity, within 0 and 1. A curve (`Curve`) is read from pairs of
+  numbers, a fallback where fewer than two.
+- **Who may slice** (`can_slice`): a player of the Rebels, Empire or Underworld at a planet controlled by another of
+  them, not its ally, not destroyed or in the background.
+- **A slice** (`execute_slice`): a vigilant planet (Planet_Vigilance) catches a generic hero; else, by a draw, the type
+  is unlocked for its cost (raising technology where it was the only one), or it fails one of three ways (captured,
+  respawning twice as long; lost effort; cheated of its cost). The slicer leaves to respawn (`respawn_roll`, by the
+  player's technology level).
+- **Activating** (`activate_slicer`): with nothing left to unlock, technology rises and it tries again unless at the
+  highest; a human's panel is offered the rows; the AI slices a row it can pay, by the engine's roll.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -524,6 +543,8 @@ its place among the trade routes.
   the AI's stores, the story's cache, victory's `heroSpawned`): `step_hero_respawns` gives what came back.
 - The panel's offers are kept by the turn (`PanelOffers`), keyed as it names units; the reference keys them by record.
 - A force is placed for no faction where the reference's owner is none, as for a hero killed with none.
+- The slicer's sounds and messages, the slice dialog, the story's `despawn` and `signalTech` are the turn's:
+  `activate_slicer` and `execute_slice` say what happened (`SliceActivation`, `SliceOutcome`).
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
@@ -756,3 +777,20 @@ after each sale. 479,384 checks, no difference.
 Twenty faults put in on purpose: nineteen caught by the comparison, all by seed 1's quick run, after the cases were
 widened for two first missed (odd costs below 0, credits not a single's); one cannot change a result: Is_Sellable
 not trimmed, which the database already trims.
+
+`galaxy-slicer` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticslicer.js` and
+production's `raiseTech` and `engineRoll` (its random stream seeded for each case): types a slicer may unlock or not,
+of affiliations, technology levels, slice and build costs written every way, stations and ground structures; slicers
+generic heroes and companies led by one; abilities with curves written every way, some broken, affinities and respawn
+times by technology level; planets of ratings, affinities and vigilance; players of whole and part technology,
+credits and types unlocked and locked; a default hero respawn time or none; then up to 10 steps of pools, options,
+respawn rolls, engine rolls, checks, vigilance, slices executed and slicers activated for the AI and for local and
+remote humans; with the rows offered, the players, the killed heroes and the random stream after each slice. 229,200
+checks, no difference.
+
+Fifty-seven faults put in on purpose: fifty-three caught by the comparison, thirty-six by seed 1's quick run, after
+the cases were widened for eight first missed (engine rolls asked alone, curves with words among the numbers, a space
+level not a number, part technology levels, a hero respawn time for vigilance to show, curves by base level that
+change); one more, a draw just above the chance, is caught by the crate's tests; three cannot change a result: a
+curve's point left of the one before, which the walk never reaches; a planet with no controller, which no side is; and
+the engine's roll taken by floor, which differs only at the ends the pick is held within.
