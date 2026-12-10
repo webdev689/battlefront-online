@@ -5,6 +5,7 @@
 
 mod economy;
 mod leaves;
+mod politics;
 mod stealth;
 
 use std::collections::BTreeMap;

@@ -2,6 +2,7 @@
 
 pub mod economy;
 pub mod leaves;
+pub mod politics;
 pub mod stealth;
 
 use serde_json::Value;
