@@ -1,7 +1,8 @@
 # Galaxy
 
-Galactic conquest's rules: `crates/galaxy`, the room a conquest's galaxy runs in ([[Architecture]], Rooms). Nothing is
-ported yet; this note holds the order the reference's rows come over in, and grows a section for each slice.
+Galactic conquest's rules: `crates/galaxy`, the room a conquest's galaxy runs in ([[Architecture]], Rooms). So far the
+galaxy's record and its leaves; this note holds the order the reference's rows come over in, and a section for each
+slice ported.
 
 ## What the galaxy rows call
 
@@ -69,6 +70,36 @@ reference's own functions on random galaxies built from random databases, as the
 11. **Victory:** `galacticvictory.js`, `campaignsettings.js`'s rules.
 12. **The turn:** `galactic.js`'s `simulate` and the rules around it, once what it calls is ported.
 
+## The galaxy's record
+
+`Galaxy` is the record `startingGalaxy` makes: its planets (`Planet`), routes, links, fleets (`Fleet`, with the jump
+under way, `Leg`), players (`Player`) and time. A unit, company or structure is a `GalacticUnit`: its type, the company
+it carries, an owner of its own where a story gave it one, its group, whether it is dead or stealthed, and its id.
+Types are held by their place among the database's types, factions by name as written. `UnitPlace` names where a
+unit is, in a fleet or among a planet's garrison or structures, where the reference holds the unit itself. Fields come
+with the slices that read them.
+
+- **A planet's values** (`planetstats.js`): its credit value, political control, largest station and ground structure
+  slots are what a campaign or story set, even not a number, else its type's, else 0, 0, 5 and 3 (the last two
+  callers may change).
+- **Speeds** (`galacticspeed.js`): the steps of 10, 20, 30, 45 and 60 frames a second, each a multiple of the
+  reference's 30 (`strategic_multiplier`, not a number for a step there is not), and the step nearest a speed, the
+  earlier of two as near and the default, 30, for a speed not a number. The step a player last picked is the client's.
+- **Owners** (`galacticowner.js`): a unit given to a faction keeps its place; in a fleet of that faction, named in any
+  case, it takes the fleet's owner again, else it keeps the faction as its own. A ship's owner is its own where not
+  empty, else its fleet's.
+- **Story switches** (`abilityoverride.js`): a switch turns a type's ability off or on for a player, kept by both names
+  in capitals, and marks the galaxy as switched; it tells whether it changed the switch, and does nothing with no
+  player. A faction reads an ability by its player's switch, found in any case, where the type is named; else by its
+  Initially_Enabled, which is yes unless `no`, `false` or `0` in any case. An ability's name is its `Name` attribute
+  where not empty, else its `Name` element.
+
+## Claude's calls, for the owner to change
+
+- The order of the slices (above).
+- A unit is named by where it is (`UnitPlace`), not held: a fleet found for a unit is the fleet it is in.
+- The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
+
 ## What waits on others
 
 - **Battles:** auto-resolve needs `galacticforces.js`'s `strategicPower` (mapped to `ai`); a battle fought is a room
@@ -79,3 +110,22 @@ reference's own functions on random galaxies built from random databases, as the
   ([[Hand-off]], Scripts). The galaxy's hooks into the story (`storyCreditChange`, `victoryCycle` and the like) are
   left as calls the story slice fills.
 - **The client:** panels, drawing and the camera are the client's; only the orders they send come here.
+
+## Checked
+
+Tested offline: `galaxy-leaves` at seeds 1 to 3, 20,000 random cases each, through the reference's own
+`planetstats.js`, `galacticspeed.js`, `galacticowner.js` and `abilityoverride.js`, on databases read by its
+`loadGameData`: planets' values written every way, with campaign values of 0, -0, -1, not a number and none, and
+fallbacks; speeds not a number, below the steps, between and past them, and steps there are not; units in fleets and
+garrisons given in turn to factions named in any case, empty and none, and every ship's owner after; players of
+factions in any case, switches set on types and abilities named in any case and none, by no player, and abilities
+named by attribute, element, both and neither, read by owners and type names in any case and empty. 2,692,018
+checks, no difference.
+
+Seventeen faults put in on purpose: sixteen caught by the comparison, fifteen by seed 1's quick run: the override
+skipped; a default of 1; a fallback ignored; a slot read from another tag; thirds for steps; the later of two as near;
+owners compared in their case; the fleet's owner never taken back; an empty owner kept; a switch always changed; the
+galaxy not marked; an empty `Name` attribute taken; Initially_Enabled not given read as no; a faction found in its
+case; an ability's name not in capitals; a type named by nothing reading the switch (first missed, until reads named
+types by nothing). One cannot change a result through the comparison, and the crate's tests catch it: trimming a
+value read as yes or no, which the reader has already trimmed.

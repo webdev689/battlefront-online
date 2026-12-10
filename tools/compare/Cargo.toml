@@ -8,6 +8,7 @@ publish.workspace = true
 description = "The port run on the cases the reference's own code answered, and each answer compared, run by `cargo xtask compare`."
 
 [dependencies]
+galaxy = { path = "../../crates/galaxy" }
 game = { path = "../../crates/game" }
 indexmap.workspace = true
 js = { path = "../../crates/js" }

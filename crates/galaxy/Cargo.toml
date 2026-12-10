@@ -1,0 +1,16 @@
+[package]
+name = "galaxy"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Galactic conquest's rules: the galaxy a conquest's room runs, as the reference's galactic files give them."
+
+[dependencies]
+indexmap.workspace = true
+js = { path = "../js" }
+xml = { path = "../xml" }
+
+[lints]
+workspace = true

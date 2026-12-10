@@ -1,0 +1,29 @@
+//! Each rule through its public functions, on galaxies and databases built here; the expected values are the
+//! reference's own.
+
+#![cfg(test)]
+
+mod leaves;
+
+use std::collections::BTreeMap;
+
+use xml::Database;
+
+/// A database of factions and one object file.
+pub(crate) fn database(factions: &str, objects: &str) -> Database {
+    let files: BTreeMap<String, Vec<u8>> = [
+        ("GameConstants.xml", "<GameConstants/>".to_owned()),
+        ("GameObjectFiles.xml", "<Files><File>Units.xml</File></Files>".to_owned()),
+        ("Factions.xml", format!("<Factions>{factions}</Factions>")),
+        ("Units.xml", format!("<Units>{objects}</Units>")),
+    ]
+    .into_iter()
+    .map(|(path, text)| (format!("Data/XML/{path}"), text.into_bytes()))
+    .collect();
+    Database::load(&|path| files.get(path).cloned()).unwrap()
+}
+
+/// A type's place among the database's types.
+pub(crate) fn kind(database: &Database, name: &str) -> usize {
+    database.object_type(name).unwrap().place()
+}
