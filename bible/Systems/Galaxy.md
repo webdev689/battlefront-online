@@ -462,6 +462,14 @@ The rest of `galacticfog.js`. Factions are compared in capitals, untrimmed.
 - **Panels** (`panel_side`, `PanelOffers`): a choice goes to the AI, the local player's panel or a remote player's;
   what a human's panel offered is kept, so a pick from the network can take only a row the game rolled.
 
+## Selling
+
+`galacticsell.js`, with `abilityslots.js`'s `isHero`. A faction may sell (`can_sell`) a unit alive, its own (a fleet's
+owner, else the unit's or its planet's, in capitals), at a planet: as its type's Is_Sellable says (Sellable_Never,
+Sellable_Always), else unless it is a hero (`is_hero`: it, the company it carries or a member, named or generic) or a
+super weapon (CategoryMask Super). A sale (`sell_record`) removes it, and its fleet left empty, and pays half its
+build cost, whole (`sell_price`); it reports at least 1.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -737,3 +745,14 @@ the cases were widened for six first missed (part frames, delays of part frames,
 planets, heroes led in companies); one more, a tied hero trying further planets than the nearest holding its
 structure, is caught by the crate's tests; two cannot change a result: a hero of a type there is not, which has no
 planets anyway, and an ability's respawn times not numbers, which the database never gives.
+
+`galaxy-sell` at seeds 1 to 3, 20,000 random cases each, through the reference's own `galacticsell.js` and
+`abilityslots.js`'s `isHero`: types of build costs written every way, below 0 and in parts, sellable always, never
+and by default in any case, super weapons by category written every way, heroes named and generic and companies led
+by them; galaxies of garrisons, structures and fleets in orbit and in jumps, owned or not, and players with credits
+whole and not; then up to 10 steps of units located, asked about and sold by factions in any case; with the galaxy
+after each sale. 479,384 checks, no difference.
+
+Twenty faults put in on purpose: nineteen caught by the comparison, all by seed 1's quick run, after the cases were
+widened for two first missed (odd costs below 0, credits not a single's); one cannot change a result: Is_Sellable
+not trimmed, which the database already trims.
