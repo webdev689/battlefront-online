@@ -17,7 +17,8 @@ fn given(value: &Value) -> Option<&Value> {
 /// Takes a step about squadrons, where it is one; whether it was. A squadron ordered is by its place among the
 /// world's, the orders queued after replacing those queued; a unit told to launch is one of those that keep any, by
 /// its place among them, and what it answered is kept. A squadron is held from opening fire, put in the dogfight cell
-/// chosen about a point, set upon there by another squadron, or taken out of its cell, each by its place.
+/// chosen about a point, set upon there by another squadron, or taken out of its cell, each by its place. A fighter
+/// killed is one of the live ones, by its place among them, counted round.
 pub fn take(database: &Database, world: &mut World, step: &Value, deploys: &mut Vec<bool>) -> bool {
     if let Some(ordered) = given(&step["squadOrder"]) {
         let order = order_of(world, step);
@@ -51,6 +52,12 @@ pub fn take(database: &Database, world: &mut World, step: &Value, deploys: &mut 
     } else if let Some(leaves) = given(&step["dogLeave"]) {
         if whole(leaves) < world.squads.len() {
             world.dog_remove(whole(leaves));
+        }
+    } else if let Some(lose) = given(&step["lose"]) {
+        let fighters: Vec<u32> =
+            world.units.iter().filter(|unit| unit.wing.is_some() && !unit.dead).map(|unit| unit.id).collect();
+        if !fighters.is_empty() {
+            world.kill(database, fighters[whole(lose) % fighters.len()], None);
         }
     } else {
         return false;
