@@ -2,8 +2,8 @@
 
 use galaxy::{
     Fleet, GalacticUnit, Galaxy, Leg, Planet, Player, PoliticalEffect, Presence, Production, ProductionItem, Route,
-    add_political_effect, change_controller, faction_political_max, political_goal, political_groups,
-    presence_controller, step_politics,
+    TacticalStructure, add_political_effect, change_controller, faction_political_max, political_goal,
+    political_groups, presence_controller, step_politics,
 };
 use serde_json::Value;
 use xml::{CampaignData, Database};
@@ -59,7 +59,7 @@ fn planet(database: &Database, index: usize, held: &Value) -> Planet {
         until: number(&effect["until"]),
         source: text(&effect["source"]).to_owned(),
     };
-    let tactical = |unit: &Value| GalacticUnit { owner: owned(&unit["owner"]), ..GalacticUnit::default() };
+    let tactical = |unit: &Value| TacticalStructure { owner: owned(&unit["owner"]), ..TacticalStructure::default() };
     Planet {
         kind: kind(database, text(&held["type"])),
         index,

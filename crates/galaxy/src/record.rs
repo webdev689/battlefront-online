@@ -45,21 +45,54 @@ pub struct Galaxy {
     pub next_id: u32,
     /// The population every player may hold, where a campaign sets it; 0 where it does not (`popCapOverride`).
     pub pop_cap_override: f64,
-    /// What the player whose view the galaxy holds knows of each planet, where the fog runs (`visibility`).
+    /// What the player whose view the galaxy holds knows of each planet, where the fog runs (`visibility`), and, in a
+    /// game of humans, every other human's, by faction in capitals (`visibilityByFaction`).
     pub visibility: Option<Visibility>,
+    pub visibility_by_faction: Option<IndexMap<String, Visibility>>,
+    /// Whether the galaxy is watched by an observer, who sees everything.
+    pub observer: bool,
 }
 
-/// What a player knows of the planets, each by its place; none for a planet not yet looked at.
+/// What a viewer knows of the planets (`visibility`): each by its place, none for a planet not yet looked at; the
+/// steps' fraction carried over, and whether a planet was found this step or waits to be told.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Visibility {
+    pub viewer: String,
+    pub clock: f64,
     pub planets: Vec<Option<Intel>>,
+    pub revealed: bool,
+    pub reveal_pending: bool,
 }
 
-/// What a player knows of a planet: whether it has found it, and what it sees there (`VIS` bits).
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+/// What a viewer knows of a planet: whether it has found it, how long its fleets have watched it, the owner it last
+/// knew, what it sees there (`VIS` bits), and what that lets it know.
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Intel {
     pub discovered: bool,
+    pub reveal_frames: f64,
+    pub remembered_owner: Option<String>,
     pub mask: u32,
+    pub ground_blocked: bool,
+    pub space_blocked: bool,
+    pub ground_level: bool,
+    pub space_level: bool,
+    pub ground_contents: bool,
+    pub ground_count: bool,
+    pub fleet_contents: bool,
+    pub fleet_count: bool,
+    pub fleet_presence: bool,
+    pub fleet_overlay: bool,
+    pub income: bool,
+    pub owner_known: bool,
+}
+
+/// A grant of sight at a planet to a faction, by a story or a spy (its source), until a time where it has one.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct VisibilityModifier {
+    pub owner: Option<String>,
+    pub source: String,
+    pub mask: u32,
+    pub expires: Option<f64>,
 }
 
 impl Default for Galaxy {
@@ -85,6 +118,8 @@ impl Default for Galaxy {
             next_id: 0,
             pop_cap_override: 0.0,
             visibility: None,
+            visibility_by_faction: None,
+            observer: false,
         }
     }
 }
@@ -173,11 +208,21 @@ pub struct Planet {
     /// What it is building, space and ground.
     pub production: Production,
     /// Structures a land battle left on it.
-    pub tactical_structures: Vec<GalacticUnit>,
+    pub tactical_structures: Vec<TacticalStructure>,
+    /// Whether a story lets others invade it (`invasionEnabled`); none where none has said.
+    pub invasion_enabled: Option<bool>,
+    /// The corruption under way, what it will set, and when it began and ends (`corruption*`).
+    pub corruption_work: Option<CorruptionWork>,
+    pub corruption_pending: Option<i32>,
+    pub corruption_start: f64,
+    pub corruption_end: f64,
     /// Its owner's ground and space levels when production last stepped, to drop what a fall in them bars.
     pub production_levels: Option<BaseLevels>,
     /// Who holds its ground base, where a land battle set it (`groundBaseOwner`).
     pub ground_base_owner: Option<String>,
+    /// Whether a story revealed it, and sight stories granted there.
+    pub story_revealed: bool,
+    pub visibility_modifiers: Vec<VisibilityModifier>,
 }
 
 /// A faction's ground and space base levels at a planet.
@@ -240,6 +285,24 @@ pub struct GalacticUnit {
     pub unit_name: Option<Option<String>>,
     /// What its hyperspace speed is scaled by, where something slows it (`speedScale`).
     pub speed_scale: Option<f64>,
+    /// Whether it leads its fleet through hyperspace lanes (`pathfinder`), or raids a planet (`raiding`).
+    pub pathfinder: bool,
+    pub raiding: bool,
+}
+
+/// A structure a land battle left on a planet: its type's place, owner and place on the map.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct TacticalStructure {
+    pub kind: usize,
+    pub owner: Option<String>,
+    pub position: Vec<f64>,
+}
+
+/// What corruption is under way at a planet (`corruptionKind`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CorruptionWork {
+    Corrupt,
+    Remove,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -320,6 +383,8 @@ pub struct Player {
     pub built_counts: IndexMap<String, f64>,
     /// The black market's items it holds.
     pub black_market: Vec<String>,
+    /// The bounty it was paid for kills in the galaxy.
+    pub bounty: f64,
     /// What its bribes cost it, where a campaign sets it (`bribeMultiplier`).
     pub bribe_multiplier: Option<f64>,
     /// The corruption missions of each kind it has run.
