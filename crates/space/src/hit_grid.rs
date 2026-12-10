@@ -81,7 +81,9 @@ impl Block {
     /// The block's columns and rows a span covers, where it covers any.
     fn part(&self, span: &Span) -> Option<(RangeInclusive<usize>, RangeInclusive<usize>)> {
         let along = |first: f64, last: f64, min: f64, count: usize| {
-            let (from, to) = ((first - min).max(0.0), (last - min).min(count as f64 - 1.0));
+            // A place not a number is held to the block's edge, as the platform's `max` and `min` hold it.
+            let (from, to, top) = (first - min, last - min, count as f64 - 1.0);
+            let (from, to) = (if from > 0.0 { from } else { 0.0 }, if to < top { to } else { top });
             (from <= to).then_some(from as usize..=to as usize)
         };
         let columns = along(span.first_x, span.last_x, self.min_x, self.width)?;

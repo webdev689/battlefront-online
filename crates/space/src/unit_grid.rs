@@ -137,7 +137,7 @@ impl UnitGrid {
         let mut rings: Vec<(f64, [f64; 2])> = self
             .filed
             .iter()
-            .map(|&[cell_x, cell_y]| ((cell_x - centre_x).abs().max((cell_y - centre_y).abs()), [cell_x, cell_y]))
+            .map(|&[cell_x, cell_y]| (js::max((cell_x - centre_x).abs(), (cell_y - centre_y).abs()), [cell_x, cell_y]))
             .collect();
         rings.sort_by(|a, b| a.0.total_cmp(&b.0));
         rings
