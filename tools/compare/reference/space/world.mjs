@@ -204,7 +204,9 @@ function turn(w, dt) {
   // The fighters' decisions, which `moveFighters` takes, come with its slice.
   w.fighterDecisions.fighters.length = 0;
   w.ahead.clear();
+  const before = w.squads.map(s => s.fighters.length);
   for (const s of w.squads) if (!s.dead) w.updateSquad(s, dt);
+  tally.replenished += before.reduce((sum, count, index) => sum + w.squads[index].fighters.length - count, 0);
   tallySquadTurns(tally, w);
   w.updateProjectiles(dt);
   w.paths.flush();
@@ -498,7 +500,8 @@ const tally = { units: 0, hardpoints: 0, weapons: 0, garrisons: 0, heals: 0, sta
   listing: 0, targeting: 0, seenByEnemies: 0, remembered: 0, spotted: 0, looks: 0, nearest: 0, sought: 0, ordered: 0,
   queued: 0, guarding: 0, hunting: 0, moved: 0, going: 0, routed: 0, facing: 0, shots: 0, homing: 0, rockets: 0,
   aimedAtHardpoints: 0, aiming: 0, pulsing: 0, launched: 0, struck: 0, ended: 0, blasts: 0, atPoints: 0, stunned: 0,
-  timers: 0, squads: 0, deadSquads: 0, fighters: 0, carried: 0, launchedFromBays: 0, replenishing: 0, stacked: 0,
+  timers: 0, squads: 0, deadSquads: 0, fighters: 0, carried: 0, launchedFromBays: 0, replenishing: 0, replenished: 0,
+  stacked: 0,
   deploys: 0, deployed: 0, kept: 0 };
 const id = entity => (entity ? entity.id : null);
 for (let made = 0; made < Number(given.count); made++) {

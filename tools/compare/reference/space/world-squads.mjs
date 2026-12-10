@@ -8,7 +8,8 @@ const encoded = list => list.map(encode);
 
 // Takes a step about squadrons, where it is one: whether it was. `made` makes a step's order as the reference has it.
 // A unit told to launch is one of those that keep any, by its place among them; what it answered is kept. A squadron
-// is put in a dogfight cell, set upon there or taken out as the dogfight's own calls do it.
+// is put in a dogfight cell, set upon there or taken out as the dogfight's own calls do it. A fighter killed is one of
+// the live ones, by its place among them, counted round.
 export function takeSquads(w, step, made, deploys) {
   if (step.squadOrder !== undefined) {
     const squad = w.squads[step.squadOrder];
@@ -27,6 +28,9 @@ export function takeSquads(w, step, made, deploys) {
     if (s && by) w.dogAnswer(s, by);
   } else if (step.dogLeave !== undefined) {
     if (w.squads[step.dogLeave]) w.dogRemove(w.squads[step.dogLeave]);
+  } else if (step.lose !== undefined) {
+    const fighters = w.units.filter(u => u.squad && !u.dead);
+    if (fighters.length) w.kill(fighters[step.lose % fighters.length], null);
   } else return false;
   return true;
 }
