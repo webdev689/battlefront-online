@@ -119,8 +119,12 @@ A parallel session ports the script bridge into `crates/scripts` ([[Scripts]]), 
 A parallel session ports galactic conquest's rules into `crates/galaxy` ([[Galaxy]]), a pull request a slice, in the
 order the note gives (Claude's call): the galaxy's record and its leaves; stealth and relations; the economy;
 politics; the starting galaxy; production; fleets; fog; invasion; the galactic abilities; victory; then
-`galactic.js`'s turn. Nothing is ported yet. Battles fought, the AI's rows (`galacticai.js`, `airoute.js`,
-`galacticforces.js`) and the story (`ScriptHost`) are left for their own slices.
+`galactic.js`'s turn. Battles fought, the AI's rows (`galacticai.js`, `airoute.js`, `galacticforces.js`) and the
+story (`ScriptHost`) are left for their own slices.
+
+- Built: the galaxy's record and its leaves (`planetstats.js`, `galacticspeed.js`'s steps, `galacticowner.js`,
+  `abilityoverride.js`), compared with the reference (`galaxy-leaves`).
+- Next: stealth and relations (`galacticfog.js`'s `strategicStealth`, `galacticrelation.js`).
 
 ## Open questions
 

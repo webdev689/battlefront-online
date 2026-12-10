@@ -4,7 +4,7 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 
 | Reference file | What it does | Authority | Goes to | Status |
 |---|---|---|---|---|
-| `public/js/game/abilityoverride.js` | Keeps per-player story switches that enable or disable a unit type's ability, else its Initially_Enabled value. | rules | crates/galaxy | to port |
+| `public/js/game/abilityoverride.js` | Keeps per-player story switches that enable or disable a unit type's ability, else its Initially_Enabled value. | rules | crates/galaxy | ported |
 | `public/js/game/abilityslots.js` | Finds which galactic ability slot a unit offers at a planet and activates it through the story host. | rules | crates/galaxy | to port |
 | `public/js/game/baselayout.js` | Planet base-layout panel: draws markers and units, drags to swap, embark or land companies, sending orders. | client | client/src/interface | to port |
 | `public/js/game/baselayoutdata.js` | Assigns structures and companies to a planet's layout markers; swaps, embarks or lands companies on them. | rules | crates/galaxy | to port |
@@ -26,7 +26,7 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 | `public/js/game/galacticherorespawn.js` | Schedules and performs hero respawns after death or ability use. | rules | crates/galaxy | to port |
 | `public/js/game/galacticlogdata.js` | Droid log state, faction history samples, summary rows and tech tree data for the galactic log. | split | sampleHistory/updateHistory (every faction's power and economy) -> crates/galaxy; logState/appendLog/logRows/logLegend/historyChart/techTreeDialog -> client/src/interface | to port |
 | `public/js/game/galacticobliterate.js` | Story effects that wipe a faction's forces at a planet or hand the planet to another faction. | rules | crates/galaxy | to port |
-| `public/js/game/galacticowner.js` | Changes a galactic unit's owner in place, and gives a ship's owner within its fleet. | rules | crates/galaxy | to port |
+| `public/js/game/galacticowner.js` | Changes a galactic unit's owner in place, and gives a ship's owner within its fleet. | rules | crates/galaxy | ported |
 | `public/js/game/galacticpause.js` | Counts galactic pause requests to stop game time, restarts music, shows the pause shell. | split | pause counting -> crates/galaxy; music restart and pause shell -> client/src/audio and client/src/interface | to port |
 | `public/js/game/galacticpending.js` | Pending battle prompt: whether auto-resolve is allowed, multiplayer votes and timeouts, and the battle dialog. | split | forbidden/storyLocked/groundAuto/netBegin/tick/answer/tally -> crates/galaxy; show/paint/openVote/present dialogs -> client/src/interface | to port |
 | `public/js/game/galacticpolitics.js` | Planet political control: influence from presence and abilities, and controller changes over time. | rules | crates/galaxy | to port |
@@ -35,7 +35,7 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 | `public/js/game/galacticsabotage.js` | Sabotage ability: targets, prices, destroying a structure, and rewards. | rules | crates/galaxy | to port |
 | `public/js/game/galacticsell.js` | Sells galactic units for half their build cost. | rules | crates/galaxy | to port |
 | `public/js/game/galacticslicer.js` | Slicer ability: tech theft options, rolls and effects. | rules | crates/galaxy | to port |
-| `public/js/game/galacticspeed.js` | Galactic game speed steps and their time multipliers, and the speed remembered in local storage. | split | STRATEGIC_FRAMES/strategicMultiplier -> crates/galaxy (room speed); remembered speed in local storage -> client/src/interface | to port |
+| `public/js/game/galacticspeed.js` | Galactic game speed steps and their time multipliers, and the speed remembered in local storage. | split | STRATEGIC_FRAMES/strategicMultiplier -> crates/galaxy (room speed); remembered speed in local storage -> client/src/interface | porting |
 | `public/js/game/galacticspy.js` | System spy ability: what it reveals, for how long, and activating it. | rules | crates/galaxy | to port |
 | `public/js/game/galacticvictory.js` | Tests the campaign's galactic victory conditions (planets, credits, leaders, homeworld, cycles) and ends the campaign for the winner. | rules | crates/galaxy | to port |
 | `public/js/game/galaxy.js` | Builds the starting galaxy from a campaign (planets, forces, players), stamps ids and names, snapshots and restores galaxy state. | rules | crates/galaxy (startingGalaxy, placeStartingForce, stampIds, nameGalacticUnits); snapshotGalaxy/applyGalaxy -> crates/saves; loadCampaignData -> crates/xml | to port |
@@ -48,6 +48,6 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 | `public/js/game/panelside.js` | Routes a galactic ability's choice to the AI or a human's panel, recording the offer a pick must match. | rules | crates/galaxy | to port |
 | `public/js/game/planetabilities.js` | Planet abilities: technology price cuts, galaxy-wide and corruption upgrades carried into battles, free upgrades, gambling income rolls. | rules | crates/galaxy | to port |
 | `public/js/game/planetdestruction.js` | Planet destruction and ground-activated hero abilities: checks, wipes the planet, story events, dispatches market, corruption, sabotage, hack, spy. | rules | crates/galaxy | to port |
-| `public/js/game/planetstats.js` | Reads a planet's credit value, political control, maximum starbase level and ground structure slots, honouring campaign overrides. | rules | crates/galaxy | to port |
+| `public/js/game/planetstats.js` | Reads a planet's credit value, political control, maximum starbase level and ground structure slots, honouring campaign overrides. | rules | crates/galaxy | ported |
 | `public/js/game/raid.js` | Decides whether a fleet counts as a raid force and may raid a given planet under the raid limits. | rules | crates/galaxy | to port |
 | `public/js/game/tacticalcampaign.js` | Rebuilds the galaxy inside a campaign battle; handles planet destruction, its victory condition and the galaxy result. | rules | crates/galaxy | to port |

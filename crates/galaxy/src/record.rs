@@ -1,0 +1,173 @@
+//! The galaxy as the reference holds it: the plain record `galaxy.js`'s `startingGalaxy` makes and every galactic row
+//! reads and changes. Types are held by their place in the database's table of types; factions by name, as written.
+
+use indexmap::IndexMap;
+
+/// A conquest's galaxy. What the reference keeps module-wide for the page is the galaxy's own here: the relations a
+/// story set (`galacticrelation.js`'s overrides) and whether a story has switched an ability (`abilityoverride.js`'s
+/// `overrideState`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Galaxy {
+    pub planets: Vec<Planet>,
+    pub routes: Vec<Route>,
+    /// For each planet, the planets a fleet may jump to from it.
+    pub links: Vec<Vec<Link>>,
+    pub fleets: Vec<Fleet>,
+    pub players: Vec<Player>,
+    /// The faction the one human player plays where `humans` is not given (`active`).
+    pub active: String,
+    /// The factions human players play, in capitals, in a game of several.
+    pub humans: Option<Vec<String>>,
+    /// Game time, in seconds.
+    pub time: f64,
+    /// Relations a story set between two factions, by both names in capitals joined by `|` (`diplomacy`).
+    pub diplomacy: IndexMap<String, i32>,
+    /// Whether any story has switched a unit's ability on or off for a player (`overrideState.any`).
+    pub ability_overridden: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Planet {
+    /// Its type's place among the database's types.
+    pub kind: usize,
+    pub index: usize,
+    pub pos: [f64; 3],
+    pub radius: f64,
+    pub background: bool,
+    pub owner: Option<String>,
+    /// Its space station's type and owner, where it has one, and the station's level.
+    pub station: Option<usize>,
+    pub station_owner: Option<String>,
+    pub space_level: f64,
+    pub ground_structures: Vec<GalacticUnit>,
+    pub orbital_structures: Vec<GalacticUnit>,
+    pub garrison: Vec<GalacticUnit>,
+    pub destroyed: bool,
+    /// What a campaign or story set in place of its type's values (`statCreditValue`, `statPolitical`,
+    /// `statMaxStarbase`, `structureSlots`).
+    pub stat_credit_value: Option<f64>,
+    pub stat_political: Option<f64>,
+    pub stat_max_starbase: Option<f64>,
+    pub structure_slots: Option<f64>,
+}
+
+/// A unit, company or structure of the galaxy (the reference's unit record).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct GalacticUnit {
+    /// Its type's place: a company's transport, for a company in space.
+    pub kind: usize,
+    /// The company a transport carries.
+    pub carries: Option<usize>,
+    /// Its own owner, where a story or script gave it one; else its fleet's or the one it was placed for.
+    pub owner: Option<String>,
+    /// The forces placed together, so they move together.
+    pub group: Option<u32>,
+    pub dead: bool,
+    /// Whether it is stealthed, where something set it rather than its type deciding (`stealth`).
+    pub stealth: Option<bool>,
+    /// The id orders name it by (`nid`).
+    pub id: Option<u32>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Fleet {
+    pub owner: Option<String>,
+    pub units: Vec<GalacticUnit>,
+    /// The planet it orbits, or -1 in hyperspace.
+    pub planet: i64,
+    pub pos: Option<[f64; 3]>,
+    /// The planets still ahead, and where it is bound, or -1.
+    pub path: Vec<usize>,
+    pub dest: i64,
+    pub leg: Option<Leg>,
+    /// Its place among the fleets at a planet, 0 to 2, where it has one.
+    pub slot: Option<u32>,
+}
+
+/// A jump between two planets under way.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Leg {
+    pub a: usize,
+    pub b: usize,
+    pub from: [f64; 3],
+    pub to: [f64; 3],
+    pub dir: [f64; 3],
+    pub speed: f64,
+    /// The steps flown, where known; a saved leg may lack it.
+    pub t: Option<f64>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Route {
+    /// Its type's place among the database's trade routes.
+    pub kind: usize,
+    pub a: usize,
+    pub b: usize,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Link {
+    pub to: usize,
+    /// The trade route it runs along, by its place among the galaxy's routes.
+    pub route: Option<usize>,
+    pub cost: f64,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Player {
+    pub faction: String,
+    pub credits: f64,
+    /// Units' abilities a story switched off (true) or on (false), by the type's and ability's names in capitals
+    /// joined by `|` (`abilityOverrides`). None until a story switches one.
+    pub ability_overrides: Option<IndexMap<String, bool>>,
+}
+
+/// Where a unit of the galaxy is: in a fleet, or on a planet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UnitPlace {
+    Fleet { fleet: usize, unit: usize },
+    Garrison { planet: usize, unit: usize },
+    GroundStructure { planet: usize, unit: usize },
+    OrbitalStructure { planet: usize, unit: usize },
+}
+
+impl Galaxy {
+    /// The unit at a place.
+    ///
+    /// # Panics
+    /// Where nothing is at the place.
+    #[must_use]
+    pub fn unit(&self, place: UnitPlace) -> &GalacticUnit {
+        match place {
+            UnitPlace::Fleet { fleet, unit } => &self.fleets[fleet].units[unit],
+            UnitPlace::Garrison { planet, unit } => &self.planets[planet].garrison[unit],
+            UnitPlace::GroundStructure { planet, unit } => &self.planets[planet].ground_structures[unit],
+            UnitPlace::OrbitalStructure { planet, unit } => &self.planets[planet].orbital_structures[unit],
+        }
+    }
+
+    /// The unit at a place, to change.
+    ///
+    /// # Panics
+    /// Where nothing is at the place.
+    pub fn unit_mut(&mut self, place: UnitPlace) -> &mut GalacticUnit {
+        match place {
+            UnitPlace::Fleet { fleet, unit } => &mut self.fleets[fleet].units[unit],
+            UnitPlace::Garrison { planet, unit } => &mut self.planets[planet].garrison[unit],
+            UnitPlace::GroundStructure { planet, unit } => &mut self.planets[planet].ground_structures[unit],
+            UnitPlace::OrbitalStructure { planet, unit } => &mut self.planets[planet].orbital_structures[unit],
+        }
+    }
+}
+
+/// A name in capitals as the reference keys factions and types (`String(name || '').toUpperCase()`).
+#[must_use]
+pub fn key(name: Option<&str>) -> String {
+    name.unwrap_or_default().to_uppercase()
+}
+
+/// A name the reference reads as true: there and not empty.
+#[must_use]
+pub fn given(name: Option<&str>) -> Option<&str> {
+    name.filter(|name| !name.is_empty())
+}

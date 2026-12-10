@@ -4,6 +4,7 @@
 #![allow(clippy::print_stdout, reason = "a command-line tool reports to the terminal")]
 
 mod cases;
+mod galaxy;
 mod javascript;
 mod paths;
 mod scripts;
@@ -32,6 +33,13 @@ struct Comparison {
 }
 
 const COMPARISONS: &[Comparison] = &[
+    Comparison {
+        name: "galaxy-leaves",
+        script: "galaxy/leaves.mjs",
+        quick: 200,
+        full: 20_000,
+        compare: galaxy::leaves::compare,
+    },
     Comparison {
         name: "js-number",
         script: "javascript/number.mjs",
