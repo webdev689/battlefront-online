@@ -1005,35 +1005,36 @@ units with missile shields and jammers. After each turn, every shot in flight (w
 flown and its target) and the waits counted; at the end, each unit as the earlier slices compare it: 34,022,196 checks
 over 4,315 shots launched, 633 strikes, 3,061 shots ended, 1,231 blasts, 122 shots at points, 171 ion hits and 77 waits,
 no difference. The cases are drawn from the first five seeds: on the sixth, a ship of no size moving makes the
-reference's path finder walk a route without end. Of 184 changes to the port, 166 were caught: 66 by the comparison (13
-by its quick run), and 100 more by the crate's tests alone, as few random cases reach them or none: what shots strike
-(the dead, the untargetable, the map's neutrals that come back and those that do not, more than seven teams, a target a
-shot sets off within, and a unit another shot killed on the same step); where a shot strikes and the blast it sets off
-there with its shooter's bonus, and none of no damage; homing (a jammed target, an aim off the centre turned with the
-target, a deflector high above, the first of two, a jammer over a missile shield, a shield of no radius of its own and
-one switched off, and a target dead with none to seek); ending (a bolt of no reach, its life run out on the moment, a
-shot at a point past its reach, of no blast reach and its survivors' facing, shots that go off at what they were aimed
-at, the blasts of shots that run out, and a cluster bomb falling); blasts (an edge reached on the plane, the
-untargetable, the neutrals named immune, five tiers where none are named, a tiered blast of no reach, hardpoints beyond
-reach above and fallen, late hits at once within a unit of the centre and due on the very moment, as the projectile's
-damage type and on the shields, and a projectile set off of no reach named); mending (to whole, the hardpoints' share, a
-whole hull with hardpoints to mend, what fallen hardpoints hold it to, heals only where the projectile says so, and the
-heal's radius, named and not, at its edge); ions (about where the shot struck, not the neutrals, the stun radius at its
-edge, no stacking where not said, no stun of no frames, the slow-downs held between none and 99%, a defence held off and
-shields held as a stun is about to end); and abilities (a barrage from the guns that stand, a laser defence's reach
-where none is named, in three dimensions, and the kinds it names, and a cluster bomb's twelve). Of the 18 missed, 15
-cannot change a result: five read where a hardpoint sits or the part a hit falls on, which until models is its unit's
-centre and the hull (the hardpoint aimed at counted only on the target, kept on a new target, homed on fallen, and
-within reach on the plane and at all once one is); a dead unit filed for shots, which a shot passes over; a faction
-named with spaces, which the XML reader trims; a blast's owner of no team, as only units of no player have none and the
-neutral are passed over first; a tier's distance below 0, which falls in the first tier and comes at once either way;
-hardpoints hit on after their unit dies and a late hit on the dead, which damage passes over; a plain bolt's shortcut
-for running out, as the full check decides after; a shot that does not home looking for a new target, which only a
-homing shot steers by; a default shot's going off at its aim taken as said, as only one that says so takes that step;
-and a shot at a point fired at its own place, which goes off before it moves. Every unit taken as a deflector of no
-radius turns nothing away, and the turn of nothing it puts a homing shot with nothing to home on through changed no
-result in the comparison or the tests. Two change a result only on exact ties no case reached: an aim off the centre
-where a random spread comes out exactly 0 on one axis, and a deflector exactly level with a shot across its way.
+reference's path finder sweep a step of some 10^17 cells, which the port does not ([[Paths]], Claude's calls). Of 184
+changes to the port, 166 were caught: 66 by the comparison (13 by its quick run), and 100 more by the crate's tests
+alone, as few random cases reach them or none: what shots strike (the dead, the untargetable, the map's neutrals that
+come back and those that do not, more than seven teams, a target a shot sets off within, and a unit another shot killed
+on the same step); where a shot strikes and the blast it sets off there with its shooter's bonus, and none of no damage;
+homing (a jammed target, an aim off the centre turned with the target, a deflector high above, the first of two, a
+jammer over a missile shield, a shield of no radius of its own and one switched off, and a target dead with none to
+seek); ending (a bolt of no reach, its life run out on the moment, a shot at a point past its reach, of no blast reach
+and its survivors' facing, shots that go off at what they were aimed at, the blasts of shots that run out, and a cluster
+bomb falling); blasts (an edge reached on the plane, the untargetable, the neutrals named immune, five tiers where none
+are named, a tiered blast of no reach, hardpoints beyond reach above and fallen, late hits at once within a unit of the
+centre and due on the very moment, as the projectile's damage type and on the shields, and a projectile set off of no
+reach named); mending (to whole, the hardpoints' share, a whole hull with hardpoints to mend, what fallen hardpoints
+hold it to, heals only where the projectile says so, and the heal's radius, named and not, at its edge); ions (about
+where the shot struck, not the neutrals, the stun radius at its edge, no stacking where not said, no stun of no frames,
+the slow-downs held between none and 99%, a defence held off and shields held as a stun is about to end); and abilities
+(a barrage from the guns that stand, a laser defence's reach where none is named, in three dimensions, and the kinds it
+names, and a cluster bomb's twelve). Of the 18 missed, 15 cannot change a result: five read where a hardpoint sits or
+the part a hit falls on, which until models is its unit's centre and the hull (the hardpoint aimed at counted only on
+the target, kept on a new target, homed on fallen, and within reach on the plane and at all once one is); a dead unit
+filed for shots, which a shot passes over; a faction named with spaces, which the XML reader trims; a blast's owner of
+no team, as only units of no player have none and the neutral are passed over first; a tier's distance below 0, which
+falls in the first tier and comes at once either way; hardpoints hit on after their unit dies and a late hit on the
+dead, which damage passes over; a plain bolt's shortcut for running out, as the full check decides after; a shot that
+does not home looking for a new target, which only a homing shot steers by; a default shot's going off at its aim taken
+as said, as only one that says so takes that step; and a shot at a point fired at its own place, which goes off before
+it moves. Every unit taken as a deflector of no radius turns nothing away, and the turn of nothing it puts a homing shot
+with nothing to home on through changed no result in the comparison or the tests. Two change a result only on exact ties
+no case reached: an aim off the centre where a random spread comes out exactly 0 on one axis, and a deflector exactly
+level with a shot across its way.
 
 25,000 random databases and setups through the reference's own `World`'s `Squad`, `spawn`, `kill`, `updateGarrison`
 and `deploySquad` (`sim.js`) and `useAbility` and `tickAbilities` (`abilities.js`), made as the ninth slice's are with
