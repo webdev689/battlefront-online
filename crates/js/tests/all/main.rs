@@ -1,6 +1,7 @@
 #![cfg(test)]
 use js::{
-    finite, hypot, max, min, number, parse_big_int, parse_float, parse_int, sort_by, trim, utf8, utf16, windows_1252,
+    finite, hypot, is_array_index, max, min, number, number_text, parse_big_int, parse_float, parse_int, sort_by,
+    to_int32, trim, utf8, utf16, windows_1252,
 };
 
 #[test]
@@ -85,6 +86,15 @@ fn a_whole_number_is_read_as_parse_int_reads_it() {
     assert_eq!(parse_int("99999999999999999999"), 1e20);
     assert_eq!(parse_int("9007199254740993"), 9_007_199_254_740_992.0);
     assert_eq!(parse_int(&"9".repeat(309)), f64::INFINITY);
+}
+
+#[test]
+fn a_number_is_taken_to_32_bits_as_bitwise_operators_take_it() {
+    assert_eq!(
+        [to_int32(3.9), to_int32(-3.9), to_int32(2_147_483_648.0), to_int32(4_294_967_297.0)],
+        [3, -3, i32::MIN, 1]
+    );
+    assert_eq!([to_int32(f64::NAN), to_int32(f64::INFINITY), to_int32(-0.0), to_int32(1e21)], [0, 0, 0, -559_939_584]);
 }
 
 #[test]
@@ -226,4 +236,36 @@ fn a_comparison_that_is_no_order_merges_and_gallops_as_v8_does() {
         295, 284, 291, 289, 143, 292, 282, 286, 298, 109, 296, 287, 225, 148,
     ];
     assert_eq!(items, v8);
+}
+
+#[test]
+fn numbers_are_written_as_string_writes_them() {
+    let written =
+        [1.0, 1.5, -0.0, 1e21, 1e20, 123_456_789_012_345_680_000.0, 1e-6, 1e-7, 0.1, 5e-324, f64::MAX, -2.5e-10]
+            .map(number_text);
+    let expected = [
+        "1",
+        "1.5",
+        "0",
+        "1e+21",
+        "100000000000000000000",
+        "123456789012345680000",
+        "0.000001",
+        "1e-7",
+        "0.1",
+        "5e-324",
+        "1.7976931348623157e+308",
+        "-2.5e-10",
+    ];
+    assert_eq!(written, expected);
+    assert_eq!([number_text(f64::NAN), number_text(f64::NEG_INFINITY)], ["NaN", "-Infinity"]);
+}
+
+#[test]
+fn array_indices_are_whole_numbers_written_plainly_below_2_to_the_32_less_1() {
+    assert!(is_array_index(b"0") && is_array_index(b"7") && is_array_index(b"4294967294"));
+    assert!(!is_array_index(b"4294967295") && !is_array_index(b"01") && !is_array_index(b"-1"));
+    assert!(
+        !is_array_index(b"1.5") && !is_array_index(b"") && !is_array_index(b"1e3") && !is_array_index(b"99999999999")
+    );
 }

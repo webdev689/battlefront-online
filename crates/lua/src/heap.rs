@@ -5,6 +5,7 @@ use hashbrown::HashTable;
 use crate::function::{Function, NativeClosure, NativeId, Upvalue, UpvalueId};
 use crate::slots::Slots;
 use crate::table::{Table, TableError};
+use crate::userdata::Userdata;
 use crate::value::{FunctionId, StringId, TableId, Value};
 
 /// About the bytes Lua 5.0 built for 32 bits takes for each part (`sizestring`, `sizeof(Table)`, `sizeof(Node)`,
@@ -25,6 +26,8 @@ pub(crate) mod size {
     pub const CODE: u64 = 72;
     pub const WORD: u64 = 4;
     pub const CONSTANT: u64 = 12;
+    /// A userdata's header with the host's pointer, 32 bits on the game's Windows.
+    pub const USERDATA: u64 = 20;
 }
 
 /// Where a Lua state's strings, tables, functions and upvalues live, each named by its place.
@@ -34,6 +37,7 @@ pub struct Heap {
     tables: Slots<Table>,
     functions: Slots<Function>,
     upvalues: Slots<Upvalue>,
+    userdata: Slots<Userdata>,
     /// The bytes in use, as [`size`] counts them: what was live at the last collection and all made since
     /// (`nblocks`).
     pub(crate) in_use: u64,
@@ -57,6 +61,7 @@ impl Default for Heap {
             tables: Slots::default(),
             functions: Slots::default(),
             upvalues: Slots::default(),
+            userdata: Slots::default(),
             in_use: 0,
             threshold: 0,
             memory_limit: u64::MAX,
@@ -175,6 +180,14 @@ impl Heap {
         &self.upvalues
     }
 
+    pub(crate) const fn userdata(&self) -> &Slots<Userdata> {
+        &self.userdata
+    }
+
+    pub(crate) const fn userdata_mut(&mut self) -> &mut Slots<Userdata> {
+        &mut self.userdata
+    }
+
     /// A heap of these strings, each in its place. None where a string is there twice, as each is kept once.
     pub(crate) fn with_strings(texts: Slots<Box<[u8]>>) -> Option<Self> {
         let mut strings = Strings { texts, ..Strings::default() };
@@ -190,9 +203,9 @@ impl Heap {
         Some(Self { strings, ..Self::default() })
     }
 
-    /// Gives the heap its tables, functions and upvalues, each in its place.
-    pub(crate) fn set_parts(&mut self, tables: Slots<Table>, functions: Slots<Function>, upvalues: Slots<Upvalue>) {
-        (self.tables, self.functions, self.upvalues) = (tables, functions, upvalues);
+    /// Gives the heap its tables, functions, upvalues and userdata, each in its place.
+    pub(crate) fn set_parts(&mut self, parts: (Slots<Table>, Slots<Function>, Slots<Upvalue>, Slots<Userdata>)) {
+        (self.tables, self.functions, self.upvalues, self.userdata) = parts;
     }
 
     pub(crate) fn tables_mut(&mut self) -> &mut [Table] {
@@ -204,12 +217,23 @@ impl Heap {
     }
 
     /// Frees each part not marked, its place given to the next made of its kind.
-    pub(crate) fn sweep(&mut self, strings: &[bool], tables: &[bool], functions: &[bool], upvalues: &[bool]) {
-        self.strings.sweep(strings);
-        self.tables.sweep(tables, Table::default);
-        self.functions.sweep(functions, free_function);
-        self.upvalues.sweep(upvalues, || Upvalue::Closed(Value::Nil));
+    pub(crate) fn sweep(&mut self, marks: &Marks) {
+        self.strings.sweep(&marks.strings);
+        self.tables.sweep(&marks.tables, Table::default);
+        self.functions.sweep(&marks.functions, free_function);
+        self.upvalues.sweep(&marks.upvalues, || Upvalue::Closed(Value::Nil));
+        self.userdata.sweep(&marks.userdata, Userdata::default);
     }
+}
+
+/// Which parts of each kind a collection found live, by place.
+#[derive(Debug, Default)]
+pub(crate) struct Marks {
+    pub strings: Vec<bool>,
+    pub tables: Vec<bool>,
+    pub functions: Vec<bool>,
+    pub upvalues: Vec<bool>,
+    pub userdata: Vec<bool>,
 }
 
 /// What a freed function's place holds: a native that is none, never called, as nothing names the place.

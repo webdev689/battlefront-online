@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use super::{FALSE, FUNCTION, NIL, NUMBER, SIGNATURE, STRING, StateError, TABLE, THREAD, TRUE, Writer};
+use super::{FALSE, FUNCTION, NIL, NUMBER, SIGNATURE, STRING, StateError, TABLE, THREAD, TRUE, USERDATA, Writer};
 use crate::chunk::Constant;
 use crate::function::{Code, Function, NativeId, Upvalue};
 use crate::machine::Machine;
@@ -40,12 +40,14 @@ impl Machine {
             writer.count(count);
         }
         writer.count(self.threads.len());
-        let free: [Vec<usize>; 5] = [
+        writer.count(heap.userdata().len());
+        let free: [Vec<usize>; 6] = [
             strings.free().collect(),
             upvalues.free().collect(),
             tables.free().collect(),
             functions.free().collect(),
             self.threads.free().collect(),
+            heap.userdata().free().collect(),
         ];
         for places in free {
             writer.count(places.len());
@@ -87,6 +89,10 @@ impl Machine {
                     writer.flag(walkable);
                 }
             }
+        }
+        for (_, userdata) in heap.userdata().live() {
+            writer.big(userdata.host);
+            writer.optional(userdata.metatable.map(|metatable| metatable.0));
         }
         for (_, function) in functions.live() {
             write_function(&mut writer, &saving, function);
@@ -167,8 +173,10 @@ fn write_value(writer: &mut Writer, value: Value) {
             writer.byte(THREAD);
             writer.count(thread.0);
         }
-        // No userdata is made yet, so none is ever in a heap.
-        Value::Userdata(_) => unreachable!("a machine makes no userdata"),
+        Value::Userdata(userdata) => {
+            writer.byte(USERDATA);
+            writer.count(userdata.0);
+        }
     }
 }
 

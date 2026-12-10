@@ -147,8 +147,8 @@ Claude's calls, for the owner to change:
   unchanged).
 - Past 262,143 constants, "constant table overflow" is given as `loadstring`'s message, plainly. 5.0 raises it as an
   error of the run, so an `xpcall` handler around the `loadstring` is called on it first.
-- `require` comes with the engine: the reference gives each script's globals a `require` of its own that loads the
-  game's scripts by name (`requireFunction`), where 5.0's searches `LUA_PATH` for files.
+- `require` comes with the engine ([[Scripts]]): the reference gives each script's globals a `require` of its own that
+  loads the game's scripts by name (`requireFunction`), where 5.0's searches `LUA_PATH` for files.
 
 ## Saved states
 
@@ -206,7 +206,7 @@ Claude's calls, for the owner to change:
 - A call or resume from the host holds what it was given until it returns, and what it gives back stays until the
   next run; any other value the host holds may be freed by a run, unless kept.
 - A thread ended by an error keeps nothing on its stack, where 5.0 keeps what its calls held when the error came.
-- No `__gc`: 5.0 calls it only for userdata, of which the machine makes none yet.
+- No `__gc`: 5.0 calls it only for userdata, whose metatables only the host sets ([[Lua#Userdata]]), and it sets none.
 
 ## Limiting memory
 
@@ -233,6 +233,29 @@ Claude's calls, for the owner to change:
 - What the error let go is collected where it is caught, or at the next instruction outside a native, before it is
   met again. Each collection the limit forces before one is due counts a step of the run for every 16 bytes live,
   so a script meeting the limit over and over runs out of time rather than collecting for ever.
+
+## Userdata
+
+The host makes userdata (`new_userdata`), as 5.0's C API makes them: each holds a number of the host's and a
+metatable the host gives, and is compared by identity, may key a table, and is read, called, compared and written
+through its metatable (`__index`, `__newindex`, `__call`, `__eq`, `__tostring`) as 5.0 does. Lua cannot set a
+userdata's metatable: `setmetatable` takes tables alone, as 5.0's does. A userdata keeps its metatable from the
+collector, is collected once nothing reaches it, and leaves weak tables then; a saved state keeps each with its
+number and metatable.
+
+The reference's engine objects are Fengari's light userdata, which share one metatable; 5.0's light userdata have
+none, so the port's are full userdata ([[Scripts]]).
+
+Claude's calls, for the owner to change:
+
+- A userdata counts 20 bytes to the collector: 5.0's header for 32 bits and the engine's pointer.
+- The format of saved states is new with userdata (its signature names it), so a state saved before is refused.
+
+## The host
+
+The host gives its natives a value of its own (`set_host`), which a native reaches through the machine (`host`): the
+files `require` loads, the engine a script's calls reach ([[Scripts]]). It is the host's, not the state's: a saved
+state does not hold it, and a machine restored into keeps its own.
 
 ## Libraries
 
@@ -436,3 +459,9 @@ strings, filled, walked and read, runs in 0.9 seconds where it took 3.6, in 96 M
 The reference, on the same 12,200 programs, messages set aside: as written, the same as 5.0.0 on 5,519; mended, on
 10,999. Of the other 1,201, 1,117 differ as Fengari does when it runs the program from its source, and the 84 left,
 each looked at, are Fengari's too: listed above, or `pow`'s last digit.
+
+Userdata: tested offline through the crate's tests (`tests/all/userdata.rs`): read, called, compared and written
+through their metatables, as keys, refused by `setmetatable`, collected from weak tables, keeping their metatables,
+their places made again, and saved and restored to the same bytes. Seven faults put in on purpose, each caught: no
+metatable for a userdata; its metatable not kept; it left in weak tables; `__eq` not asked; its metatable or number
+not saved; its place not freed. Two were first missed (the metatable kept, the place freed) until a test was added.

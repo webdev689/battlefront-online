@@ -75,7 +75,8 @@ What it found that only the room can settle, as the reference has it too:
 2. Then the rest of `tactical`'s rows, which wait on the battle's objects (`retreat.js`, `tacticalautoresolve.js`,
    `tacticalbattle.js`, `tacticalobjects.js`; [[Architecture]], The battle's objects).
 3. `lua`'s bridge to the engine, with `crates/scripts`: `print`, `math.random` from the room's stream, each script's
-   `require`, engine objects to Lua and to saved states, and the room's memory limit.
+   `require`, engine objects to Lua and to saved states, and the room's memory limit. A parallel session has it
+   (Scripts, below).
 4. The reference's tests whose code is ported only in part ([[Porting]], step 5): their cases come over as the rest
    of their code does. Those whose code is all ported are brought over, but `test-space-asteroid-route.mjs`, which
    reads the game's own maps and waits for the check against a real install.
@@ -90,6 +91,28 @@ Fengari, left until a check trips on it.
 
 Lua 5.0.1 to 5.0.3, built from lua.org's releases, are at hand to check against ([[Lua 5.0.3 May Be Run]]), with a
 driver in C; they live outside git, and a new session builds them again.
+
+## Scripts
+
+A parallel session ports the script bridge into `crates/scripts` ([[Scripts]]), a pull request a slice.
+
+- Built: the engine's hash order (`enginehash.js`), story flags (`storyflags.js`) and story parameters
+  (`storyenums.js`), compared with the reference (`scripts-tables`); the scripts' machine (`LuaVM`): each script's
+  globals and `require`, runs, calls, threads, held functions and values to and from Lua (`scripts-bridge`). `lua`
+  gained a host value its natives reach (`set_host`) and userdata the host makes, kept in saved states.
+  Engine objects on those userdata, with the engine's functions (`scripts-engine`): `lua.js` is ported.
+  The campaign's global values (`globalvalues.js`, `scripts-global-values`).
+- `scripts.js` (`ScriptHost`) waits. It is one class bound to the battle: its constructor builds the engine's
+  commands on `orders.js` and `abilities.js`, the AI's plans (`aiplans.js`, `spacebrain.js`) and its persistence
+  (`tacticalsave.js`); unit, player and type objects (`unitWrap`, `playerWrap`, `typeWrap`) read the world,
+  `galacticforces.js` and `tacticalrules.js`; running scripts (`start`, `service`, `update`) runs on the world's time.
+  What needs none of these is small and hangs on the host's running script and threads: `Thread`, `GameRandom`,
+  `DiscreteDistribution`, `StringCompare`, `GetThreadID`, `_ScriptExit`, `_CustomScriptMessage`, `GlobalValue`, the
+  `NATIVES` stubs, `absent`, `tell`, `drop`, `storyCallback`, `storyEscape`. It comes with the host, once the space
+  world's step (`updateBegin`, `updateEnd`), `orders.js` and the AI are ported; porting it before would invent the
+  host's shape.
+- Not ported, as the room does not need them: `luaTrace` (a debugging log), and the reference's waits for models
+  while a script spawns (`whenArt`), which only the browser has.
 
 ## Open questions
 
