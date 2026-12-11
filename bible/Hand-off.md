@@ -24,7 +24,7 @@ and damaged input; each note's Checked section gives the runs.
 - `lua`: our own Lua 5.0 machine: chunks read and compiled, run, saved and collected as 5.0 does them, its libraries,
   and a limit on memory ([[Lua]]).
 - `game`: each room's seeded random stream, the names dealt to units and the rule mode ([[Game]]).
-- `tactical`: every row both battles share that stands alone, and bounties ([[Tactical]]).
+- `tactical`: every row both battles share that stands alone, bounties, and a side's retreat ([[Tactical]]).
 - `paths`: all of `pathcore.js` and `pathfind.js` but the WebAssembly search and the route threads, which a room does
   not need ([[Paths]]).
 - `space`: what its world calls (the hit grid, the shots' store, fighters' decisions and flight, abilities as types give
@@ -81,8 +81,9 @@ What it found that only the room can settle, as the reference has it too:
    obstacles in the world, with models. A hardpoint a player sets or aims at with the room's commands; where hardpoints
    sit and fire from, and the shapes shots strike, with models. `tacticalobjects.js` comes with the slice that makes
    what it acts on.
-2. Then the rest of `tactical`'s rows, which wait on the battle's objects (`retreat.js`, `tacticalautoresolve.js`,
-   `tacticalbattle.js`, `tacticalobjects.js`; [[Architecture]], The battle's objects).
+2. Then the rest of `tactical`'s rows, which wait on the battle's objects (`tacticalautoresolve.js`,
+   `tacticalbattle.js`, `tacticalobjects.js`; [[Architecture]], The battle's objects). `retreat.js`'s coordinator is
+   ported; what each battle answers it comes with the campaign's battle.
 3. The scripts' host (`scripts.js`), once the AI is ported (`orders.js` is), and the room's memory limit for Lua
    (Scripts, below).
 4. Galactic conquest, into `crates/galaxy`: a parallel session ports it, leaves first, beside the space world; it

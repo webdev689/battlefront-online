@@ -190,6 +190,49 @@ Who holds bounty abilities, who is allied and what a payout buys are the worlds'
 bounty abilities for its holder's team (`applyUpgrade`), and a kill pays by the victim's worth, times each player's
 credit adjustment (`collectBounty`).
 
+## Retreats
+
+`retreat.js`'s `RetreatCoordinator`, in `retreat.rs`, `retreat_flight.rs`, `retreat_losses.rs` and `retreat_saved.rs`: a
+battle's retreats (`Retreat`), for a space or a land battle (`BattleKind`, the prefix of the tags it reads), set up with
+whether the battle is a campaign's and the factions alone that may retreat where the campaign names them
+(`RetreatRules`). The battle answers for its players and what they field, and is told what happens, through
+`RetreatBattle`, as the reference's adapter does.
+
+- **May a side retreat** (`can_retreat`, `canRetreat`): 1 outside a campaign, under skirmish rules, once a side has
+  gone, for a player that is no side, of a faction the campaign does not name, not playable, or stopped by the campaign
+  (`RetreatDisabled`, in any case); 2 before the constants' Space_ or Land_Retreat_Allowed_Countdown_Seconds (30 where
+  unset) from the battle's start; 5 while another side counts down; else the battle's own reason (in space an enemy's
+  interdictor 3, a unit that prevents retreats 4 (`has_retreat_prevention`: a Retreat_Prevention_Ability in it or a type
+  of its company or squadron, not written as off from the start), a tactical superweapon 6). A refusal plays the
+  faction's sound for the reason (Not_Allowed_Reason_1 to 3 for 3, 4 and 6), else its sound for any refusal.
+- **Asked** (`request`): asking again during one's own countdown cancels it; else the countdown begins, from the
+  faction's Retreat_Countdown_Seconds (10 where unset), with its text and colour, for the units the battle gives, each
+  once. The first unit's SFXEvent_Retreat_Start plays, else the faction's Begin sound; each enemy side hears its
+  Enemy_Begin sound; the line is shown. The AI asks by faction (not while one counts down, nor for a side played here),
+  scripts too (only where the side may, no refusal played), and the AI's plans by player (5 while one is under way).
+- **Counting down** (`step`): cancelled by itself once its side may not retreat, with the faction's cancel sound (a
+  player's cancel plays the first unit's SFXEvent_Retreat_Cancel before it); else it counts down, shown each step, and
+  the side goes once it is out.
+- **Going** (`go`): the constants' Retreat_Attrition_Factor for the kind (on land with Blockade_Run_Attrition_Factor
+  added where the battle says the side is blockaded and nothing it has Prevents_Blockade_Run_Attrition; at most 1), less
+  the protection all the side has gives (in each Stacking_Category the best Retreat_Loss_Mitigation from 0 up to but not
+  1, summed in the order met), is each unit's chance of being lost, drawn from the battle's stream for each that is not
+  a named hero and carries none, through all it holds. In space the rest fly out; on land the battle ends at once, and
+  all the side had is lost but for what went where the battle says it could reach a reinforcement point, and what the
+  battle keeps anyway.
+- **Flying out** (`stepFlight`, `flightFrame`, `finish`): thirty frames a second, for the frames the battle's camera
+  gives (89 where none). For 29 frames all move 8.125 a frame; from the 30th to the 88th one more is let go at a time,
+  the faction's Space_Retreat_Unit_Increment_Wait_Frames apart, at its Space_Retreat_Flight_Move_Increment (1 and 500
+  where unset), each told as it goes; the player's station blows up at frame 181. At the last the battle ends, and all
+  the side has is taken, lost but for what flew out.
+- **Saved** (`snapshot`, `restore`): the start, whether a side has gone, a countdown's seconds and what goes, and a
+  flight's frames; taken up again, what has died since is left out, and a flight flies no less long than saved.
+- The retreat under way (`RetreatState`) gives the battle each faction's pursuit and damage factors
+  (Retreat_Pursue_Max_Speed_Mod_Factor, Retreat_Units_Damaged_Mod_Factor, 1 where unset).
+
+What each battle answers (`spacecampaign.js`'s and `landgame.js`'s adapters) comes with the campaign's battle; the
+countdown's line drawn and the sounds played are the client's (`showRetreatLine`).
+
 Claude's calls, for the owner to change:
 
 - The sine, cosine and arc tangent are `libm`'s ([[Rules]]), where the reference's are the browser's: the same
@@ -222,6 +265,13 @@ Claude's calls, for the owner to change:
 - An ability is given to the fire modes as whether it is on and its kind (`ModeAbility`), all they read of it.
 - The bounty book keeps players by whatever the room names them by, where the reference keeps them by object, and
   is handed the bounty ability's element; its order of players, factions, categories and sources is the reference's.
+- The campaign's disabled list is held by whoever holds the campaign (`RetreatDisabled`), where the reference keeps one
+  for the page.
+- A retreat's countdown line is told as its text's id, its colour and the seconds left, for the client to write (`db.t`
+  and the clock), where the reference writes the text.
+- A retreat asks its battle through a trait, players and what they field named by whatever the battle names them by;
+  what the reference's adapters leave out has a default. A hook the reference would call with no retreat under way
+  (`cancelled`, `flightEnd`), which only a save holding both a countdown and a flight brings about, is not called.
 
 ## Checked
 
@@ -309,3 +359,24 @@ paying 36,021 players. Of 40 changes to the port, 39 were caught, each by the te
 result (a share's sum begun at -0, as every share is +0 or more). Summing the categories last first was caught by
 half the runs of 2,000 only, as few kills meet three categories against one faction; the tests hold such a case. The
 comparison is kept in `tools/compare` (`tactical-bounty`).
+
+20,000 random battles through the reference's own `retreat.js`, 4,000 from each of seeds 11 to 15, on databases read by
+its `loadGameData`: factions with retreat tags for both kinds of battle, now and then left out or not numbers, playable
+or not in words of every kind; constants for the time allowed and the attrition, a blockade's too; types with
+Retreat_Prevention_Ability and Retreat_Protection_Ability in any case, on or off from the start, their protection and
+stacking categories written every way, made of others, named heroes, and units that run blockades. Coordinators for
+space and land battles, campaign or not, naming factions or not, with up to five players of three teams, sides or
+onlookers, played here or not, fielding up to six units each, some dead, some holding others; battles that fly out or
+not, whose camera gives frames or none (0, below 0, fractional, not a number), with reinforcement points reached or not
+and units kept anyway. Each case runs up to 60 steps: requests by a player, a faction, a script and a plan, every player
+asked and each refusal's sound, cancels of both kinds, single steps and runs of up to 200, changes to what blocks a
+side, to skirmish rules, to the campaign's disabled list and to which units live, and saves taken up again. Each call
+the battle is given, each answer, the coordinator as saved after each step, and whether each type stops a retreat:
+3,206,249 checks, no difference (seed 11 run again on the port as merged). 10,539 retreats began and 110,576 asks were
+refused; 4,640 battles ended in a retreat, 2,696 after flights of 274,958 frames in all; 4,928 units were lost going and
+6,561 went; 40,358 saves were taken up again. Of 58 changes to the port, 55 were caught: 26 by the crate's first tests,
+27 more by the comparison (26 by its first 300 cases), one by the comparison once `request` no longer put its units each
+once before `begin` did, and one by a test written after (a draw exactly at the chance keeps the unit); a test of a unit
+carrying a hero was added for the change only the larger sets caught. The three left cannot change a result: two leave a
+sound untrimmed where the database trims every value it reads, and one lets the AI's plans ask during a flight, which
+only follows a side gone, after which none may retreat. The comparison is kept in `tools/compare` (`tactical-retreat`).

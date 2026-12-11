@@ -4,8 +4,8 @@
 //! ([`bonus_sources`]), how projectiles fly ([`intercept`], [`rocket_path`], [`sweep`] and the rest), the mods their
 //! hits put on units ([`ProjectileMods`]), targeting priorities ([`priority_of`]), the bonus paid to teams behind
 //! ([`losing_side_bonus`]), what building costs by a battle's rules ([`tactical_cost`]), map beacons
-//! ([`Beacons`]), the powers stories switch in battle ([`BattlePowers`]), victory ([`TacticalVictory`]), and bounties
-//! for kills ([`BountyBook`]).
+//! ([`Beacons`]), the powers stories switch in battle ([`BattlePowers`]), victory ([`TacticalVictory`]), bounties for
+//! kills ([`BountyBook`]), and a side's retreat ([`Retreat`]).
 
 mod battle_powers;
 mod beacons;
@@ -20,6 +20,10 @@ mod lead;
 mod losing_bonus;
 mod priorities;
 mod projectile_mods;
+mod retreat;
+mod retreat_flight;
+mod retreat_losses;
+mod retreat_saved;
 mod rocket_paths;
 mod survivors;
 mod victory;
@@ -42,6 +46,9 @@ pub use lead::lead_circle;
 pub use losing_bonus::{Earners, losing_side_bonus};
 pub use priorities::{priority_of, priority_set};
 pub use projectile_mods::{ProjectileMod, ProjectileMods, Struck};
+pub use retreat::{BattleKind, Line, Phase, Retreat, RetreatBattle, RetreatRules, RetreatState};
+pub use retreat_losses::has_retreat_prevention;
+pub use retreat_saved::{RetreatDisabled, SavedCountdown, SavedFlight, SavedRetreat};
 pub use rocket_paths::{Ground, Path, boomerang_path, rocket_path};
 pub use survivors::survivor_picks;
 pub use victory::{TacticalVictory, Told, Win};
