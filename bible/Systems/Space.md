@@ -156,7 +156,8 @@ shields and the hull, and whether a script deals it.
 
 - **What a hit is worth.** A dead unit, one out of the battle (`limbo`) and an invulnerable one that no script hits
   take nothing. A normal hit from a unit whose hits diminish is worth what Diminishing_Firepower gives for the seconds
-  since the target's last such hit ([[Tactical]]); then the target's damage taken and defense scale it. A projectile's
+  since the target's last such hit ([[Tactical]]), a shot from a unit since let go as its hits did when it went; then
+  the target's damage taken and defense scale it. A projectile's
   combat mod is set on the target ([[Tactical]], its projectile mods) and its bonuses worked out again
   (`applyBonuses`), and the attacker's damage adjustment scales a hit on another player's unit. A hit worth 0 or less
   ends there.
@@ -1032,7 +1033,8 @@ a target (`approach`), `sim.js`'s `checkPending`, and `abilities.js`'s `aiUseAbi
   weighs its two sides' AI_Combat_Power: where the stronger, the first of equals, holds more than
   Tactical_Overrun_Multiple of the other's, the fog lifts for it, the first time, and the room is told.
 - **The dead dropped.** The dead units and squadrons are let go, with the units whose income modifiers count and the
-  dead's routes; the unit grid is let go until the next step files it.
+  dead's routes; the unit grid is let go until the next step files it. Those whose hits did not diminish are noted:
+  the reference keeps a shot's unit, as it went, for as long as the shot flies.
 
 What comes with later slices: with attacks and forces (`orders.js`), forces rechecked (`recheckForces`); wings are
 merged (`mergeWings`) with group orders (The world: group orders); special weapons and tactical superweapons with
