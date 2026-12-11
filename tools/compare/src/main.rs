@@ -41,6 +41,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: galaxy::battles::compare,
     },
     Comparison {
+        name: "galaxy-corruption",
+        script: "galaxy/corruption.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::corruption::compare,
+    },
+    Comparison {
         name: "galaxy-economy",
         script: "galaxy/economy.mjs",
         quick: 100,
@@ -60,6 +67,13 @@ const COMPARISONS: &[Comparison] = &[
         quick: 100,
         full: 10_000,
         compare: galaxy::fog::compare,
+    },
+    Comparison {
+        name: "galaxy-hack",
+        script: "galaxy/hack.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::hack::compare,
     },
     Comparison {
         name: "galaxy-invasion",
@@ -102,6 +116,13 @@ const COMPARISONS: &[Comparison] = &[
         quick: 100,
         full: 10_000,
         compare: galaxy::sabotage::compare,
+    },
+    Comparison {
+        name: "galaxy-victory",
+        script: "galaxy/victory.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::victory::compare,
     },
     Comparison {
         name: "galaxy-sell",

@@ -506,6 +506,70 @@ build cost, whole (`sell_price`); it reports at least 1.
   pay. Done, the hero leaves to respawn by the ability's time. `sabotage_structure` destroys one chosen, paid or free
   (`sabotage_reward`).
 
+## Corruption
+
+The rest of `galacticcorruption.js`. Factions compare trimmed, in capitals.
+
+- **Choices** (`choices_of`, `type_named`): a planet type's Corruption_1 to 3, each naming one of eight kinds, with
+  its cost, the units, missions and planets it needs, its mission's map, script and mode, its speeches, bonus and
+  unlock.
+- **Who may corrupt** (`can_corrupt`): a planet controlled by a side not neutral and not the actor's ally, not barred,
+  destroyed or in the background, of a type keeping residual influence and offering a way, clean and with no work
+  under way. **Requirements** (`requirements`): credits, missions done of a kind, a planet of a type named, and units
+  of the types named (those in jumps only where the type is not spent, Destroy_When_Used_As_Corruption_Prereq).
+- **Corrupting** (`activate_corruption`, `execute_corruption`, `ai_pick`): a human's panel is offered the choices;
+  the AI picks one it meets by weight, by a draw. A choice is paid for; a named hero it needs leaves to respawn and
+  goes, other units are despawned by draws; a human's choice with a map and mode fights a tactical mission where
+  missions may be (`CorruptionMission`, `mission_result`), else corruption begins over 5 seconds and the player
+  counts a mission of the kind. The actor leaves to respawn.
+- **The step** (`step_corruption`, `set_corruption_now`): work due completes; the side that gains from corruption
+  loses the old kind's unlock and is paid the new kind's bonus and unlock. Corrupt militia leaving (4 to none) starts
+  a revolt: other factions' companies rise into orbit, their fleets retreat, their garrison, structures and station
+  go, and the neutral faction takes the planet.
+- **Removal and siphons** (`activate_removal`, `activate_siphon`): removal costs the planet's
+  Planet_Corruption_Removal_Base_Cost (2000) times the ability's multiplier, over its time (10); a siphon takes a share
+  between the ability's least and most, by a draw, for its cycles of Fiscal_Cycle_Time_In_Secs (45), vigilance
+  catching a generic hero.
+
+## Hacking, spying and destroying planets
+
+`galactichack.js`, `galacticspy.js`, `planetdestruction.js`'s `destroyPlanet`, and `galacticvictory.js`'s `allied`
+(victory's own test: the second named, and the first or among its Allies, in capitals, untrimmed).
+
+- **Hacking** (`can_hack`, `activate_hack`, `execute_hack`): a planet not destroyed or in the background holding a
+  live unit of the constants' Hack_Super_Weapon_Required_Type in a fleet in orbit, not the hacker's ally. A human
+  pays Hack_Super_Weapon_Cost (0) and is offered the panel; the AI hacks free. Hacking starts removing the planet's
+  corruption over 5 seconds, sends the hacker to respawn, kills every unit in orbit not the hacker's ally (heroes to
+  respawn) and their fleets, destroys the planet and hands it to the neutral faction, which is paid its capture bonus.
+- **Spying** (`can_spy`, `activate_spy`, `spy_duration`): on a planet not destroyed, in the background or an ally's,
+  the owner sees what the ability shows (`spy_mask`) for Duration_In_Secs (30), at the planet or every planet not in
+  the background within the type's Galactic_Influence_Range; a spy whose ability Causes_Despawn leaves to respawn by
+  the ability's time.
+- **Destroying a planet** (`destroy_planet`): its garrison, ground structures and structures left from battles die,
+  heroes among them to respawn (counted while still there, as the reference counts them); its ground base, structure
+  slots, corruption and siphon are gone.
+
+## Victory
+
+`galacticvictory.js`. Names compare in capitals, untrimmed.
+
+- **The conditions** (`Victory::new`): each player not neutral plays to those its campaign's
+  `Human_Victory_Conditions` or `AI_Victory_Conditions` name, read with `Human_Victory_` or `AI_Victory_` and the
+  condition's tag (faction, leader or planet names; a credit target, a share, 1 by default; a cycle limit), and to 0
+  and 6 (and 1, for the AI). A saved game's state replaces it (`VictorySaved`).
+- **Tests** (`test`, `matches`): while held back (`enable`) a test waits; once there is a winner, only its own holds;
+  else a condition met wins (`declare_condition`) with 30 frames before the campaign ends. 0: every planet held by
+  the player's side, the first not neutral; 1: no planet held by an opponent named, two AIs neither playing not counted
+  as opponents (`has_ai`); 2: credits reaching the target; 4: the share of planets turning to the player reaching the
+  target (a single's precision); 5: the primary enemy's home turning to the player and its leader's company killed;
+  8: an enemy's leader killed by the player; 9: the planets named the player's; 10: the cycles past the limit. A planet
+  counts (`campaign_planet`) owned and of a type with the Behavior PLANET.
+- **What it hears**: planets changing hands test 0, 1, 4, 5 and 9 (`ownership_changed`); a hero killed respawns, and a
+  faction leader's death tests its enemies' 5 and 8 (`hero_killed`, `hero_spawned`); a battle's dead (`tactical_deaths`)
+  and superweapons (`superweapon_battle`, 3 and 6, from a `BattleOutcome`); a story's victory, 16
+  (`story_victory`). Each frame (`update`) heroes come back, credits changed test 2, each second tests 8, and the
+  winner's frames run down until the campaign ends.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -566,6 +630,19 @@ its place among the trade routes.
   sabotage's vigilance; the slicer's vigilance reads the unit's own type, as the reference reads the object's.
 - Sabotage's messages, particle effects, sounds, menu and the story's signals and caches are the turn's:
   `activate_sabotage` says what it did (`Sabotaged`).
+- Corruption's speeches, holograms, sounds, messages, dialog, the story's signals and despawns, and the tactical
+  mission's launch are the turn's: corrupting says what it did (`Corrupted`, `CorruptionMission`), and the step what
+  changed and revolted (`CorruptionChanged`, `Revolt`).
+- Hacking's and spying's sounds, dialog and the story's signals and despawns are the turn's: `activate_hack` and
+  `execute_hack` say what they did (`Hacked`), `activate_spy` whether the spy landed and left (`Spied`). Destroying a
+  planet's story events, the battle, the battles, the AI and the client are the turn's, which tells the story first;
+  the reference's `corruptionOwner` of -1 is only saved, and is not kept.
+- Victory's notices, the story's STORY_VICTORY signal (11 to 22) and the campaign's end are the turn's: the winner
+  says which, `update` returns the winner once the campaign ends, and a percentage short of its target, tested while
+  announcing for the game's own faction, is left in `percentage_notice`. The running AI's factions are given as
+  `ai_controllers`; a battle's result comes as a `BattleOutcome`, which the battle rooms fill.
+- A condition with no tag of its own reads its value from `Human_Victory_undefined` (or the AI's), as the reference
+  does; no campaign has one.
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
@@ -830,3 +907,56 @@ Fifty-one faults put in on purpose: forty-nine caught by the comparison, forty-s
 cases were widened for three first missed (dead structures, a level above 5 reached by lowering, saboteurs carried);
 two cannot change a result: a yes not trimmed, which the database already trims; and a halt already past kept, which
 the new end, from now, passes anyway.
+
+`galaxy-corruption` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticcorruption.js`
+(its random stream seeded for each case; battles' retreats by its `GalacticBattles`; the story heard despawning):
+planet types offering up to three kinds of corruption named every way, with costs, units, missions, planets, maps,
+modes, bonuses and unlocks, worth a capture bonus; companies, squadrons, heroes and units spent or not; factions that
+gain from corruption, allied, neutral and playable; abilities that remove and siphon; galaxies of planets
+controlled, corrupted, at work ending on and just after a step, barred, siphoned, with stations, garrisons and
+structures; fleets in orbit and in jumps; players with credits whole and not, missions done and types unlocked; then
+up to 10 steps of choices, kinds named, checks, requirements, the AI's picks, corruption activated and executed by
+units in the galaxy and out of it for the AI and humans with missions allowed, barred or under way, the step,
+corruption set at once, missions' results, removal and siphons; with the units despawned, the mission queued and the
+galaxy and random stream after each. 488,375 checks, no difference.
+
+Sixty-nine faults put in on purpose: sixty-two caught by the comparison, fifty-three by seed 1's quick run, after the
+cases were widened for six first missed (work ending a hair after a step, credits not a single's, a playable neutral
+faction, squadrons needed, fleets in jumps holding what is needed); two more, a dead actor and a fleet emptied by its
+hero's spending, are caught by the crate's tests; five cannot change a result: work under way with no kind pending,
+which work never lacks; a dead unit's side raised, which raises none; a cost below 0 against credits never below 0; a
+pick on a weight's very edge; and a removal multiplier below 0, which costs nothing either way.
+
+`galaxy-hack` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galactichack.js`,
+`galacticspy.js` and `planetdestruction.js`'s `destroyPlanet` (its random stream seeded for each case; an owner left
+out rather than null, as the reference keeps it, since its counts of a faction's units tell the two apart):
+superweapon types named every way, costs and respawn times; heroes named, tied to structures, in companies and carried
+in transports; spy abilities seeing each thing or not, with durations, ranges and despawns; factions allied, neutral
+and playable; galaxies of planets held, corrupted, siphoned, destroyed and in the background, with garrisons,
+structures, structures left from battles and fleets in orbit and in jumps; then up to 10 steps of checks, hacks
+activated for the AI and for local and remote humans and executed paid and free by live and dead actors, spies and
+planets destroyed; with the galaxy and random stream after each. 338,666 checks, no difference.
+
+Seventy faults put in on purpose: sixty-seven caught by the comparison, fifty-nine by seed 1's quick run; two more by
+crate tests (a fleet in a jump left empty, kept; and a planet whose owner is a blank name, which victory's `allied`
+counts as no one's); one cannot change a result: an empty superweapon type not refused, which no type's name matches.
+The comparison also found that `clear_siphon` kept a siphon found (`creditSiphonFound`), which the reference clears;
+fixed here.
+
+`galaxy-victory` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticvictory.js` (its
+random stream seeded for each case; the campaign's tags read off an object of the database, as the reference reads a
+campaign's; an owner left out rather than null, and a battle's sides named): campaigns naming conditions for humans
+and the AI every way, with factions, credit targets, shares (one met only at a single's precision), leaders, planets and
+cycle limits; factions allied, enemies, neutral and playable, with primary enemies, home planets, leaders and AIs;
+galaxies of planets counting for victory or not, held, held politically, turning, destroyed and in the background, with
+heroes killed there; fleets in orbit and in jumps of leaders, companies, superweapons and their killers; players human
+and AI, the active one either, with credits whole, fractional and not a number; saved games with a leader dead, a
+winner and a test held; then up to 12 steps of tests, planets changing hands, tests held back and let go, conditions
+declared, a story's victory, heroes killed and come back, battles' dead and superweapons, planets changed and frames
+passing; with the percentage notices, victory's state and the galaxy after each. 534,454 checks, no difference.
+
+Seventy-one faults put in on purpose: sixty-five caught by the comparison, thirty-five by seed 1's quick run, after the
+cases were widened for four first missed (a leader dead before a save, an active faction the AI plays, credits between
+a target and the whole below it, credits not a number); one more by a crate test (a share met only at a single's
+precision); five cannot change a result: a planet of a type there is not, a Basic_AI written empty, a record's frames
+(always 30), a leader company written empty, and time running back or a player joining, which do not happen.

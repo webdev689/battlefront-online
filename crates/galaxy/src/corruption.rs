@@ -1,13 +1,164 @@
-//! Corruption's start and end as a planet changes hands (`galacticcorruption.js`'s `startCorruption`, `startRemoval`,
-//! `ownerChanged` and `clearSiphon`); the rest of corruption comes with the galactic abilities.
+//! Corruption (`galacticcorruption.js`): its kinds and each planet's choices of them, work starting and stopping, and
+//! what changes as a planet changes hands; the step, activation, removal and siphons are in their own files.
 
-use xml::Database;
+use xml::{Database, Object};
 
 use crate::economy::benefits;
-use crate::record::{CorruptionWork, Planet};
+use crate::politics::retains_residual_influence;
+use crate::record::{CorruptionWork, Galaxy, Planet};
+
+/// The kinds of corruption, by number (`CORRUPTION_TYPES`).
+pub const CORRUPTION_TYPES: [&str; 8] = [
+    "INTIMIDATION",
+    "PIRACY",
+    "KIDNAPPING",
+    "RACKETEERING",
+    "CORRUPT_MILITIA",
+    "BRIBERY",
+    "BLACK_MARKET",
+    "BONDED_CITIZENS",
+];
+
+pub(crate) fn key(name: Option<&str>) -> String {
+    name.unwrap_or_default().trim().to_uppercase()
+}
+
+pub(crate) fn same(a: Option<&str>, b: Option<&str>) -> bool {
+    key(a) == key(b)
+}
+
+pub(crate) fn allied(database: &Database, a: Option<&str>, b: Option<&str>) -> bool {
+    same(a, b)
+        || a.filter(|a| !a.is_empty())
+            .and_then(|a| database.faction(a))
+            .is_some_and(|faction| faction.list("Allies").iter().any(|name| same(Some(name), b)))
+}
+
+/// A kind of corruption by its name, with or without CORRUPTION_, in any case; -1 where none (`typeNamed`).
+#[must_use]
+pub fn type_named(name: &str) -> i32 {
+    let upper = key(Some(name));
+    let bare = upper.strip_prefix("CORRUPTION_").unwrap_or(&upper);
+    CORRUPTION_TYPES.iter().position(|kind| *kind == bare).and_then(|at| i32::try_from(at).ok()).unwrap_or(-1)
+}
+
+/// A way to corrupt a planet, one of its type's three (`choicesOf`'s rows): the kind, its cost, the units, missions
+/// and planets it needs, its tactical mission's map, script and mode, its speeches and holograms, the bonus it pays
+/// and the unit it unlocks.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CorruptionChoice {
+    pub slot: u8,
+    pub kind: i32,
+    pub cost: f64,
+    pub units: Vec<usize>,
+    pub unit_count: f64,
+    pub mission_kind: i32,
+    pub mission_count: f64,
+    pub planets: Vec<String>,
+    pub map: String,
+    pub script: String,
+    pub land: Option<bool>,
+    pub success_speech: String,
+    pub success_hologram: String,
+    pub failure_speech: String,
+    pub failure_hologram: String,
+    pub briefing: String,
+    pub commencing: String,
+    pub bonus: f64,
+    pub unlock: String,
+}
+
+/// The ways to corrupt a planet of a type (`choicesOf`): each of Corruption_1 to 3 naming a kind.
+#[must_use]
+pub fn choices_of(database: &Database, planet_type: &Object<'_>) -> Vec<CorruptionChoice> {
+    let mut out = Vec::new();
+    for slot in 1..=3_u8 {
+        let tag = |name: &str| format!("Corruption_{slot}_{name}");
+        let text = |name: &str| planet_type.str(&tag(name)).trim().to_owned();
+        let number = |name: &str| planet_type.num(&tag(name)).unwrap_or(0.0);
+        let kind = type_named(planet_type.str(&tag("Type")));
+        if kind < 0 {
+            continue;
+        }
+        let mode = key(Some(planet_type.str(&tag("Tactical_Game_Mode"))));
+        let (mission_kind, mission_count) =
+            (type_named(planet_type.str(&tag("Required_Mission_Type"))), number("Required_Mission_Count"));
+        let mission = mission_kind >= 0 && mission_count > 0.0;
+        out.push(CorruptionChoice {
+            slot,
+            kind,
+            cost: number("Credit_Cost"),
+            units: planet_type
+                .list(&tag("Required_Unit_Type"))
+                .into_iter()
+                .filter_map(|name| database.object_type(name))
+                .map(|object| object.place())
+                .collect(),
+            unit_count: number("Required_Unit_Count"),
+            mission_kind: if mission { mission_kind } else { -1 },
+            mission_count: if mission { mission_count } else { 0.0 },
+            planets: planet_type
+                .list(&tag("Required_Planets"))
+                .into_iter()
+                .filter(|name| database.object_type(name).is_some())
+                .map(str::to_owned)
+                .collect(),
+            map: text("Tactical_Map_Name"),
+            script: text("Tactical_Script_Name"),
+            land: match mode.as_str() {
+                "LAND" => Some(true),
+                "SPACE" => Some(false),
+                _ => None,
+            },
+            success_speech: text("Success_Speech_Event"),
+            success_hologram: text("Success_Bink_Hologram_Name"),
+            failure_speech: text("Failure_Speech_Event"),
+            failure_hologram: text("Failure_Bink_Hologram_Name"),
+            briefing: text("Mission_Briefing"),
+            commencing: text("Mission_Commencing_Speech_Event"),
+            bonus: number("Success_Credit_Bonus"),
+            unlock: text("Success_Unlock_Unit_Type"),
+        });
+    }
+    out
+}
+
+/// The way to corrupt a planet of a type with a kind (`choiceOfType`).
+#[must_use]
+pub fn choice_of_type(database: &Database, planet_type: &Object<'_>, kind: i32) -> Option<CorruptionChoice> {
+    choices_of(database, planet_type).into_iter().find(|choice| choice.kind == kind)
+}
+
+/// The first player that gains from corruption (`beneficiary`).
+#[must_use]
+pub fn beneficiary(galaxy: &Galaxy, database: &Database) -> Option<usize> {
+    galaxy.players.iter().position(|player| benefits(database, Some(&player.faction)))
+}
+
+/// Whether a hero may corrupt a planet (`canCorrupt`): one controlled by a side not neutral and not its ally, open to
+/// corruption, not destroyed or in the background, whose type keeps residual influence and offers a way, and on which
+/// no corruption stands or is under way.
+#[must_use]
+pub fn can_corrupt(galaxy: &Galaxy, database: &Database, actor: Option<&str>, planet: usize) -> bool {
+    let at = &galaxy.planets[planet];
+    let owner = at.political_owner.as_deref().or(at.owner.as_deref()).filter(|owner| !owner.is_empty());
+    let Some(kind) = database.types.at(at.kind) else { return false };
+    let neutral =
+        owner.and_then(|owner| database.faction(owner)).is_some_and(|faction| faction.bool("Is_Neutral") == Some(true));
+    owner.is_some()
+        && !at.corruption_restricted
+        && !at.destroyed
+        && !at.background
+        && retains_residual_influence(&kind)
+        && !neutral
+        && !allied(database, actor, owner)
+        && corruption_of(at) == -1
+        && at.corruption_work.is_none()
+        && !choices_of(database, &kind).is_empty()
+}
 
 /// The corruption a planet holds: -1 where none (`corruptionOf`).
-fn corruption_of(planet: &Planet) -> i32 {
+pub(crate) fn corruption_of(planet: &Planet) -> i32 {
     planet.current_corruption.unwrap_or(-1)
 }
 
@@ -39,7 +190,7 @@ pub fn start_removal(planet: &mut Planet, time: f64, seconds: f64) -> bool {
 }
 
 /// Stops the work under way (`abort`).
-fn abort(planet: &mut Planet) {
+pub(crate) fn abort(planet: &mut Planet) {
     planet.corruption_work = None;
     planet.corruption_pending = Some(-1);
     planet.corruption_end = 0.0;
@@ -51,6 +202,7 @@ pub fn clear_siphon(planet: &mut Planet) {
     planet.credit_siphon_pct = Some(0.0);
     planet.credit_siphon_end = 0.0;
     planet.credit_siphon_amount = 0.0;
+    planet.credit_siphon_found = false;
     planet.credit_siphon_type = None;
 }
 
@@ -73,7 +225,6 @@ pub fn owner_changed(database: &Database, planet: &mut Planet, (old, new): (Opti
             start_removal(planet, time, 10.0);
         }
     }
-    let key = |name: Option<&str>| name.unwrap_or_default().trim().to_uppercase();
     if planet.credit_siphon_owner.as_deref().is_some_and(|owner| !owner.is_empty() && key(Some(owner)) == key(new)) {
         clear_siphon(planet);
     }

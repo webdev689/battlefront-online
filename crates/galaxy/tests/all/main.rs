@@ -4,9 +4,11 @@
 #![cfg(test)]
 
 mod battles;
+mod corruption;
 mod economy;
 mod fleets;
 mod fog;
+mod hack;
 mod invasion;
 mod leaves;
 mod politics;
@@ -17,6 +19,7 @@ mod sell;
 mod slicer;
 mod start;
 mod stealth;
+mod victory;
 
 use std::collections::BTreeMap;
 

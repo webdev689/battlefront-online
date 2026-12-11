@@ -1,9 +1,11 @@
 //! The galaxy comparisons (`reference/galaxy/`).
 
 pub mod battles;
+pub mod corruption;
 pub mod economy;
 pub mod fleets;
 pub mod fog;
+pub mod hack;
 pub mod invasion;
 pub mod leaves;
 pub mod politics;
@@ -14,6 +16,7 @@ pub mod sell;
 pub mod slicer;
 pub mod start;
 pub mod stealth;
+pub mod victory;
 
 use serde_json::{Value, json};
 

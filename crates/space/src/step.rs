@@ -138,7 +138,8 @@ impl World {
     /// The dead units and squadrons are let go (`updateEnd`), with the units whose income modifiers count and the
     /// dead's routes, which the reference keeps on the units, and the unit grid is held stale until the next step
     /// files it, its lookups reading every unit. A unit whose target is let go has none: the reference keeps the dead
-    /// one until its next scan, an idle ship turning to where it died.
+    /// one until its next scan, an idle ship turning to where it died. Those whose hits did not diminish are noted, for
+    /// their shots still flying.
     fn drop_dead(&mut self) {
         self.gc_timer = 0.0;
         let units = &self.units;
@@ -146,6 +147,8 @@ impl World {
         for unit in self.units.iter().filter(|unit| unit.dead) {
             self.paths.forget(u64::from(unit.id));
         }
+        let plain = self.units.iter().filter(|unit| unit.dead && !unit.mods.diminish).map(|unit| unit.id);
+        self.plain_hitters_gone.extend(plain);
         self.units.retain(|unit| !unit.dead);
         self.squads.retain(|squad| !squad.dead);
         let kept: HashSet<u32> = self.units.iter().map(|unit| unit.id).collect();

@@ -9,11 +9,14 @@ mod battles_turn;
 mod bounty;
 mod bribe;
 mod corruption;
+mod corruption_act;
+mod corruption_step;
 mod economy;
 mod fleet_management;
 mod fleets;
 mod fog;
 mod forces;
+mod hack;
 mod hero_respawn;
 mod invasion;
 mod invasion_result;
@@ -22,6 +25,7 @@ mod overrides;
 mod owner;
 mod panel;
 mod planet_abilities;
+mod planet_destruction;
 mod politics;
 mod prerequisites;
 mod production;
@@ -33,10 +37,12 @@ mod sabotage;
 mod sell;
 mod slicer;
 mod speed;
+mod spy;
 mod starting;
 mod stats;
 mod stealth;
 mod tech;
+mod victory;
 
 pub use battles::{
     BattleRequest, BattleTurn, Battles, Engagement, TurnState, battle_hostile, defender_of, land_forces, land_records,
@@ -46,7 +52,15 @@ pub use bribe::{
     BribeRun, FLEET_PRESENCE, allied, bribe_run, can_bribe, controller_of, credits_of, hostile_presence, hud_quote,
     human_penalty, human_reach, order_cost, pass_by_bribe, pay_bribes, retreat_destination,
 };
-pub use corruption::{clear_siphon, owner_changed, start_corruption, start_removal};
+pub use corruption::{
+    CORRUPTION_TYPES, CorruptionChoice, beneficiary, can_corrupt, choice_of_type, choices_of, clear_siphon,
+    owner_changed, start_corruption, start_removal, type_named,
+};
+pub use corruption_act::{
+    Corrupted, CorruptionActivation, CorruptionMission, CorruptionTurn, Requirements, Siphoned, activate_corruption,
+    activate_removal, activate_siphon, ai_pick, can_remove, execute_corruption, mission_result, requirements,
+};
+pub use corruption_step::{CorruptionChanged, Revolt, set_corruption_now, step_corruption};
 pub use economy::{
     Payment, Term, adjust_credits, credit_cap, cycle_number, fiscal_cycle_seconds, income_breakdown, net_income,
     orbit_fleets, planet_breakdown, planet_income, player_income, step_income,
@@ -66,6 +80,7 @@ pub use forces::{
     ForceKind, OrbitEntry, force_kind, is_human_faction, name_galactic_units, place_starting_force,
     replace_first_fleet, stamp_ids,
 };
+pub use hack::{Hacked, activate_hack, can_hack, execute_hack, hack_cost};
 pub use hero_respawn::{
     Respawned, ability_respawn_time, force_hero_respawn, schedule_hero_respawn, step_hero_respawns,
 };
@@ -83,6 +98,7 @@ pub use planet_abilities::{
     Upgrades, battle_upgrades, corruption_upgrade, galaxy_wide_upgrades, give_free_upgrades, planet_bonuses_on,
     step_gambling, tech_factor,
 };
+pub use planet_destruction::destroy_planet;
 pub use politics::{
     Capture, Claim, Goal, Handover, Presence, add_political_effect, change_controller, faction_political_max,
     political_effects, political_flip, political_goal, political_groups, politically_held, presence_controller,
@@ -116,7 +132,12 @@ pub use slicer::{
     raise_tech, respawn_roll, slice_options, vigilant,
 };
 pub use speed::{STRATEGIC_DEFAULT, STRATEGIC_FRAMES, strategic_index_of, strategic_multiplier};
+pub use spy::{Spied, activate_spy, can_spy, spy_duration};
 pub use starting::{PLANET_RADIUS, starting_galaxy};
 pub use stats::{planet_credit_value, planet_max_ground_slots, planet_max_starbase, planet_politics};
 pub use stealth::{EffectsCache, Spy, TypeEffects, spy_mask, strategic_stealth, type_abilities};
 pub use tech::{set_tech_level, tech_advance, unlock_below_tech};
+pub use victory::{
+    BattleOutcome, DeadLeader, GALACTIC_VICTORIES, Victory, VictoryRecord, VictorySaved, Winner, campaign_planet,
+    current_owner, target_owner,
+};

@@ -151,6 +151,9 @@ pub struct World {
     pub overrun_sides: Vec<i32>,
     /// The seconds since the dead were last dropped (`_gc`).
     pub gc_timer: f64,
+    /// The units let go whose hits did not diminish as they went (`mods.diminish`): a shot of theirs still flying
+    /// strikes as the one the reference keeps, as it was.
+    pub plain_hitters_gone: IndexSet<u32>,
 }
 
 impl World {
@@ -224,6 +227,7 @@ impl World {
             overrun_frame: 0,
             overrun_sides: Vec::new(),
             gc_timer: 0.0,
+            plain_hitters_gone: IndexSet::new(),
         })
     }
 
