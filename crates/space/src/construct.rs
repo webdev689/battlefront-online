@@ -168,7 +168,8 @@ impl World {
         let y = y + (self.random.draw() * 320.0 - 160.0);
         let object = database.types.at(kind)?;
         let made = self.spawn_from_hyperspace(database, &object, player, [x, y, heading]);
-        self.events.push(Event::Built { player, kind, unit: made, replaced: None });
+        let unit_kind = self.made_kind(made);
+        self.events.push(Event::Built { player, kind, unit: made, unit_kind, replaced: None });
         made
     }
 
@@ -217,7 +218,8 @@ impl World {
         if let Some(pad) = pad.and_then(|pad| self.place_of(pad)) {
             self.units[pad].building.pad_child = made;
         }
-        self.events.push(Event::Built { player, kind: result.place(), unit: made, replaced: Some(id) });
+        let unit_kind = self.made_kind(made);
+        self.events.push(Event::Built { player, kind: result.place(), unit: made, unit_kind, replaced: Some(id) });
     }
 
     /// Makes a finished upgrade's own object for scripts, where its type runs a script (`upgradeObject`): where the

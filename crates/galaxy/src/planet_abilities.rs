@@ -1,8 +1,10 @@
 //! What planets' abilities give their holders (`planetabilities.js`): cheaper technology, upgrades carried into every
-//! battle, upgrades corruption brings, free upgrades, and the gambling arenas' income rolls.
+//! battle, upgrades corruption brings, free upgrades (`giveFreeUpgrades`, which `tactical` holds as the battles give
+//! them too), and the gambling arenas' income rolls.
 
 use indexmap::IndexMap;
 use js::{is_array_index, trim};
+pub use tactical::give_free_upgrades;
 use xml::{Database, Node};
 
 use crate::overrides::yes_unless_no;
@@ -124,38 +126,6 @@ pub fn battle_upgrades(galaxy: &Galaxy, database: &Database, planet: Option<usiz
         own.land.push(name);
     }
     by
-}
-
-/// Gives a faction the upgrades it is owed for free (`giveFreeUpgrades`): each named type that is the first of its
-/// line and the faction's own, unless it holds that type or any later in the line.
-pub fn give_free_upgrades(
-    database: &Database,
-    names: &[&str],
-    faction: &str,
-    mut has: impl FnMut(usize) -> bool,
-    mut give: impl FnMut(usize),
-) {
-    for name in names {
-        let Some(head) = database.object_type(name) else { continue };
-        let ours = head.list("Affiliation").iter().any(|named| same(Some(named), Some(faction)));
-        if !ours || !trim(head.str("Previous_Upgrade_Level_Type")).is_empty() {
-            continue;
-        }
-        let mut seen = Vec::new();
-        let mut held = false;
-        let mut level = Some(head);
-        while let Some(at) = level.filter(|at| !seen.contains(&at.place())) {
-            seen.push(at.place());
-            if has(at.place()) {
-                held = true;
-                break;
-            }
-            level = database.object_type(trim(at.str("Next_Upgrade_Level_Type")));
-        }
-        if !held {
-            give(head.place());
-        }
-    }
 }
 
 /// The gambling arenas' turn (`stepGambling`): on each planet whose owner keeps live structures with Planet Income

@@ -28,7 +28,7 @@ and damaged input; each note's Checked section gives the runs.
 - `paths`: all of `pathcore.js` and `pathfind.js` but the WebAssembly search and the route threads, which a room does
   not need ([[Paths]]).
 - `space`: what its world calls (the hit grid, the shots' store, fighters' decisions and flight, abilities as types give
-  them), and the world in twenty-three slices, each compared with the reference's headless battle thread
+  them), and the world in twenty-four slices, each compared with the reference's headless battle thread
   (`space-world`): sides and units; damage and kills; bonuses; a unit's own turn; abilities in play; sight and the scan;
   orders and ships' movement; weapons and the shots they launch; shots' flight and blasts; squadrons and what units
   keep; squadrons' turns; squadrons' flight; fighters' firing; hyperspace and reinforcing; building; the step (repairs,
@@ -38,7 +38,9 @@ and damaged input; each note's Checked section gives the runs.
   fired in pulses, charged again); tactical superweapons (placed, closing on the planet's target, ordered, firing and
   destroying it and the planet); fields (asteroids striking ships, a nebula's hold on abilities, an ion storm's on
   shields, and the points and spots clear of them); swarms (made by buzz droids, chasing, stinging and wearing away);
-  players' commands (what each answers, and what a player fires at will) ([[Space]]).
+  players' commands (what each answers, and what a player fires at will); a campaign's battle (set out at its markers,
+  its fleets within their caps, lined up, their flagships and riders, the planet's special weapons and the upgrades
+  carried, and the result handed back) ([[Space]]).
 - `reference/`: our fork, pinned at `d708a3a`, its `lua50.js` mended to run compiled scripts as 5.0 does
   ([[The Reference's Lua Translation Is Mended]]).
 - The [[Port Map]]: all 685 code files of the reference, each with where its port goes, and the 48 [[Gaps]].
@@ -72,15 +74,16 @@ What it found that only the room can settle, as the reference has it too:
 
 ## Next
 
-1. Space ([[Space]], The world): what is left of the world comes with other slices. Players' commands
-   (`commands.js`) are ported; reading them off the wire comes with the room and `protocol`. A campaign's special
-   weapons, whether a planet's fall to a tactical superweapon wins, a retreat asked and a saved battle's superweapons
-   come with a campaign's battle; firing one from a script with the scripts' host; and gunner seats (`spacegunner.js`)
-   with Space Battlefront. The AI's call-ins (`reinforceStep`) and its pool of what is built come with the AI;
-   `buildGate` with a campaign's battle; `lockedTech` and `handOverStation` with scripts. `splitSquad` comes with
-   whatever first calls it; fighters steering round obstacles in the world, with models. Where hardpoints sit and fire
-   from, and the shapes shots strike, with models. `tacticalobjects.js` comes with the slice that makes what it acts
-   on.
+1. Space ([[Space]], The world): what is left of the world comes with other slices. Players' commands (`commands.js`)
+   are ported; reading them off the wire comes with the room and `protocol`. A campaign's battle is set out and its
+   result handed back (`campaignbattle.js`); the rest of it (`spacecampaign.js`: treasury, power overrides, the retreat
+   asked, victory, whether a planet's fall to a tactical superweapon wins, auto-resolve, the cinematic's jumps,
+   `buildGate`), a saved battle's superweapons and the attacker's entry markers come next; firing a superweapon from a
+   script with the scripts' host; and gunner seats (`spacegunner.js`) with Space Battlefront. The AI's call-ins
+   (`reinforceStep`), its pool of what is built and of those waiting (`aiPool`) come with the AI; `lockedTech` and
+   `handOverStation` with scripts. `splitSquad` comes with whatever first calls it; fighters steering round obstacles in
+   the world, with models. Where hardpoints sit and fire from, and the shapes shots strike, with models.
+   `tacticalobjects.js` comes with the slice that makes what it acts on.
 2. Then the rest of `tactical`'s rows, which wait on the battle's objects (`tacticalautoresolve.js`,
    `tacticalbattle.js`, `tacticalobjects.js`; [[Architecture]], The battle's objects). `retreat.js`'s coordinator is
    ported; what each battle answers it comes with the campaign's battle.

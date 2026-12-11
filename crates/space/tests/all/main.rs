@@ -17,6 +17,7 @@ mod bonuses;
 mod building;
 mod building_edges;
 mod building_pads;
+mod campaign;
 mod commands;
 mod damage;
 mod fields;

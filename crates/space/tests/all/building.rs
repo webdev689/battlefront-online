@@ -438,8 +438,8 @@ fn an_ai_s_queues_tick_in_its_builder_s_turns_and_what_is_built_comes_in_at_the_
     assert_eq!(
         world.events,
         [
-            Event::Built { player: 1, kind: frigate, unit: Some(2), replaced: None },
-            Event::Built { player: 1, kind: corvette, unit: Some(3), replaced: None },
+            Event::Built { player: 1, kind: frigate, unit: Some(2), unit_kind: Some(frigate), replaced: None },
+            Event::Built { player: 1, kind: corvette, unit: Some(3), unit_kind: Some(corvette), replaced: None },
             Event::Upgrade { player: 1, kind: shield },
         ]
     );
@@ -464,8 +464,8 @@ fn with_no_spawn_points_it_comes_in_400_beyond_the_unit_it_was_built_at_facing_i
     assert_eq!(
         world.events,
         [
-            Event::Built { player: 1, kind: frigate, unit: Some(2), replaced: None },
-            Event::Built { player: 3, kind: corvette, unit: Some(3), replaced: None },
+            Event::Built { player: 1, kind: frigate, unit: Some(2), unit_kind: Some(frigate), replaced: None },
+            Event::Built { player: 3, kind: corvette, unit: Some(3), unit_kind: Some(corvette), replaced: None },
         ]
     );
 }

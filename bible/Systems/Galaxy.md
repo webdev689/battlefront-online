@@ -145,9 +145,9 @@ blocks whose tag in capitals is the tag and whose Initially_Enabled is not `no`,
   upgrade types, by the names written, where the database has them, kept by holder in a JavaScript object's order
   (names that are array indices first, ascending); then for each player the faction's
   Automatic_Planetary_Corruption_Upgrade_Type at the place of the planet's kind of corruption, by its own name, in both.
-- **Free upgrades** (`give_free_upgrades`): each named type of the faction's Affiliation with no
-  Previous_Upgrade_Level_Type is given unless the faction holds it or a later one along Next_Upgrade_Level_Type, each
-  looked at once.
+- **Free upgrades** (`give_free_upgrades`, in `tactical`, which both battles read): each named type of the faction's
+  Affiliation with no Previous_Upgrade_Level_Type is given unless the faction holds it or a later one along
+  Next_Upgrade_Level_Type, each looked at once.
 - **Gambling** (`step_gambling`): on a planet held and not destroyed, each live ground structure of its owner (named
   trimmed in any case) brings its Planet Income Gambling abilities. Once the arenas' time comes (within 10⁻⁷ s), each
   in turn draws: at or above its Chance_To_Win it takes its Min_Income_Modifier times a second draw, else its
@@ -253,8 +253,8 @@ and who holds it by presence. Factions are compared in capitals, as written.
 ## Forces placed
 
 `place_starting_force` is `placeStartingForce`, as the campaign, production, stories and respawns place a type. What a
-type becomes (`force_kind`) is the first of its behaviours, in capitals, among a ground base (passed over), a station,
-a ground or orbital structure, a company, a squadron and a starship.
+type becomes (`force_kind`, in `tactical`) is the first of its behaviours, in capitals, among a ground base (passed
+over), a station, a ground or orbital structure, a company, a squadron and a starship.
 
 - A station takes the planet's station, its owner and its Base_Level. A ground structure joins the planet's where its
   surface can be reached and its ground level is not above 5; an orbital one where its station's level is not above 5.
@@ -405,9 +405,9 @@ The rest of `galacticfog.js`. Factions are compared in capitals, untrimmed.
 `invasion.js`, `galacticbounty.js`, `raid.js`, `fleetmanagement.js`'s rules and `galacticcorruption.js`'s
 `ownerChanged`. Owners in `invasion.js` and `fleetmanagement.js` are compared exactly, as the reference does.
 
-- **Companies in space** (`carried_company`, `company_transport`, `space_battle_type`): a transport carries a company;
-  a company's transport is its first Company_Transport_Unit; in a space battle it is its members' first
-  Unique_Space_Unit, else its transport.
+- **Companies in space** (`carried_company`, `company_transport` in `tactical`, `space_battle_type`): a transport
+  carries a company; a company's transport is its first Company_Transport_Unit; in a space battle it is its members'
+  first Unique_Space_Unit, else its transport.
 - **Embarking and raising** (`embark_ground`, `raise_ground`): the owner's live companies with a transport go aboard,
   into the fleet or slot given, else its first fleet there, else a new one that enters orbit.
 - **Landing** (`can_land`, `land_friendly`): a fleet in orbit at a planet not in the background, its own or open to

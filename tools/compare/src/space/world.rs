@@ -8,6 +8,7 @@
 
 mod arrive;
 mod build;
+mod campaign;
 mod check;
 mod commands;
 mod fields;
@@ -372,6 +373,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         world.fog_lifted = integer(&case["setup"]["fogLifted"]);
         step::sides(&mut world, &case["setup"]);
         tsw::install(&database, &mut world, &case["setup"]);
+        let campaign = campaign::open(&database, &mut world, &case["setup"]);
         let After { made, deploys, uses, held, looks, scans, fires, calls, asked, moved, answers: fired, commands } =
             afterwards(&database, &mut world, &case["setup"]["afterwards"]);
         check.text("refused", "false", &answer["refused"]);
@@ -422,6 +424,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         special::check(&mut check, &database, &world, answer);
         commands::check(&mut check, &database, &world, &commands, answer);
         tsw::check(&mut check, &database, &world, &fired, answer);
+        campaign::check(&mut check, &database, &world, campaign, &answer["campaign"]);
         fields::world(&mut check, &world, &answer["fields"]);
         sight::world(&mut check, &world, answer);
         let income: Vec<f64> = world.income_mod_units.iter().map(|&id| f64::from(id)).collect();
