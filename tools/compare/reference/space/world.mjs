@@ -58,7 +58,7 @@ const { seedSim, simRandomDraws, simRandomState } = await load('game/simrandom.j
 const { setTacticalRules } = await load('game/tacticalrules.js');
 const { MOD } = await load('game/combatmods.js');
 const { setBattlePower } = await load('game/battlepowers.js');
-const { ScanAhead } = await load('game/scanjobs.js');
+const { ScanAhead, UNIT_CELL, UNIT_PAD } = await load('game/scanjobs.js');
 const orders = await load('game/orders.js');
 const superweapon = await load('game/superweapon.js');
 const tacticalSuperweapon = await load('game/tacticalsuperweapon.js');
@@ -272,7 +272,7 @@ function turn(w, dt) {
   w.interdictors.length = 0;
   fileObstacles(w);
   fileUnits(w);
-  (w.ahead ||= mendArrivalLists(new ScanAhead())).prepare(w.units, dt);
+  (w.ahead ||= mendArrivalLists(new ScanAhead(), UNIT_CELL, UNIT_PAD)).prepare(w.units, dt);
   if (w.timers.length) {
     const due = w.timers.filter(t => t.at <= w.time);
     if (due.length) {

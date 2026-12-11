@@ -121,7 +121,7 @@ fn plan(check: &mut Check<'_>, squad: &Squad, reference: &Value) {
     check.number("squad dogfight cell", plan.dog_key, &reference["dogKey"]);
     let flags = [plan.approach, plan.routed, plan.run_in, squad.no_opportunity];
     check.flags("squad plan flags", &flags, &reference["flags"]);
-    let numbers = [plan.hunt_timer, plan.cruise, plan.error, plan.travel];
+    let numbers = [plan.hunt_timer, plan.cruise, plan.error, plan.travel.unwrap_or(f64::NAN)];
     check.numbers("squad plan numbers", &numbers, &reference["numbers"]);
     point(check, "squad home", plan.home, &reference["home"]);
     let home_is_order = plan.home_of == Some(squad.order.id);

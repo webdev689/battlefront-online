@@ -1,7 +1,9 @@
 //! Squadrons' fighters deciding a step, as the reference's `decideSquad` decides them; every number to the bit, worked
 //! out by the reference itself with libm's sine and cosine.
 
-use space::{Decision, Direct, Fighter, Fire, Route, SideErrors, Squadron, SquadronMode, decide_squadron};
+use space::{
+    Decision, Direct, Fighter, Fire, Route, SideErrors, Squadron, SquadronMode, decide_fighter, decide_squadron,
+};
 
 const NAN: f64 = f64::NAN;
 
@@ -19,7 +21,7 @@ fn squadron(mode: SquadronMode) -> Squadron {
         about: None,
         cruise: NAN,
         pace: 1.0,
-        travel: NAN,
+        travel: None,
         speed: 0.0,
         error: 0.0,
         tolerance: 0.0,
@@ -78,7 +80,7 @@ fn assert_decides(mut squadron: Squadron, fighters: &[Fighter], expected: &[Deci
     let mut decisions = Vec::new();
     decide_squadron(&mut squadron, fighters, SideErrors::default(), &mut decisions);
     assert_eq!(format!("{decisions:?}"), format!("{expected:?}"));
-    assert_eq!(format!("{:?}", squadron.travel), format!("{travel:?}"));
+    assert_eq!(format!("{:?}", squadron.travel.unwrap_or(NAN)), format!("{travel:?}"));
 }
 
 #[test]
@@ -212,6 +214,37 @@ fn a_wingman_behind_its_slot_speeds_up_and_may_turn_harder_than_its_type() {
         Decision { turn_factor: 1.0283699398394885, ..fly([82.83699398394886, 0.0], 102.83699398394886) },
     ];
     assert_decides(moving, &[lead, wingman], &expected, 100.0);
+}
+
+#[test]
+fn a_travel_speed_not_a_number_is_none_decided_whole_and_kept_decided_one_fighter_at_a_time() {
+    // The order's pace not a number: the leader wants no number, which it sets as its wingmen's speed.
+    let moving = Squadron {
+        goal: [1000.0, 0.0],
+        pace: NAN,
+        speed: 100.0,
+        error: 30.0,
+        tolerance: 2.0,
+        travel: Some(NAN),
+        ..squadron(SquadronMode::Move)
+    };
+    let lead = Fighter { speed: 100.0, ..fighter(0.0, 0.0) };
+    let wingman = Fighter { speed: 100.0, slot: [-20.0, 0.0, 0.0], thrust: 60.0, ..fighter(-80.0, 0.0) };
+    // Decided whole, the kernel reads it as none: the wingman keeps to its top speed, behind its slot.
+    let behind = Decision { turn_factor: 1.288, ..fly([108.800_000_000_000_01, 0.0], 128.8) };
+    assert_decides(moving, &[lead, wingman], &[fly([1000.0, 0.0], NAN), behind], NAN);
+
+    // Decided on its own (`updateFighter`), the wingman keeps to it, and wants no number; with none, its top speed.
+    let wingman = Fighter { base_height: 35.0, ..wingman };
+    let alone = |travel| {
+        let mut squadron = Squadron { travel, ..moving };
+        let decision = decide_fighter(&mut squadron, &wingman, &lead, false, SideErrors::default(), None);
+        format!("{:?}", (decision, squadron.travel))
+    };
+    let lost = Decision { goal: [NAN; 3], goal_height: 35.0, ..fly([NAN, NAN], NAN) };
+    assert_eq!(alone(Some(NAN)), format!("{:?}", (lost, Some(NAN))));
+    let kept = Decision { goal_height: 35.0, ..behind };
+    assert_eq!(alone(None), format!("{:?}", (kept, None::<f64>)));
 }
 
 #[test]

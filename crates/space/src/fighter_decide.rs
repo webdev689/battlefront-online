@@ -63,8 +63,10 @@ pub struct Squadron {
     pub cruise: f64,
     /// Its order's share of that speed.
     pub pace: f64,
-    /// The speed its wingmen keep to; NaN where none is set. Its leader sets it when out of formation.
-    pub travel: f64,
+    /// The speed its wingmen keep to, which its leader sets when out of formation; none where none is set, their top
+    /// speed then. Decided whole, one not a number is none ([`decide_squadron`]); decided one fighter at a time, it is
+    /// kept (`updateFighter`'s `travel ?? top`).
+    pub travel: Option<f64>,
     /// Its speed when moving.
     pub speed: f64,
     /// How far its formation is out, and how far it may be.
@@ -142,7 +144,8 @@ pub enum Dogfight {
     Toward { goal: [f64; 3], want: f64 },
 }
 
-/// Decides each fighter of a squadron, leader first (`decideSquad`), adding each decision to `decisions`.
+/// Decides each fighter of a squadron, leader first (`decideSquad`), adding each decision to `decisions`. A travel
+/// speed not a number, handed in or set by its leader, is none, its wingmen's top speed, as the kernel reads it.
 pub fn decide_squadron(
     squadron: &mut Squadron,
     fighters: &[Fighter],
@@ -153,8 +156,10 @@ pub fn decide_squadron(
         return;
     };
     for (index, fighter) in fighters.iter().enumerate() {
+        squadron.travel = squadron.travel.filter(|travel| !travel.is_nan());
         decisions.push(decide_fighter(squadron, fighter, lead, index == 0, sides, None));
     }
+    squadron.travel = squadron.travel.filter(|travel| !travel.is_nan());
 }
 
 /// How far to the side of its route a fighter is, as a share of the most (`sideError`); 0 within the least.
@@ -321,7 +326,7 @@ pub fn decide_fighter(
     }
     if form {
         let (cosine, sine) = (cos(lead.heading), sin(lead.heading));
-        let travel = if squadron.travel.is_nan() { top } else { squadron.travel };
+        let travel = squadron.travel.unwrap_or(top);
         let matched = match_speed(squadron, fighter, lead, travel, travel * 0.5, travel * 1.5);
         want = matched;
         if matched > top && top > 0.0 {
@@ -332,7 +337,7 @@ pub fn decide_fighter(
         goal_x = slot_x + cosine * ahead;
         goal_y = slot_y + sine * ahead;
     } else if is_lead {
-        squadron.travel = want;
+        squadron.travel = Some(want);
     }
     if let Some(direct) = squadron.direct {
         let pace = if direct.throttle > 0.0 {
