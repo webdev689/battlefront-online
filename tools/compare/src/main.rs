@@ -113,6 +113,20 @@ const COMPARISONS: &[Comparison] = &[
         compare: galaxy::market::compare,
     },
     Comparison {
+        name: "galaxy-obliterate",
+        script: "galaxy/obliterate.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::obliterate::compare,
+    },
+    Comparison {
+        name: "galaxy-pause",
+        script: "galaxy/pause.mjs",
+        quick: 300,
+        full: 30_000,
+        compare: galaxy::pause::compare,
+    },
+    Comparison {
         name: "galaxy-politics",
         script: "galaxy/politics.mjs",
         quick: 100,
@@ -272,6 +286,13 @@ const COMPARISONS: &[Comparison] = &[
         quick: 100,
         full: 5_000,
         compare: space::world::compare,
+    },
+    Comparison {
+        name: "xml-land-tables",
+        script: "xml/land-tables.mjs",
+        quick: 200,
+        full: 20_000,
+        compare: xml::land_tables::compare,
     },
     Comparison {
         name: "xml-parse",
