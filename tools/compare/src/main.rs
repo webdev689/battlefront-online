@@ -299,6 +299,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: land::ground::compare,
     },
     Comparison {
+        name: "land-rooms",
+        script: "land/rooms.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: land::rooms::compare,
+    },
+    Comparison {
         name: "land-surfaces",
         script: "land/surfaces.mjs",
         quick: 200,

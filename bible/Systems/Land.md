@@ -1,7 +1,8 @@
 # Land
 
 Land battles' rules: `crates/land`, with the leaves it stands on in `xml`, `maps` and `paths` ([[Architecture]], The
-battle's objects). So far the tables, the ground, surfaces, land paths and zone routes, and of the world what a type gives a unit and the world as it starts, with its squads; this note holds the order the reference's rows come over in, and a section for
+battle's objects). So far the tables, the ground, surfaces, land paths and zone routes, and of the world what a type gives a unit, the world as it starts, with its squads, and the room units have on its
+ground; this note holds the order the reference's rows come over in, and a section for
 each slice ported.
 
 ## What the land rows call
@@ -200,6 +201,24 @@ weather, the map's objects).
   shields, hit radius and range. What `spawn` gives a unit from its type and model, and the names dealt to units, come
   with spawning.
 
+## The ground's rooms
+
+The part of slice 7 that spawning calls, ported before it: `rooms.rs`, on `LandWorld`, which now holds the land tables
+once a battle gives them (`tables`, none at first).
+
+- A need is a width in its two low bits, 1 for a soldier or small vehicle and 2 for a big one, and above them the
+  number of a movement class's mask the world has met (`masks`, 0 first).
+- `mask_of` (`maskOf`): a class's mask, none for a number the world has not met; else the tables' `TRACKED` class
+  for a width of 2 and `INFANTRY` for 1, by default clear and shield ground, and for infantry its own ground too.
+- `need_of` (`needOf`): a movement class in any case; the width alone where the class has no mask or the width's own,
+  else the width and its mask's number, the world keeping a mask it has not met.
+- `rooms` (`rooms`): each cell 3 where it is open and its kinds of ground are all in the mask, else 0; then each 3 by
+  a 0 among its eight neighbours on the grid is 1, and each 3 left by a 1 is 2. The map's edge counts as nothing.
+  The reference keeps each mask's rooms until the ground changes; the port works them out each time.
+- `is_open` (`isOpen`): the cell a place rounds to is on the grid and has room for the need's width.
+- `nearest_open` (`nearestOpen`): the corner of the nearest cell with room and not taken, ring by ring to 39 cells
+  out, each ring row by row, the rows between its first and last only at their two ends; none past that.
+
 ## Checked
 
 Land paths and zone routes are checked in [[Paths]], Checked.
@@ -247,3 +266,11 @@ four members of odd healths, ranges and radii (-0, not a number, none). 4,565,84
 to the port, 22 were caught. The two missed cannot change a result: the cap at the table's first count taken only where
 its count is the battle's, as that is the only way to reach it; and a range of -0 kept, as the longest range of it and
 0 is 0.
+
+The ground's rooms: 30,000 random worlds (seeds 1 to 3, 10,000 each) made by the reference's own `LandWorld`
+constructor: grounds of none to twelve cells a side of every kind of ground, some cells closed, and now and then one of
+40 to 90 a side almost all closed; movement classes in the tables or none, masks of 0 and past 31 bits among them.
+Needs found for classes, then for each need its mask, rooms, places open or not (inside, on the edges, off the grid,
+far and not numbers) and the nearest open cell, some cells taken. 20,733,212 checks, no difference. Of 20 changes to
+the port, 19 were caught, one only once the cases held wide grounds almost all closed. The one missed cannot change a
+result: a mask found among the world's masks at their first place, which is 0 where a found mask never is.

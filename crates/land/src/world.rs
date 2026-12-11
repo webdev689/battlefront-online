@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use js::{number, sort_by, to_int32};
 use maps::Terrain;
 use paths::{LandGround, LandPaths};
-use xml::{Database, Object, terrain};
+use xml::{Database, LandTables, Object, terrain};
 
 use crate::unit::{LandSquad, LandUnit, Members};
 
@@ -62,7 +62,7 @@ pub struct Ground {
     pub open: Vec<u8>,
     pub wet: Vec<u8>,
     /// The masks of kinds of ground beyond the two every world has, by the number a need holds (`masks`).
-    pub masks: Vec<i32>,
+    pub masks: Vec<u32>,
     pub version: u64,
     pub play_min: Option<[f64; 2]>,
     pub play_max: Option<[f64; 2]>,
@@ -110,6 +110,8 @@ pub struct LandWorld {
     pub campaign: bool,
     pub campaign_attacker: i32,
     pub ground: Ground,
+    /// The land tables, once the battle gives them (`tables`).
+    pub tables: Option<LandTables>,
     /// Its units in the order made, and its squads in the order they joined it.
     pub units: Vec<LandUnit>,
     pub squads: Vec<LandSquad>,
@@ -215,6 +217,7 @@ impl LandWorld {
             campaign: false,
             campaign_attacker: -1,
             ground,
+            tables: None,
             units: Vec::new(),
             squads: Vec::new(),
             last_unit: 0,

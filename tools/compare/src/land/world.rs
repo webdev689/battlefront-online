@@ -9,7 +9,7 @@ use serde_json::Value;
 use crate::cases::{Tally, flag, list, number, numbers, whole};
 use crate::galaxy::{database, text};
 
-fn layer(texture: &str) -> Layer {
+pub fn layer(texture: &str) -> Layer {
     Layer {
         texture: texture.to_owned(),
         bump: String::new(),
