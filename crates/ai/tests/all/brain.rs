@@ -74,7 +74,7 @@ fn a_brain_reads_its_equations_goals_and_templates() {
 #[test]
 fn the_engines_hash_order_keeps_the_first_name_of_each_number() {
     let entries: Vec<(f64, String)> =
-        [(1.0, "A"), (2.0, "B"), (1.0, "C")].iter().map(|(n, s)| (*n, (*s).to_owned())).collect();
+        [(1.0, "A"), (2.0, "B"), (1.0, "C")].iter().map(|(number, name)| (*number, (*name).to_owned())).collect();
     let order = hash_order(&entries);
     assert_eq!(order.len(), 2);
     assert!(order.contains(&"A".to_owned()) && !order.contains(&"C".to_owned()));
