@@ -194,7 +194,10 @@ the ground, surfaces, land paths and zone routes, then the world in the order th
 - Built: land paths (`landpath.js`'s `LandPaths`, into `paths`), compared with the reference (`paths-land`).
 - Built: zone routes (`landzones.js`'s `LandZonePaths`, into `paths`), compared with the reference (`paths-zones`).
   The AI's threat (`zoneThreat`) comes with the AI.
-- The leaves are done. Next: the world, into `crates/land`, slice 6 (units and squads) ([[Land]], The order).
+- The leaves are done. Built of the world: what a type gives a unit (`land.js`'s helpers on types), compared with the
+  reference with `land.js` loaded whole (`land-types`).
+- Next: the rest of slice 6, `LandUnit` and `LandSquad`, sides and ids ([[Land]], The order); the Land note says how the
+  world is compared.
 
 ## AI
 
