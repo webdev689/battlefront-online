@@ -1141,7 +1141,9 @@ Claude's calls, for the owner to change:
 - **A ship on an attack** is parked by the path finder at its attack slot (`slotAt`), which an escorting wing keeps by.
   Where the hardpoint it aims at lives it closes to that, from its reach without the target's hit radius, faces it, and
   fires at it before the hardpoint its order would pick; a squadron fires at its order's hardpoint while that lives.
-  An order other than an attack lets a unit's hardpoint go.
+  An order other than an attack lets a unit's hardpoint go. It leads the target as `leadPoint` does, asking the path
+  finder for the target's course only while the meeting is still to come, so a ship late for it leaves the courses
+  as they were.
 - **Forces.** Each step, once wings merge, a force whose number matches the frame (the time by 30, rounded) modulo
   MovementReevaluationFrameCount (10) is looked at. Its ships and squadrons dead or ordered otherwise leave it; with
   none left it goes. Once its ships have set off, while its target lives: a unit's hardpoint lost is picked again from

@@ -206,8 +206,12 @@ impl World {
             plan.face_only = Some(target);
         } else if let Some(offset) = order.offset.filter(|_| !truthy(order.reach)) {
             let now = self.time;
-            let course = if self.units[target].is_fighter { None } else { self.course_of(target) };
-            let [x, y] = lead_point(&self.units[target], course.as_ref(), now, order.meet_at.unwrap_or(now) - now);
+            let seconds = order.meet_at.unwrap_or(now) - now;
+            // As `leadPoint` asks for the course only where the meeting is still to come, the path finder's courses
+            // are not worked out afresh for a ship that is late.
+            let ahead = js::max(0.0, or_zero(seconds)) > 0.0;
+            let course = if self.units[target].is_fighter || !ahead { None } else { self.course_of(target) };
+            let [x, y] = lead_point(&self.units[target], course.as_ref(), now, seconds);
             let slot = [x + offset[0], y + offset[1]];
             self.paths.set_slot(u64::from(self.units[place].id), slot);
             if order.start_at.is_some_and(|start| start > now) {
