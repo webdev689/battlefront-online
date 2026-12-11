@@ -1,7 +1,9 @@
 //! Attacks given to a group and the forces they send at their target, on a database built here: ships sent to spots
 //! off the target in rings, set off in turn, those within reach keeping theirs; squadrons flown in wings; a force
-//! looked at again every tenth frame by its number once its ships have all set off. Every value expected is the
-//! reference's own: its `orders.js` (`orderAttack`, `attackSlots`, `recheckForces`) on the same units and times.
+//! looked at again every tenth frame by its number once its ships have all set off; a ship late for its meeting
+//! leaving the target's course as it was. Every value expected is the reference's own: its `orders.js`
+//! (`orderAttack`, `attackSlots`, `recheckForces`, `leadPoint`) and `sim.js`'s `updateShip` on the same units and
+//! times.
 
 use std::collections::BTreeMap;
 
@@ -390,4 +392,43 @@ fn a_ship_standing_where_a_spot_would_be_keeps_the_ring_off_it() {
             spot([-351.86178067157, 138.12055351261782], Some(1.0), 13.166666666666668, 0.06666666666666667),
         ]
     );
+}
+
+/// A ship late for its meeting leads its target at the target's place without asking for the target's course, so
+/// the courses are not worked out afresh for it; a ship sent at the target later has them worked out then, and its
+/// spot follows them (`leadPoint` returning before `trackOf`). A raider turned away is late; the mark turns as it
+/// goes, so courses worked out at different times lead it to different places.
+#[test]
+fn a_ship_late_for_its_meeting_leaves_the_targets_course_to_be_worked_out_when_next_asked() {
+    let database = database();
+    let mut world = world(&database);
+    spawn(&mut world, &database, "Mark", 2, 0.0, 0.0);
+    spawn(&mut world, &database, "Raider", 1, -600.0, 300.0);
+    spawn(&mut world, &database, "Lancer", 1, 1500.0, 300.0);
+    let [mark, raider, lancer] = [1, 2, 3].map(|id| world.place_of(id).unwrap());
+    world.units[raider].heading = core::f64::consts::PI;
+    world.set_order(mark, Order { point: Some([0.0, 4000.0]), ..Order::of(OrderKind::Move) }, false);
+    let step = |world: &mut World, places: &[usize]| {
+        world.time += 0.1;
+        world.file_solids(&database);
+        for &place in places {
+            world.update_ship(&database, place, 0.1);
+        }
+    };
+    for _ in 0..2 {
+        step(&mut world, &[mark]);
+    }
+    assert_eq!(world.order_attack(&database, &[2], 1, None, 0), 1);
+    assert_eq!(world.units[raider].order.meet_at, Some(4.073504173385133));
+    for _ in 0..45 {
+        step(&mut world, &[mark, raider]);
+    }
+    assert_eq!(world.order_attack(&database, &[3], 1, None, 0), 1);
+    let order = &world.units[lancer].order;
+    assert_eq!(
+        (order.offset, order.meet_at, order.start_at),
+        (Some([517.0384494410685, -209.84575716362644]), Some(16.473960993118247), Some(4.699999999999999))
+    );
+    step(&mut world, &[mark, raider, lancer]);
+    assert_eq!(world.paths.slot_of(3), Some([555.3936129049705, 683.3789203411018]));
 }

@@ -156,8 +156,9 @@ story (`ScriptHost`) are left for their own slices.
 - Built: hacking (`galactichack.js`), spying (`galacticspy.js`), destroying planets (`planetdestruction.js`'s
   `destroyPlanet`) and victory's `allied`, compared with the reference (`galaxy-hack`).
 - Built: victory (`galacticvictory.js`), compared with the reference (`galaxy-victory`).
-- Next: `campaignsettings.js`, the rest of `planetdestruction.js`, `abilityslots.js` and the black market
-  (`blackmarket.js`), then the turn (slice 12, `galactic.js`).
+- Built: campaign settings (`campaignsettings.js`'s rules), compared with the reference (`galaxy-settings`).
+- Built: the black market (`blackmarket.js`), compared with the reference (`galaxy-market`).
+- Next: the rest of `planetdestruction.js` and `abilityslots.js`, then the turn (slice 12, `galactic.js`).
 
 ## Open questions
 

@@ -20,6 +20,7 @@ mod hack;
 mod hero_respawn;
 mod invasion;
 mod invasion_result;
+mod market;
 mod movement;
 mod overrides;
 mod owner;
@@ -35,6 +36,7 @@ mod record;
 mod relation;
 mod sabotage;
 mod sell;
+mod settings;
 mod slicer;
 mod speed;
 mod spy;
@@ -90,6 +92,11 @@ pub use invasion::{
     tactical_transport_type,
 };
 pub use invasion_result::apply_invasion_result;
+pub use market::{
+    MarketActivation, MarketItem, MarketRow, activate_black_market, ai_choice, black_market_items, buy_item,
+    can_black_market, complete_purchase, displayed_tech, galactic_ability_locked, item_for, item_price, market_locked,
+    offers, roll_respawn,
+};
 pub use movement::{MoveHooks, MoveOrder, Moved, Stepped, order_move, retreat_fleet, step_fleets};
 pub use overrides::{ability_enabled, set_ability_override, yes_unless_no};
 pub use owner::{change_galactic_owner, fleet_of, ship_owner};
@@ -127,6 +134,10 @@ pub use sabotage::{
     sabotage_structure, structures_of,
 };
 pub use sell::{can_sell, is_hero, locate_record, sell_price, sell_record};
+pub use settings::{
+    CampaignLimits, CampaignSettings, SetupOptions, apply_campaign_settings, apply_ground_auto_resolve,
+    campaign_defaults, campaign_limits, credit_steps, credits_at, set_pop_caps, tech_adjust, tech_range,
+};
 pub use slicer::{
     Curve, SliceActivation, SliceOutcome, SliceRow, activate_slicer, can_slice, engine_roll, execute_slice, pool,
     raise_tech, respawn_roll, slice_options, vigilant,
