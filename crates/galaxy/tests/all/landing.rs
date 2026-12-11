@@ -5,8 +5,8 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use galaxy::{
-    BattlePath, Fleet, Fought, GalacticUnit, Galaxy, Game, Link, Planet, Player, Seat, Setup, Told, TurnHooks,
-    stamp_ids,
+    BattlePath, Choice, Fleet, Fought, GalacticUnit, Galaxy, Game, Link, Planet, Player, Seat, Setup, Told, TurnHooks,
+    UnitPlace, stamp_ids,
 };
 use game::UnitNames;
 use xml::{CampaignData, Database};
@@ -123,6 +123,20 @@ fn a_defended_planet_waits_for_its_player_where_it_has_a_land_map() {
     assert!(game.waiting.as_ref().is_some_and(|waiting| waiting.land && waiting.planet == 1));
     let (database, campaign, mut game) = setting(["Moon", "Rock"], true, 1);
     assert!(!game.land((&database, &campaign), &heard, (0, 1), None, false));
+}
+
+#[test]
+fn a_landing_waiting_keeps_its_companies_as_the_fleets_shift() {
+    let (database, campaign, mut game) = setting(["Moon", "Moon"], true, 1);
+    let heard = Heard::default();
+    assert!(game.land((&database, &campaign), &heard, (0, 1), None, false));
+    let rebels = Fleet { owner: Some("Rebel".to_owned()), planet: 0, dest: -1, ..Fleet::default() };
+    game.galaxy.fleets.insert(0, rebels);
+    let held = game.waiting.as_ref().and_then(|waiting| waiting.records.clone()).unwrap_or_default();
+    let places = game.galaxy.held_places(&held);
+    assert_eq!(places, [UnitPlace::Fleet { fleet: 1, unit: 0 }, UnitPlace::Fleet { fleet: 1, unit: 1 }]);
+    assert!(game.choose((&database, &campaign), &heard, Choice::Resolve));
+    assert!(heard.0.borrow().iter().any(|told| matches!(told, Told::Presented { .. })));
 }
 
 #[test]

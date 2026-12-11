@@ -118,7 +118,8 @@ impl BattleTurn for Turn<'_> {
         self.humans.contains(&faction.unwrap_or_default().to_uppercase())
     }
 
-    fn begin(&mut self, _: &mut Galaxy, engagement: Engagement) -> bool {
+    fn begin(&mut self, galaxy: &mut Galaxy, engagement: Engagement) -> bool {
+        let held = |held: Option<&Vec<galaxy::Held>>| held.map(|held| galaxy.held_places(held));
         let answer = self.answers[self.calls.len().min(self.answers.len() - 1)];
         self.calls.push(json!([
             "begin",
@@ -127,8 +128,8 @@ impl BattleTurn for Turn<'_> {
             engagement.defender,
             if engagement.land { "land" } else { "space" },
             engagement.raid,
-            gids(engagement.leads.as_ref()),
-            gids(engagement.records.as_ref()),
+            gids(held(engagement.leads.as_ref()).as_ref()),
+            gids(held(engagement.records.as_ref()).as_ref()),
             engagement.invasion_ids,
             answer
         ]));

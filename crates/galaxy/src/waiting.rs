@@ -262,7 +262,7 @@ impl GameTurn<'_> {
         if self.setup.auto_resolve_option || galaxy.campaign_auto_resolve == Some(0.0) || ground {
             return self.resolve(galaxy, engagement, false, false);
         }
-        let records = engagement.records.clone();
+        let records = engagement.records.as_deref().map(|held| galaxy.held_places(held));
         let restricted = self.pending.restricted(engagement.planet);
         if !restricted
             && self
@@ -319,7 +319,7 @@ impl GameTurn<'_> {
             player.bounty = 0.0;
         }
         let request = request_of(&engagement);
-        let records = engagement.records.clone().unwrap_or_default();
+        let records = engagement.records.as_deref().map_or_else(Vec::new, |held| galaxy.held_places(held));
         let outcome =
             self.fighting(galaxy, |battles, galaxy, context| battles.resolve_for(galaxy, context, &request, &records));
         let Some((resolved, events)) = outcome else {

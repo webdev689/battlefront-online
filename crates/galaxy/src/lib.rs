@@ -25,6 +25,7 @@ mod fog;
 mod forces;
 mod game;
 mod hack;
+mod held;
 mod hero_respawn;
 mod history;
 mod invasion;
@@ -120,6 +121,7 @@ pub use forces::{
 };
 pub use game::{BattlePath, Game, Setup};
 pub use hack::{Hacked, activate_hack, can_hack, execute_hack, hack_cost};
+pub use held::Held;
 pub use hero_respawn::{
     Respawned, ability_respawn_time, force_hero_respawn, schedule_hero_respawn, step_hero_respawns,
 };

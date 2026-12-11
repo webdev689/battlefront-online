@@ -6,6 +6,7 @@ use indexmap::{IndexMap, IndexSet};
 use xml::{CampaignData, Database};
 
 use crate::bribe::retreat_destination;
+use crate::held::Held;
 use crate::invasion::invasion_forces;
 use crate::movement::retreat_fleet;
 use crate::record::{Fleet, Galaxy, UnitPlace};
@@ -58,8 +59,8 @@ pub fn defender_of(
     (key(Some(holder)) != key(attacker) && enemy(galaxy, database, Some(holder), attacker)).then(|| holder.to_owned())
 }
 
-/// A battle to begin: its planet, sides, whether on land, a raid, and the companies leading and sent, or the ids
-/// (`gid`) of those sent where the records are yet to be found.
+/// A battle to begin: its planet, sides, whether on land, a raid, and the companies leading and sent, held wherever
+/// they move while it waits, or the ids (`gid`) of those sent where the records are yet to be found.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Engagement {
     pub planet: usize,
@@ -67,8 +68,8 @@ pub struct Engagement {
     pub defender: Option<String>,
     pub land: bool,
     pub raid: bool,
-    pub leads: Option<Vec<UnitPlace>>,
-    pub records: Option<Vec<UnitPlace>>,
+    pub leads: Option<Vec<Held>>,
+    pub records: Option<Vec<Held>>,
     pub invasion_ids: Option<Vec<String>>,
 }
 
