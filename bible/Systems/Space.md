@@ -1,12 +1,12 @@
 # Space
 
 Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
-decisions and flight, units' abilities as their types give them, and the world's first seventeen slices: its sides and
+decisions and flight, units' abilities as their types give them, and the world's first eighteen slices: its sides and
 the units made from their types, then damage and kills, then the bonuses units give each other, then a unit's own turn
 short of moving and firing, then abilities in play, then sight and the scan, then orders and ships' movement, then
 weapons and the shots they launch, then shots in flight and blasts, then squadrons and what units keep, then squadrons'
 turns, then squadrons' flight, then fighters' firing, then hyperspace and reinforcing, then building, then the step,
-then group orders ([[Architecture]], The battle's objects).
+then group orders, then attacks and forces ([[Architecture]], The battle's objects).
 
 ## The hit grid
 
@@ -513,10 +513,10 @@ does.
 What comes with later slices: a ship a player flies (`pilot`, from `hangar.js`) and one steered directly (`direct`); a
 unit the story suspends, which stands still (`suspended`); orders refused while the Space Battlefront director or the
 overlord holds a unit (`held`) or by the director's gate (`orderGate`); the Space Battlefront director's height and
-turning (`altitude`, `turnWeight`); a retreat's pursuit, 1 until then; the hardpoint a player aims at, with commands,
-let go by an order other than an attack; squadrons' flight; the fields ships steer round and the points clear of them
-(`clearOf`), until then fields none and every point clear; and the attacks the player and the AI give (`orderAttack` and
-attack slots in `orders.js`); their moves, guards and stops are The world: group orders. Until models, a hardpoint's
+turning (`altitude`, `turnWeight`); a retreat's pursuit, 1 until then; the hardpoint a player aims at, with commands;
+squadrons' flight; the fields ships steer round and the points clear of them (`clearOf`), until then fields none and
+every point clear. The moves, guards and stops the player and the AI give are The world: group orders, and their
+attacks The world: attacks and forces. Until models, a hardpoint's
 fire is straight ahead (`fireYaw`, read from the model's bones; 0 headless), so a ship faces its target; and a unit's
 extent for the path finder is taken from its type, without the model's box.
 
@@ -1036,8 +1036,8 @@ a target (`approach`), `sim.js`'s `checkPending`, and `abilities.js`'s `aiUseAbi
   dead's routes; the unit grid is let go until the next step files it. Those whose hits did not diminish are noted:
   the reference keeps a shot's unit, as it went, for as long as the shot flies.
 
-What comes with later slices: with attacks and forces (`orders.js`), forces rechecked (`recheckForces`); wings are
-merged (`mergeWings`) with group orders (The world: group orders); special weapons and tactical superweapons with
+What comes with later slices: wings are merged (`mergeWings`) with group orders (The world: group orders), and forces
+rechecked (`recheckForces`) with attacks (The world: attacks and forces); special weapons and tactical superweapons with
 theirs; with fields, a nebula's hold on abilities (`abilityLock`); with swarms, the swarms a hurt ally is looked for
 among. Beams are the page's, and the path finder answers at once, as its lockstep mode does.
 
@@ -1099,11 +1099,9 @@ Claude's calls, for the owner to change:
 - **Once there.** A squadron whose move ends with nothing queued guards the ship its order kept, else the one its wing
   escorts or last escorted, where that ship lives on its side; else it idles, alone.
 
-What comes with later slices: attacks and their attack spots (`orderAttack`, `attackSlots`, `meetTime` and the
-blockers they look at), with the attack slot an escort keeps by on an attack (`slotAt`) and an attack order's
-hardpoint; forces and their recheck each step (`recheckForces`, `recheckLayer`); with fields, points clear of them for
-a safe move (`clearOf`) and the fields a move passes through, until then a safe move keeps its formation's spots;
-split squadrons' speeds.
+What comes with later slices: with fields, points clear of them for a safe move (`clearOf`) and the fields a move
+passes through, until then a safe move keeps its formation's spots; split squadrons' speeds. Attacks are The world:
+attacks and forces.
 
 Claude's calls, for the owner to change:
 
@@ -1112,6 +1110,59 @@ Claude's calls, for the owner to change:
   the reference's key text compares it (not a number as not a number, -0 as 0).
 - A squadron type's speeds are worked out each time, where the reference keeps them on the type from the first
   squadron of it asked: the same while a squadron's members are its type's, which only split squadrons change.
+
+## The world: attacks and forces
+
+`attack.rs` is `orders.js`'s `orderAttack`, `recheckForces` and `recheckLayer`; `attack_slots.rs` is its `posOf`,
+`reachOf`, `tooCloseOf`, `sweep`, `meetTime`, `spotsHeldAgainst`, `obstacleAt`, `blocks`, `nearPath`, `ring` and
+`attackSlots`, reading where a target will be as `leadPoint` does.
+
+- **An attack.** Those given with weapons that move (ships) go to spots off the target; units with weapons that do not
+  move attack where they stand; those without weapons are not ordered; squadrons fly in wings, as a move's do. Each
+  unit aims at the hardpoint given (`targetHp`), a squadron's order carries it, and a unit sent at a squadron is set on
+  its first fighter. Where there are ships they go as a force, numbered from the world's count, which waits until they
+  have set off: SpacePathfindFrameDelayDelta frames (2) for each ship of its largest layer. How many it orders is
+  answered.
+- **Spots off the target.** Each layer apart. It meets the target when the first of its ships could catch it, going as
+  it goes, less the share of the way the layer's shortest reach saves (`meetTime`), where the target will be then. A
+  ship within its reach of the target where it stands now (the target's hit radius counted) and beyond its least
+  attack distance keeps its offset from that point, at its own pace, and sets off now. The rest go in rings about the
+  point, the furthest from it first: as many as fit, by their rooms, along half a turn at 0.9 of their least reach,
+  then fewer; a ring at 0.9 of their least reach at most and their least attack distance at least, behind the target
+  where it has come in that far; the middle ship first, on the free spot nearest the ships' way round, then those to
+  each side, every spot within the turn their sizes take. A ring that fits none moves in, 200 at least. A spot is free
+  within the map, clear of the spots taken (the group's own, and those of other attacks on the target in the layer)
+  by both rooms, and blocked by no unit: a structure within its radius and the room, and
+  SpaceStaticObstacleAvoidanceBonusDistance across the way; a ship of the layer whose course comes within its own
+  radius and the room, or without a course within both rooms. Fighters, build pads, fields put down as objects and the
+  group's own block none. Each goes at the share of its speed its travel time takes of the longest, the room's
+  SpaceIdleMovementSpeed at least, and they set off in turn, those nearest the target first, each
+  SpacePathfindFrameDelayDelta frames (2) after the last.
+- **A ship on an attack** is parked by the path finder at its attack slot (`slotAt`), which an escorting wing keeps by.
+  Where the hardpoint it aims at lives it closes to that, from its reach without the target's hit radius, faces it, and
+  fires at it before the hardpoint its order would pick; a squadron fires at its order's hardpoint while that lives.
+  An order other than an attack lets a unit's hardpoint go.
+- **Forces.** Each step, once wings merge, a force whose number matches the frame (the time by 30, rounded) modulo
+  MovementReevaluationFrameCount (10) is looked at. Its ships and squadrons dead or ordered otherwise leave it; with
+  none left it goes. Once its ships have set off, while its target lives: a unit's hardpoint lost is picked again from
+  where its first ship stands, for its ships and squadrons; then each layer's ships with spots. Where its team sees the
+  target, and the target is no squadron attacking one of the force, a layer any ship of which would no longer come
+  within reach of where the target will be from the end of its way (its route's end, its attack slot, or where it
+  stands), nor of the target (or its hardpoint) from where it stands, or stands nearer than its least attack distance,
+  has its spots worked out again, at its first ship's pace; the force waits for them to set off and counts it.
+
+What comes with later slices: with fields, the fields a spot keeps clear of but those the attack passes through
+(`through`, carried until then); the attacks the AI and the player's commands give.
+
+Claude's calls, for the owner to change:
+
+- The reference files the units that could block a spot by cell, to look at fewer (`spotBlockers`); the port looks at
+  each, which finds the same, and works out ships' courses at the moment the reference does.
+- A force, its ships, squadrons and target are named by number, and its hardpoint by its unit's number and place,
+  where the reference holds the objects.
+- Where a ring's bound is not a number (sizes not numbers), the reference turns round the ring until a spot is free, for
+  ever where none is; the port lets the ring fail after 1440 looks, every spot ten times over. Mended as a fault
+  ([[Perfect, and Better Than the Source]]).
 
 ## Checked
 
