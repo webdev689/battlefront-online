@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use space::{AbilityTarget, Jump, Order, OrderKind, PendingAbility, World};
+use space::{AbilityTarget, Jump, Order, OrderKind, PendingAbility, Swarm, World};
 use xml::Database;
 
 use crate::building::{unit, world};
@@ -395,7 +395,7 @@ fn helping_droids_go_to_the_most_hurt_ally_in_reach_and_to_none_beyond_their_own
     assert_eq!(droids(&plain, &next, none), (vec![(false, 30.0, point(100.0, 50.0))], 6));
     let equals = [("Frigate", 3, [-100.0, 0.0], 0.5), ("Frigate", 1, [100.0, 50.0], 0.5)];
     assert_eq!(droids(&plain, &equals, none), (vec![(false, 30.0, point(-100.0, 0.0))], 6));
-    // None below 0.9 of its side's, nor an enemy, the neutral side, a fighter, the dead or one in a jump.
+    // None below 0.9 of its side's, nor an enemy, the neutral side, a fighter, the dead, one in a jump or a swarm.
     let others =
         [("Frigate", 3, [-100.0, 0.0], 0.9), ("Frigate", 2, [100.0, 50.0], 0.1), ("Frigate", -1, [200.0, 50.0], 0.1)];
     assert_eq!(droids(&plain, &others, none), (vec![IDLE], 7));
@@ -403,9 +403,12 @@ fn helping_droids_go_to_the_most_hurt_ally_in_reach_and_to_none_beyond_their_own
     let gone = |world: &mut World, made: &[usize]| {
         world.units[made[0]].hyper = Some(Jump { frame: 0.0, to: [0.0; 2], heading: 0.0, shown: false });
         world.units[made[1]].dead = true;
+        world.units[made[2]].swarm =
+            Some(Swarm { chase: 0.0, reach: 0.0, enemy_damage: 0.0, own_damage: 0.0, speed: 0.0 });
     };
-    let hurt = [("Frigate", 3, [-100.0, 0.0], 0.2), ("Frigate", 3, [100.0, 50.0], 0.2)];
-    assert_eq!(droids(&plain, &hurt, gone), (vec![IDLE], 6));
+    let hurt =
+        [("Frigate", 3, [-100.0, 0.0], 0.2), ("Frigate", 3, [100.0, 50.0], 0.2), ("Frigate", 3, [50.0, 0.0], 0.2)];
+    assert_eq!(droids(&plain, &hurt, gone), (vec![IDLE], 7));
     // Droids that harm, or name nothing to make, go at the target.
     let ally = [("Frigate", 3, [-100.0, 0.0], 0.5)];
     let at_target = (vec![(false, 30.0, point(500.0, 0.0))], 5);

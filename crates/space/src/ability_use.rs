@@ -1,7 +1,7 @@
 //! Using a space unit's or a squadron's abilities (`abilities.js`'s `useAbility`, `recharge`, `retarget`, `start` and
 //! `stop`): the checks before one starts, and what each kind does as it starts and stops. Moving into reach to use
-//! one is in `ability_auto`; a spec's swarm comes with swarms: until then it starts and does nothing more. Its sounds,
-//! animations and effects are the client's.
+//! one is in `ability_auto`, and why one is refused in `ability_refusals`. Its sounds, animations and effects are the
+//! client's.
 
 use std::f64::consts::TAU;
 
@@ -9,6 +9,7 @@ use tactical::{Mod, swapped};
 use xml::Database;
 
 use crate::abilities::{Ability, Target};
+use crate::ability_refusals::Refusal;
 use crate::blast::Delayed;
 use crate::events::{Event, Reveal};
 use crate::fields::in_ion_storm;
@@ -20,66 +21,6 @@ use crate::unit::Unit;
 use crate::unit_parts::{AbilityData, AbilityState, AbilityTarget};
 use crate::unit_type::number_or;
 use crate::world::World;
-
-/// Why a unit's ability could not be used (`useAbility`'s answers), in the reference's words by
-/// [`Refusal::message`].
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Refusal {
-    NoSuchAbility,
-    /// A campaign's black market holds it back.
-    MustBeBought,
-    /// A story switched it off.
-    NotAvailable,
-    GravityWellDestroyed,
-    /// A nebula holds the unit's abilities, while it is in one and for a time after.
-    InNebula,
-    LeftNebula,
-    /// A defence, while ions stun the unit or an ion storm holds its shields.
-    IonStunned,
-    InIonStorm,
-    /// It recharges for so many whole seconds more.
-    Recharging(f64),
-    SelectEnemy,
-    InvalidTarget,
-    OutOfRange,
-    SelectLocation,
-    NotReady,
-}
-
-impl Refusal {
-    #[must_use]
-    pub fn message(self) -> String {
-        let words = match self {
-            Self::NoSuchAbility => "No such ability",
-            Self::MustBeBought => "Must be bought on the Black Market",
-            Self::NotAvailable => "Not available",
-            Self::GravityWellDestroyed => "The gravity well is destroyed",
-            Self::InNebula => "Abilities do not work inside a nebula",
-            Self::LeftNebula => "Abilities are still recovering from the nebula",
-            Self::IonStunned => "Disabled by an ion stun",
-            Self::InIonStorm => "Shields do not work inside an ion storm",
-            Self::Recharging(seconds) => return format!("Recharging ({}s)", seconds_text(seconds)),
-            Self::SelectEnemy => "Select an enemy target",
-            Self::InvalidTarget => "Cannot be used on that target",
-            Self::OutOfRange => "Out of range",
-            Self::SelectLocation => "Select a location",
-            Self::NotReady => "Not ready",
-        };
-        words.to_owned()
-    }
-}
-
-/// A whole number of seconds above 0 as JavaScript writes it: in full below 10²¹, else as a power of ten (`1e+21`);
-/// `Infinity` past every number.
-fn seconds_text(seconds: f64) -> String {
-    if seconds.is_infinite() {
-        "Infinity".to_owned()
-    } else if seconds < 1e21 {
-        format!("{seconds}")
-    } else {
-        format!("{seconds:e}").replacen('e', "e+", 1)
-    }
-}
 
 /// An ability's state by its place among a unit's abilities, then among its automatic ones (`tickedAbilities`).
 pub(crate) fn state_mut(unit: &mut Unit, index: usize) -> &mut AbilityState {
@@ -387,12 +328,12 @@ impl World {
 
     /// What an ability's kind does as it starts: a reveal shows its point to the team; a weakening and a focus of fire
     /// put their statuses on the enemies about the point and on the target, a focus then recharging; a corruption
-    /// drains the target's shields; buzz droids go to the nearest enemy a shot can hit about the point, from the unit's
-    /// squadron where it has one; an ion cannon shot and a lucky shot (a squadron leader's alone, by its own
-    /// multiplier) launch their projectile at the target; a beam's and a super laser's owner in no squadron is set on
-    /// its target; deploying launches what the unit keeps, or recharges at once where none launched; a cluster bomb
-    /// drops its bombs about the point; any other kind sets off its blast where the unit (a squadron's leader alone)
-    /// stands, after its countdown (a harmonic bomb's 1.5 seconds where none).
+    /// drains the target's shields; buzz droids make their spec's swarm, or go to the nearest enemy out of hyperspace a
+    /// shot can hit about the point, from the unit's squadron where it has one; an ion cannon shot and a lucky shot (a
+    /// leader's alone, by its own multiplier) launch their projectile at the target; a beam's and a super laser's owner
+    /// in no squadron is set on its target; deploying launches what the unit keeps, or recharges at once where none
+    /// launched; a cluster bomb drops its bombs about the point; any other kind sets off its blast where the unit (a
+    /// leader alone) stands, after its countdown (a harmonic bomb's 1.5 seconds where none).
     fn act(
         &mut self,
         database: &Database,
@@ -461,14 +402,20 @@ impl World {
                 }
             }
             "BUZZ_DROIDS" => {
-                let swarm =
-                    definition.spec.and_then(|spec| database.object_type(spec.val("Object_Type").unwrap_or("")));
-                let Some((x, y)) = point.filter(|_| swarm.is_none()) else { return };
+                let Some((x, y)) = point else { return };
+                if let Some(spec) = definition.spec
+                    && let Some(swarm) = database.object_type(spec.val("Object_Type").unwrap_or(""))
+                {
+                    if leads {
+                        self.spawn_swarm(database, &swarm, place, [x, y], spec);
+                    }
+                    return;
+                }
                 let unit = &self.units[place];
                 let mut victim = None;
                 let mut best = 200.0 * 200.0;
                 for other in &self.units {
-                    if other.dead || !other.targetable_unit || !self.hostile(unit, other) {
+                    if other.dead || other.hyper.is_some() || !other.targetable_unit || !self.hostile(unit, other) {
                         continue;
                     }
                     let distance = (other.x - x) * (other.x - x) + (other.y - y) * (other.y - y);

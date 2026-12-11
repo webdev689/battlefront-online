@@ -328,8 +328,8 @@ it offers its bonus sources as an alias (The world: bonuses), and gives the team
 A unit's turn starts with its abilities and statuses (The world: abilities in play); while ions stun it its shields hold
 (The world: shots in flight and blasts). Then a building rising on a pad counts down, and does nothing more, and a
 builder's queues count down (The world: building). Its shields note an ion storm as they come due, and after its
-garrison's turn it takes its turn among the fields (The world: fields). Swarms come with their slice; so does a unit
-retreating, which the turn passes over. A unit jumping in takes its jump's turn in its place (The world: hyperspace and
+garrison's turn it takes its turn among the fields (The world: fields). A swarm takes its own turn after its abilities'
+(The world: swarms). A unit retreating comes with its slice, and the turn passes over it. A unit jumping in takes its jump's turn in its place (The world: hyperspace and
 reinforcing). A capture point looks through the unit grid (The world: sight and the scan). A heal's look and sound, the
 shields' flash and bar, an income's floating text, a capture's and a pad's sounds and a fly-by's sound are the client's.
 
@@ -360,8 +360,9 @@ shields' flash and bar, an income's floating text, a capture's and a pad's sound
   CONCENTRATE from the team for its Expiration_Seconds (15), the damage it takes raised by its spec's percent (a half),
   and recharges. A corruption puts CORRUPT from the unit on its target for its spec's seconds (12), draining its shields
   (60 a second) and cutting the damage it deals to 0.6. Buzz droids put BUZZ from the unit on the nearest enemy a shot
-  can hit within 200 of the point, for 20 seconds: 12 damage a second past the shields, as its player's, with sparks.
-  A beam's owner is set on its target.
+  can hit, out of hyperspace, within 200 of the point, for 20 seconds: 12 damage a second past the shields, as its
+  player's, with sparks; where their spec names a type, they make a swarm of it at the point instead (The world:
+  swarms). A beam's owner is set on its target.
 - **Statuses.** One takes the place of the same kind from the same source, and lasts its duration from now; none goes
   on a dead unit. Each turn, the last first, one ends when its time is up or the unit that put it on is dead; else it
   drains the shields and deals its damage, and its sparks fly six times a second on average, each drawing twice more.
@@ -383,7 +384,7 @@ shields' flash and bar, an income's floating text, a capture's and a pad's sound
   (ENGINES_OFF) for its Projectile_Disable_Engines_Duration.
 
 What abilities fire and set off is in The world: shots in flight and blasts; an energy weapon's and a super laser's fire
-come with models, and buzz droids that swarm from a spec's Object_Type with swarms. A squadron's fighters using one
+come with models; the swarms buzz droids make are in The world: swarms. A squadron's fighters using one
 together, a lure's pull and deploying are in The world: squadrons and what units keep. Closing on a target out of reach
 (`approach`), checked as each step begins (`checkPending`), clearing the interdictors (`updateBegin`) and the abilities
 units use by themselves (`aiUseAbilities`'s automatic part) are in The world: the step. A nebula's hold on abilities and
@@ -714,7 +715,8 @@ ability together and a lure's pull are `abilities.js`'s `useAbility` and `tickAb
 
 What comes with later slices: a squadron's splitting (`splitSquad`) and centring (`centerSquad`); with models, where a
 bay sits and faces, a bone's place and a type's extents (until then a bay is at its unit's centre facing ahead, and a
-type's extents are its custom hard ones); with swarms, the squadrons a spec's swarm sends. Squadrons jumping in are in
+type's extents are its custom hard ones). A spec's swarm of a squadron's type is made as a squadron (The world:
+swarms). Squadrons jumping in are in
 The world: hyperspace and reinforcing. What a squadron shows, its selection and its health bar are the client's.
 
 Claude's calls, for the owner to change:
@@ -1031,7 +1033,7 @@ a target (`approach`), `sim.js`'s `checkPending`, and `abilities.js`'s `aiUseAbi
   other, where an enemy it sees, out of hyperspace and targetable, stands within 0.8 of the blast's range (150 where
   unset). Then, at its target (a squadron's, or that squadron's first fighter), one drawn among those ready with a
   spec that may be used on it and reach it, each first passing its Activation_Chance: buzz droids that help go to the
-  most hurt ally in reach, under 0.9 of its health; any other is used at the target or where it stands.
+  most hurt ally in reach, under 0.9 of its health, no swarm; any other is used at the target or where it stands.
 - **The losing sides' bonus.** A skirmish of three teams with players of playable factions pays the sides behind
   Multiplayer_Losing_Team_Bonus_Credit_Percentage of their lead's earnings (`losing_side_bonus`, The tactical rules):
   each team's earnings are what its players' live, finished units earn by the second, and a team is paid while its
@@ -1047,8 +1049,8 @@ a target (`approach`), `sim.js`'s `checkPending`, and `abilities.js`'s `aiUseAbi
 What comes with later slices: wings are merged (`mergeWings`) with group orders (The world: group orders), forces
 rechecked (`recheckForces`) with attacks (The world: attacks and forces) and special weapons' turns taken with theirs
 (The world: special weapons) and tactical superweapons' with theirs (The world: tactical superweapons), and a nebula's
-hold on the blasts units set off by themselves (`abilityLock`) with fields (The world: fields); with swarms, the swarms
-a hurt ally is looked for among. Beams are the page's, and the path finder answers at once, as its lockstep mode does.
+hold on the blasts units set off by themselves (`abilityLock`) with fields (The world: fields), and the swarms a hurt
+ally is not looked for among with swarms (The world: swarms). Beams are the page's, and the path finder answers at once, as its lockstep mode does.
 
 Claude's calls, for the owner to change:
 
@@ -1324,6 +1326,28 @@ Claude's calls, for the owner to change:
 - The path finder is given the fields with which are nebulae, as the reference's battle thread reads its own when it
   finds routes itself (in Node and with `?pathsync`). Its route thread's copy leaves out which are nebulae, so there a
   ship standing in a field that is a nebula too still steers round others that are nebulae ([[Paths]]).
+
+## The world: swarms
+
+`swarms.rs` is `sim.js`'s `spawnSwarm` and `updateSwarm`, with the swarms buzz droids make in `ability_use.rs` and
+those passed over as a hurt ally in `ability_auto.rs`.
+
+- **Made.** Buzz droids whose spec names a type the database has (Object_Type) make a swarm of it at their point, for
+  the unit's player, facing as the unit faces; of a squadron, its first fighter's alone. Where the type makes a
+  squadron, or nothing, it is made as it is. A unit made takes its swarm from the spec: the reach it chases within
+  (Chase_Radius), its damage radius (Damage_Radius), the damage a second it deals each enemy (Enemy_Damage_Per_Second)
+  and takes itself (Own_Damage_Per_Second), each 0 where unset; and its speed, its type's Max_Speed (1 where unset) in
+  steps a second by Object_Max_Speed_Multiplier_Space. Otherwise it is a unit as any other of its type.
+- **Its turn.** After its abilities' turn, while it lives: it loses its own damage for the time, where that is above
+  0, and dies, as no one's kill, at none left. Then, where it deals damage above 0, it goes for the nearest enemy
+  within its reach: alive, out of hyperspace and limbo, one that may be targeted, and a player's of another team; of
+  those as near, the last. It turns to face it and flies at it by its speed, until half the enemy's hit radius off.
+  Then each such enemy within its damage radius and their hit radius, the units a sting's kill makes among them, takes
+  its damage for the time as `Damage_Default` from its player, past the shields; where it lives, a draw below six
+  times the time throws sparks, at two points drawn.
+- **Helping droids** go to no swarm as a hurt ally (The world: the step).
+
+What comes with later slices: a saved battle's swarms. Where sparks fly and how they look are the client's.
 
 ## Checked
 
@@ -1931,3 +1955,22 @@ through (three). Four of the five missed cannot change a result: the kinds an or
 passes any; a unit in hyperspace is never given a turn among fields; a blast passed over while a nebula holds would be
 refused anyway; and the path finder is given the fields afresh each time it is asked. The fifth changes a result only
 where a spot lies exactly a field's radius and the ship's room from its middle.
+
+25,000 random databases and setups through the reference's own `World` with its swarms (`spawnSwarm` and `updateSwarm`),
+made as the fields' are, with buzz droids among the abilities units play; specs naming the type a swarm is made of (a
+ship's, a squadron's, one that makes nothing, or none) and its reach, damage radius and damages a second, now and then
+0, below it or not a number; and steps in which a unit with buzz droids uses them at an enemy or about one, then turns.
+Each unit's swarm, its turns and stings, and all the earlier slices check: 106,082,375 checks, no difference. 1,300
+swarms were made; in 111,773 turns they stung 16,704 times, 466 wore away in them, and 772 stood at the ends. 1,200
+cases more, where every world plays abilities and buzz droids and their steps are about three times as common, give
+6,185,839 checks, no difference: 391 swarms made, 22,649 turns, 5,165 stings, 223 worn away and 163 standing. Left out,
+as before, are the cases where the reference fails (51 raising a station to a squadron, 3 a pad raising a type that
+makes nothing, 34 reading a dead fighter dropped but kept in its squadron) and 14 that never end: eight fighters
+searching for an idle cell, four worlds that grow without end, and two where the dead's survivors die in turn without
+end, one of them by a shot's blast, which the comparison's guard now watches as it does units' turns (the most units in
+a case kept was 2,980). The comparison found two places the port had not followed, each mended in its own change before
+this one: the dead dropped that stood in ships' way stay there until the next step files them (#154), and a hardpoint
+fires at an attack's target only while it lives (#157). Porting found a third, mended here: buzz droids that go to an
+enemy pass over those in hyperspace (`abilities.js`'s `start`). Of 47 changes to the port, all were caught: 32 by the
+crate's first tests, 12 more by the comparison (11 by its first 600 focused cases), and 3 by tests written once both had
+run: a swarm passes over an enemy in limbo and one jumping in, and its sting is `Damage_Default`.

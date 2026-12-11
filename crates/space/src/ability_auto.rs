@@ -1,14 +1,14 @@
 //! Abilities that wait for their target and those used by themselves: `abilities.js`'s `useAbility` closing on a
 //! target out of reach (`approach`), `sim.js`'s `checkPending`, and `abilities.js`'s `aiUseAbilities` with its
-//! `blastUseful`, `hurtAlly` and `supportSwarm`, which the step runs for automatic abilities alone. The swarms a hurt
-//! ally is looked for among come with swarms.
+//! `blastUseful`, `hurtAlly` and `supportSwarm`, which the step runs for automatic abilities alone.
 
 use std::cmp::Ordering;
 
 use xml::{Database, Object};
 
 use crate::abilities::{Ability, Target};
-use crate::ability_use::{Refusal, in_range, valid_kind};
+use crate::ability_refusals::Refusal;
+use crate::ability_use::{in_range, valid_kind};
 use crate::numbers::{or_zero, truthy};
 use crate::orders::{Order, OrderKind};
 use crate::status::definitions;
@@ -296,8 +296,8 @@ impl World {
         })
     }
 
-    /// The most hurt live unit of a unit's side, out of hyperspace and no fighter, within a reach of it (any where
-    /// none), whose share of health is below 0.9 (`hurtAlly`): of equals, the first.
+    /// The most hurt live unit of a unit's side, out of hyperspace, no swarm and no fighter, within a reach of it
+    /// (any where none), whose share of health is below 0.9 (`hurtAlly`): of equals, the first.
     fn hurt_ally(&self, lead: usize, range: f64) -> Option<usize> {
         let unit = &self.units[lead];
         let team = self.team_of(unit);
@@ -305,6 +305,7 @@ impl World {
         for (place, other) in self.units.iter().enumerate() {
             if other.dead
                 || other.hyper.is_some()
+                || other.swarm.is_some()
                 || other.is_fighter
                 || self.team_of(other) != team
                 || other.player < 0

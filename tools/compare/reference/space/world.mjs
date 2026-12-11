@@ -25,8 +25,8 @@
 // fire from, in a skirmish and now and then outside one, and fired at units and squadrons. The map's asteroid fields,
 // nebulae and ion storms are set down, and more over units in play, one that asteroids harm sent off across its own
 // (`world-fields.mjs`). A case also has a station's hardpoint worn and repaired, and the two sides a campaign battle
-// weighs for an overrun. Abilities' swarms do nothing, as they come with their slice. The world's effects and sounds
-// go nowhere.
+// weighs for an overrun. Buzz droids whose spec names a type are made as swarms, each unit's swarm written with it
+// (`world-swarms.mjs`). The world's effects and sounds go nowhere.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, writer } from '../common.mjs';
@@ -36,6 +36,7 @@ import { placeSpecials, specialOf, takeSpecials, tallySpecials } from './world-s
 import { installTsw, takeTsw, tallyTsw, tswFile, tswOf, useTswRandom } from './world-tsw.mjs';
 import { fieldFile, fieldsOf, inFields, placeFields, takeField, tallyFields, useFieldRandom }
   from './world-fields.mjs';
+import { countSwarms, swarmOf, takeSwarm, tallySwarms, useSwarmRandom } from './world-swarms.mjs';
 import { ENDLESS, endCrowds, endIdleCells, endSpawnLoops, endWideSweeps, endedBy } from './world-endless.mjs';
 import { keeping, mendAimedHardpoints, squadOf, takeSquads, tallySquadTurns, tallySquads } from './world-squads.mjs';
 import { arrivalsOf, countArrivals, mendArrivalLists, takeArrivals, tallyArrivals } from './world-arrive.mjs';
@@ -49,6 +50,7 @@ const random = new Random(given.seed);
 useRandom(random);
 useTswRandom(random);
 useFieldRandom(random);
+useSwarmRandom(random);
 useLibm(given.libm);
 globalThis.location = { search: '?nowasm', href: 'http://localhost/' };
 // The case's files, by the reference's own key for a path, as windows-1252's bytes; none for any other path.
@@ -100,7 +102,7 @@ async function setUp(m) {
     type: e.type ? e.type.name : 'null', on: e.on ?? null,
     weapon: e.weapon ? w.specialWeapons.indexOf(e.weapon) : null, target: id(e.target) });
   await w.paths.deterministic();
-  w.spawnSwarm = () => {};
+  countSwarms(w);
   // The number of the world's first shot: the reference counts shots across worlds.
   const addShot = w.addShot.bind(w);
   w.addShot = made => {
@@ -363,7 +365,7 @@ function take(w, step, byId, uses, looks, deploys, calls, asked, moved) {
   if (takeArrivals(w, step, byId, db, calls)) return [];
   if (takeBuilds(w, step, byId, db, asked)) return [];
   if (takeRepair(w, step, byId, uses) || takeClose(w, step, uses) || takeSpecials(w, step, byId, uses)) return [];
-  if (takeTsw(w, step, byId) || takeField(w, step, db, orders)) return [];
+  if (takeTsw(w, step, byId) || takeField(w, step, db, orders) || takeSwarm(w, step, uses)) return [];
   if (step.kill !== undefined) {
     if (w.units[step.kill]) w.units[step.kill].dead = true;
   } else if (step.hit !== undefined) {
@@ -520,7 +522,8 @@ const unit = u => ({
     pickAt: encode(u.pickAt ?? NaN), held: !!u.noOpportunity },
   moving: moving(u),
   fire: fire(u),
-  fields: inFields(u)
+  fields: inFields(u),
+  swarm: swarmOf(u)
 });
 // A hardpoint of a unit, by the unit's number and its place.
 const hpOf = h => (h ? [h.unit.id, h.unit.hardpoints.indexOf(h)] : null);
@@ -696,6 +699,7 @@ for (let made = 0; made < Number(given.count); made++) {
     tallySpecials(tally, w, events);
     tallyTsw(tally, w);
     tallyFields(tally, w, setup, uses);
+    tallySwarms(tally, w);
     tally.events += events.length;
     tally.respawns += respawns.length;
     tally.dead += w.units.filter(u => u.dead).length;

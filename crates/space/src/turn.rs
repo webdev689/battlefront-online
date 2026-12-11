@@ -73,6 +73,12 @@ impl World {
                 return;
             }
         }
+        if self.units[place].swarm.is_some() {
+            self.update_swarm(database, place, dt);
+            if self.units[place].dead {
+                return;
+            }
+        }
         self.recharge(database, place, dt);
         if self.units[place].hardpoints_driven {
             self.pull_pools(database, place);

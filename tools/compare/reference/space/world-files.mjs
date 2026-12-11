@@ -4,6 +4,7 @@
 let random;
 import { tswSetup, tswStep } from './world-tsw.mjs';
 import { fieldConstants, fieldStep, fieldsSetup } from './world-fields.mjs';
+import { swarmStep } from './world-swarms.mjs';
 
 export const useRandom = given => {
   random = given;
@@ -42,6 +43,10 @@ const ABILITY_MODS = ['WEAPON_DELAY_MULTIPLIER', 'FIRE_RATE_MULTIPLIER', 'SHIELD
   'TAKE_DAMAGE_MULTIPLIER', 'Speed_Multiplier', 'CAUSE_DAMAGE_MULTIPLIER'];
 // The abilities units' abilities read more from, by name; the first is on every type where units play abilities.
 export const SPECS = ['Spec0', ' spec0 ', 'Spec1'];
+// What a swarm a spec makes reads of it: its reach, damage radius and the damages a second it deals and takes.
+const SWARM_NUMBERS = ['Chase_Radius', 'Damage_Radius', 'Enemy_Damage_Per_Second', 'Own_Damage_Per_Second'];
+const swarmNumber = () =>
+  random.chance(0.8) ? random.pick(['0', '40', '300', '1500', '25', '5', '60', '-10']) : numberText();
 const SPEC_NUMBERS = ['Activation_Max_Range', 'Damage_Multiplier', 'Charge_Up_Seconds', 'Target_Speed_Decrease_Percent',
   'Shield_Damage_Per_Second', 'Recharge_Time_In_Secs', 'Protection_Radius', 'Target_Damage_Increase_Percent',
   'Duration_In_Seconds', 'Shield_Drain_Per_Second', 'Defense_Duration_In_Secs', 'Duration_In_Secs', 'Number_Of_Bombs',
@@ -221,22 +226,26 @@ function incomeMods(ships, chance) {
   return inner;
 }
 
-// The abilities units' abilities read more from: one named as the first always where units play abilities.
+// The abilities units' abilities read more from: one named as the first always where units play abilities, which
+// names the type of the swarms buzz droids make more often than the others, and what those swarms read of it.
 function specs(ships, projectiles, played) {
   let inner = '';
   const share = () => (random.chance(0.7) ? random.pick(['0.5', '0.25', '1', '0.75', '2', '0']) : numberText());
   const reach = () => (random.chance(0.7) ? random.pick(['500', '1500', '3000', '0', '200']) : numberText());
   for (let count = random.pick([0, 1, 1, 2]) + (played ? 1 : 0); count > 0; count--) {
+    const name = played && count === 1 ? SPECS[0] : random.pick(SPECS);
     let spec = '';
     for (const tag of SPEC_NUMBERS) spec += some(0.3, tag, tag === 'Activation_Max_Range' ? reach : share);
     spec += some(0.3, 'Applicable_Unit_Categories', () => list([...CATEGORIES, 'All'], 0, 3));
     spec += some(0.3, 'Applicable_Unit_Types', () => list(ships, 0, 2));
     spec += some(0.2, 'Excluded_Unit_Types', () => list(ships, 0, 2));
-    spec += some(0.1, 'Object_Type', () => cased(random.pick([...ships, 'Missing'])));
+    const made = () => cased(random.pick([...ships, 'Missing']));
+    const first = name === SPECS[0] && played;
+    spec += some(first ? 0.8 : 0.2, 'Object_Type', made);
+    if (random.chance(first ? 0.8 : 0.3)) for (const tag of SWARM_NUMBERS) spec += some(0.8, tag, swarmNumber);
     spec += some(0.3, 'Bomb_Type', () => cased(random.pick([...projectiles, 'Missing'])));
     spec += some(0.3, 'Projectile_Types_Targeted', () => list(PROJECTILE_CATEGORIES.filter(Boolean), 0, 2));
     spec += some(0.1, 'Must_Be_Bought_On_Black_Market', () => random.pick(WORDS));
-    const name = played && count === 1 ? SPECS[0] : random.pick(SPECS);
     inner += `<Unit_Ability_Spec Name="${name}">${spec}</Unit_Ability_Spec>`;
   }
   return inner;
@@ -284,15 +293,16 @@ function abilities(ships, projectiles, played) {
 }
 
 // A type's abilities to use, in every way the reference reads them; where units play them, of the kinds the port
-// plays, a corruption always reading its spec, which it needs; elsewhere, those whose play comes with models never
-// fire by themselves. A self-destruction is never on by default: a type whose
+// plays, a corruption always reading its spec, which it needs, and buzz droids mostly; elsewhere, those whose play
+// comes with models never fire by themselves. A self-destruction is never on by default: a type whose
 // survivors are its own kind would otherwise multiply without end.
 function unitAbilities(ships, projectiles, played) {
   let inner = '';
   const kinds = played ? PLAYED_KINDS : [...PLAYED_KINDS, ...LATER_KINDS];
   const seconds = () => (random.chance(0.7) ? random.pick(['5', '10', '0', '2.5', '30', '1']) : numberText());
   for (let count = random.pick([0, 1, 2, 3]); count > 0; count--) {
-    const kind = played && random.chance(0.1) ? 'REPLENISH_WINGMEN' : random.pick(kinds);
+    const kind = played && random.chance(0.1) ? 'REPLENISH_WINGMEN'
+      : played && random.chance(0.15) ? 'BUZZ_DROIDS' : random.pick(kinds);
     let ability = field('Type', () => cased(kind));
     const times = () => random.pick(['0.5', '2', '1.5', '0', '0.05', 'x', '-1', '3']);
     for (let mods = random.pick([0, 1, 1, 2]); mods > 0; mods--)
@@ -305,7 +315,8 @@ function unitAbilities(ships, projectiles, played) {
     // One whose play comes with models never fires by itself, so that no turn plays it.
     if (!LATER_KINDS.includes(kind)) ability += some(0.3, 'Supports_Autofire', () => random.pick(WORDS));
     ability += some(0.1, 'Must_Be_Bought_On_Black_Market', () => random.pick(WORDS));
-    if (kind === 'CORRUPT_SYSTEMS' && played) ability += field('GUI_Activated_Ability_Name', () => SPECS[0]);
+    const mine = played && (kind === 'CORRUPT_SYSTEMS' || (kind === 'BUZZ_DROIDS' && random.chance(0.7)));
+    if (mine) ability += field('GUI_Activated_Ability_Name', () => SPECS[0]);
     else ability += some(0.6, 'GUI_Activated_Ability_Name', () => random.pick([...SPECS, ...DEFENSES]));
     ability += some(0.5, 'Effective_Radius', () => random.pick(['500', '1500', '3000', '0', numberText()]));
     ability += some(0.3, 'Spawned_Object_Type', () => cased(random.pick([...ships, ...projectiles, 'Missing'])));
@@ -919,6 +930,7 @@ function step(ships, projectiles, owners, upgrades, played, places, flown, tsw) 
   if (random.chance(0.2)) return buildStep(ships, owners, upgrades, flown);
   if (played && random.chance(0.15)) return squadStep(places);
   if (played && random.chance(0.06)) return fieldStep();
+  if (played && random.chance(0.15)) return swarmStep();
   if (played && random.chance(0.12)) return groupStep(places);
   if (played && random.chance(0.08)) return attackStep(places);
   if (played && random.chance(0.12)) return ordered(places);
