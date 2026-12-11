@@ -4,6 +4,7 @@
 pub mod grid;
 pub mod ground;
 pub mod rooms;
+pub mod routes;
 pub mod spawn;
 pub mod surfaces;
 pub mod types;

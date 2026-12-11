@@ -313,6 +313,13 @@ const COMPARISONS: &[Comparison] = &[
         full: 10_000,
         compare: land::rooms::compare,
     },
+    Comparison {
+        name: "land-routes",
+        script: "land/routes.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: land::routes::compare,
+    },
     Comparison { name: "land-spawn", script: "land/spawn.mjs", quick: 50, full: 10_000, compare: land::spawn::compare },
     Comparison {
         name: "land-surfaces",

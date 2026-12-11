@@ -7,7 +7,7 @@
 import { register } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { Random, encode, options, write } from '../common.mjs';
+import { Random, encode, encodeAll, options, write } from '../common.mjs';
 
 const given = options();
 const random = new Random(given.seed);
@@ -111,7 +111,7 @@ for (let made = 0; made < Number(given.count); made++) {
       const x = place(), y = place();
       const open = world.isOpen(x, y, need), found = world.nearestOpen(x, y, need);
       tally.open += open;
-      return { x: encode(x), y: encode(y), open, found: found && [found.x, found.y] };
+      return { x: encode(x), y: encode(y), open, found: found && encodeAll([found.x, found.y]) };
     });
     changes.push(change);
   }

@@ -15,7 +15,7 @@ use crate::unit::LandUnit;
 use crate::world::LandWorld;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Axis {
+pub(crate) enum Axis {
     Along,
     Across,
 }
@@ -44,7 +44,7 @@ fn soldier_extent(database: &Database, unit: &LandUnit, axis: Axis) -> f64 {
 }
 
 /// How far a unit's body reaches along an axis (`hardExtent`): its type's, scaled, else a soldier's reach or its body.
-fn hard_extent(database: &Database, unit: &LandUnit, axis: Axis) -> f64 {
+pub(crate) fn hard_extent(database: &Database, unit: &LandUnit, axis: Axis) -> f64 {
     let Some(kind) = database.types.at(unit.object_type) else { return 10.0 };
     let given = kind.num(axis.name()).unwrap_or(0.0);
     if given > 0.0 {

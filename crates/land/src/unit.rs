@@ -92,6 +92,8 @@ pub struct LandUnit {
     /// Its model's box, scaled, from the room's models, for how much room it takes.
     pub model_box: Option<[[f64; 3]; 2]>,
     pub scale: f64,
+    /// The way it is walking, point by point (`path`).
+    pub path: Vec<paths::LandPoint>,
 }
 
 impl LandUnit {
@@ -143,6 +145,7 @@ impl LandUnit {
             restoring: false,
             model_box: None,
             scale: 1.0,
+            path: Vec::new(),
         }
     }
 
