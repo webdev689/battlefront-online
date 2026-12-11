@@ -4,6 +4,7 @@
 //! squads and units ([`LandSquad`], [`LandUnit`]).
 
 mod craters;
+mod grid;
 mod member;
 mod rooms;
 mod spawn;
@@ -14,6 +15,7 @@ mod unload;
 mod world;
 
 pub use craters::{CraterKind, add_crater, crater_for, dig_grid};
+pub use grid::{Dome, OPEN_CAP};
 pub use spawn::{Making, ModelBox, SpawnAsk};
 pub use surfaces::{SURFACES, SurfaceEffect, surface_at, surface_effect};
 pub use types::{

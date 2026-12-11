@@ -2,7 +2,7 @@
 
 Land battles' rules: `crates/land`, with the leaves it stands on in `xml`, `maps` and `paths` ([[Architecture]], The
 battle's objects). So far the tables, the ground, surfaces, land paths and zone routes, and of the world what a type gives a unit, the world as it starts, with its squads, the room units have on its
-ground, and spawning; this note holds the order the reference's rows come over in, and a section for
+ground, spawning, and the ground as it changes; this note holds the order the reference's rows come over in, and a section for
 each slice ported.
 
 ## What the land rows call
@@ -51,11 +51,11 @@ Then the world, into `crates/land`, compared with the reference's world built he
 
 6. Units and squads: `LandUnit`, `LandSquad`, what a type gives them (`landUnit`, `landHealth`, `costOf`, `landPop`,
    `buildsFor`), sides and ids, spawning short of models.
-7. The ground's grid: open cells, stamping and blocking (`isOpen` to `mendGround`), shields' cover, surfaces each step.
+7. The ground's grid: open cells, stamping and blocking (`isOpen` to `mendGround`), shields' cover.
 8. Routes and moves: `route`, `reaches`, moves begun, failed and retried, repaths.
 9. Sight: `updateSight`, the view cells, sight lines.
 10. Economy, population and points.
-11. Weather, energy, combat mods and bonuses.
+11. Weather, energy, combat mods and bonuses, and the surface under each unit each step (`tickSurfaces`), which adds combat mods.
 12. Targeting: `attack`, `retaliate`, `advance`, `pickFoe` and priorities.
 13. Damage and death: `hurt`, `die`, survivors, bounties.
 14. Firing and shots: `fire`, `fly`, `flyShot`, deflecting, blasts, `fireGuns`, `fight`.
@@ -213,10 +213,32 @@ once a battle gives them (`tables`, none at first).
   else the width and its mask's number, the world keeping a mask it has not met.
 - `rooms` (`rooms`): each cell 3 where it is open and its kinds of ground are all in the mask, else 0; then each 3 by
   a 0 among its eight neighbours on the grid is 1, and each 3 left by a 1 is 2. The map's edge counts as nothing.
-  The reference keeps each mask's rooms until the ground changes; the port works them out each time.
+  Kept until the ground changes ([[#The ground as it changes]]).
 - `is_open` (`isOpen`): the cell a place rounds to is on the grid and has room for the need's width.
 - `nearest_open` (`nearestOpen`): the corner of the nearest cell with room and not taken, ring by ring to 39 cells
   out, each ring row by row, the rows between its first and last only at their two ends; none past that.
+
+## The ground as it changes
+
+The rest of slice 7 but stamping: `grid.rs`. Stamping a unit's footprint (`stamp`, `blockObstacle`, `blockWreck`,
+`resurface`, `unstamp`) comes with what calls it, structures (slice 17) and wrecks (slice 13), its shapes with models
+(Claude's call); the surface under each unit each step (`tickSurfaces`) with combat mods, which it adds, and damage,
+which it deals.
+
+- **What occupies a cell** (`occupy`, `vacate`): an owner, by its number, adds kinds of ground to cells; leaving, it
+  takes them all back and the ground changes. A cell's kinds are the map's with what occupies it, clear dropped where
+  there are others (`reKind`).
+- **Kept until the ground changes** (`groundChanged`, which counts each change): each mask's rooms, and each mask's
+  openness for a width. The reference mends what it keeps round the cells that changed (`mendGround`); the port works
+  it out again, which gives the same.
+- `openness` (`openness`): how many cells each cell with room for a width is from the nearest without, counting by
+  its eight neighbours and the map's edge as without, 24 at most (`OPEN_CAP`): a pass down the grid and one back up.
+- `clear` (`clear`): whether a need may walk straight between two places: every cell the line rounds to, by half
+  cells, has room; a step to a cell both across and along has room at the two corners it passes; and where a cell is
+  more than two from any edge, the line skips ahead by what that leaves.
+- **A shield's dome** (`shieldCover`): put up, it occupies the cells whose corners lie within its radius with the
+  kinds of ground its type's `SecondaryOccupationPassability` names (a dome naming none covers nothing); taken down,
+  it leaves them. Putting it up or down twice does nothing more.
 
 ## Spawning
 
@@ -335,3 +357,14 @@ port, 56 were caught, two only once the cases held a model scaled to a cell's wi
 four missed cannot change a result: a rider's name trimmed, as the database trims names itself; a soldier's reach read
 across the other axis, and its fallback of 2, as an empty model's box is the same each way and never 0 across; and
 a body's fallback of 10, as a body is never 0. The first two come back with models.
+
+The ground as it changes: 15,000 random worlds (seeds 1 to 3, 5,000 each) made by the reference's own `LandWorld`
+constructor, grounds of none to 30 cells a side and now and then 50 to 60, with movement classes or none; up to twelve
+changes each as the reference's callers make them: cells occupied with kinds of ground, owners leaving, domes of
+every radius and passability put up and down, some centred on a corner, cells closed and opened again. After each,
+kinds, rooms, openness for widths 0 to 3, lines on and off the grid and not numbers, open places and the nearest open
+cells. 126,727,869 checks, no difference. Of 24 changes to the port, 18 were caught, two only once the cases held wide
+grounds and domes centred on corners. The six missed cannot change a result: the line's skip taken a little further,
+less often or without forgetting the cell before, as it only passes cells its openness shows open; a cell held twice
+by an owner left once, as the owner's cells name it twice; a dome's first column found by rounding down, as that
+column lies outside its radius; and the two guards on putting a dome up or down, which come to the same.
