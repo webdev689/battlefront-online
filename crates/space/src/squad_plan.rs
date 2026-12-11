@@ -100,9 +100,9 @@ pub struct SquadPlan {
     pub error: f64,
     /// The dogfight cell it is in, -1 for none (`dogKey`).
     pub dog_key: f64,
-    /// The speed its wingmen keep to in formation, which its first fighter sets when out of formation; NaN before
-    /// any (`travel`).
-    pub travel: f64,
+    /// The speed its wingmen keep to in formation, which its first fighter sets when out of formation; none before
+    /// any (`travel`), and one not a number where its first fighter, decided on its own, wanted none.
+    pub travel: Option<f64>,
     /// Whom it follows as it guards, and where the one it guards stood and which that was (`guardFollow`,
     /// `guardAt`, `guardOf`).
     pub guard_follow: Option<u32>,
@@ -138,7 +138,7 @@ impl Default for SquadPlan {
             route: None,
             error: f64::NAN,
             dog_key: -1.0,
-            travel: f64::NAN,
+            travel: None,
             guard_follow: None,
             guard: (None, None),
             resume: None,

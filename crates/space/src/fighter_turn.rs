@@ -198,7 +198,7 @@ impl World {
             places.iter().map(|&place| self.fighter_record(database, place, stacked)).collect();
         let mut decisions = Vec::with_capacity(fighters.len());
         decide_squadron(&mut squadron, &fighters, sides, &mut decisions);
-        if !squadron.travel.is_nan() {
+        if squadron.travel.is_some() {
             self.squads[squad].plan.travel = squadron.travel;
         }
         for (index, (&place, decision)) in places.iter().zip(&decisions).enumerate() {

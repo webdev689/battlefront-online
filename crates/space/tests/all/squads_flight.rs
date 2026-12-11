@@ -195,7 +195,10 @@ fn a_squadron_moved_is_decided_as_one_and_flown_its_fighters_keeping_where_they_
         ],
     ];
     assert_eq!([history(&world, 2), history(&world, 3)], were.map(Some));
-    assert_eq!((world.squads[squad].plan.travel, world.squads[squad].plan.mode), (150.0, Some(SquadronMode::Move)));
+    assert_eq!(
+        (world.squads[squad].plan.travel, world.squads[squad].plan.mode),
+        (Some(150.0), Some(SquadronMode::Move))
+    );
 }
 
 #[test]
