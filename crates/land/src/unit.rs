@@ -3,8 +3,33 @@
 
 use js::{max, min};
 
-/// A land unit. The fields `spawn` gives it from its type and model come with spawning; these are what the world
-/// reads of every unit so far.
+/// What a unit is for targeting (`kind`), by its categories.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UnitKind {
+    Infantry,
+    Air,
+    Structure,
+    Vehicle,
+}
+
+/// The order a turret picks targets in, by their kind, least first (`ranks`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Ranks {
+    pub vehicle: f64,
+    pub infantry: f64,
+    pub air: f64,
+    pub other: f64,
+}
+
+/// The health shares at which a unit shows wear, and the sounds it makes (`wear`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Wear {
+    pub at: Vec<f64>,
+    pub sounds: Vec<String>,
+}
+
+/// A land unit: what the world reads of every unit, and what `spawn` gives it from its type
+/// ([`LandWorld::spawn`](crate::LandWorld::spawn)).
 #[derive(Debug, Clone, PartialEq)]
 pub struct LandUnit {
     /// Its number, in the order the world made it.
@@ -28,6 +53,45 @@ pub struct LandUnit {
     pub base_range: Option<f64>,
     /// The name dealt to it, where its type's list gives one.
     pub unit_name: Option<String>,
+    /// The type it carries as a rider, the company's member it stands for (`rider`).
+    pub rider: Option<usize>,
+    /// Its place in its squad's formation, back and across (`off`).
+    pub offset: [f64; 2],
+    /// Its speed and turning, a second (`speed`, `turn`), and its turning when stopped (`stopTurn`).
+    pub speed: f64,
+    pub turn: f64,
+    pub stop_turn: f64,
+    pub untargetable: bool,
+    pub armor: String,
+    /// How high it is aimed at (`aimZ`).
+    pub aim_z: f64,
+    pub min_range: f64,
+    pub kind: UnitKind,
+    /// Whether it counts toward taking a capture point (`captures`).
+    pub captures: bool,
+    /// How high it floats or flies (`lift`), and hovers when it moves (`hoverH`).
+    pub lift: f64,
+    pub flies: bool,
+    pub hover_height: f64,
+    pub crusher: bool,
+    pub supercrusher: bool,
+    pub squashable: bool,
+    pub squashable_big: bool,
+    /// Its aim's spread against each category, in capitals (`inaccuracy`).
+    pub inaccuracy: Vec<(String, f64)>,
+    pub ranks: Option<Ranks>,
+    pub wear: Option<Wear>,
+    /// Whether it goes on foot (`foot`), its body's radius (`body`) and its need on the ground (`need`).
+    pub foot: bool,
+    pub body: f64,
+    pub need: u32,
+    pub pre_turns: bool,
+    pub walk_transition: bool,
+    /// Whether it was restored from a saved battle with its health (`restoring`).
+    pub restoring: bool,
+    /// Its model's box, scaled, from the room's models, for how much room it takes.
+    pub model_box: Option<[[f64; 3]; 2]>,
+    pub scale: f64,
 }
 
 impl LandUnit {
@@ -50,6 +114,35 @@ impl LandUnit {
             hit_radius: 0.0,
             base_range: None,
             unit_name: None,
+            rider: None,
+            offset: [0.0; 2],
+            speed: 0.0,
+            turn: 0.0,
+            stop_turn: 0.0,
+            untargetable: false,
+            armor: String::new(),
+            aim_z: 0.0,
+            min_range: 0.0,
+            kind: UnitKind::Vehicle,
+            captures: true,
+            lift: 0.0,
+            flies: false,
+            hover_height: 0.0,
+            crusher: false,
+            supercrusher: false,
+            squashable: false,
+            squashable_big: false,
+            inaccuracy: Vec::new(),
+            ranks: None,
+            wear: None,
+            foot: false,
+            body: 0.0,
+            need: 1,
+            pre_turns: false,
+            walk_transition: false,
+            restoring: false,
+            model_box: None,
+            scale: 1.0,
         }
     }
 
@@ -78,6 +171,34 @@ pub struct LandSquad {
     pub full: f64,
     /// Where a script put it while it has no members (`scriptPosition`).
     pub script_position: Option<[f64; 3]>,
+    /// How many members it gets as it is made (`expected`).
+    pub expected: u32,
+    /// The squads made with it in its company, by their numbers (`mates`).
+    pub mates: Vec<u32>,
+    /// What it was made of, to be made again from a saved battle (`roster`).
+    pub roster: Vec<RosterEntry>,
+}
+
+/// A member a squad was made with: its type, its rider and its place in the formation.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RosterEntry {
+    pub object_type: usize,
+    pub rider: Option<usize>,
+    pub offset: [f64; 2],
+}
+
+/// A member of a squad as `spawn` takes it back from a saved battle (`saved`): its type and rider by name, where it
+/// stood, and its health and shields where the save kept them.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct SavedMember {
+    pub object_type: String,
+    pub rider: Option<String>,
+    pub x: f64,
+    pub y: f64,
+    pub heading: f64,
+    pub health: Option<f64>,
+    pub shield: Option<f64>,
+    pub offset: Option<[f64; 2]>,
 }
 
 /// A squad's totals over its members, which the world gives it in order.
@@ -99,6 +220,9 @@ impl LandSquad {
             forming: false,
             full: 0.0,
             script_position: None,
+            expected: 0,
+            mates: Vec::new(),
+            roster: Vec::new(),
         }
     }
 

@@ -4,17 +4,21 @@
 //! squads and units ([`LandSquad`], [`LandUnit`]).
 
 mod craters;
+mod member;
 mod rooms;
+mod spawn;
 mod surfaces;
 mod types;
 mod unit;
+mod unload;
 mod world;
 
 pub use craters::{CraterKind, add_crater, crater_for, dig_grid};
+pub use spawn::{Making, ModelBox, SpawnAsk};
 pub use surfaces::{SURFACES, SurfaceEffect, surface_at, surface_effect};
 pub use types::{
     IncomeSplit, builds_for, cost_of, income_split, is_hero_company, is_upgrade, land_health, land_pop,
     member_pop_share, pass_bits, time_of,
 };
-pub use unit::{LandSquad, LandUnit, Members};
+pub use unit::{LandSquad, LandUnit, Members, Ranks, RosterEntry, SavedMember, UnitKind, Wear};
 pub use world::{Ground, LandSetup, LandWorld, SideMods, members};

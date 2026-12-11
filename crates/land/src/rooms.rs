@@ -105,7 +105,7 @@ impl LandWorld {
     /// The nearest cell's corner where a need has room and that is not taken (`nearestOpen`): ring by ring out to 39
     /// cells, each ring row by row; none past that.
     #[must_use]
-    pub fn nearest_open(&self, x: f64, y: f64, need: u32, taken: Option<&BTreeSet<usize>>) -> Option<[f64; 2]> {
+    pub fn nearest_open(&self, x: f64, y: f64, need: u32, taken: Option<&BTreeSet<i64>>) -> Option<[f64; 2]> {
         let (centre_x, centre_y) = (round(x / CELL), round(y / CELL));
         let size = self.ground.size as f64;
         let room = self.rooms(need);
@@ -118,7 +118,7 @@ impl LandWorld {
                     let (column, row) = (centre_x + f64::from(step_x), centre_y + f64::from(step_y));
                     if column >= 0.0 && row >= 0.0 && column < size && row < size {
                         let cell = row as usize * self.ground.size + column as usize;
-                        if room[cell] >= wide && !taken.is_some_and(|taken| taken.contains(&cell)) {
+                        if room[cell] >= wide && !taken.is_some_and(|taken| taken.contains(&(cell as i64))) {
                             return Some([column * CELL, row * CELL]);
                         }
                     }

@@ -4,6 +4,7 @@
 
 mod craters;
 mod rooms;
+mod spawn;
 mod surfaces;
 mod types;
 mod world;

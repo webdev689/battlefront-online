@@ -3,6 +3,7 @@
 
 pub mod ground;
 pub mod rooms;
+pub mod spawn;
 pub mod surfaces;
 pub mod types;
 pub mod world;
