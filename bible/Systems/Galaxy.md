@@ -923,6 +923,47 @@ held and not paused; the galaxy steps (`simulate`) unless paused, busy, held or 
 the battle waiting steps (`tick`); every fleet and unit is given an id; and an outcome auto-resolved is presented. A
 story's linked battle (`startNetLinked`) waits on the story, and the battle rooms' step (`mpBattles.tick`) on them.
 
+## Orders
+
+A player's orders as the room runs them (`galactic.js`'s `execute`, `galacticnet.js`'s `runCommand`): an `Order` for
+each of `runCommand`'s cases ported so far, naming fleets (`FleetRef`) and units (`RecordRef`) by the id the room
+stamped or by place, as the reference's `fleetRef` and `recordRef` do; planets, slots and places in lists as whole
+numbers, none where not given. How an order travels is the protocol's; one that does not read as an order
+(`validCommand`) never becomes one. What an order tells comes back through `Told` (a fleet entering orbit, a seat's
+side beginning a jump, a unit sold), and what it came to as an `Answer` (nothing, refused with the reference's text,
+done, or a type queued or cancelled), for the sender's client.
+
+- **Run for a seat** (`execute`): nothing for a seat with no faction; else as the seat's faction (`as_faction`), and
+  the fleets merge after every order, as `syncFleetViews` merges them.
+- **Found** (`fleetOf`, `fromRecordRef`, `records`): a fleet by id or place; a unit by id (the fleets first, then each
+  planet's garrison, ground and orbital structures) or by its place. An order naming a fleet or unit that is gone
+  (`lostFleet`, `lostRecords`) is dropped where the reference drops it. A unit is held by a faction (`ownsRecord`)
+  where it is alive and its fleet's owner, or on a planet its own owner else the planet's, is the faction in any case.
+- **Move**: the sender's fleet, to a planet, along the path sent (a planet that is none refuses the path); where it
+  moved, it raids there where asked, a hero of it waits to use its ability there, and the story is told the seat's
+  side began a jump (`start_hyperspace`).
+- **Transfer**: between the sender's fleets in orbit, into the fleet named or the slot (`transfer_fleet_units`); the
+  battles changed where it did.
+- **Embark**: companies sent up into the sender's fleet (`embark_ground`), not while busy; fresh, into a new fleet sent
+  on along the path given, landing there where asked (`land_on`). A new fleet tells the story it entered orbit.
+- **Land**: the sender's fleet's companies landed (`land`), raiding only where the fleet is a raiding force.
+- **Drop** (`dropOverviewUnits`): units dragged in the overview, not while busy, over or with the story's controls
+  locked, both sides at the planet named. Ground to a fleet embarks; fleet to fleet transfers, a superweapon in space
+  refused into the pathfinder's cell, a lone unit dropped there leading its fleet (`mark_pathfinder`), else the units
+  moved leading no more; a fleet to the ground lands, on the sender's own planet as friends (`land_friendly`), else as
+  `land` does. The battles changed where it did.
+- **Build, cancel**: a type by name queued (`queue_unit`), or refused with its text; an item taken from a queue where
+  its type's name is the one sent, as written (`cancel_production`).
+- **Slot**: a hero the sender holds activates its ability slot at a planet, through the story (`activate_slot`).
+- **Marker, base layout**: a unit the sender holds at its own planet given a marker; a company of the garrison sent up
+  (`embark_layout_company`); a company of a fleet landed onto a marker (`land_layout_company`), the story told it
+  landed.
+- **Sell** (`sellRecord`): sold where it fetched a price, the story told, the battles changed.
+- **Battle**: a seat's answer to the vote (`answer`). **Left**: nothing here; the takeover is the room's.
+- **Pop caps**: set (`set_pop_caps`), in a game of several humans only by the host's seat (`Game::host`).
+- **Left for later**: the panel (`panel`: corruption, slicing, hacking, sabotage, the black market), saving (`save`),
+  a battle room's result (`result`), and the story's orders (`select`, `zoom`, `ui`, `dialog`, `choice`).
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -970,7 +1011,8 @@ its place among the trade routes.
   `embark_ground`, `raise_ground`, `land_friendly` and `apply_invasion_result` give what entered and landed, in order.
 - A unit chosen from a garrison or fleet is named by its place there, as the reference names it by the record.
 - A siphon cleared has no owner, where the reference's is -1; no faction is either.
-- Dragging units in the overview (`dropOverviewUnits`, `pathfinderCell`) and the raid slot's label are the client's.
+- Dragging units in the overview and the raid slot's label are the client's; the drop it sends is the galaxy's
+  (`dropOverviewUnits`, Orders above), the pathfinder's cell always shown (`pathfinderCell`).
 - The battles' calls into the game (`isHuman`, `pendingBattle.begin`, and fighting at once, which auto-resolves) are
   the turn's (`BattleTurn`); the battle waiting for a player is saved by the turn, which hands it to `restore`.
 - The turn tells what a hero's return does (`fleetView`, the battles' arrivals, its sound and the tutorial's flash,
@@ -1054,6 +1096,13 @@ its place among the trade routes.
 - The room steps a game of one human as `netStep` does, paused or not, where the reference's one machine runs its
   frame (`frame`), which also steps the galaxy while a battle waits unpaused; a game of several humans is not stepped
   while paused, as its pump steps nothing then.
+- An order is typed (`Order`), as `runCommand` reads it, with the wire left to the protocol. A slot, path planet or
+  place given as null on the wire is the protocol's to read; an order's absent value is none, where the reference
+  tells some apart from null (a null embark slot is refused, a missing one is any).
+- A move's slot below 0 is none, where the reference keeps it as the fleet's slot to arrive in; its client never
+  sends one.
+- The orders the room runs are each seat's (`execute`); the reference's one-machine path (`order`) is not ported.
+- What the client does with an answer (`commandResult`'s sounds and refreshes) is the client's.
 - How a lone human's battles wait (`Setup::lone_human`) is the room's to give, until the owner decides it ([[Hand-off]],
   Open questions); a game of several humans always votes, as the reference's network game does.
 
@@ -1627,3 +1676,23 @@ the story's frame given without regard to the pause, its game time given while h
 held, held read without the story's holds, the battle waiting not stepped, not presented, and the galaxy stepped where
 the story held it as it stepped. One cannot change a result here: the ids given at the step's end, which only a fleet or unit made while the
 galaxy stands still needs, and no case made one.
+
+`galaxy-orders` at seeds 1 to 3, 10,000 random cases each, through `galactic.js`'s own `execute`, `moveFleet`,
+`transferUnits`, `embark`, `embarkFresh`, `dropUnits`, `queueBuild`, `cancelBuild`, `sellRecord` and
+`syncFleetViews` and `galacticnet.js`'s own `runCommand`, on `turn.mjs`'s stand-in game, in `world.mjs`'s random
+galaxies with queues, ships that may jump or not, superweapons in space or not and units leading their fleets, stamped
+with ids: up to 8 steps each of every ported kind of order from seats of each faction and an empty one, naming fleets
+and units by id, by place, as none and gone, sides dragged in the overview (lone units into the pathfinder's cell
+among them), votes answered in games of humans, pop caps from the host or not; a battle under way, the campaign over
+and the story's controls locked between. 124,231 orders; 394,485 checks, no difference.
+
+Twenty-five faults put in on purpose: twenty-four caught, after the cases were widened for five first missed (units
+leading at the start, superweapons in space, lone units dropped to lead, votes answered, landing a company of another
+fleet onto a marker); that last is caught at the full size, not the quick run. Not merging after an order; a move's
+raid or hero's ability not kept; embarking while busy; landing on arrival ignored; raiding by a fleet that is no
+raiding force; a cancelled type's name in any case; a marker for a unit held elsewhere; pop caps from any seat; a sale
+not told; a gone fleet not dropping the order; a dead unit held; owners told apart by case; the garrison not searched
+by id; a drop while the controls are locked or across planets; a superweapon let into the pathfinder's cell; a lone
+unit's place or leading mistaken; units dropped keeping their lead; landing as friends on another's planet; a vote's
+answer changed; a fresh embarking taking the units named. One cannot change a result: telling the story of a jump
+only where the fleet is the seat's, which every fleet an order moves is.

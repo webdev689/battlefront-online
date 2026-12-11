@@ -201,12 +201,21 @@ story (`ScriptHost`) are left for their own slices.
 - Built: the room's step (`galactic.js`'s `netStep`: the story's step as a hook, `simulate` unless paused, busy, held
   or over, the battle waiting's `tick`, ids, then `presented`), not stepping a paused game of humans, as its pump does
   not, compared with the reference (`galaxy-simulate`).
-- Next: the orders' checks and effects (`galacticnet.js`'s `runCommand`, into `crates/galaxy`; its messages are
-  `protocol`'s); then `applyResult` and `battleSetup` as the battle rooms come. Found while porting `simulate`:
+- Built: the orders (`galacticnet.js`'s `runCommand`, `galactic.js`'s `execute`, and `fleetmanagement.js`'s
+  `dropOverviewUnits`, which changes the galaxy and runs by the drop order, its Port Map row mended): move, transfer,
+  embark, land, drop, build, cancel, slot, marker, the base layout's, sell, battle, left and pop caps, typed
+  (`Order`, `Answer`) with the wire left to `protocol` (Claude's call), compared with the reference
+  (`galaxy-orders`).
+- Next: the rest of `runCommand`: the panel (corruption, slicing, hacking, sabotage, the black market through
+  `PanelOffers`), the story's orders (`select`, `zoom`, `ui`, `dialog`, `choice`, as hooks), and the takeover as a
+  player leaves (`takeOver`); `save` and `result` wait on the room's saves and the battle rooms. Then `applyResult` and
+  `battleSetup` as the battle rooms come. Found while porting `simulate`:
   - `step_politics_with` finds the fleets in orbit again after a capture's merge; the reference counts a merged
     fleet twice for the planets after (Claude's call, in the note).
   - The AI's production hooks (`productionHooks`) are not asked yet; the AI's session adds them to `TurnHooks`.
-  - Fault runs: build `compare` in the dev profile; release rebuilds take about ten minutes each here.
+  - Fault runs: build `compare` in the dev profile; release rebuilds take about ten minutes each here. One comparison
+    runs alone on a cases file with `cargo run -p compare -- cases <name> <file>`; touch a file restored after a
+    fault, or Cargo keeps the fault built in.
 
 ## Land
 

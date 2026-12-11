@@ -57,6 +57,8 @@ pub struct Game {
     pub me: Option<String>,
     pub names: UnitNames,
     pub setup: Setup,
+    /// The host's seat in a game of several humans (`hostPlayer`), whose settings alone count; none where unknown.
+    pub host: Option<usize>,
 }
 
 impl Game {
@@ -86,6 +88,7 @@ impl Game {
             me,
             names,
             setup,
+            host: None,
         }
     }
 

@@ -1,7 +1,7 @@
 //! The story, the AI and the client as `reference/galaxy/turn.mjs`'s stand-in game records them, for the turn's
-//! comparisons (`landing`, `simulate`).
+//! comparisons (`landing`, `simulate`, `orders`).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use galaxy::{ContrastList, Galaxy, Game, Told, TurnHooks, UnitPlace};
 use serde_json::{Value, json};
@@ -21,6 +21,8 @@ pub(super) struct Recorder<'a> {
     pub calls: RefCell<Vec<Value>>,
     /// Whether the story holds the galaxy as it steps.
     pub holds_on_step: bool,
+    /// Whether the story has locked the player's controls.
+    pub locked: Cell<bool>,
 }
 
 impl<'a> Recorder<'a> {
@@ -33,7 +35,16 @@ impl<'a> Recorder<'a> {
             })
             .collect();
         let bounty_on = case["galaxy"]["bountyOn"].as_bool();
-        Self { database, contrast, story, bounty_on, bounced, calls: RefCell::new(Vec::new()), holds_on_step: false }
+        Self {
+            database,
+            contrast,
+            story,
+            bounty_on,
+            bounced,
+            calls: RefCell::new(Vec::new()),
+            holds_on_step: false,
+            locked: Cell::new(false),
+        }
     }
 
     /// The calls heard, but the client's refreshes.
@@ -62,6 +73,14 @@ impl TurnHooks for Recorder<'_> {
             Told::Captured(capture) if story => self.push(json!(["captured", capture.planet, capture.old])),
             Told::Entered { owner, planet, raid, .. } if story => self.push(json!(["entered", planet, owner, raid])),
             Told::Bounced { owner, planet, .. } if story => self.push(json!(["bounced", planet, owner])),
+            Told::Orbited(entry) => {
+                let units: Vec<Value> =
+                    entry.units.iter().map(|unit| type_name(self.database, Some(unit.kind))).collect();
+                let owner = (!entry.owner.is_empty()).then_some(entry.owner.as_str());
+                self.push(json!(["orbit", entry.planet, owner, units]));
+            }
+            Told::StartHyperspace { seat } => self.push(json!(["hyperspace", seat])),
+            Told::Sold(unit) if story => self.push(json!(["sold", type_name(self.database, Some(unit.kind))])),
             Told::Produced(built) => {
                 for entry in &built.entered {
                     let units: Vec<Value> =
@@ -93,6 +112,14 @@ impl TurnHooks for Recorder<'_> {
 
     fn contrast(&self) -> Vec<(String, ContrastList)> {
         self.contrast.clone()
+    }
+
+    fn deferring(&self) -> bool {
+        self.locked.get()
+    }
+
+    fn controls_locked(&self) -> bool {
+        self.locked.get()
     }
 
     fn invasion_bounced(&self, planet: usize) -> bool {

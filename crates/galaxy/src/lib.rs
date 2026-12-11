@@ -2,7 +2,7 @@
 //! and relations ([`strategic_stealth`], [`relation`]), planets' abilities and the economy ([`step_income`]),
 //! politics ([`step_politics`]), the starting galaxy ([`starting_galaxy`], [`place_starting_force`]) and production
 //! ([`prerequisite`], [`queue_unit`], [`step_production`]); bribes, routes and fleets ([`order_move`], [`step_fleets`]);
-//! and the fog ([`step_visibility`], [`unit_visible`]).
+//! and the fog ([`step_visibility`], [`unit_visible`]); and players' orders ([`Order`], [`Game::execute`]).
 
 mod autoresolve;
 mod autoresolve_fight;
@@ -17,6 +17,7 @@ mod corruption;
 mod corruption_act;
 mod corruption_step;
 mod detect;
+mod drop_units;
 mod economy;
 mod fleet_management;
 mod fleets;
@@ -33,6 +34,8 @@ mod market;
 mod movement;
 mod obliterate;
 mod orbit;
+mod orders;
+mod orders_run;
 mod overrides;
 mod owner;
 mod panel;
@@ -133,6 +136,7 @@ pub use market::{
 pub use movement::{MoveHooks, MoveOrder, Moved, Stepped, order_move, retreat_fleet, step_fleet, step_fleets};
 pub use obliterate::{Wiped, obliterate, planet_faction_change};
 pub use orbit::{fleet_stealthed, fleets_visible_at, orbit_controller};
+pub use orders::{Answer, FleetRef, Order, RecordRef, Side, SideKind};
 pub use overrides::{ability_enabled, set_ability_override, yes_unless_no};
 pub use owner::{change_galactic_owner, fleet_of, ship_owner};
 pub use panel::{PanelOffer, PanelOffers, PanelSide, panel_side};
