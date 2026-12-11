@@ -854,6 +854,25 @@ player, whether it is a game of several humans (`net`), the lobby's auto-resolve
   (`pending_ability`) and its raid (`raid`) are dropped, and it is ordered on by a human's route where it is the
   acting faction's. A fleet also keeps the planet it lands on as it arrives (`land_on`).
 
+A battle waiting for its players, begun and settled as the game runs it (`galacticpending.js`'s `begin`, `show`,
+`click`, `resolve`, `fight`, `tick`, `netBegin`, `answer`, `left`, and `galactic.js`'s `startBattle`). What the turn
+asks of the story, the AI and the client goes through `TurnHooks`; what it tells comes back in order as `Told`.
+
+- **Begun** (`begin`, and `engage`, which finds the companies sent first): not while busy. Where votes are taken it
+  goes to a vote (Battles waiting, above). Else it is deferred while the story says (controls locked, a movie); fought
+  where Strategic_Queue_Tactical_Battles is no; auto-resolved where the player's option says, the campaign's
+  auto-resolve is 0, or it settles by itself; auto-resolved silently where an overrun at a planet the story has not
+  barred; else put to the player, the galaxy paused, offering only fighting where it may only be fought then.
+- **The player's answer** (`choose`, `click`): fighting lets the galaxy go and fights; auto-resolving, where offered,
+  keeps the pause until presented.
+- **A step** (`tick`): a battle deferred begins once the story no longer defers it; the vote counts the step unless
+  the story holds the galaxy. A vote's decision is fought or auto-resolved, the galaxy held as it is.
+- **Auto-resolved** (`resolve`): every player's bounty cleared, then fought out (`resolve_for`) and presented, what
+  fighting told told first; fought by the players where it could not be. On one machine the galaxy is paused while
+  it is, unless the prompt held it already; votes never pause it.
+- **Fought by its players** (`fight`, `startBattle`): the planet's last conflict of its kind, and the defender's and
+  attacker's, stamped with the time; the AI told of the conflict; the battle under way, for a battle room.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -965,6 +984,10 @@ its place among the trade routes.
   the result of a battle presented (`resolution`) does not keep it busy, as the room presents nothing.
 - The faction the turn acts as (`me`) starts as the galaxy's active faction, as the reference's single player's does;
   in a game of several humans the reference's is each machine's own, and the room's is the setup's to give.
+- A battle put to a player is always prompted: the reference fights at once where it has no interface to ask with.
+  An outcome auto-resolved is presented at once, so the pause it holds is let go in the same step.
+- A lone human's bounties are a single player's whichever path its battles take (`Setup::net`, several humans), where
+  the reference's are a network game's in any network game.
 - How a lone human's battles wait (`Setup::lone_human`) is the room's to give, until the owner decides it ([[Hand-off]],
   Open questions); a game of several humans always votes, as the reference's network game does.
 
@@ -1474,3 +1497,19 @@ ground base named among those that lived, whose id names none.
 case, or none, in slots or none, in orbit, in jumps and nowhere, with units or none; then up to 3 merges or sweeps.
 180,225 checks, no difference. Seven faults put in on purpose, each caught by the comparison and by seed 1's quick run:
 jumps, planets, slots, owners, the merged units' order, and what a sweep keeps.
+
+`galaxy-waiting` at seeds 1 to 3, 3,000 random cases each, through `galacticpending.js`'s own `PendingBattle` and
+`galactic.js`'s `startBattle`, `isHuman` and `playable`, read from its source, on a stand-in game with the real
+battles and pause, in `fight.mjs`'s random galaxies (its generator now shared, `world.mjs`): one machine or a game of
+humans; seats human, computer or gone; the player's, the lobby's and the campaign's auto-resolve, ground battles
+auto-resolved, battles that may not be queued, AlwaysBypassAutoResolve; bounties held; then up to 8 steps of battles
+engaged or begun directly, prompts answered, votes cast and left, planets barred, the story deferring and steps
+counted or held. 97,519 checks, no difference. The first runs found begin refusing a battle while another was under
+way, where the reference's own busy is the pending battle's alone, and the prompt's choice read when answered, where
+the reference's is fixed when shown; mended.
+
+Sixteen faults put in on purpose: twelve caught, nine by seed 1's quick run too, after bounties and a direct begin
+were added to the cases for two first missed; two cannot change a result: a battle deferred begun while the story
+still defers it, as it is deferred again, and a vote's decision held, as votes never pause; two are not reached here
+and wait for the turn's comparison: the battles' step fighting at once, and victory's condition 3 for a superweapon,
+whose state this comparison does not read.

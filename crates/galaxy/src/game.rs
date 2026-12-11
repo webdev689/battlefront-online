@@ -5,7 +5,7 @@
 use game::UnitNames;
 use xml::{CampaignData, Database, Object};
 
-use crate::battles::{BattleRequest, Battles, Engagement};
+use crate::battles::{Battles, Engagement};
 use crate::forces::is_human_faction;
 use crate::movement::{MoveHooks, MoveOrder, Moved, order_move};
 use crate::pause::Pause;
@@ -35,16 +35,18 @@ pub struct Setup {
     pub auto_resolve_option: bool,
 }
 
-/// The game: its galaxy, the battles found and fought, the battle waiting for players (the vote in [`Pending`], or the
-/// prompt shown and the one deferred for the story), the battle under way (`battle`), the pause and the story's holds
+/// The game: its galaxy, the battles found and fought, the battle waiting for players (`waiting`, put to them by a
+/// prompt or a vote, the vote's count in [`Pending`]) and one deferred for the story, the battle under way (`battle`), the pause and the story's holds
 /// on it, victory and whether the campaign is over, the faction the turn acts as (`me`), and the deal of units' names.
 #[derive(Debug, Clone)]
 pub struct Game {
     pub galaxy: Galaxy,
     pub battles: Battles,
     pub pending: Pending,
-    pub prompt: Option<BattleRequest>,
-    pub deferred: Option<BattleRequest>,
+    pub waiting: Option<Engagement>,
+    /// Whether the prompt shown offers only fighting (`name`, the story's shell), as it was when shown.
+    pub fight_only: bool,
+    pub deferred: Option<Engagement>,
     pub battle: Option<Engagement>,
     pub pause: Pause,
     pub holds: u32,
@@ -70,7 +72,8 @@ impl Game {
             galaxy,
             battles,
             pending: Pending::default(),
-            prompt: None,
+            waiting: None,
+            fight_only: false,
             deferred: None,
             battle: None,
             pause: Pause::default(),
@@ -95,10 +98,10 @@ impl Game {
         playable(&self.setup.seats, self.setup.single_player_campaign, humans)
     }
 
-    /// Whether a battle is under way or waits for players (`busy`): the vote, the prompt or one deferred.
+    /// Whether a battle is under way or waits for players (`busy`), or one is deferred for the story.
     #[must_use]
     pub fn busy(&self) -> bool {
-        self.battle.is_some() || self.pending.vote.is_some() || self.prompt.is_some() || self.deferred.is_some()
+        self.battle.is_some() || self.waiting.is_some() || self.deferred.is_some()
     }
 
     /// Whether the story holds the galaxy (`held`): its pauses and the dialogs waited on.

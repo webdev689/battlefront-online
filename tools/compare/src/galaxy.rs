@@ -31,6 +31,7 @@ pub mod slots;
 pub mod start;
 pub mod stealth;
 pub mod victory;
+pub mod waiting;
 
 use serde_json::{Value, json};
 

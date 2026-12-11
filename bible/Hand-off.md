@@ -184,6 +184,9 @@ story (`ScriptHost`) are left for their own slices.
 - Built: the game the turn runs on (`Game`: the galaxy, its battles, the battle waiting and under way, the pause,
   victory, who is human and acting as whom, and `moveFleet`), laid out as Claude's call; tested offline, compared
   with the turn.
+- Built: the battle waiting as the game runs it (`galacticpending.js`'s `begin`, `click`, `resolve`, `fight`, `tick`
+  and the vote, `galactic.js`'s `startBattle`), both paths behind the setup's `lone_human`, with the turn's hooks
+  (`TurnHooks`, `Told`), compared with the reference (`galaxy-waiting`).
 - Next: the rest of the turn (slice 12): `galactic.js`'s `simulate`, with `land`, `computerRaid`, `raidLanding`,
   `checkConflict` and `fireArrival`, stepping what is ported in order and leaving the AI, battles fought and the story
   as hooks. Open for the owner: whether a lone human's battle takes the reference's single-player path or its network
