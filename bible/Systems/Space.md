@@ -1040,7 +1040,8 @@ a target (`approach`), `sim.js`'s `checkPending`, and `abilities.js`'s `aiUseAbi
   Tactical_Overrun_Multiple of the other's, the fog lifts for it, the first time, and the room is told.
 - **The dead dropped.** The dead units and squadrons are let go, with the units whose income modifiers count and the
   dead's routes; the unit grid is let go until the next step files it. Those whose hits did not diminish are noted:
-  the reference keeps a shot's unit, as it went, for as long as the shot flies.
+  the reference keeps a shot's unit, as it went, for as long as the shot flies. Those that stood in ships' way stay
+  there for the path finder as they died, until the next step files them: the reference's list holds the units.
 
 What comes with later slices: wings are merged (`mergeWings`) with group orders (The world: group orders), forces
 rechecked (`recheckForces`) with attacks (The world: attacks and forces) and special weapons' turns taken with theirs

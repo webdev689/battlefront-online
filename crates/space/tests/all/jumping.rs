@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use xml::Database;
 
 use crate::arrivals::{jumping, unit, world};
-use space::{Blast, Order, OrderKind, World};
+use space::{Blast, Order, OrderKind, Standing, World};
 
 const UNITS: &str = r#"<Units>
 <SpaceUnit Name="Hulk"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Space_Layer>Frigate</Space_Layer>
@@ -307,5 +307,5 @@ fn fighters_steer_round_and_ships_go_round_none_out_in_hyperspace() {
     let landed = unit(&mut world, &database, "Hulk", 1, [0.0; 3]);
     held(&mut world, &database, "Hulk", 2, [300.0, 0.0]);
     world.begin_turns(&database, 0.1);
-    assert_eq!((world.obstacles.clone(), world.solid.clone()), (vec![landed], vec![landed]));
+    assert_eq!((world.obstacles.clone(), world.solid.clone()), (vec![landed], vec![Standing::At(landed)]));
 }

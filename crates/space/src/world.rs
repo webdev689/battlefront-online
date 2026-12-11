@@ -104,8 +104,8 @@ pub struct World {
     pub calm_teams: Vec<i32>,
     /// The squadrons fighting in each dogfight cell (`dogs`).
     pub dog_cells: crate::dogfight::DogCells,
-    /// The number of the last order given (each order is told apart by its own), the path finder, and the places of
-    /// the units that stand in ships' way as the step began (`solid`).
+    /// The number of the last order given (each order is told apart by its own), the path finder, and the units that
+    /// stand in ships' way as the step began (`solid`).
     pub next_order: u64,
     /// The wings squadrons moved together travel in (`wings`), and the number of the last made (`wingSeq`).
     pub wings: Vec<crate::wings::GroupWing>,
@@ -114,7 +114,7 @@ pub struct World {
     pub forces: Vec<crate::attack::Force>,
     pub force_seq: u32,
     pub paths: paths::Pathfinder,
-    pub solid: Vec<usize>,
+    pub solid: Vec<crate::world_paths::Standing>,
     /// The asteroid fields, nebulae and ion storms on its map, in the map's order (`fields`).
     pub fields: Vec<paths::Field>,
     /// The units fighters steer round, by place, as the step began (`obstacles`), filed by the map cells their reach
