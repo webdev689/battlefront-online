@@ -50,6 +50,7 @@ const COMPARISONS: &[Comparison] = &[
         full: 10_000,
         compare: ai::network::compare,
     },
+    Comparison { name: "ai-route", script: "ai/route.mjs", quick: 200, full: 20_000, compare: ai::route::compare },
     Comparison {
         name: "galaxy-battles",
         script: "galaxy/battles.mjs",

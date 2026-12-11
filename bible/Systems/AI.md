@@ -2,7 +2,7 @@
 
 The computer players: `crates/ai`, which the room runs for each side the AI plays ([[Architecture]], Rules), and the
 strategic weights in `crates/galaxy` that the AI, auto-resolve and the story share. So far the strategic weights, then
-the AI's picture of forces and weighted type lists, then its network of routes; this note holds the order the reference's rows come over in, and a section for each slice ported.
+the AI's picture of forces and weighted type lists, then its network of routes, then its fleets' routes; this note holds the order the reference's rows come over in, and a section for each slice ported.
 
 ## What the AI rows call
 
@@ -122,6 +122,34 @@ of game time and then made again (`matrix`).
 - **Paths** (`path`): the planets from one to another, both with them; a planet to itself is the two; none where the
   side has no AI, either end is missing or no path is found.
 
+## Routes
+
+`AiRoute` (`airoute.js`), which the galaxy's fleets take through their `AiRoutes` hook, and `reach_list`.
+
+- **Statuses** (`status_of`): FRIENDLY_ONLY 0, FRIENDLY_IGNORE_THREAT 1, ENEMY_DESTINATION 2, ENEMY_UNDEFENDED 3,
+  SINGLE_HOP_DISCONNECTED 4, ANY 5, then NO_, LOW_, MEDIUM_, HIGH_ and ANY_THREAT 6 to 10, by name in capitals;
+  ENEMY_DESTINATION where none is named or the name is none of them.
+- **An ally's planet:** its holder (its political holder where one is set, even empty, else its owner) is named,
+  allied with the mover (`galacticrelation.js`), and holds it with some strength: 0 for a neutral holder, else its
+  political value, 1 where none.
+- **Known:** planets reveal themselves, it is revealed, humans play, or the fog has discovered it.
+- **Hostile** (`hostile_place`): where a station stands (space level above 0), unless an ally's; else where an enemy
+  fleet orbits, not in a jump, not hidden, with a unit alive.
+- **Entering** (`penalty`): none at a planet in the background, destroyed, restricted or unknown, or from one unknown;
+  0 at a target from ENEMY_DESTINATION up; a planet is acceptable where an ally's, corrupted for a faction that
+  benefits from corruption, or in ANY: then 0 in ANY or where not hostile; one not acceptable is passed from
+  ENEMY_UNDEFENDED up where not hostile, for 0; else a corrupted planet the faction benefits from costs 100, and none
+  other may be entered.
+- **First hops held back** (`hop_blocked`): where the hop is controlled (`galacticbribe.js`'s `controllerOf`) by
+  another faction, by name trimmed in capitals, in a status below ENEMY_DESTINATION, unless the hop is not the
+  destination and the fleet's faction benefits from corruption.
+- **Reachable** (`reach_list`): the mover's allies' planets found by spreading over the links from a target, through
+  the planets it may use: those not in the background, destroyed, restricted or unknown, acceptable (as above) and
+  passable (in FRIENDLY_IGNORE_THREAT or ANY, corrupted for a faction that benefits, or not hostile), or not acceptable
+  but crossed from ENEMY_UNDEFENDED up where not hostile. Below ENEMY_DESTINATION a target not an ally's gives none.
+  An ally's target that is passable starts the spread; else each usable neighbour in turn starts a region, and
+  SINGLE_HOP_DISCONNECTED gives all regions, the rest the largest, the first of equals.
+
 ## Claude's calls, for the owner to change
 
 - The order of the slices (above).
@@ -195,3 +223,20 @@ seconds inclusive, or never; the background used; humans ignored; no reveal sett
 weighed; the top cost not held; steps' costs not wrapped to 32 bits; a planet to itself once. Three cannot change a
 result: a path's length checked one sooner, which a path without loops never reaches; finished planets relaxed again,
 which steps that cost nothing below cannot lower; and a start not used searched, which the search never expands.
+
+`ai-route` at seeds 1 to 3, 20,000 random cases each, through the reference's own `airoute.js` (with its
+`galacticrelation.js`, relations started afresh for each case, and `galacticbribe.js`), on databases read by its
+`loadGameData`: factions neutral, benefiting from corruption and naming enemies and allies in any case; galaxies of up
+to seven planets held and held politically (empty and none too), with political values, stations of their own owners,
+corruption, in the background, destroyed, restricted, revealed and discovered by the fog, linked at random; fleets of
+owners in any case, with spaces, empty and none, in orbit, in jumps and nowhere, dead and set hidden or not; humans and
+reveal settings; then up to 16 steps of statuses read by name, hostility, entering in every status, first hops and
+destinations, and reach in every status. 509,204 checks, no difference.
+
+Twenty-six faults put in on purpose, each caught by the comparison, twenty-two by seed 1's quick run: an unknown
+status read as 0; names in their case; stations ignored; hidden, dead or jumping fleets hostile; the political holder
+ignored, or passed over where empty; neutral holders strong; no political value read as none; the fog's discoveries or
+humans ignored; the planet left from not looked at; targets free in every status; passing from ENEMY_DESTINATION;
+corruption free, or for every faction; controllers untrimmed; the destination not told from the hop; held back below
+ENEMY_UNDEFENDED; passing only in ANY; crossing from ENEMY_DESTINATION; SINGLE_HOP_DISCONNECTED given the largest
+region; the later of equal regions; the target needed an ally's in ENEMY_DESTINATION; the spread's start not marked.
