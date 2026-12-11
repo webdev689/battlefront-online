@@ -2,7 +2,7 @@
 
 Land battles' rules: `crates/land`, with the leaves it stands on in `xml`, `maps` and `paths` ([[Architecture]], The
 battle's objects). So far the tables, the ground, surfaces, land paths and zone routes, and of the world what a type gives a unit, the world as it starts, with its squads, the room units have on its
-ground, spawning, the ground as it changes, routes, and sight; this note holds the order the reference's rows come over in, and a section for
+ground, spawning, the ground as it changes, routes, sight, and capture points, population and the economy; this note holds the order the reference's rows come over in, and a section for
 each slice ported.
 
 ## What the land rows call
@@ -182,7 +182,7 @@ weather, the map's objects).
 
 - **Sides:** each faction a side, the side after them the wild one (`wild`); each side's team, its place unless given;
   each side's credits, difficulty multipliers (`SideMods`), earnings and reveals. Sides of one team share what they own
-  (`owned`), by type name; `missing_for` (`missingFor`) is what a type's prerequisites name that the side's team does
+  (`owned`), by type name in the order first owned; `missing_for` (`missingFor`) is what a type's prerequisites name that the side's team does
   not own.
 - **Unit caps** (`popLimits`): each faction's `Land_Skirmish_Unit_Cap_By_Player_Count`, pairs of a count of players and
   a cap, ordered by count; for the battle's count of sides, the cap at that count or between the two round it, whole
@@ -265,11 +265,12 @@ squads' boxes, which `reroute` and `repath` also send round, and failed moves tr
 ## Sight
 
 Slice 9: `sight.rs` and `view.rs`. What a unit's eyes see is not yet changed by the weather or combat modifiers
-(`sightMod`, slice 11), capture points' eyes come with points (slice 10), whether a shot is hidden (`shotHidden`)
-with shots (slice 14), and who fires on whom (`firedOn`'s caller) with firing.
+(`sightMod`, slice 11), whether a shot is hidden (`shotHidden`) with shots (slice 14), and who fires on whom
+(`firedOn`'s caller) with firing.
 
 - **Eyes:** a live unit's sees out to its type's `Land_FOW_Reveal_Range` (150 by default), from its aim's height
-  times 1.5 above it, 8 at least; a ping's and a script's reveal see out to their radius from a million up. Eyes are
+  times 1.5 above it, 8 at least; a held capture point's out to its type's `Land_FOW_Reveal_Range` (250 by default)
+  from 30 above it; a ping's and a script's reveal see out to their radius from a million up. Eyes are
   filed by the 256-wide cells their sight overlaps, those reaching past 1,024 kept apart (`gridEyes`), so a unit asks
   only those of its own cell. An eye sees a unit within its reach that flies, or that is within 60 of it, or where the
   ground at up to seven points along the line rises no more than 4 above it, the unit looked at from its aim's height
@@ -288,7 +289,7 @@ with shots (slice 14), and who fires on whom (`firedOn`'s caller) with firing.
 - **A player's view** (`update_sight`, `updateSight`): Claude's call, for the owner to change: the reference works
   out one local player's view and keeps its sightings and structures seen on the units; the room keeps a `View` for
   each player, holding them, so no player's view leaks into another's. Its eyes are its allies' live units, their
-  pings and its team's reveals; reveals ended or whose script lapsed are dropped from the world; a reveal of a million
+  points, their pings and its team's reveals; reveals ended or whose script lapsed are dropped from the world; a reveal of a million
   or more, or the battle's revealing all, shows everything. An ally's unit is shown; another, not cloaked, where its
   firing showed it to an ally, an eye sees it, or it was seen and stays in its fog cell for the regrow time; a
   structure once seen stays shown.
@@ -299,6 +300,74 @@ with shots (slice 14), and who fires on whom (`firedOn`'s caller) with firing.
   fails there).
 - Where the reference's loops never end (an eye or a spot at a place so far that adding one no longer changes the
   count), the port stops counting.
+
+## Capture points
+
+Slice 10: `points.rs`. How a point is drawn and painted as it changes hands (`showOwner`, `paintPoint`) is the
+client's; a point's pad or capturable structure (`addCapturePoint`) and a site or garrison holding it (`pointLead`'s
+`ground` and `holds`) come with build sites (slice 17) and garrisons (slice 19); the step that updates the points
+every fifth of a second with the time gathered (`update`) with the step (slice 22).
+
+- **A point** (`add_point`, `addPoint`): of a type at a place, held by a side or none; it reinforces where its type's
+  behaviours hold `REINFORCEMENT_POINT` or its name does, in any case; its radius (`Capture_Point_Radius`, 100), time
+  to take (`Capture_Point_Transition_Time_Seconds`, 10), reinforcing reach (`Reinforcement_Enabling_Radius`, 250) and
+  population (`Additional_Population_Capacity`, 0).
+- **Who leads** (`point_lead`, `pointLead`): the live units within its radius that take points and are not inside
+  another. Held, its holder while none there is an enemy's and one is there, or it reinforces or its type's
+  `Ownership_Sticks`; else none. Not held, the first such unit's side while every other there is its ally; none where
+  two are not.
+- **Updating** (`update_points`, `updatePoints`), but locked points and held ones while the countdown to capturing
+  runs (`Land_Capture_Allowed_Countdown_Seconds`, 0): where the leader holds it, a taking begun falls back at its
+  rate and ends at 0; else the leader, or none (-2), takes it, from 0 again where the taker changes, at the time
+  passed over its time to take (a thousandth of a second at least), and holds it, no longer hostile, at 1. Each
+  taking begun and point taken is given back (`onCaptureStart`, `onCapture`).
+
+## Population
+
+Slice 10: `population.rs`. Battlefront's counts (`shooter`) come with Battlefront; what a side has bought and not
+brought in (`popPlanned`) with buying (slice 17).
+
+- **The cap** (`pop_cap`, `popCap`): the battle's where it sets one; in a campaign the planet's most
+  (`Max_Ground_Forces_On_Planet`, 10) for any side but the attacker, and for the attacker its faction's
+  `Base_Population_Capacity` with its own points' and live units' `Additional_Population_Capacity`, no more than the
+  most; in a skirmish the faction's base with its team's held points' and live units', no more than its unit cap
+  ([[#The world as it starts]]), 10 for a side out of the list. A skirmish's caps are kept for the rest of the moment
+  they were worked out at, as the reference keeps them, so a unit dying at that moment does not change them.
+- **What a side fields** (`pop_used`, `popUsed`): each of its squads' live members' share of the company's
+  population ([[#What a type gives a unit]]), or the whole company's while it arrives, leaving out structures', the
+  map's own and companies a structure let out; the part past a whole counted as one more only where it is more than
+  `Allow_Reinforcement_Percentage_Normalized` (0).
+- **Bringing a type in** (`cant_reinforce`, `cantReinforce`): refused, in this order, for a type not in the
+  database; one that would pass the cap with what is on its way; a place no reinforcement point its team holds
+  reaches; one with no open cell near; one within an enemy structure's reach that keeps reinforcements out
+  (`noReinforce`). The reasons are kinds the client words.
+
+## Economy
+
+Slice 10: `economy.rs`. A structure's stream and heals are read from its type as it is built (`finishSite`), and the
+build queues and sites `updateEconomy` counts down are built there too, so they come with build sites (slice 17);
+Battlefront's income with Battlefront.
+
+- **A stream's multiplier** (`income_mod`, `incomeMod`): of each `Income_Stream_Mod_Ability` of the types a side's
+  team owns, in the order owned, aimed at the stream's type in any case, the greatest multiplier of each stacking
+  category, all multiplied.
+- **Who a stream pays** (`income_shares`, `incomeShares`): one that does not say how it splits, its owner, or its
+  owner's team where it stands on a base's site; one not splitting, or of an owner with no allies, its owner; one
+  paying everyone in full, each of the team the whole; one not favouring its owner or giving no share, the team
+  equally; else the owner its share, kept from 0 to 1, and its allies the rest equally.
+- **The losing teams' bonus** (`losing_team_bonus`, `losingTeamBonus`), every half second out of a campaign: where the
+  constants give a share (`Multiplayer_Losing_Team_Bonus_Credit_Percentage`) and the players' sides (`playerSides`,
+  all by default) of playable factions make three teams, each side's rate of earning from live structures' streams
+  is weighed and the two teams behind are paid ([[Tactical]]'s `losing_side_bonus`), times each side's difficulty
+  credit, but beaten teams.
+- **Each step** (`update_economy`, `updateEconomy`): each live structure of a side, not the wild one's, pays its
+  stream each time its interval passes, the time past it kept, to each it shares with, times their multiplier and
+  difficulty credit, into credits and earnings; a campaign's skirmish-only streams pay nothing. Each heal, each time
+  its interval passes, but held at its interval while the structure's force abilities are kept off (`noForce`): one
+  reaching nowhere heals the structure; else the unit within reach of its allies, not a structure and short of
+  health, of a category or type it heals and not excluded, of the least share of health, the first where shares tie.
+  A heal adds its amount and its share of the most health, no more than the most; each unit healed is given back
+  with its sound and effect (`onSound`, `onFx`).
 
 ## Spawning
 

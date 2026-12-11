@@ -1,11 +1,15 @@
 //! Land battles' rules, run by a land battle's room: so far the craters blasts dig ([`crater_for`], [`add_crater`]),
 //! the surface under a place and what it does to units ([`surface_at`], [`surface_effect`]), and what a type gives a
 //! unit ([`land_health`], [`cost_of`], [`land_pop`], [`builds_for`]); and the world as it starts ([`LandWorld`]), its
-//! squads and units ([`LandSquad`], [`LandUnit`]), and what each team and player sees ([`View`]).
+//! squads and units ([`LandSquad`], [`LandUnit`]), what each team and player sees ([`View`]), its capture points
+//! ([`CapturePoint`]), population and the income structures earn ([`Income`]).
 
 mod craters;
+mod economy;
 mod grid;
 mod member;
+mod points;
+mod population;
 mod rooms;
 mod routes;
 mod sight;
@@ -18,7 +22,10 @@ mod view;
 mod world;
 
 pub use craters::{CraterKind, add_crater, crater_for, dig_grid};
+pub use economy::{Heal, Healed, Income};
 pub use grid::{Dome, OPEN_CAP};
+pub use points::{CapturePoint, PointEvent};
+pub use population::{CantReinforce, CapMemo};
 pub use routes::{Area, REPATH_PER_STEP};
 pub use sight::{Glimpse, Ping, Reveal, Spot};
 pub use spawn::{Making, ModelBox, SpawnAsk};
