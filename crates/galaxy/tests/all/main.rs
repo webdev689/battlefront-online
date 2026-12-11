@@ -19,6 +19,7 @@ mod sell;
 mod slicer;
 mod start;
 mod stealth;
+mod victory;
 
 use std::collections::BTreeMap;
 
