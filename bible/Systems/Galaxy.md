@@ -616,6 +616,21 @@ client's. Faction names compare trimmed, in capitals.
   between its displayed tech level's Min_Respawn_Times and Max_Respawn_Times, by a draw; a human is offered the rows;
   the AI picks one it can pay that costs something, by price, by a draw.
 
+## Ability slots
+
+`abilityslots.js`. Names compare trimmed, in capitals.
+
+- **The slots** (`SLOTS`): planet destruction (6), slicing (1), the black market (9), sabotage (2), spying (3),
+  neutralizing a hero (4), siphoning credits (5), corrupting (7), removing corruption (8) and hacking (10), in that
+  order, each with the constant listing the abilities it takes and their tag.
+- **The slot a unit offers** (`slot_for`): none where a story bars the galactic abilities at the planet; else the first
+  slot, not barred there (the black market by `marketRestricted`), with an ability of the unit's, its carried
+  company's or their members', of its tag and listed Name, enabled for the owner by the unit's type (its carried
+  company's), not locked until bought, ground-activated (by default), and usable there by the slot's own test.
+  Sabotage needs the planet corrupted, not barred, and sabotage on; neutralizing asks the story, yes where it has no
+  answer; siphoning a planet of another of the Rebels, Empire and Underworld, not an ally's, not destroyed, not
+  siphoned.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -694,6 +709,8 @@ its place among the trade routes.
   `activate_black_market` says what it did (`MarketActivation`).
 - Neutralizing a hero is the story's, given to `ground_activated` as a call; the story's events for a planet
   destroyed (`destroyPlanetStory`) are the story's, which the turn tells before destroying it.
+- Activating a slot (`activateSlot`) goes through the story host's object for the unit, and is the story's; the
+  slot's label is the client's text.
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
@@ -1056,3 +1073,18 @@ and siphon, slicer and hack abilities); one more by a crate test (a carried gene
 four cannot change a result: a leader written empty or a Faction_Leader trimmed, which the database trims; a test that
 the hero's side plays to 7, which declaring tests again; and an empty Activation_Style read with a fallback, which the
 reference reads as empty.
+
+`galaxy-slots` at seeds 1 to 3, 10,000 random cases each, through the reference's own `abilityslots.js` (the black
+market's items, which the reference loads once, the same for every case; owners left out rather than null): constants
+listing each slot's abilities every way; heroes, companies and squadrons, carried or not, holding abilities of every
+slot's tag, named or not, styled every way, enabled or not, some to be bought; planets counting for victory or not,
+held, held politically and turning, corrupted, siphoned, destroyed, in the background, offering corruption or not,
+barring the galactic abilities, the market or sabotage; fleets in orbit and in jumps with superweapons to hack, at a
+price or not; factions allied, neutral and playable; players with items bought and abilities switched by a story;
+then up to 12 steps of the slot a unit offers at a planet for an owner, for the AI and humans, with the story's answer
+on neutralizing or none, and whether the unit is a hero. 387,628 checks, no difference.
+
+Thirty-six faults put in on purpose: thirty-three caught by the comparison, twenty-two by seed 1's quick run, after the
+cases were widened for two first missed (a hack's price, abilities switched by a story); three cannot change a result:
+a siphon's owner written empty, which none is; and the black market's bar, tested twice, once by the slot and once by
+its test, either alone enough.

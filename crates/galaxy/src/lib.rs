@@ -38,6 +38,7 @@ mod sabotage;
 mod sell;
 mod settings;
 mod slicer;
+mod slots;
 mod speed;
 mod spy;
 mod starting;
@@ -145,6 +146,7 @@ pub use slicer::{
     Curve, SliceActivation, SliceOutcome, SliceRow, activate_slicer, can_slice, engine_roll, execute_slice, pool,
     raise_tech, respawn_roll, slice_options, vigilant,
 };
+pub use slots::{SLOTS, Slot, SlotContext, slot_for};
 pub use speed::{STRATEGIC_DEFAULT, STRATEGIC_FRAMES, strategic_index_of, strategic_multiplier};
 pub use spy::{Spied, activate_spy, can_spy, spy_duration};
 pub use starting::{PLANET_RADIUS, starting_galaxy};

@@ -20,6 +20,7 @@ mod sabotage;
 mod sell;
 mod settings;
 mod slicer;
+mod slots;
 mod start;
 mod stealth;
 mod victory;
