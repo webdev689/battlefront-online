@@ -59,10 +59,6 @@ export function tallyArrivals(tally, w, calls) {
   }
 }
 
-// The scan-ahead with the port's mend: the reference's job threads pass over a ship that shows while it finishes its
-// jump, where its own scans list it. Each list gathered for a scan takes in those that showed as the step began and
-// that the job would have listed but for that: of a player, a target, of another team, seen by the scanning unit's
-// team and within its reach, in the order of their places.
 // Counts, for the tally, the jumps that land and the hits on units while they are vulnerable.
 export function countArrivals(w) {
   const updateHyper = w.updateHyper.bind(w),
@@ -77,7 +73,12 @@ export function countArrivals(w) {
   };
 }
 
-export function mendArrivalLists(ahead) {
+// The scan-ahead with the port's mend: the reference's job threads pass over a ship that shows while it finishes its
+// jump, where its own scans list it. Each list gathered for a scan takes in those that showed as the step began and
+// that the job would have listed but for that: of a player, a target, of another team, seen by the scanning unit's
+// team, filed in a cell the job walks and within its reach, in the order of their places. A reach short of minus the
+// job's padding walks no cell, whatever its square.
+export function mendArrivalLists(ahead, cellSize, pad) {
   const prepare = ahead.prepare.bind(ahead),
     take = ahead.take.bind(ahead);
   let shown = [];
@@ -94,11 +95,21 @@ export function mendArrivalLists(ahead) {
     if (r === undefined || !list || !shown.length) return list;
     const sh = ahead.sh,
       i = sh.reqs[r],
-      r2 = sh.range[i] * sh.range[i];
+      r2 = sh.range[i] * sh.range[i],
+      out = sh.range[i] + pad,
+      [minX, maxX, minY, maxY] = ahead.grid.span,
+      walked = (at, of, least, most) => {
+        const cell = Math.floor(of / cellSize);
+        return (
+          cell >= Math.max(least, Math.floor((at - out) / cellSize)) &&
+          cell <= Math.min(most, Math.floor((at + out) / cellSize))
+        );
+      };
     const extra = shown.filter(o => {
       const dx = sh.x[i] - sh.x[o],
         dy = sh.y[i] - sh.y[o];
-      return sh.team[o] !== sh.team[i] && sh.seen[o] & sh.bit[i] && dx * dx + dy * dy <= r2;
+      const near = walked(sh.x[i], sh.x[o], minX, maxX) && walked(sh.y[i], sh.y[o], minY, maxY);
+      return sh.team[o] !== sh.team[i] && sh.seen[o] & sh.bit[i] && near && dx * dx + dy * dy <= r2;
     });
     if (!extra.length) return list;
     ahead.mended = (ahead.mended || 0) + extra.length;
