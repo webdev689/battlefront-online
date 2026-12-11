@@ -2,7 +2,7 @@
 
 The computer players: `crates/ai`, which the room runs for each side the AI plays ([[Architecture]], Rules), and the
 strategic weights in `crates/galaxy` that the AI, auto-resolve and the story share. So far the strategic weights, then
-the AI's picture of forces and weighted type lists, then its network of routes, then its fleets' routes, then its budget; this note holds the order the reference's rows come over in, and a section for each slice ported.
+the AI's picture of forces and weighted type lists, then its network of routes, then its fleets' routes, then its budget, then the equations every AI reads; this note holds the order the reference's rows come over in, and a section for each slice ported.
 
 ## What the AI rows call
 
@@ -22,7 +22,12 @@ What each galactic row imports (leaves first):
 - `airoute.js`: `galacticrelation.js`, `galacticbribe.js`'s `controllerOf`; `fleets.js` calls it through `AiRoutes`.
 - `galacticfreestore.js`: `galacticforces.js` and the galaxy's rows.
 - `galacticplanning.js`: all of the above and much of the galaxy.
-- `galacticai.js`: planning, the budget, the forces.
+- `galacticai.js`: planning, the budget, the forces, and `landbrain.js` and `landgoals.js`.
+- `landbrain.js`: the database, the game's files and the random stream alone; the story (`galacticstory.js`), the
+  space AI (`spacebrain.js`) and the galactic AI read its equations.
+- The free store, planning and the galactic AI run the AI's Lua through the galaxy's story host
+  (`galacticstory.js`'s `GalacticStoryHost`: its machine, its players and objects for Lua, its saved state), which is
+  `scripts`' and not ported; the host reads `landbrain.js` and `galacticai.js`'s `level` in turn.
 
 ## The order
 
@@ -36,11 +41,13 @@ reference's own functions on random cases, as the galaxy is.
 3. **The network:** `galacticnetwork.js`.
 4. **Routes:** `airoute.js`, behind the galaxy's `AiRoutes`.
 5. **The budget:** `galacticbudget.js`.
-6. **The free store:** `galacticfreestore.js`.
-7. **Planning:** `galacticplanning.js`, in slices.
-8. **The galactic AI:** `galacticai.js`.
-9. **Battles' AI:** `spacebrain.js`, `spacegoals.js`, `aiplans.js`, `ai.js`; then `landbrain.js`, `landgoals.js`,
-   `landai.js`.
+6. **The equations:** `landbrain.js`'s parser and `Reason`, which every AI and the story read; then its files (the
+   brain read from the AI's folders, players, difficulty adjustments, hint sets).
+7. **The free store:** `galacticfreestore.js`.
+8. **Planning:** `galacticplanning.js`, in slices.
+9. **The galactic AI:** `galacticai.js`.
+10. **Battles' AI:** `spacebrain.js`, `spacegoals.js`, `aiplans.js`, `ai.js`; then `landbrain.js`'s land
+    perceptions (`Mind`), `landgoals.js`, `landai.js`.
 
 ## The strategic weights
 
@@ -177,6 +184,29 @@ the rows plans reserve. Sums are kept at a single's precision where the referenc
   and the credits the player holds beyond the pool are shared by weight. Credits gained or lost between cycles are
   shared by weight (`credit_change`).
 
+## The equations
+
+`crates/ai`'s `equations` (`landbrain.js`'s `tokens`, `parse`, `Reason`, `catParam`, `typeParam`).
+
+- **Tokens:** after white space (JavaScript's), a number (digits, a point and digits, or a point and digits), a string
+  in quotes, a name (a letter or `_`, then letters, digits, `_` and points, then a part in brackets where it closes),
+  or an operator (`>= <= == !=`, then one of `- + * / ( ) < > { } , = #`); reading stops at the first character none
+  of these begins.
+- **Parsing** (`parse`): comparisons over sums over products over random ranges (`a # b`, one) over signs over
+  primaries, each operator binding to the left. A primary is a number, a bracket, a sign, a call (a name, then
+  arguments in brackets, named in lower case) or a perception (a name, with parameters in braces, each a token, `=`
+  and a token, kept where both are there, the value written as JavaScript writes it); any other token, or none, is 0.
+- **Working out** (`Reason`): `*` skips its right side where the left is 0; `/` works out its divisor first and gives 0
+  for a divisor of 0; comparisons give 1 or 0; `a # b` draws between them from the room's stream; `clamp`, `max` and
+  `min` as JavaScript's `Math` gives them, any other call 0 (its arguments worked out all the same). A perception
+  named `Function_Name.Evaluate` (any case) is that equation; any other goes to the side's senses (`Senses`), which
+  each AI gives. An equation (`function`) is kept by name and target for the reasoning's life, 0 while it is worked
+  out, so a loop reads 0, and 0 where not finite; ZERO and ONE are themselves, REALLYBIG 1000 unless defined, a
+  missing one 0. A goal's desire is the most of its functions.
+- **Parameters:** a perception's categories (`category_parameter`) are its Parameter_Category values, the part in
+  brackets where there is one, split at bars, trimmed, in capitals; its types (`type_parameter`) its Parameter_Type
+  values in capitals; names are matched in any case of their plain letters, as JavaScript's patterns match them.
+
 ## Claude's calls, for the owner to change
 
 - The order of the slices (above).
@@ -196,6 +226,11 @@ the rows plans reserve. Sums are kept at a single's precision where the referenc
 - A budget's rows are held by their place and kept after they are released; the plans name them by it. The budget's
   saved form (`snapshot`, `restore`) is not ported: the room saves its state whole. Its report for the debugging panel
   (`report`) is not ported.
+- What a side perceives is handed to the equations as `Senses`, the reference's subclasses' `see`; a target is kept
+  by the key its senses give it.
+- The free store, planning and the galactic AI wait for the galaxy's story host; when it comes, `ai` stays below
+  `scripts`: the AI reaches the host's Lua through a hook the host fills, as the galaxy reaches the AI's routes, and the
+  host reads `ai`'s equations directly. The host is `scripts`'; its shape is not invented here.
 - The network finds a side's AI by its faction in capitals; the caller hands that AI's faction to `path`.
 - The picture's lists stand at each planet's place among the planets, where the reference uses the planet's `index`:
   the galaxy keeps the two the same.
@@ -287,3 +322,19 @@ length for a row's rate; an income below 0 borne; released rows allotted; spendi
 payments not to the whole credit; waits over the whole time; the least to hold not raised; paying from what is held
 before what is saved; income by the weight now; no least saving; the spare not pooled; totals not split again; rows'
 time not spent; credit changes not by weight; a release keeping its savings.
+
+`ai-equations` at seeds 1 to 3, 30,000 random cases each, through the reference's own `landbrain.js` (its `tokens` and
+`parse` made public): up to seven equations each written well and badly (numbers, strings, names with bracketed parts,
+every operator, signs, random ranges, calls known and not with any number of arguments, perceptions with parameters
+whose names and values are names, strings, numbers and operators, other equations by name in loops, white space of
+every kind and stray characters), each parsed tree compared whole with its categories and types; then up to 10 steps
+of equations and goals' desires worked out over four targets, perceptions answered alike on both sides and random
+ranges drawn from the seeded stream, and the kept values after. 675,634 checks, no difference.
+
+Twenty-seven faults put in on purpose, each caught by the comparison and by seed 1's quick run: only spaces skipped; no
+fraction after a point; no number from a point; strings run to the end; names without points; no bracketed part;
+operator pairs read singly; no `!=`; random ranges chained; call names in their case; parameters without values kept;
+comparisons not chained; products not skipped; divisions worked out left first; ranges drawn from the top; clamp's
+bounds swapped; the most of none read as 0; unknown calls 1; equations named in their case; REALLYBIG always 1000;
+loops read as 1; endless values kept; a goal's desire its first function; brackets ignored; categories untrimmed;
+types in their case; values kept without their target.

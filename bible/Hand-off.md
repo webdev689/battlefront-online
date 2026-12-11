@@ -206,7 +206,12 @@ the order the note gives (Claude's call).
 - Built: the AI's routes (`airoute.js`): `AiRoute` fills the galaxy's `AiRoutes` hook, and `reach_list`, compared with
   the reference (`ai-route`).
 - Built: the budget (`galacticbudget.js`), compared with the reference (`ai-budget`).
-- Next: the equations every AI reads (`landbrain.js`'s parser and `Reason`).
+- Built: the equations every AI reads (`landbrain.js`'s parser and `Reason`), compared with the reference
+  (`ai-equations`).
+- Next: `landbrain.js`'s files (the brain read from the AI's folders, players, difficulty adjustments, hint sets).
+- Waits: the free store, planning and the galactic AI (`galacticfreestore.js`, `galacticplanning.js`,
+  `galacticai.js`) run the AI's Lua through the galaxy's story host (`galacticstory.js`), `scripts`' and not ported
+  ([[AI]], Claude's calls).
 
 ## Open questions
 
