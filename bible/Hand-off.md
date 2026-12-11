@@ -119,7 +119,9 @@ A parallel session ports the script bridge into `crates/scripts` ([[Scripts]]), 
   globals that need no world, compared with the reference (`scripts-host`).
 - Built: types and positions (slice 2): `typeWrap`, `pos`, `Find_Object_Type`, `Create_Position` and
   `WeightedTypeList`, with `Battle` filled by the space world (`SpaceBattle`), compared with the reference over its
-  `sim.js` World (`scripts-types`). Next: players (slice 3).
+  `sim.js` World (`scripts-types`).
+- Built: players (slice 3): `playerWrap`, `Find_Player`, campaign factions, allies and enemies, locked types and
+  slicing, compared with the reference (`scripts-players`). Next: units, read (slice 4).
 - Not ported, as the room does not need them: `luaTrace` (a debugging log), and the reference's waits for models
   while a script spawns (`whenArt`), which only the browser has.
 

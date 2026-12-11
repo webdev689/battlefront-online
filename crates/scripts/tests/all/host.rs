@@ -33,7 +33,8 @@ fn file(path: &str, text: &str) -> ScriptFile {
 fn host_of(scoring: &str, draws: &[f64]) -> (ScriptHost<Clock>, Rc<RefCell<Clock>>) {
     let world = Rc::new(RefCell::new(Clock { time: 0.0, draws: draws.to_vec(), drawn: 0 }));
     let files = vec![file(SCORING, scoring)];
-    let setup = HostSetup { map_file: "Space_Kuat.ted".to_owned(), global_values: Record::new() };
+    let setup =
+        HostSetup { map_file: "Space_Kuat.ted".to_owned(), global_values: Record::new(), ..HostSetup::default() };
     (ScriptHost::new(Rc::clone(&world), files, setup), world)
 }
 

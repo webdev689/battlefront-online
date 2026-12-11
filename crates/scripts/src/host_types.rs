@@ -8,6 +8,7 @@ use xml::Object;
 
 use crate::host::{Battle, Shared, SharedRef};
 use crate::host_object::{HostObject, Mark, give, mark_of, nothing, one};
+use crate::host_players::{faction_of, tech_held};
 use crate::host_values::{js_falsy, js_number, js_string};
 use crate::machine::Scripts;
 use crate::require::upper;
@@ -113,15 +114,30 @@ fn ask<W: Battle>(
     }
 }
 
+/// A question of a type's about the value it is given.
+fn with_argument<W: Battle>(
+    shared: &Weak<Shared<W>>,
+    kind: usize,
+    answer: impl Fn(&Shared<W>, &Object<'_>, &HostValue) -> HostValue + 'static,
+) -> impl Fn(&mut Scripts<'_>, Vec<HostValue>) -> crate::engine::Returned + 'static {
+    let shared = Weak::clone(shared);
+    move |_, arguments| {
+        let Some(shared) = shared.upgrade() else { return Ok(Vec::new()) };
+        let world = shared.world.borrow();
+        let object = world.database().and_then(|database| database.types.at(kind));
+        let other = arguments.first().unwrap_or(&HostValue::Nil);
+        give(object.map(|object| answer(&shared, &object, other)))
+    }
+}
+
 /// Whether a type's projectiles are of one of these categories, its Projectile_Category trimmed, in any case.
 fn projectile_among(object: &Object<'_>, categories: &[&str]) -> HostValue {
     let category = js::trim(object.str("Projectile_Category"));
     HostValue::Boolean(categories.iter().any(|wanted| category.eq_ignore_ascii_case(wanted)))
 }
 
-/// `typeWrap`. A type's questions about a player (`Is_Affiliated_With`, `Is_Build_Locked`) and a unit
-/// (`Get_Bribe_Cost`) are asked of what is not one until players and units are scripts' objects.
-fn type_wrap<W: Battle>(shared: &SharedRef<W>, kind: usize) -> HostValue {
+/// `typeWrap`. Its bribe's cost (`Get_Bribe_Cost`) is 0 in a space battle, which has no bribes.
+pub(crate) fn type_wrap<W: Battle>(shared: &SharedRef<W>, kind: usize) -> HostValue {
     let weak = Rc::downgrade(shared);
     let world = shared.world.borrow();
     let name = world.database().and_then(|database| database.types.at(kind)).map(|object| object.name().to_owned());
@@ -178,10 +194,22 @@ fn type_wrap<W: Battle>(shared: &SharedRef<W>, kind: usize) -> HostValue {
             "Is_Affected_By_Missile_Shield",
             ask(&weak, kind, |_, object| projectile_among(object, &["ROCKET", "MPTL_ROCKET"])),
         )
-        .method("Is_Affiliated_With", |_, _| one(HostValue::Boolean(false)))
+        .method(
+            "Is_Affiliated_With",
+            with_argument(&weak, kind, |shared, object, other| {
+                let faction = faction_of(shared, other).map(|faction| upper(faction.as_bytes()));
+                let affiliated = faction.is_some_and(|faction| {
+                    object.list("Affiliation").iter().any(|name| upper(name.as_bytes()) == faction)
+                });
+                HostValue::Boolean(affiliated)
+            }),
+        )
         .method(
             "Is_Build_Locked",
-            ask(&weak, kind, |_, object| HostValue::Boolean(object.bool("Build_Initially_Locked").unwrap_or(false))),
+            with_argument(&weak, kind, |shared, object, other| {
+                let (locked, unlocked) = tech_held(shared, other, object.place());
+                HostValue::Boolean(locked || (object.bool("Build_Initially_Locked").unwrap_or(false) && !unlocked))
+            }),
         )
         .method("Is_Obsolete", |_, _| one(HostValue::Boolean(false)))
         .method("Get_Bribe_Cost", |_, _| one(HostValue::Number(0.0)))
