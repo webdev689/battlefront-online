@@ -173,7 +173,9 @@ story (`ScriptHost`) are left for their own slices.
 A parallel session ports land battles into `crates/land` ([[Land]]), a pull request a slice, leaves first: the tables,
 the ground, surfaces, land paths and zone routes, then the world in the order the note gives (Claude's call).
 
-- Next: the tables (`landtables.js`, into `xml`).
+- Built: the tables (`landtables.js`'s `loadLandTables`, `xml`'s `LandTables`), compared with the reference
+  (`xml-land-tables`).
+- Next: the ground (`terrain.js`'s `heightAt`, `terraindig.js`'s craters).
 
 ## Open questions
 

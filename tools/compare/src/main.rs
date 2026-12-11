@@ -265,6 +265,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: space::world::compare,
     },
     Comparison {
+        name: "xml-land-tables",
+        script: "xml/land-tables.mjs",
+        quick: 200,
+        full: 20_000,
+        compare: xml::land_tables::compare,
+    },
+    Comparison {
         name: "xml-parse",
         script: "xml/parse.mjs",
         quick: 2_000,
