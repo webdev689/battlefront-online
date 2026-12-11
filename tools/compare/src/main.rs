@@ -420,6 +420,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: scripts::tables::compare,
     },
     Comparison {
+        name: "scripts-types",
+        script: "scripts/types.mjs",
+        quick: 100,
+        full: 5_000,
+        compare: scripts::types::compare,
+    },
+    Comparison {
         name: "space-abilities",
         script: "space/abilities.mjs",
         quick: 200,

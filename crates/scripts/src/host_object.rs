@@ -9,6 +9,17 @@ use crate::engine::{EngineFunction, EngineObject, EngineRef, Member, Returned, e
 use crate::machine::Scripts;
 use crate::value::HostValue;
 
+/// What the host knows an object it made to be, as the reference reads an object's `__type` and `__pos` when scripts
+/// hand it back.
+#[derive(Clone, Default)]
+pub(crate) enum Mark {
+    #[default]
+    Plain,
+    /// A type, by its place in the database's types.
+    Type(usize),
+    Position([f64; 3]),
+}
+
 /// An object the host made.
 pub(crate) struct HostObject {
     name: Option<Vec<u8>>,
@@ -16,11 +27,28 @@ pub(crate) struct HostObject {
     call: Option<EngineFunction>,
     /// The kind `absent` answers for: a method doing nothing for a name in capitals the kind does not lack.
     absent: Option<&'static str>,
+    mark: Mark,
 }
 
 impl HostObject {
     pub fn new(name: impl AsRef<[u8]>) -> Self {
-        Self { name: Some(name.as_ref().to_vec()), members: IndexMap::new(), call: None, absent: None }
+        Self {
+            name: Some(name.as_ref().to_vec()),
+            members: IndexMap::new(),
+            call: None,
+            absent: None,
+            mark: Mark::Plain,
+        }
+    }
+
+    pub fn marked(mut self, mark: Mark) -> Self {
+        self.mark = mark;
+        self
+    }
+
+    pub fn value(mut self, name: &'static str, value: HostValue) -> Self {
+        self.members.insert(name, Member::Value(value));
+        self
     }
 
     pub fn method(
@@ -45,6 +73,12 @@ impl HostObject {
     pub fn into_value(self) -> HostValue {
         HostValue::Object(EngineRef(Rc::new(self)))
     }
+}
+
+/// What the host made a value to be, where it is an object the host made.
+pub(crate) fn mark_of(value: &HostValue) -> Option<&Mark> {
+    let HostValue::Object(object) = value else { return None };
+    object.0.any()?.downcast_ref::<HostObject>().map(|object| &object.mark)
 }
 
 /// A method doing nothing and giving nothing.
@@ -82,5 +116,9 @@ impl EngineObject for HostObject {
 
     fn call(&self) -> Option<EngineFunction> {
         self.call.clone()
+    }
+
+    fn any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
 }

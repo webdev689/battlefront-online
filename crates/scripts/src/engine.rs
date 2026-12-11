@@ -66,6 +66,11 @@ pub trait EngineObject {
     fn call(&self) -> Option<EngineFunction> {
         None
     }
+
+    /// The object as what it is, for the host to know its own objects again when scripts hand them back.
+    fn any(&self) -> Option<&dyn std::any::Any> {
+        None
+    }
 }
 
 /// An engine object held: the same object, not one alike.

@@ -189,9 +189,14 @@ dependencies = [
 name = "scripts"
 version = "0.0.0"
 dependencies = [
+ "galaxy",
+ "game",
  "indexmap",
  "js",
  "lua",
+ "space",
+ "tactical",
+ "xml",
 ]
 
 [[package]]
