@@ -7,6 +7,7 @@
 //! object database, and one whose type is not there is left out, as the reference leaves it out.
 
 mod environment;
+mod ground;
 mod header;
 mod read;
 mod ted;
@@ -14,6 +15,7 @@ mod terrain;
 mod zones;
 
 pub use environment::{Environment, Fog, Light};
+pub use ground::{CELL, Dig, Ground, Tops, height_at};
 pub use header::{
     Header, Layout, Marker, parse_map_header, parse_map_layout_header, parse_map_marker_header, parse_map_players,
 };

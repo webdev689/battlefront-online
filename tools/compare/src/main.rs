@@ -6,6 +6,7 @@
 mod cases;
 mod galaxy;
 mod javascript;
+mod land;
 mod paths;
 mod scripts;
 mod space;
@@ -207,6 +208,13 @@ const COMPARISONS: &[Comparison] = &[
         quick: 20_000,
         full: 400_000,
         compare: javascript::number::compare,
+    },
+    Comparison {
+        name: "land-ground",
+        script: "land/ground.mjs",
+        quick: 200,
+        full: 10_000,
+        compare: land::ground::compare,
     },
     Comparison {
         name: "paths-geometry",

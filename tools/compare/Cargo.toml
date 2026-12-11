@@ -12,6 +12,8 @@ galaxy = { path = "../../crates/galaxy" }
 game = { path = "../../crates/game" }
 indexmap.workspace = true
 js = { path = "../../crates/js" }
+land = { path = "../../crates/land" }
+maps = { path = "../../crates/maps" }
 paths = { path = "../../crates/paths" }
 scripts = { path = "../../crates/scripts" }
 space = { path = "../../crates/space" }
