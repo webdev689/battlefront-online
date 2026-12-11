@@ -34,6 +34,14 @@ const UNITS: &str = r#"<Units>
 <TSW_Attack_Distance_From_Target>1000</TSW_Attack_Distance_From_Target>
 <TSW_Power_Up_Countdown_Seconds>4.1</TSW_Power_Up_Countdown_Seconds>
 <TSW_Attack_Anim_Duration_Seconds>-0.51</TSW_Attack_Anim_Duration_Seconds></SpaceUnit>
+<SpaceUnit Name="Even_Star"><Behavior>TACTICAL_SUPER_WEAPON</Behavior><Tactical_Health>5000</Tactical_Health>
+<Max_Speed>4</Max_Speed><Max_Thrust>1</Max_Thrust><TSW_Start_Distance_From_Target>1890</TSW_Start_Distance_From_Target>
+<TSW_Attack_Distance_From_Target>1000</TSW_Attack_Distance_From_Target>
+<TSW_Start_Pos_Match_Targets_Z>Yes</TSW_Start_Pos_Match_Targets_Z></SpaceUnit>
+<SpaceUnit Name="Swift_Star"><Behavior>TACTICAL_SUPER_WEAPON</Behavior><Tactical_Health>5000</Tactical_Health>
+<Max_Speed>4.1</Max_Speed><Max_Thrust>1</Max_Thrust><TSW_Start_Distance_From_Target>1890</TSW_Start_Distance_From_Target>
+<TSW_Attack_Distance_From_Target>1000</TSW_Attack_Distance_From_Target>
+<TSW_Start_Pos_Match_Targets_Z>Yes</TSW_Start_Pos_Match_Targets_Z></SpaceUnit>
 <SpaceUnit Name="Frigate_Ship"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health></SpaceUnit>
 <SpaceProp Name="Planet_Target"><Behavior>DUMMY_TACTICAL_SUPER_WEAPON_TARGET</Behavior>
 <Death_Explosions>Boom_A, Boom_B</Death_Explosions>
@@ -510,4 +518,88 @@ fn a_superweapon_standing_at_its_target_stays_there_raised_and_closes_from_there
     let closing = row(3, Some(0), Some("Planet_Target"), [0.0, 1.0, 0.0, 0.0], false);
     let placed = (record(&database, &world, star), place(&world, star), told(&database, &mut world));
     assert_eq!(placed, (closing, [500.0, -200.0, 50.0, 0.0], vec![]));
+}
+
+#[test]
+fn its_top_speed_is_scaled_by_its_modifiers() {
+    let database = database();
+    let mut world = world(&database);
+    let star = unit(&mut world, &database, "Even_Star", 1, [3000.0, 0.0, 0.0]);
+    world.units[star].mods.speed = 0.5;
+    install(&mut world, &database, Some(("Homeworld", false)), None, &[at("Planet_Target", [0.0; 3])]);
+    for _ in 0..8 {
+        update(&mut world, &database);
+    }
+    let closing = row(3, Some(0), Some("Planet_Target"), [2.0, 1.0, 0.0, 877.0], false);
+    let moved = (record(&database, &world, star), place(&world, star), told(&database, &mut world));
+    assert_eq!(moved, (closing, [1877.0, 0.0, 0.0, std::f64::consts::PI], vec![]));
+}
+
+/// Closes a superweapon of a type set 3,000 out on the x axis until it is in range: the steps it took, its record,
+/// where it stands and what it was told, by step.
+fn closed(database: &Database, name: &str) -> (usize, Row, [f64; 4], Vec<(usize, String)>) {
+    let mut world = world(database);
+    let star = unit(&mut world, database, name, 1, [3000.0, 0.0, 0.0]);
+    install(&mut world, database, Some(("Homeworld", false)), None, &[at("Planet_Target", [0.0; 3])]);
+    update(&mut world, database);
+    let placed = row(3, Some(0), Some("Planet_Target"), [0.0, 1.0, 0.0, 890.0], false);
+    assert_eq!(
+        (record(database, &world, star), place(&world, star)),
+        (placed, [1890.0, 0.0, 0.0, std::f64::consts::PI])
+    );
+    let (mut steps, mut heard) = (1, Vec::new());
+    while manager(&world).record(1).unwrap().state == 3 && steps < 1000 {
+        update(&mut world, database);
+        steps += 1;
+        heard.extend(told(database, &mut world).into_iter().map(|said| (steps, said)));
+    }
+    (steps, record(database, &world, star), place(&world, star), heard)
+}
+
+#[test]
+fn it_is_warned_of_as_its_distance_from_range_comes_to_a_mark_and_in_range_as_it_starts_at_its_attack_distance() {
+    let database = database();
+    let kind = Some("Planet_Target");
+    // At 4 a step its distance from range comes to 840 at step 15: 5 seconds from range, at 30 steps a second, and
+    // 2 more. It starts step 226 at 1,000, its attack distance, and is in range.
+    let heard = vec![(15, "voice 1 5".to_owned()), (226, "voice 1 0".to_owned())];
+    let in_range = row(4, Some(0), kind, [4.0, -1.0, 0.0, 0.0], false);
+    let half = std::f64::consts::PI;
+    assert_eq!(closed(&database, "Even_Star"), (226, in_range, [996.0, 0.0, 0.0, half], heard));
+    // A top speed of 4.1 is 4.099999904632568 as a single, which its speed comes to.
+    let heard = vec![(10, "voice 1 5".to_owned()), (221, "voice 1 0".to_owned())];
+    let in_range = row(4, Some(0), kind, [4.099_999_904_632_568, -1.0, 0.0, 0.0], false);
+    assert_eq!(closed(&database, "Swift_Star"), (221, in_range, [994.405_273_437_5, 0.0, 0.0, half], heard));
+}
+
+#[test]
+fn one_standing_at_its_target_with_nothing_raising_it_stays_there_in_range() {
+    let database = database();
+    let mut world = world(&database);
+    let level = unit(&mut world, &database, "Level_Star", 1, [500.0, -200.0, 0.0]);
+    install(&mut world, &database, Some(("Homeworld", false)), None, &[at("Planet_Target", [500.0, -200.0, 0.0])]);
+    update(&mut world, &database);
+    update(&mut world, &database);
+    let in_range = row(4, Some(0), Some("Planet_Target"), [1.0, -1.0, 0.0, 0.0], false);
+    let stood = (record(&database, &world, level), place(&world, level), told(&database, &mut world));
+    assert_eq!(stood, (in_range, [500.0, -200.0, 0.0, 0.0], vec!["voice 1 0".to_owned()]));
+}
+
+#[test]
+fn its_own_target_is_let_go_once_it_destroys_the_planets() {
+    let database = database();
+    let mut world = world(&database);
+    let star = unit(&mut world, &database, "Death_Star", 2, [3000.0, 0.0, 0.0]);
+    unit(&mut world, &database, "Frigate_Ship", 1, [0.0, 500.0, 0.0]);
+    world.units[star].target = Some(2);
+    install(&mut world, &database, Some(("Homeworld", false)), Some(1), &[at("Planet_Target", [0.0; 3])]);
+    update(&mut world, &database);
+    assert!(world.fire_superweapon(&database, 1));
+    let mut targets = Vec::new();
+    for _ in 0..7 {
+        update(&mut world, &database);
+        targets.push((manager(&world).record(1).unwrap().state, world.units[star].target));
+    }
+    let held = [5, 5, 6, 7, 8, 9].map(|state| (state, Some(2)));
+    assert_eq!(targets, [&held[..], &[(10, None)]].concat());
 }
