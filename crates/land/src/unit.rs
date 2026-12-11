@@ -11,6 +11,7 @@ use crate::combat::{Energy, ModSource, UnitMods};
 use crate::economy::{Heal, Income};
 use crate::sight::{Glimpse, Spot};
 use crate::standing::Standing;
+use crate::tracking::DamageTrack;
 
 /// What a unit is for targeting (`kind`), by its categories.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,6 +29,26 @@ pub struct Ranks {
     pub infantry: f64,
     pub air: f64,
     pub other: f64,
+}
+
+impl UnitKind {
+    /// Its name as the reference spells it (`kind`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Infantry => "INFANTRY",
+            Self::Air => "AIR",
+            Self::Structure => "STRUCTURE",
+            Self::Vehicle => "VEHICLE",
+        }
+    }
+}
+
+/// A unit's turret, as its model gives it (`turret`): how far it turns either way, and where it is turned now.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Turret {
+    pub extent: f64,
+    pub yaw: f64,
 }
 
 /// The health shares at which a unit shows wear, and the sounds it makes (`wear`).
@@ -133,6 +154,30 @@ pub struct LandUnit {
     pub unpowered: bool,
     /// The surface under it as last read ([`Standing`]).
     pub standing: Standing,
+    /// Kept out of the battle by a script (`limbo`), and from taking or being targets of opportunity
+    /// (`noOpportunity`).
+    pub limbo: bool,
+    pub no_opportunity: bool,
+    /// Until when an ability has it fight its own side (`confuseUntil`), and whether it is leaving the battle
+    /// (`retreating`).
+    pub confuse_until: Option<f64>,
+    pub retreating: bool,
+    /// Whether it may target what flies, as first worked out (`antiAir`).
+    pub anti_air: Option<bool>,
+    /// The priority set a script or plan gave it, by name (`prioSet`), and how near death its target must be to be
+    /// kept (`stickiness`).
+    pub priority_set: Option<String>,
+    pub stickiness: Option<f64>,
+    /// The damage it has taken, where its type tracks it (`dmgTrack`), and when it next looks for a better target
+    /// (`rethinkAt`).
+    pub damage_track: Option<DamageTrack>,
+    pub rethink_at: Option<f64>,
+    /// Whether it has a weapon (`weapon`), which arming gives (slice 14); its turret, which its model gives; and
+    /// whether it is rooted (`rooted`) or set up (`setup`), which abilities give.
+    pub armed: bool,
+    pub turret: Option<Turret>,
+    pub rooted: bool,
+    pub setup: bool,
 }
 
 impl LandUnit {
@@ -202,6 +247,19 @@ impl LandUnit {
             energy: None,
             unpowered: false,
             standing: Standing::default(),
+            limbo: false,
+            no_opportunity: false,
+            confuse_until: None,
+            retreating: false,
+            anti_air: None,
+            priority_set: None,
+            stickiness: None,
+            damage_track: None,
+            rethink_at: None,
+            armed: false,
+            turret: None,
+            rooted: false,
+            setup: false,
         }
     }
 

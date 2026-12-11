@@ -10,5 +10,6 @@ pub mod routes;
 pub mod sight;
 pub mod spawn;
 pub mod surfaces;
+pub mod targeting;
 pub mod types;
 pub mod world;

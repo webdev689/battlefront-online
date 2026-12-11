@@ -3,7 +3,8 @@
 //! unit ([`land_health`], [`cost_of`], [`land_pop`], [`builds_for`]); and the world as it starts ([`LandWorld`]), its
 //! squads and units ([`LandSquad`], [`LandUnit`]), what each team and player sees ([`View`]), its capture points
 //! ([`CapturePoint`]), population and the income structures earn ([`Income`]); the weather ([`Weather`]), combat modifiers, energy and
-//! the bonuses units give each other ([`BonusHolder`]), and the surface under each unit ([`Standing`]).
+//! the bonuses units give each other ([`BonusHolder`]), the surface under each unit ([`Standing`]), and the foe a unit
+//! takes ([`LandWorld::pick_foe`]) with the damage it tracks ([`DamageTrack`]).
 
 mod bonuses;
 mod combat;
@@ -19,6 +20,8 @@ mod sight;
 mod spawn;
 mod standing;
 mod surfaces;
+mod targeting;
+mod tracking;
 mod types;
 mod unit;
 mod unload;
@@ -38,11 +41,13 @@ pub use sight::{Glimpse, Ping, Reveal, Spot};
 pub use spawn::{Making, ModelBox, SpawnAsk};
 pub use standing::{Burn, Standing};
 pub use surfaces::{SURFACES, SurfaceEffect, surface_at, surface_effect};
+pub use targeting::{Among, GunAim, edge_of};
+pub use tracking::{Attacker, DamageTrack};
 pub use types::{
     IncomeSplit, builds_for, cost_of, income_split, is_hero_company, is_upgrade, land_health, land_pop,
     member_pop_share, pass_bits, time_of,
 };
-pub use unit::{LandSquad, LandUnit, Members, Ranks, RosterEntry, SavedMember, UnitKind, Wear};
+pub use unit::{LandSquad, LandUnit, Members, Ranks, RosterEntry, SavedMember, Turret, UnitKind, Wear};
 pub use view::{View, ViewCells};
 pub use weather::{Weather, WeatherEffect};
 pub use world::{Ground, LandSetup, LandWorld, SideMods, members};
