@@ -7,6 +7,7 @@
 
 mod abilities;
 mod ability_auto;
+mod ability_refusals;
 mod ability_turn;
 mod ability_use;
 mod attack;
@@ -56,10 +57,12 @@ mod squad_turn;
 mod status;
 mod step;
 mod strike;
+mod swarms;
 mod tactical_superweapon;
 mod tactical_superweapon_turn;
 mod turn;
 mod unit;
+mod unit_bonus;
 mod unit_grid;
 mod unit_parts;
 mod unit_type;
@@ -70,7 +73,7 @@ mod world_paths;
 
 pub use abilities::{Ability, Target, abilities, automatic_abilities};
 pub use ability_auto::PendingAbility;
-pub use ability_use::Refusal;
+pub use ability_refusals::Refusal;
 pub use attack::Force;
 pub use blast::{Blast, Delayed, Timer};
 pub use bonuses::{BonusHolder, Giver};
@@ -108,6 +111,7 @@ pub use squad::{FighterState, Replenish, Squad, Wing};
 pub use squad_plan::{About, Chase, EscortPlace, Goal, RouteKey, SquadPlan, SquadRoute};
 pub use status::{Status, StatusSource, definitions};
 pub use strike::HitTargets;
+pub use swarms::Swarm;
 pub use tactical_superweapon::{
     SuperweaponCommand, SuperweaponPlanet, SuperweaponRecord, SuperweaponTarget, TacticalSuperweapons, Transform,
     is_superweapon_target, is_tactical_superweapon,

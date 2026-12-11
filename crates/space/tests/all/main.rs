@@ -47,6 +47,7 @@ mod squads_turn;
 mod squads_turn_edges;
 mod step;
 mod step_bonus;
+mod swarms;
 mod tactical_superweapons;
 mod turn;
 mod unit_grid;

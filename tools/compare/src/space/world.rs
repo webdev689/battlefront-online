@@ -18,6 +18,7 @@ mod sight;
 mod special;
 mod squads;
 mod step;
+mod swarms;
 mod tsw;
 
 use game::RuleMode;
@@ -185,6 +186,7 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
             || special::take(database, world, step, uses)
             || tsw::take(database, world, step, answers)
             || fields::take(database, world, step)
+            || swarms::take(database, world, step, uses)
         {
         } else if let Some(kill) = given(&step["kill"]) {
             if let Some(unit) = world.units.get_mut(whole(kill)) {
@@ -394,6 +396,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
             fire::unit(&mut check, port, reference);
             squads::unit(&mut check, &database, port, reference);
             fields::unit(&mut check, &world, port, &reference["fields"]);
+            swarms::unit(&mut check, port, &reference["swarm"]);
         }
         squads::squads(&mut check, &database, &world, &answer["squads"]);
         let players = list(&answer["players"]);

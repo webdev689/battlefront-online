@@ -35,12 +35,12 @@ export function endIdleCells(w) {
 }
 
 // A step whose units' turns never end: a unit blasts in its turn and kills one whose survivors include such a unit,
-// which takes its turn in the same `updateSome` and does the same. Found where more than `SPAWN_LOOP` units are
-// spawned in one `updateSome`; the most spawned in one, short of that, is counted.
+// which takes its turn in the same `updateSome` and does the same; or a shot's blast kills one whose survivors stand in
+// it, and they in turn. Found where more than `SPAWN_LOOP` units are spawned in one `updateSome` or one
+// `updateProjectiles`; the most spawned in one, short of that, is counted.
 const SPAWN_LOOP = 1000;
 export function endSpawnLoops(w, tally) {
-  const spawn = w.spawn,
-    turns = w.updateSome;
+  const spawn = w.spawn;
   let spawned = -1;
   w.spawn = function (...args) {
     if (spawned >= 0 && ++spawned > SPAWN_LOOP) {
@@ -49,15 +49,18 @@ export function endSpawnLoops(w, tally) {
     }
     return spawn.apply(this, args);
   };
-  w.updateSome = function (...args) {
-    spawned = 0;
-    try {
-      return turns.apply(this, args);
-    } finally {
-      if (spawned <= SPAWN_LOOP) tally.mostSpawnedInATurn = Math.max(tally.mostSpawnedInATurn, spawned);
-      spawned = -1;
-    }
-  };
+  for (const name of ['updateSome', 'updateProjectiles']) {
+    const run = w[name];
+    w[name] = function (...args) {
+      spawned = 0;
+      try {
+        return run.apply(this, args);
+      } finally {
+        if (spawned <= SPAWN_LOOP) tally.mostSpawnedInATurn = Math.max(tally.mostSpawnedInATurn, spawned);
+        spawned = -1;
+      }
+    };
+  }
 }
 
 // A world that grows without end, a step at a time: units whose destruction leaves thousands of survivors, which launch

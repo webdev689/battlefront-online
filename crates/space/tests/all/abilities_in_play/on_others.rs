@@ -2,7 +2,7 @@
 //! beams and leeches, and power drained stopping engines. Every value expected is the reference's, as for the rest.
 
 use super::{at, data, database, normal, point, spawn, state, status, turn, unit, unit_mut, using, world};
-use space::{Event, Hit, Mods, Reveal, Status, StatusSource};
+use space::{Event, Hit, Jump, Mods, Reveal, Status, StatusSource, Swarm};
 
 #[test]
 fn a_weakening_marks_the_enemies_about_its_point_and_an_allys_takes_its_place() {
@@ -197,7 +197,11 @@ fn buzz_droids_take_the_first_nearest_they_may_target_but_a_swarm_goes_in_their_
     let other = spawn(&mut world, &database, "Corrupter", 1, -100.0);
     let first = spawn(&mut world, &database, "Frigate", 2, 400.0);
     let second = spawn(&mut world, &database, "Frigate", 2, 450.0);
+    // One in a jump is passed over, however near.
+    let jumping = spawn(&mut world, &database, "Frigate", 2, 425.0);
+    unit_mut(&mut world, jumping).hyper = Some(Jump { frame: 0.0, to: [425.0, 0.0], heading: 0.0, shown: false });
     assert_eq!(using(&mut world, &database, one, "BUZZ_DROIDS", true, point(425.0)), None);
+    assert!(unit(&world, jumping).statuses.is_empty());
     unit_mut(&mut world, first).targetable_unit = false;
     assert_eq!(using(&mut world, &database, other, "BUZZ_DROIDS", true, point(405.0)), None);
     let buzzing = |source| Status {
@@ -210,6 +214,9 @@ fn buzz_droids_take_the_first_nearest_they_may_target_but_a_swarm_goes_in_their_
     assert_eq!(using(&mut world, &database, barrager, "BUZZ_DROIDS", true, point(450.0)), None);
     assert_eq!(unit(&world, first).statuses, vec![buzzing(one)]);
     assert_eq!(unit(&world, second).statuses, vec![buzzing(other)]);
+    let swarm = world.units.last().unwrap();
+    let made = Swarm { chase: 0.0, reach: 0.0, enemy_damage: 0.0, own_damage: 0.0, speed: 30.0 };
+    assert_eq!((swarm.player, swarm.x, swarm.y, swarm.swarm), (1, 450.0, 0.0, Some(made)));
 }
 
 #[test]
