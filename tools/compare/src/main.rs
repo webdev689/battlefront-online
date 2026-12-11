@@ -125,6 +125,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: galaxy::pause::compare,
     },
     Comparison {
+        name: "galaxy-pending",
+        script: "galaxy/pending.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::pending::compare,
+    },
+    Comparison {
         name: "galaxy-politics",
         script: "galaxy/politics.mjs",
         quick: 100,

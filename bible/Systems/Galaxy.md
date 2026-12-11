@@ -677,6 +677,32 @@ starts it, where the client restarts the music; letting go with none asked does 
 of them, taken only where it changes and, pausing, while no other pause holds; the interface's pause and shell follow
 it on the client. The game's own wrappers (no pausing in a network game, fast-forward stopped) are the turn's.
 
+## Battles waiting
+
+`galacticpending.js`'s rules (`Pending`): whether a battle may be auto-resolved, and the vote on it in a game of
+humans. Factions compare in capitals.
+
+- **Barred** (`forbidden`): where the galaxy's campaign does not allow auto-resolve (Is_Autoresolve_Allowed, yes by
+  default); in a story campaign, at a planet and kind of battle (Land or Space) its Autoresolve_Exclusion_Locations
+  name as a pair, read two at a time, or in space where a unit of either side there bars it (`story_locked`): one
+  alive in their fleets in orbit, not in a jump, of a type or carrying a company with
+  Prevents_Story_Campaign_Autoresolve; an orbital structure of theirs alive of such a type; or the planet's station,
+  where the planet is theirs. A story can bar a planet itself (`disable`); a battle may be auto-resolved where
+  neither bars it (`allowed`). It may only be fought (`single`) where the constants always bypass auto-resolve, it
+  may not be auto-resolved, the viewing player plays the tutorial, or a story's linked battle waits. A land battle
+  settles by itself where the galaxy auto-resolves ground battles and it need not be fought (`ground_auto`).
+- **Playable** (`playable`, `galactic.js`'s): two human sides always; one where the campaign is for one player or a
+  human seat still in the game plays it; none never.
+- **The vote** (`net_begin`): auto-resolved at once where the human sides are not playable, the game's option is
+  never to ask (0; 2 by default), or it settles by itself; else a vote numbered from 1, of the human seats still in
+  the game playing either side, locked to fighting where it may not be auto-resolved, waiting
+  AutoResolveVoteDefaultTimeOut seconds (10 by default, at least 1) of 30 steps, a silent seat choosing to fight where
+  locked or AutoResolveVoteDefaultToTactical says, else to auto-resolve. Each step not held for the story counts
+  (`tick`); at its time the silent seats take the fallback. A seat answers once, of the vote's number, only to fight
+  where locked (`answer`). Once all have answered (`tally`) it is fought where locked, no longer allowed, or any seat
+  chose to fight; else auto-resolved. A seat leaving drops out, its side too where it left the game (`left`); where
+  no human side is playable then, it is auto-resolved.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -765,6 +791,9 @@ its place among the trade routes.
   `planet_faction_change` give them in order (`Wiped`), and the handover for politics' listener.
 - The pause is the turn's (`Pause`), as the reference's is the game's; the music, the interface's pause and the pause
   shell are the client's, told by what `pause` and `user_pause` return.
+- A battle waiting in a game of humans is the turn's to begin, show and settle: `net_begin`, `tick`, `answer` and
+  `left` give the `Decision`, which the turn fights or auto-resolves; the vote's dialog, sounds and music, and
+  `begin`'s path for one machine (the prompt, deferring for the story's movies), are the client's and the turn's.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
 
 ## What waits on others
@@ -1176,3 +1205,21 @@ let go, by the player or not. 1,165,600 checks, no difference.
 Six faults put in on purpose, each caught by the comparison and by seed 1's quick run: the first pause stopping time,
 the last restarting the music, letting go with none asked (which the port refuses outright), the player's pause
 while another holds and while already so, and the player's pause kept.
+
+`galaxy-pending` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticpending.js` (its
+fighting and auto-resolving recorded) and `galactic.js`'s `playable`, read from its source: constants bypassing
+auto-resolve or not and votes timed every way; campaigns allowing auto-resolve or not, telling stories or not,
+excluding planets' battles of either kind; galaxies with or without a campaign, ground battles auto-resolved or not,
+tutorial players, planets with stations, orbital structures and fleets in orbit and in jumps whose types bar a
+story's auto-resolve; seats human or not, left or not; then up to 14 steps of battles begun, votes counted on,
+answered, held and left, auto-resolving barred at planets, and what bars a battle's auto-resolve. 717,353 checks, no
+difference; 16,355 votes, 2,934 fought, 31,774 auto-resolved.
+
+Twenty-seven faults put in on purpose, each caught by the comparison, twenty-five by seed 1's quick run (all but a
+seat that left still playing one side, and a vote no longer allowed when counted), after the cases were widened for
+one first missed (exclusions read two at a time): one human side playable, the campaign's allowing and telling a
+story, space battles locked by stories, carried companies, sides' fleets and stations, the constants' bypass, the
+tutorial, linked battles, ground battles settling, the game's option, seats left, the vote's time and fallback, held
+steps, locked answers, the vote's number, a choice to fight or a ban counted, the galaxy held, sides gone, a seat
+leaving counted, planets barred once, and the tutorial's player. A side of no faction counted human, which the
+reference's `isHuman` never says, cannot change a result.
