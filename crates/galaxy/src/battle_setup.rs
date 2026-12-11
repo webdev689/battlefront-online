@@ -1,13 +1,14 @@
 //! What a space battle is fought with (`galactic.js`'s `battleSetup`, its `campaign` record): each side's ships in
 //! orbit, the defender's station and orbital structures, the upgrades each faction carries, the planet's owner and the
 //! superweapons its ground fires into space. The story's plots and map, the galaxy's snapshot, the view, the players
-//! and the rest of the record wait on the story and the battle rooms; a land battle's (`landBattleSetup`) waits too.
+//! and the rest of the record wait on the story and the battle rooms. A land battle's is `land_setup`'s.
 
 use indexmap::IndexMap;
 use xml::Database;
 
 use crate::fleet_management::ai_pathfinder;
 use crate::invasion::{carried_company, company_space_form, space_battle_type};
+use crate::land_setup::{LandSetup, land_setup, local_team};
 use crate::owner::ship_owner;
 use crate::planet_abilities::{Upgrades, battle_upgrades};
 use crate::record::{GalacticUnit, Galaxy};
@@ -156,12 +157,31 @@ pub fn space_setup(
     })
 }
 
+/// The record a battle is fought with (`battleSetup`): a space battle's, or a land battle's (`landBattleSetup`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum BattleSetup {
+    Space(SpaceSetup),
+    Land(LandSetup),
+}
+
 impl crate::game::Game {
-    /// The record the battle under way is fought with (`battleSetup`): a space battle's; none where no battle is under
-    /// way, and a land battle's waits.
+    /// The team the local player fights on (`myTeam`): 0 in a game of humans where a side is human, else 0 where the
+    /// turn acts as the attacker as written, else 1.
     #[must_use]
-    pub fn battle_setup(&self, database: &Database) -> Option<SpaceSetup> {
-        let battle = self.battle.as_ref().filter(|battle| !battle.land)?;
-        space_setup(&self.galaxy, database, battle.planet, (battle.attacker.as_deref(), battle.defender.as_deref()))
+    pub fn my_team(&self, attacker: Option<&str>, defender: Option<&str>) -> u8 {
+        local_team(&self.galaxy, self.setup.net, self.me.as_deref(), (attacker, defender))
+    }
+
+    /// The record the battle under way is fought with (`battleSetup`, `landBattleSetup`): none where no battle is
+    /// under way or its planet is not in the galaxy.
+    #[must_use]
+    pub fn battle_setup(&self, database: &Database) -> Option<BattleSetup> {
+        let battle = self.battle.as_ref()?;
+        let (attacker, defender) = (battle.attacker.as_deref(), battle.defender.as_deref());
+        if battle.land {
+            let my_team = self.my_team(attacker, defender);
+            return land_setup(&self.galaxy, database, battle, my_team).map(BattleSetup::Land);
+        }
+        space_setup(&self.galaxy, database, battle.planet, (attacker, defender)).map(BattleSetup::Space)
     }
 }

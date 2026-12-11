@@ -779,8 +779,8 @@ humans. Factions compare in capitals.
 
 ## A space battle's record
 
-`galactic.js`'s `battleSetup`, its space part's `campaign` record (`space_setup`, `Game::battle_setup` for the battle
-under way; none for a land battle, whose `landBattleSetup` waits). Types are held by their place.
+`galactic.js`'s `battleSetup`, its space part's `campaign` record (`space_setup`; `Game::battle_setup` gives the battle
+under way's, `BattleSetup::Space` or `BattleSetup::Land`). Types are held by their place.
 
 - **Each side's ships** (`units`): those of the fleets in orbit at the planet, not in a jump, whose own owner, else
   their fleet's, is the side as written, in the fleets' order, each by its id `fleet:unit`, the type it fights as
@@ -799,6 +799,27 @@ under way; none for a land battle, whose `landBattleSetup` waits). Types are hel
 - **Joined by the room**: galaxy does not depend on space, so the battle room copies this record into `crates/space`'s
   own: each `SetupUnit` of a side's ships into a `Roster` field by field (id as `gid`), the station's type and each
   orbital structure into an `Orbital` by its type's name, and the upgrades and planet's weapons as they are.
+
+## A land battle's record
+
+`galactic.js`'s `landBattleSetup`, its `campaign` record (`land_setup`, `BattleSetup::Land`).
+
+- **The attacker's companies** (`units`): those it could invade with from its fleets in orbit (`invasionForces`), in
+  the fleets' order, kept where the battle holds them (`records`, by their marks), else where its ids name them
+  (`invasionIds`), else all; each leads (`lead`) where the battle's leads hold it. Whether it raids (`raid`).
+- **The defender's** garrison (`g:`) and ground structures (`s:`) of the defender as written, dead or not, each with
+  its type, marker (-1 where none) and name where it has one not empty; every structure a battle left on the map
+  (`tacticalStructures`), whoever's; its technology, of the player of its faction as written, not a number or 0 read
+  as 0, negative kept.
+- **The rest**: the planet and its type, the owners of the fleets in orbit, not in a jump and not empty, each once in
+  the fleets' order (`orbitOwners`), the attacker's bombing run (`orbitBombingRun`), the sides and each faction's
+  upgrades.
+- **The sides on the map** (`side`): the attacker's 0 where the local team is 0, else 1, the defender's the other.
+  The local team (`local_team`, `myTeam`) is 0 in a game of humans where either side is human (the battle's `humans`,
+  set by `MpBattles.begin`), else 0 where the turn acts as the attacker as written, else 1.
+- **Waiting**: as for space, the story's plots and map, the snapshot and view, the players, auto-resolve's word, the
+  AI's perceptions, global values, powers, treasuries, technology levels, the black market, corruption and spawns.
+- **Joined by the room**: the land battle room copies the record into `crates/land`'s own, as space's is.
 
 ## A space battle's result
 
@@ -1822,6 +1843,24 @@ kept; a company needing both its ship and the flagship; the AI's pathfinder not 
 structures brought whoever holds them; an index of 0 refused; ships by their fleet's owner only; the planet's owner
 taken before the station's. One cannot change a result here: ships in a jump brought, as a fleet in a jump has no
 planet in these galaxies.
+
+`galaxy-land-setup` at seeds 1 to 3, 10,000 random cases each, through `galactic.js`'s own `landBattleSetup` read
+from its source, with `invasion.js`'s `invasionForces`, `galacticautoresolve.js`'s `orbitBombingRun`,
+`galacticbattles.js`'s `landRecords`, `galaxy.js`'s `isHumanFaction`, `planetabilities.js`'s `battleUpgrades` and
+`unitnames.js`'s `unitNameField`, the story, snapshot, view and players stood in: `world.mjs`'s galaxies with units
+named, empty and not, leading or not, garrisons and structures at markers and none, structures left at places of two
+and three numbers, fleets empty and in a jump at their planet, bombers of Ship_Class in any case in fleets and in
+what they spawn, players' technology of 0, -0, -1, 2.5 and not a number, factions spelled in capitals; battles
+between factions named every way and none, raids, the companies sent held (with leads), named by ids or neither, in a
+game of one human or several, the turn acting as either side or neither. 75,361 battles, 10,916 companies sent;
+75,361 checks, no difference.
+
+Twenty-one faults put in on purpose, all caught at seed 1: empty fleets, fleets in a jump, or an owner more than once,
+counted in orbit; technology by faction in any case, below 0 raised, not a number kept; the attacker always first;
+never a raid; the battle's records, or its ids, ignored; no leads; dead garrisons left out; structures named `g:`;
+markers of none as 0; the defender's bombing run; the game of humans ignored, or needing both sides human; the turn's
+faction in any case; only the defender's structures left; empty names kept; the attacker's garrison. The first two
+were missed by `world.mjs`'s galaxies, which have neither, and caught once the cases had them.
 
 `galaxy-result` at seeds 1 to 3, 10,000 random cases each, through `galactic.js`'s own `applyResult`,
 `applyTacticalCredits`, `battleTally`, `inBattle` and `shipInBattle` on `turn.mjs`'s stand-in game, with the real
