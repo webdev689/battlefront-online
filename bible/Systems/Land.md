@@ -3,8 +3,8 @@
 Land battles' rules: `crates/land`, with the leaves it stands on in `xml`, `maps` and `paths` ([[Architecture]], The
 battle's objects). So far the tables, the ground, surfaces, land paths and zone routes, and of the world what a type
 gives a unit, the world as it starts, with its squads, the room units have on its ground, spawning, the ground as it
-changes, routes, sight, capture points, population and the economy, and the weather, combat modifiers, energy, bonuses
-and the surface under each unit; this note holds the order the reference's rows come over in, and a section for each
+changes, routes, sight, capture points, population and the economy, the weather, combat modifiers, energy, bonuses
+and the surface under each unit, and choosing a foe with the damage units track; this note holds the order the reference's rows come over in, and a section for each
 slice ported.
 
 ## What the land rows call
@@ -58,7 +58,8 @@ Then the world, into `crates/land`, compared with the reference's world built he
 9. Sight: `updateSight`, the view cells, sight lines.
 10. Economy, population and points.
 11. Weather, energy, combat mods and bonuses, and the surface under each unit each step (`tickSurfaces`), which adds combat mods.
-12. Targeting: `attack`, `retaliate`, `advance`, `pickFoe` and priorities.
+12. Targeting: `pickFoe`, `nearestFoe` and priorities, and the damage units track. `attack`, `retaliate` and `advance`
+    order the squad (`order`, `teamOf`, `marchGroup`), so they come with orders (slice 16), Claude's call.
 13. Damage and death: `hurt`, `die`, survivors, bounties.
 14. Firing and shots: `fire`, `fly`, `flyShot`, deflecting, blasts, `fireGuns`, `fight`.
 15. Movement: teams and their layout, walking, turning and turrets, with `landcollide.js`.
@@ -413,6 +414,48 @@ cuts a unit off from power (`unpowered`) with the base (slice 19); the step's ca
 - The reference keeps its bonus count (`bonusSeen`) as a place among the units, and its step takes gone units out of
   that list without moving the count; the port keeps the same count, to be settled with the step (slice 22).
 
+## Targeting
+
+Slice 12: `targeting.rs` and `tracking.rs`. Whether the line to a foe is clear (`shotBlocked`, `lineBlocked`, asked
+only where `clearShooting`) comes with firing (slice 14), and ground marks that are bombarded (`spot`) with orders;
+`attack`, `retaliate` and `advance` with orders (slice 16). A unit's weapon (`armed`), turret, and being rooted or set
+up are fields later slices give; a hardpoint gun is given as what its target is chosen by (`GunAim`).
+
+- **Foes** (`enemy`, `target_enemy`): units of two sides, not allies, neither of the unplayed side unless the map's
+  own; a unit may target one not untargetable nor kept out by a script (`limbo`) and, while the fog is on, that its
+  side sees; while confused (`confuseUntil`), one of its own team instead.
+- **Near a place** (`foes_near`): every unit for a reach past twelve cells of 128 with 24 added; else the units not
+  dead filed by cell, as they stood the first time asked at this time, keyed as the reference keys them, so far cells
+  can share a key. The widest live structure's hit radius (`edge_most`) is kept for the moment too. A place or reach
+  not finite finds none.
+- **The pick** (`pick_foe`): of the units given, in order, not of its own team unless confused, not dead, itself,
+  cloaked, retreating, inside, of no side, kept from opportunity (for targets of opportunity), nor flying unless it
+  is anti-air (`antiAir`, worked out once: it flies, its turret ranks the air under 9,999, or `ANTIAIR` in its mask or
+  `ANTI_AIR` in its name) or a gun is given; within its reach and a structure's hit radius. It takes one low on health
+  (its squad's share, of more than one member, else its own, at or below `Health_Low_Percent_Threshold`, 0.33) first,
+  then of the better rank by its priority set (a script's, else its type's; 1 for none, 1e18 unranked; one excluded is
+  skipped for targets of opportunity, else 1e18), then one it can fire on now (`can_fire_now`), then the nearer; the
+  first of equals. Only a target it would take is asked whether it may (`allowed`): one it may target and not skipped,
+  not spared by the gun, not of a category barred to it (`Attack_Category_Restrictions`), and inside a fixed gun's
+  cone, widened by the turret's reach for a gun on the turret unless the unit turns its body (`headTurns`).
+- **Firing now** (`can_fire_now`): a gun always; without a weapon never; else inside the cone
+  (`Turret_Rotate_Extent_Degrees`, 360 for none or 0), all round where it is half a turn or more, or, with a turret,
+  within its reach and turned to it within 0.12.
+- **The nearest foe** (`nearest_foe`): none for targets of opportunity while a script holds its side or the
+  computer's units, nor while it retreats; else the pick among those near it, the reach widened by the widest
+  structure, or among those given. `beats` weighs a new foe against the current one alike, never one excluded.
+- **Damage tracked** (`track_damage`, `DAMAGE_TRACKING`): damage above 0 is summed over periods of a second, the
+  first ending at a frame drawn from the stream within a second; an attacker, another live unit, is remembered by
+  its squad, or itself. Each period ended (`damageTrack`) makes the rate what was taken and decays each attacker's
+  damage by `AI_SpaceThreatDecayStep` (0.05) of the unit's most health and shields, forgetting it at nothing; with
+  nothing taken or remembered, the rate is 0 and the period ends next past now. `attacked_by` asks whether an
+  attacker's damage is remembered; `time_to_kill` is health and shields over the rate, 1e18 at none.
+- **Keeping a target** (`sticky`, `rethink`): a target is kept while the time its squad's live tracked members, or it
+  alone, have left is at most the unit's stickiness, else its squad's type's or its own
+  `Targeting_Stickiness_Time_Threshold` (0). A unit looks again a second to a second and a half after it last did,
+  drawn from the stream (the first ask only sets the time); it keeps a target of rank 1 or near death, else takes the
+  nearest foe where it would sooner shoot that.
+
 ## Spawning
 
 The rest of slice 6: `spawn.rs`, `member.rs` and `unload.rs`, `spawn` whole but what later slices and models give.
@@ -604,3 +647,22 @@ terrain does not yet change; and a change between two surfaces that give nothing
 was run again with members' bonuses (30,000 worlds, 4,537,807 checks, no difference): of 5 changes, 4 were caught; the
 one missed, a rider's bonuses not marked carried, is read only by `dropCarried`, which the combat comparison catches.
 Sight was run again with eyes by `sightMod` (30,000 worlds, 32,261,302 checks, no difference).
+
+Targeting: 30,000 random worlds (seeds 1 to 3, 10,000 each) made by the reference's own `LandWorld` constructor on
+databases read by its `loadGameData` and priority sets read by its `loadPrioritySets`: types of every set, rank and
+exclusion, barred categories, anti-air by mask or name, tracking damage by either list of behaviours, odd cones and
+stickiness; two to four sides on teams or not, the fog on or not; squads, some the map's own, of odd full health;
+units of every side, some dead, flying, cloaked, inside, retreating, untargetable, kept out, kept from opportunity,
+confused, armed, turreted, rooted or set up, of odd health, shields, headings and hit radii, some at another's place,
+exactly a reach from it or a column back and 4,096 rows on, with priority sets and stickiness given; guns of every
+cone, facing and kind spared, some on a turret. Up to eight steps each: time passing or not, units moving, dying and
+taking off, the teams looking about, sides calmed and the computer held, then up to twelve asks of `foesNear`,
+`edgeMost`, `enemy`, `targetEnemy`, `barred`, `healthShare`, `canFireNow`, `beats`, `pickFoe`, `nearestFoe`,
+`trackDamage`, `attackedBy`, `timeToKill`, `sticky` and `rethink`; after each, every unit's damage track, rethink time
+and anti-air, and the random stream's draws. 5,455,193 checks, no difference. Of 80 changes to the port, 73 were
+caught, seven only once the cases held reaches near twelve cells, units sharing a cell's key, at a reach exactly or at
+one place, and units taking off; one more, `headTurns` not asking whether a unit is rooted, is caught by a test. The
+six missed cannot change a result: a cone of exactly half a turn not taken as all round, as every bearing is within
+it; a gun's cone of a whole turn not taken as all round, alike; the own team not passed over first, as `targetEnemy`
+never allows it; a period's end found past a time it already passes; a squad of one member read as a squad, as its
+one member is the target; and a foe weighed against itself, which it never beats.

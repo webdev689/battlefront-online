@@ -2,13 +2,13 @@
 //! owns, holds and earns, each side's unit cap, and the ground's grid of kinds of ground; with the counts its squads
 //! and companies are numbered by.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 
 use js::{number, sort_by, to_int32};
 use maps::Terrain;
 use paths::{LandGround, LandPaths};
-use xml::{Database, LandTables, Object, terrain};
+use xml::{Database, LandTables, Object, PrioritySets, terrain};
 
 use tactical::BattlePowers;
 
@@ -17,6 +17,7 @@ use crate::grid::Kept;
 use crate::points::CapturePoint;
 use crate::population::CapMemo;
 use crate::sight::{Ping, Reveal};
+use crate::targeting::FoeGrid;
 use crate::unit::{LandSquad, LandUnit, Members};
 use crate::weather::Weather;
 
@@ -161,6 +162,15 @@ pub struct LandWorld {
     pub bonus_holders: Vec<BonusHolder>,
     pub last_holder: u32,
     pub bonus_seen: usize,
+    /// The targeting priority sets (`priorities.js`'s `sets`), the sides scripts keep calm (`calmSides`), and whether
+    /// a mission script has the computer's units hold (`aiSuspended`).
+    pub priority_sets: PrioritySets,
+    pub calm_sides: BTreeSet<i32>,
+    pub ai_suspended: bool,
+    /// The cells units were filed in to find foes near a place, and the widest structure, each as of a moment
+    /// (`foeGrid`, `edgeMax`).
+    pub(crate) foe_grid: RefCell<FoeGrid>,
+    pub(crate) widest: Cell<Option<(f64, f64)>>,
 }
 
 /// A faction's unit cap for a battle of `sides` (`popLimits`): its table's pairs of a count of players and a cap,
@@ -283,6 +293,11 @@ impl LandWorld {
             bonus_holders: Vec::new(),
             last_holder: 0,
             bonus_seen: 0,
+            priority_sets: PrioritySets::default(),
+            calm_sides: BTreeSet::new(),
+            ai_suspended: false,
+            foe_grid: RefCell::default(),
+            widest: Cell::new(None),
         }
     }
 

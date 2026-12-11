@@ -281,10 +281,17 @@ the ground, surfaces, land paths and zone routes, then the world in the order th
   (`tickSurfaces`), slice 11, compared with the reference's constructor (`land-combat`, `land-spawn`). Burns are given
   back for the step to deal (Claude's call). `wxSpread`, `fireDelay` and `canShoot` come with firing; `grant`'s
   weatherproofing with upgrades; `unpowered` with the base.
-- Next: slice 12, targeting ([[Land]], The order). The rest of slice 8 needs squads' boxes and orders (formations,
-  slice 16), so it comes with them. Stamping a footprint comes with structures (slice 17) and wrecks (slice 13), its
-  shapes with models; whether the room paves the terrain (`resurface`, client paint) with structures. The step
-  (slice 22) settles the bonus count (`bonusSeen`) against units leaving the list.
+- Built: choosing a foe (`enemy`, `targetEnemy`, `foesNear`, `edgeMost`, `barred`, `pickFoe`, `nearestFoe`,
+  `priorityFor`, `healthShare`, `canFireNow`, `beats`) and the damage units track (`trackDamage`, `damageTrack`,
+  `attackedBy`, `timeToKill`, `sticky`, `rethink`), slice 12, compared with the reference's constructor
+  (`land-targeting`). `attack`, `retaliate` and `advance` order the squad, so they come with orders (slice 16,
+  Claude's call); whether the line to a foe is clear (`shotBlocked`) with firing.
+- Next: slice 13, damage and death ([[Land]], The order). The rest of slice 8 needs squads' boxes and orders
+  (formations, slice 16), so it comes with them. Stamping a footprint comes with structures (slice 17) and wrecks
+  (slice 13), its shapes with models; whether the room paves the terrain (`resurface`, client paint) with structures.
+  The step (slice 22) settles the bonus count (`bonusSeen`) against units leaving the list. Firing (slice 14) brings
+  `wxSpread`, `fireDelay`, `canShoot` and `shotBlocked`; upgrades (17) `grant`'s weatherproofing; the base (19)
+  `unpowered`.
 
 ## AI
 

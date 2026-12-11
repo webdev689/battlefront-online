@@ -373,6 +373,13 @@ pub(crate) const COMPARISONS: &[Comparison] = &[
         compare: land::surfaces::compare,
     },
     Comparison {
+        name: "land-targeting",
+        script: "land/targeting.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: land::targeting::compare,
+    },
+    Comparison {
         name: "land-types",
         script: "land/types.mjs",
         quick: 100,

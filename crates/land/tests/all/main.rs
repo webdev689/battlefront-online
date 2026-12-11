@@ -10,5 +10,6 @@ mod routes;
 mod sight;
 mod spawn;
 mod surfaces;
+mod targeting;
 mod types;
 mod world;
