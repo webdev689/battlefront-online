@@ -10,6 +10,7 @@ mod ability_shots;
 mod arrivals;
 mod attack_forces;
 mod attack_spots;
+mod attack_wings;
 mod attacks;
 mod blasts;
 mod bonuses;

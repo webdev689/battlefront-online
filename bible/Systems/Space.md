@@ -1640,20 +1640,20 @@ on another order to a point, or within reach on an attack; the first squadron st
 places lined up among the living still in the wing, fixed only by a ship moving to a point, done where its way was
 within 1, and kept for their own wing; following within reach and not at it, looking where the ship heads, at the
 ship's cruise; a squadron come where it waits keeping to the point it was routed to; and an escort on an attack move
-taking no enemy from its dogfight cell. The thirty missed cannot change a result: a unit's radius of 40 where it has
-none, and a fighter's hit radius where it has no radius, as every unit's radius is a number above 0; squadrons kept
-apart from units of layer 0, as no unit's layer mask is 0; a squadron's death checked beside its fighters, as one in a
-wing dies with its last fighter; its fighters checked beside its life, as a live one with none is of a type that names
-no units and is never in a wing; an escort's turn without a fighter, as only live squadrons take turns; the box, top
-speed and type speeds of a squadron with no live fighters, which joins nothing; the other's top speed checked for 0,
-where its least over it fails then anyway; a wing letting go of no ship, as it lets go only while it escorts one; a
-squadron checked again as it goes over to another wing, among those just kept, which joining changes nothing of; the
-ship last escorted read where one is still escorted, as a squadron's move ends only once its wing has let its ship
-go; an order counted reached other than on an attack, as only an attack's is; where a wing waits set where none was,
-as one escorting always has it; a place kept for its wing whatever the ship, as a wing escorts only the ship it was
-made with; a guard order's wing, as a guard carries none; and the eleven that come with attacks in wings (a wing's
-target, an attack order's wing, and what an escort on an attack keeps, picks and fires on), as only `orderAttack`
-gives an attack a wing.
+taking no enemy from its dogfight cell. Of the thirty missed, nineteen cannot change a result: a unit's radius of 40
+where it has none, and a fighter's hit radius where it has no radius, as every unit's radius is a number above 0;
+squadrons kept apart from units of layer 0, as no unit's layer mask is 0; a squadron's death checked beside its
+fighters, as one in a wing dies with its last fighter; its fighters checked beside its life, as a live one with none is
+of a type that names no units and is never in a wing; an escort's turn without a fighter, as only live squadrons take
+turns; the box, top speed and type speeds of a squadron with no live fighters, which joins nothing; the other's top
+speed checked for 0, where its least over it fails then anyway; a wing letting go of no ship, as it lets go only while
+it escorts one; a squadron checked again as it goes over to another wing, among those just kept, which joining changes
+nothing of; the ship last escorted read where one is still escorted, as a squadron's move ends only once its wing has
+let its ship go; an order counted reached other than on an attack, as only an attack's is; where a wing waits set where
+none was, as one escorting always has it; a place kept for its wing whatever the ship, as a wing escorts only the ship
+it was made with; and a guard order's wing, as a guard carries none. The other eleven come with attacks in wings (a
+wing's target, an attack order's wing, and what an escort on an attack keeps, picks and fires on), which only
+`orderAttack` gives; they were checked again once it was ported, and are caught (attacks and forces, below).
 
 25,000 random databases and setups through the reference's own `World` and its `orders.js`, made as the group orders'
 are, with groups sent at units and squadrons besides (at a hardpoint of them or none, ships, structures and squadrons
@@ -1686,3 +1686,7 @@ offset; fighters are always mobile; and every unit's radius is 30 until models. 
 test or case came: a band one unit wide beyond reach behind the target; a chord exactly twice its ring's radius; one
 side's rooms outweighing the other's by twice the ring's width (none in 1,500 random layouts); a turn exactly at its
 bound; a course of one point, from a route found empty; and a route ending away from its slot, so the reach flips.
+The eleven changes the group orders' run left for this slice, which come with attacks in wings, were run again: 8 were
+caught by the comparison, and 3 by tests written for them (wings sent at targets standing at one point join only where
+the target is the same; an escort on an attack keeps what it fires on in passing, and lets go a target of its own
+come over to its side).
