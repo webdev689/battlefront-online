@@ -27,7 +27,7 @@ impl World {
     /// Every live unit's turn of a step of `dt` seconds, in order (`updateSome`): who hurt it fades where due, all but
     /// a fighter out of hyperspace keep where they were at their last two turns; one jumping in goes on with its jump
     /// ([`World::update_hyper`]), a ship of a player that shows firing as it would on arrival
-    /// ([`World::arrival_fire`]); any other takes [`World::update_unit`]. Retreats come with theirs.
+    /// ([`World::arrival_fire`]); any other but one flying out in a retreat takes [`World::update_unit`].
     pub fn update_units(&mut self, database: &Database, dt: f64) {
         let mut place = 0;
         while place < self.units.len() {
@@ -49,7 +49,7 @@ impl World {
                     if unit.hyper.is_some_and(|jump| jump.shown) && !unit.is_fighter && !unit.dead && unit.player >= 0 {
                         self.arrival_fire(database, place, dt);
                     }
-                } else {
+                } else if !self.units[place].retreat_flight {
                     self.update_unit(database, place, dt);
                 }
             }

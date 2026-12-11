@@ -1394,8 +1394,8 @@ answers (nothing, an ability used, or why not).
 - **Leaving** (`left`) marks the player as gone; asking to **retreat** (`retreat`) is a campaign's battle's.
 
 What comes with later slices: reading commands off the wire and checking who may send them, with the room and
-`protocol`; asking to retreat, with the rest of a campaign's battle (`spacecampaign.js`), which holds the retreat
-([[Tactical]]).
+`protocol`. Asking to retreat is handed to the campaign's battle, which holds the retreat (The world: a campaign's
+battle fought).
 
 Claude's calls, for the owner to change:
 
@@ -1454,10 +1454,13 @@ faction carries; and the planet, its owner and its special weapons.
   Base_Level); and who won. A linked battle hands back the first live station of a player. A team is beaten
   (`side_beaten`) when nothing of its players is left that is Victory_Relevant or Space_Victory_Relevant, but pads.
 
+A ship or squadron that retreated (`retreated`) lives on in the result: a whole team lost does not count against it,
+and a squadron that retreated counts all its members.
+
 What comes with later slices: the rest of a campaign's battle (`spacecampaign.js`: the treasury, power overrides,
-the retreat, victory, auto-resolve and the cinematic's jumps); giving the attacker its entry markers
-(`giveEntryMarkersToAttacker`) with the map's markers as objects; the AI's pool of those waiting (`aiPool`) with the
-AI; and a retreat's and Space Battlefront's survivors (`retreated`, `split`, `parentModeDeaths`) with them. The room
+victory and auto-resolve); giving the attacker its entry markers (`giveEntryMarkersToAttacker`) with the map's
+markers as objects; the AI's pool of those waiting (`aiPool`) with the AI; and Space Battlefront's survivors (`split`,
+`parentModeDeaths`) with it. The room
 hands the galaxy's battle to the world and its result back ([[Galaxy]]).
 
 Claude's calls, for the owner to change:
@@ -1473,6 +1476,50 @@ Claude's calls, for the owner to change:
 - The black market's holds (`held_back`) are the caller's to set.
 - A player's room beyond the population (`pop_extra`) is not a number until first counted, as the reference leaves it
   unset.
+
+## The world: a campaign's battle fought
+
+`campaign_play.rs` and `campaign_retreat.rs` are `spacecampaign.js`'s `spaceRetreat`, `startCinematicRetreat` and
+`stepCinematicJumps`, with `sim.js`'s part in a retreat (`pursuit`, and the retreat's hold in `damage`, `updateSome`
+and the scans). `CampaignPlay` holds what the reference's battle thread keeps beside its world: the attacker's and
+defender's teams, the campaign's rules for retreating, the retreat ([[Tactical]], Retreats), victory, the cinematic's
+jumps, and what is told for the client (`CampaignTold`: sounds, the retreat's camera and line, a story's events). Its
+`step` follows the world's: the retreat's, then the jumps.
+
+- **Who may retreat**: the two sides' players, of the factions the galaxy names where it names them. A side is
+  stopped by an enemy's interdictor this step (3), a unit of its own that prevents retreats (4) or a tactical
+  superweapon of its own (6).
+- **What goes**: each live unit and squadron of the player's that is no structure, pad or station, not under
+  construction nor jumping, that jumps to hyperspace (its type does, or a fighter's squadron's, or one of a
+  squadron's live fighters'), and is no ship whose engines have all fallen.
+- **As it counts down** what goes holds its fire, cannot be targeted and idles; a cancel lets it fire and be targeted
+  as before. Damage to it is scaled by its faction's Space_Retreat_Units_Damaged_Mod_Factor, and enemies pursuing go
+  at their faction's Space_Retreat_Pursue_Max_Speed_Mod_Factor (ships' and fighters' top speeds).
+- **Flying out**, it takes no damage, its units take no turn and no scan, and they turn to the retreat's way (west
+  where the battle gives none). The flight lasts 450 frames with ships and a live station, 150 with ships alone,
+  300 with the station alone; with neither it ends at once. Ships move along the way; a squadron's fighters fly by
+  themselves. A ship let go plays its SFXEvent_Retreat_Engines_Jump, else its faction's
+  SFXEvent_Exit_Into_Hyperspace, at its place (a squadron's first fighter's). The station blows up with its
+  Retreat_Self_Destruct_Explosion, raised by its Ranged_Target_Z_Adjust, and is killed.
+- **The end** lets go of the tactical superweapons' hold on victory, and the first enemy side's team wins (kind 12,
+  210 frames). What went is gone (`retreated`), the rest lost.
+- **A cinematic's jumps** (`start_cinematic_retreat`): each live unit and squadron of the player's that is no
+  structure, pad, station or under construction jumps the seconds given after now, the faction's
+  Space_Retreat_Unit_Increment_Wait_Frames apart; until then a ship cruises along its heading at 8.125 a frame, then
+  goes at its faction's Space_Retreat_Flight_Move_Increment (500 where unset), its sound played, and is gone after 90
+  frames.
+
+What comes with later slices: victory, auto-resolve and the result with the treasury; a story's hold on victory
+(`tacticalStory.disableDepth`), its retry and its events with the scripts' host; a saved retreat taken up again with
+saves; the AI's reading of the defender (`defenderTeam`) with the AI.
+
+Claude's calls, for the owner to change:
+
+- What the reference plays for the player on its page alone is told for the player named; the room serves each
+  player their own. A player is local to the room where they are human, as in the reference's network game.
+- A battle whose retreating side has no enemy ends with no winner, where the reference fails; the galaxy never hands
+  a battle of one team against itself.
+- Victory offers no retry; the story that asks for one comes with the scripts' host.
 
 ## Checked
 

@@ -170,7 +170,7 @@ struct After {
 }
 
 /// The steps taken once the world is set up, as the reference took them.
-fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
+fn afterwards(database: &Database, world: &mut World, steps: &Value, campaign: &mut Option<campaign::Opened>) -> After {
     let mut after = After::default();
     let After { made, deploys, uses, held, looks, scans, fires, calls, asked, moved, answers, commands } = &mut after;
     for (index, step) in list(steps).iter().enumerate() {
@@ -178,9 +178,10 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
             |world: &World, key: &str| given(&step[key]).and_then(|at| world.units.get(whole(at))).map(|unit| unit.id);
         // A player the world has: the reference finds none by another number.
         let player = |world: &World, key: &str| given(&step[key]).map(integer).filter(|&id| world.player(id).is_some());
-        if groups::take(database, world, step, moved)
-            || commands::take(database, world, step, commands)
-            || squads::take(database, world, step, deploys)
+        if campaign::take(database, world, step, campaign) || groups::take(database, world, step, moved) {
+        } else if commands::take(database, world, step, commands) {
+            campaign::commanded(database, world, step, campaign);
+        } else if squads::take(database, world, step, deploys)
             || moves::take(world, step)
             || sight::take(database, world, step, looks)
             || fire::take(world, step)
@@ -373,9 +374,9 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         world.fog_lifted = integer(&case["setup"]["fogLifted"]);
         step::sides(&mut world, &case["setup"]);
         tsw::install(&database, &mut world, &case["setup"]);
-        let campaign = campaign::open(&database, &mut world, &case["setup"]);
+        let mut campaign = campaign::open(&database, &mut world, &case["setup"]);
         let After { made, deploys, uses, held, looks, scans, fires, calls, asked, moved, answers: fired, commands } =
-            afterwards(&database, &mut world, &case["setup"]["afterwards"]);
+            afterwards(&database, &mut world, &case["setup"]["afterwards"], &mut campaign);
         check.text("refused", "false", &answer["refused"]);
         if answer["refused"] == true {
             continue;

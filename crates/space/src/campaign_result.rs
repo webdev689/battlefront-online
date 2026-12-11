@@ -54,6 +54,11 @@ impl World {
         (!dead, changed)
     }
 
+    /// Whether a unit or squadron left the battle by retreating.
+    fn retreated(&self, id: u32) -> bool {
+        self.unit(id).map_or_else(|| self.squad(id).is_some_and(|squad| squad.retreated), |unit| unit.retreated)
+    }
+
     /// Whether a squadron lost every fighter of a member that respawns its whole team when killed
     /// (`wholeTeamLost`).
     fn whole_team_lost(&self, database: &Database, id: u32) -> bool {
@@ -69,10 +74,10 @@ impl World {
     }
 
     /// What the battle hands back to the galaxy (`battleResult`): the ships that could not be made; each made that
-    /// lives, on the side it came for, and has not lost a whole team; of each side's squadrons of a type, its
-    /// fighters left filling the first in turn, a squadron kept only while filled to the refill share
+    /// lives or retreated, on the side it came for, and has not lost a whole team but by retreating; of each side's
+    /// squadrons of a type, its fighters left (all of a squadron that retreated) filling the first in turn, a squadron kept only while filled to the refill share
     /// (`Squadron_Refill_Threshold`, a half where unset); of those waiting, each still waiting, else the first of
-    /// its type called down and not yet counted, while it lives; the orbital structures not made or living; the
+    /// its type called down and not yet counted, while it lives or once it retreated; the orbital structures not made or living; the
     /// station and its level; and who won, by the winner's team.
     #[must_use]
     pub fn battle_result(
@@ -87,7 +92,8 @@ impl World {
         for (gid, &id) in &book.entity {
             let team = if attacking(gid) { battle.attacker.team } else { battle.defender.team };
             let (lives, changed) = self.lives(id, team);
-            if lives && !changed && !self.whole_team_lost(database, id) {
+            let retreated = self.retreated(id);
+            if (lives || retreated) && !changed && (retreated || !self.whole_team_lost(database, id)) {
                 alive.push(gid.clone());
             }
         }
@@ -100,9 +106,8 @@ impl World {
             let name = database.types.at(squad.kind).map_or("", |kind| kind.name());
             let key = format!("{}{name}", if attacking(gid) { "a:" } else { "d:" });
             let group = squadrons.entry(key).or_insert((squad.members.len() as f64, 0.0, Vec::new()));
-            group.1 +=
-                squad.fighters.iter().filter(|&&fighter| self.unit(fighter).is_some_and(|unit| !unit.dead)).count()
-                    as f64;
+            let flying = squad.fighters.iter().filter(|&&fighter| self.unit(fighter).is_some_and(|unit| !unit.dead));
+            group.1 += if squad.retreated { squad.members.len() } else { flying.count() } as f64;
             group.2.push(gid.clone());
         }
         let refill = number_or(&database.constants(), "Squadron_Refill_Threshold", 0.5);
@@ -170,7 +175,7 @@ impl World {
             let found = called.iter().find(|(id, kind)| *kind == waiting.kind && !counted.contains(id));
             if let Some(&(id, _)) = found {
                 counted.push(id);
-                if self.lives(id, team).0 {
+                if self.lives(id, team).0 || self.retreated(id) {
                     alive.push(waiting.gid.clone());
                 }
             }

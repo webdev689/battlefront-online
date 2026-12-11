@@ -171,6 +171,9 @@ pub struct World {
     pub flagship_riders: IndexMap<u32, Vec<usize>>,
     pub retreat_direction: Option<[f64; 3]>,
     pub retreat_marker: Option<[f64; 3]>,
+    /// A campaign's retreat under way, from its countdown until its flight ends (`retreatState`): its player and what
+    /// goes with them, units and squadrons by number.
+    pub retreat_state: Option<tactical::RetreatState<i32, u32>>,
 }
 
 impl World {
@@ -254,6 +257,7 @@ impl World {
             flagship_riders: IndexMap::new(),
             retreat_direction: None,
             retreat_marker: None,
+            retreat_state: None,
         })
     }
 

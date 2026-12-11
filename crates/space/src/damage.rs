@@ -116,6 +116,13 @@ impl World {
             return;
         }
         let (owner, kind) = (unit.player, unit.kind);
+        let mut amount = amount;
+        if let Some(state) = self.retreat_state.as_ref().filter(|state| state.list.contains(&target)) {
+            if state.phase == tactical::Phase::Flight {
+                return;
+            }
+            amount *= state.damage(database, self.player(owner).map_or("", |player| &player.faction_name));
+        }
         let projectile = hit.projectile.and_then(|projectile| database.types.at(projectile));
         let from = hit.from.and_then(|from| self.place_of(from));
         // One let go strikes as the reference's, which keeps it as it went.
@@ -123,7 +130,6 @@ impl World {
             Some(from) => self.units[from].mods.diminish,
             None => hit.from.is_some_and(|from| !self.plain_hitters_gone.contains(&from)),
         };
-        let mut amount = amount;
         if let Some(projectile) = &projectile
             && diminishes
             && normal_damage(projectile)

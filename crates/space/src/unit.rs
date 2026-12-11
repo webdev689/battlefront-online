@@ -242,6 +242,11 @@ pub struct Unit {
     /// A fighter's place in its squadron, and the unit that launched it, by number.
     pub wing: Option<Wing>,
     pub carrier: Option<u32>,
+    /// A campaign's retreat (`retreatTarget`, `retreatFlight`, `retreated`): whether it could be targeted as its
+    /// retreat began, whether it flies out, and whether it left the battle by retreating.
+    pub retreat_target: Option<bool>,
+    pub retreat_flight: bool,
+    pub retreated: bool,
 }
 
 impl Unit {
@@ -412,6 +417,9 @@ impl Unit {
             aim: None,
             wing: None,
             carrier: None,
+            retreat_target: None,
+            retreat_flight: false,
+            retreated: false,
         };
         let ring = number_or(kind, "Select_Box_Scale", 0.0);
         let scale_factor = number_or(kind, "Scale_Factor", 1.0);

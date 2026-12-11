@@ -5,7 +5,8 @@ let random;
 import { tswSetup, tswStep } from './world-tsw.mjs';
 import { fieldConstants, fieldStep, fieldsSetup } from './world-fields.mjs';
 import { swarmStep } from './world-swarms.mjs';
-import { companyTags, constantTags, escortUnits, heroTags, riderTags, shipTags, upgradeTags } from './world-campaign.mjs';
+import { companyTags, constantTags, escortUnits, factionTags, heroTags, riderTags, shipTags, upgradeTags }
+  from './world-campaign.mjs';
 
 export const useRandom = given => {
   random = given;
@@ -615,7 +616,7 @@ export function factionFile() {
       `${some(0.3, 'Standalone_Space_Maps_Special_Weapon_B', weapon)}` +
       `${some(0.5, 'Benefits_From_Corruption', () => random.pick(WORDS))}` +
       `${some(0.8, 'Multiplayer_Beacon_Type', () => random.pick([...BEACONS, ` ${BEACONS[0]} `, 'Missing', '']))}` +
-      '</Faction>';
+      `${factionTags()}</Faction>`;
   return `<Factions>${text}</Factions>`;
 }
 

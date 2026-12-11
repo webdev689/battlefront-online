@@ -114,8 +114,8 @@ pub fn side_firepower(database: &Database, unit: &Unit) -> [f64; 4] {
 
 impl World {
     /// A ship's movement in its turn (`updateShip`): its hunt takes its turn ([`World::update_hunt`]), its order
-    /// gives it a goal, and it steers for it. Flown craft, the Space Battlefront director's height and turning, and
-    /// a retreat's pursuit come with their slices.
+    /// gives it a goal, and it steers for it, slowed or hastened as it pursues a retreat. Flown craft and the Space
+    /// Battlefront director's height and turning come with their slices.
     pub fn update_ship(&mut self, database: &Database, place: usize, dt: f64) {
         self.update_hunt(database, place, dt);
         let order = self.units[place].order;
@@ -353,7 +353,8 @@ impl World {
         let speed_of = |id| self.unit(id).map(|other| other.speed).or_else(|| self.squad(id).map(|squad| squad.speed));
         let cap = follow.and_then(speed_of).map_or(f64::INFINITY, |speed| js::max(2.0 * or_zero(speed), 20.0));
         let pace = order.pace.unwrap_or(1.0);
-        let max_speed = js::min(unit.max_speed * unit.bonus.speed * unit.mods.speed * engine * pace, cap);
+        let pursuit = self.pursuit(database, place);
+        let max_speed = js::min(unit.max_speed * unit.bonus.speed * unit.mods.speed * engine * pace * pursuit, cap);
         let turn_rate = unit.turn_rate;
         self.units[place].cruise = max_speed;
         let (mut want_speed, mut turn, mut done, mut via, mut leg_speed) = (0.0, 0.0, false, false, f64::INFINITY);

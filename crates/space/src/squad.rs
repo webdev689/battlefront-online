@@ -120,6 +120,8 @@ pub struct Squad {
     pub no_opportunity: bool,
     /// What it is set on as its turn leaves it.
     pub plan: SquadPlan,
+    /// Whether it left the battle by retreating (`retreated`).
+    pub retreated: bool,
 }
 
 /// A squadron type's offsets for its members (`Squadron_Offsets`), as numbers.
@@ -258,6 +260,7 @@ impl World {
             size_class: "FIGHTER",
             no_opportunity: false,
             plan: SquadPlan::default(),
+            retreated: false,
         };
         squad.stacked = offsets_of(kind).iter().any(|offset| offset.get(2).is_some_and(|&rise| truthy(rise)));
         for (member, name) in squad.members.clone().iter().enumerate() {

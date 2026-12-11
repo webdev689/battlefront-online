@@ -18,6 +18,7 @@ mod building;
 mod building_edges;
 mod building_pads;
 mod campaign;
+mod campaign_retreat;
 mod commands;
 mod damage;
 mod fields;

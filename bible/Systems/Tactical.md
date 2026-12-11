@@ -230,8 +230,9 @@ whether the battle is a campaign's and the factions alone that may retreat where
 - The retreat under way (`RetreatState`) gives the battle each faction's pursuit and damage factors
   (Retreat_Pursue_Max_Speed_Mod_Factor, Retreat_Units_Damaged_Mod_Factor, 1 where unset).
 
-What each battle answers (`spacecampaign.js`'s and `landgame.js`'s adapters) comes with the campaign's battle; the
-countdown's line drawn and the sounds played are the client's (`showRetreatLine`).
+The space battle's answers are ported ([[Space]], The world: a campaign's battle fought); the land battle's
+(`landgame.js`'s adapter) come with its campaign's battle. The countdown's line drawn and the sounds played are the
+client's (`showRetreatLine`).
 
 Claude's calls, for the owner to change:
 

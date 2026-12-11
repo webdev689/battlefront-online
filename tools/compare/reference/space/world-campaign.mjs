@@ -3,9 +3,11 @@
 // upgrades carried, a station, orbital structures and the planet's special weapons; set out as the battle's page sets
 // it out (`main.js`: `placeCampaignBattle`, the two sides weighed for an overrun, `placeCampaignSpecialWeapons` with a
 // side added for the planet's owner where the world lacks one, the free upgrades given again, `called` emptied), and
-// what is built after noted as the page notes it; what the answer keeps: the book, the flagships and their riders, the
-// retreat's way and place, each team's `sideBeaten`, and `battleResult` for a winner; and the tally. Every value is
-// drawn from the stream `useCampaignRandom` gives.
+// what is built after noted as the page notes it; the battle then played as its thread plays it (`spacecampaign.js`'s
+// `spaceRetreat`, `startCinematicRetreat` and `stepCinematicJumps`), with retreats asked among the case's steps; what
+// the answer keeps: the book, the flagships and their riders, the retreat's way and place, each team's `sideBeaten`,
+// what the battle told, who won, each unit's part in a retreat, the cinematic's jumps, and `battleResult` for a
+// winner; and the tally. Every value is drawn from the stream `useCampaignRandom` gives.
 
 import { encode } from '../common.mjs';
 import { SUPERWEAPONS } from './world-tsw.mjs';
@@ -28,10 +30,40 @@ const list = (names, low, high) =>
 const maybe = (chance, make) => (random.chance(chance) ? make() : undefined);
 const word = () => random.pick(WORDS);
 
-// A ship's tags the battle reads: riding a flagship, counting for victory, a whole team respawning.
+// A ship's tags the battle reads: riding a flagship, counting for victory, a whole team respawning; and its retreat's:
+// jumping out, its sounds, a named hero, the blast a station blows itself up with and its height, and abilities that
+// stop a retreat or lessen its losses.
 export const shipTags = () =>
   some(0.3, 'Attach_To_Flagship_During_Space_Battle', word) + some(0.25, 'Victory_Relevant', word) +
-  some(0.15, 'Space_Victory_Relevant', word) + some(0.15, 'Respawn_Whole_Team_When_Killed', word);
+  some(0.15, 'Space_Victory_Relevant', word) + some(0.15, 'Respawn_Whole_Team_When_Killed', word) +
+  some(0.6, 'Hyperspace', () => random.pick(['Yes', 'yes', 'True', ...WORDS])) +
+  some(0.3, 'SFXEvent_Retreat_Engines_Jump', () => random.pick(['Jump', ' Jump ', ''])) +
+  some(0.2, 'SFXEvent_Retreat_Start', () => random.pick(['Start', ''])) +
+  some(0.2, 'SFXEvent_Retreat_Cancel', () => random.pick(['Cancel', ''])) +
+  some(0.08, 'Is_Named_Hero', word) +
+  some(0.3, 'Retreat_Self_Destruct_Explosion', () => random.pick(['Shot0', ' Shot1 ', 'Missing', ''])) +
+  some(0.2, 'Ranged_Target_Z_Adjust', () => random.pick(['20', '0', '-10', 'x'])) +
+  (random.chance(0.15) ? `<Abilities SubObjectList="Yes">${retreatAbilities()}</Abilities>` : '');
+const retreatAbilities = () =>
+  (random.chance(0.3) ? `<Retreat_Prevention_Ability>${some(0.5, 'Initially_Enabled', word)}` +
+    '</Retreat_Prevention_Ability>' : '') +
+  (random.chance(0.7) ? '<Retreat_Protection_Ability>' +
+    some(0.9, 'Retreat_Loss_Mitigation', () => random.pick(['0.5', '0.25', '1', '-1', 'x'])) +
+    some(0.6, 'Stacking_Category', () => random.pick(['0', '1', '2'])) + '</Retreat_Protection_Ability>' : '');
+
+// A faction's tags for its space retreats: the countdown, its line, its sounds, the flight, pursuit and damage.
+const SOUNDED = ['Begin', 'Enemy_Begin', 'Cancel', 'Not_Allowed', 'Not_Allowed_Reason_1', 'Not_Allowed_Reason_2',
+  'Not_Allowed_Reason_3'];
+export const factionTags = () =>
+  some(0.6, 'Space_Retreat_Countdown_Seconds', () => random.pick(['0', '0.5', '1', '3', '10', 'x', '-1'])) +
+  some(0.4, 'Space_Retreat_Countdown_Text_ID', () => random.pick(['TEXT_RETREAT', ''])) +
+  some(0.4, 'Space_Retreat_Countdown_Color_RGBA', () => random.pick(['255,0,0,255', ''])) +
+  SOUNDED.map(name => some(0.4, `Space_Retreat_${name}_SFXEvent`, () => random.pick([name, ` ${name} `, '']))).join('') +
+  some(0.5, 'Space_Retreat_Unit_Increment_Wait_Frames', () => random.pick(['1', '3', '0', '10', 'x'])) +
+  some(0.5, 'Space_Retreat_Flight_Move_Increment', () => random.pick(['500', '100', '0', 'x'])) +
+  some(0.4, 'Space_Retreat_Pursue_Max_Speed_Mod_Factor', () => random.pick(['0.5', '2', '0', 'x'])) +
+  some(0.4, 'Space_Retreat_Units_Damaged_Mod_Factor', () => random.pick(['0.5', '2', '0', 'x'])) +
+  some(0.5, 'SFXEvent_Exit_Into_Hyperspace', () => random.pick(['Exit', ' Exit ', '']));
 
 // An upgrade's: whose it is and its line.
 export const upgradeTags = upgrades =>
@@ -54,7 +86,9 @@ export const escortUnits = others =>
 
 // The game's constant for keeping a squadron.
 export const constantTags = () =>
-  some(0.4, 'Squadron_Refill_Threshold', () => random.pick(['0.5', '0.25', '1', '0', '0.75', 'x', '2']));
+  some(0.4, 'Squadron_Refill_Threshold', () => random.pick(['0.5', '0.25', '1', '0', '0.75', 'x', '2'])) +
+  some(0.8, 'Space_Retreat_Allowed_Countdown_Seconds', () => random.pick(['0', '0', '1', '5', '30', 'x'])) +
+  some(0.6, 'Space_Retreat_Attrition_Factor', () => random.pick(['0.1', '0.5', '0', '1', '2', 'x']));
 
 // A battle the galaxy hands the world: each side a team with players, its fleet of the case's types and companies
 // (some unknown, which the page drops), named by the galaxy, now and then named or leading; the defender's station and
@@ -107,8 +141,36 @@ export function campaignBattleOf(setup, share, ships, upgrades, flown, specials,
     // where the port's mend of `canFire` (`bible/Systems/Space.md`) has fighters fire on what the reference's cannot.
     map: [...Array.from({ length: random.whole(0, 3) }, marker), { ...marker(), type: 'Defending Forces Position' },
       ...Array.from({ length: random.whole(0, 7) }, marker)],
-    winner: random.pick(manned)
+    winner: random.pick(manned),
+    // The factions the galaxy names as its sides, alone allowed to retreat; skirmish rules now and then; and the
+    // player on the page, whose sounds alone are heard.
+    sides: maybe(0.5, () => [cased(random.pick(factions)), cased(random.pick(factions))]),
+    skirmishRules: random.chance(0.05),
+    human: maybe(0.8, () => random.pick(setup.players.map(p => p.id)))
   };
+}
+
+// The battle's own steps, set among the case's: a player asks to retreat; the battle steps alone, or after the
+// world's turn; time passes; a story's cinematic sends a player's ships out.
+export function campaignSteps(setup) {
+  const battle = setup.campaignBattle;
+  if (!battle) return;
+  const ids = [...setup.players.map(p => p.id), 42];
+  const steps = setup.afterwards;
+  // A request is often followed by time enough for its countdown and flight.
+  const asked = () => [{ retreat: random.pick(ids) },
+    ...(random.chance(0.7) ? [{ campaignStep: random.pick([0.5, 2]), times: random.whole(10, 60) }] : [])];
+  for (let count = random.whole(0, 12); count > 0; count--) {
+    const step = random.pick([
+      asked,
+      asked,
+      () => ({ campaignStep: random.pick([1 / 30, 0.1, 0.5, 2]), times: random.whole(1, 40) }),
+      () => ({ campaignTurn: random.pick([1 / 30, 0.1]), times: random.whole(1, 12) }),
+      () => ({ time: random.pick([1, 10, 31]) }),
+      () => ({ cinematic: random.pick(ids), seconds: random.pick([0, 0.5, 2, -1, NaN]) })
+    ])();
+    steps.splice(random.whole(0, steps.length), 0, ...[step].flat());
+  }
 }
 
 // Thrown for a battle the galaxy never hands the world, the case left out: one the reference throws on setting it
@@ -121,9 +183,15 @@ export class CampaignLeftOut {
 }
 
 // The page's steps that set the battle out, as `main.js` takes them, and what is built after noted.
-export function openCampaignBattle(w, m, db, { campaign, superweapon, planetAbilities, Team, Player }) {
+export function openCampaignBattle(w, m, db, { campaign, superweapon, planetAbilities, Team, Player, spaceCampaign,
+  TacticalVictory }) {
   try {
-    return open(w, m, db, campaign, superweapon, planetAbilities, Team, Player);
+    const opened = open(w, m, db, campaign, superweapon, planetAbilities, Team, Player);
+    if (opened) {
+      opened.game = play(w, m.campaignBattle, opened.cb, spaceCampaign, TacticalVictory);
+      opened.spaceCampaign = spaceCampaign;
+    }
+    return opened;
   } catch (error) {
     if (error instanceof TypeError) throw new CampaignLeftOut('threw');
     throw error;
@@ -171,6 +239,62 @@ function open(w, m, db, campaign, superweapon, planetAbilities, Team, Player) {
 const id = entity => (entity ? entity.id : null);
 const encoded = values => values.map(encode);
 
+// The battle as its thread plays it (`spacecampaignworker.js`'s `campaignBattle`), its page told nothing but kept:
+// sounds the player on the page hears, the retreat's camera and line as the coordinator holds it, and the story's
+// events. Victory never offers a retry.
+function play(w, given, cb, spaceCampaign, TacticalVictory) {
+  const told = [];
+  const game = {
+    world: w,
+    setup: { net: true, campaign: { ...cb, sides: given.sides, skirmishRules: given.skirmishRules } },
+    human: w.players.find(p => p.id === given.human) || null,
+    tacticalVictory: new TacticalVictory(),
+    tacticalStory: { generic: name => told.push(['generic', name]) },
+    audio: { play: (sound, x, y) => told.push(x === undefined ? ['heard', sound] : ['sound', sound, ...encoded([x, y])]) },
+    retreatCameraStart: (station, flyers, way, marker) => told.push(['camera', id(station), flyers,
+      way && encoded([way.x, way.y, way.z]), marker && encoded([marker.x, marker.y, marker.z])]),
+    retreatCameraFrame: frame => told.push(['frame', frame]),
+    retreatCameraEnd: () => told.push(['end']),
+    retreatLine: () => {
+      const active = game.retreat.active;
+      told.push(['line', active && [active.text, active.color, encode(active.left)]]);
+    },
+    told
+  };
+  game.retreat = spaceCampaign.spaceRetreat(game, game.setup.campaign);
+  return game;
+}
+
+// A step of the battle's own: what a retreat asked answers is kept.
+export function takeCampaign(w, step, opened, turn) {
+  try {
+    return takeStep(w, step, opened, turn);
+  } catch (error) {
+    // A battle of one team against itself, which the galaxy never fights, has no enemy to win when a side goes.
+    const cb = opened?.cb;
+    if (error instanceof TypeError && cb && cb.attacker.team === cb.defender.team) throw new CampaignLeftOut('one team');
+    throw error;
+  }
+}
+
+function takeStep(w, step, opened, turn) {
+  const game = opened?.game;
+  if (step.retreat !== undefined) {
+    const player = w.players.find(p => p.id === step.retreat);
+    if (game && player) game.told.push(['asked', game.retreat.request(player)]);
+  } else if (step.campaignStep !== undefined || step.campaignTurn !== undefined) {
+    for (let count = 0; count < step.times; count++) {
+      if (step.campaignTurn !== undefined) turn(w, step.campaignTurn);
+      if (!game) continue;
+      game.retreat.step(step.campaignStep ?? step.campaignTurn);
+      opened.spaceCampaign.stepCinematicJumps(game, step.campaignStep ?? step.campaignTurn);
+    }
+  } else if (step.cinematic !== undefined) {
+    if (game) opened.spaceCampaign.startCinematicRetreat(game, step.cinematic, step.seconds);
+  } else return false;
+  return true;
+}
+
 // What the answer keeps of a campaign's battle: the book, the flagships standing and the riders each was given, the
 // retreat's way and place, whether hyperspace is held, each team's `sideBeaten`, and `battleResult` for the winner.
 export function campaignOf(w, m, opened, campaign) {
@@ -190,6 +314,14 @@ export function campaignOf(w, m, opened, campaign) {
     marker: w.retreatMarker ? encoded([w.retreatMarker.x, w.retreatMarker.y, w.retreatMarker.z]) : null,
     hold: !!w.holdHyperspace,
     beaten: w.teams.map(t => campaign.sideBeaten(w, t)),
+    told: opened.game.told,
+    won: opened.game.tacticalVictory.winner ? [opened.game.tacticalVictory.winner.team.id,
+      opened.game.tacticalVictory.winner.type] : null,
+    retreating: [...w.units, ...w.squads].map(e => [e.id, !!e.retreatFlight, !!e.retreated, !!e.holdFire,
+      e.targetableUnit ?? null, e.retreatTarget ?? null, !!e.dead]),
+    state: w.retreatState ? [w.retreatState.player.id, w.retreatState.phase, [...w.retreatState.list].map(id)] : null,
+    done: opened.game.retreat.done,
+    jumps: (opened.game.cinematicJumps || []).map(j => [j.e.id, encode(j.at), encode(j.left), !!j.started]),
     result: { ...result, stationLevel: result.stationLevel === undefined ? null : encode(result.stationLevel),
       linkedStation: result.linkedStation === undefined ? 'none'
         : result.linkedStation && [result.linkedStation.type, encode(result.linkedStation.level)] }
@@ -214,4 +346,19 @@ export function tallyCampaign(tally, w, opened, answer) {
   c.alive += answer.result.alive.length;
   c.linked += opened.cb.linked ? 1 : 0;
   c.beaten += answer.beaten.filter(Boolean).length;
+  // The retreats: what each request answered, countdowns shown, flights, sides gone and won by, ships flown out,
+  // retreated and lost, stations blown up, and the cinematic's jumps.
+  const r = (tally.retreats ||= { asked: {}, lines: 0, flights: 0, gone: 0, won: 0, flying: 0, retreated: 0, lost: 0,
+    sounds: 0, jumps: 0, jumping: 0 });
+  for (const [kind, code] of answer.told) if (kind === 'asked') r.asked[code] = (r.asked[code] || 0) + 1;
+  r.lines += answer.told.filter(([kind, line]) => kind === 'line' && line).length;
+  r.flights += answer.told.filter(([kind]) => kind === 'camera').length;
+  r.sounds += answer.told.filter(([kind]) => kind === 'sound' || kind === 'heard').length;
+  r.gone += answer.done ? 1 : 0;
+  r.won += answer.won ? 1 : 0;
+  r.flying += answer.retreating.filter(row => row[1]).length;
+  r.retreated += answer.retreating.filter(row => row[2]).length;
+  r.lost += answer.done ? answer.retreating.filter(row => row[6] && !row[2]).length : 0;
+  r.jumps += opened.game.cinematicJumps ? 1 : 0;
+  r.jumping += answer.jumps.length;
 }

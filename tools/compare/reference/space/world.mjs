@@ -44,8 +44,8 @@ import { arrivalsOf, countArrivals, mendArrivalLists, takeArrivals, tallyArrival
 import { PAD_FAILS, RAISE_FAILS, buildsOf, countBuilds, takeBuilds, tallyBuilds } from './world-build.mjs';
 import { forceOf, takeGroups, tallyGroups, wingOf } from './world-groups.mjs';
 import { beaconsOf, takeCommand, tallyCommands } from './world-commands.mjs';
-import { CampaignLeftOut, campaignBattleOf, campaignOf, openCampaignBattle, tallyCampaign, useCampaignRandom }
-  from './world-campaign.mjs';
+import { CampaignLeftOut, campaignBattleOf, campaignOf, campaignSteps, openCampaignBattle, takeCampaign, tallyCampaign,
+  useCampaignRandom } from './world-campaign.mjs';
 import { KEPT_DEAD, countSteps, endBonuses, endDead, mendMixedSight, stepOf, takeClose, takeRepair,
   tallySteps, useAutomatic } from './world-step.mjs';
 
@@ -75,6 +75,8 @@ const orders = await load('game/orders.js');
 const superweapon = await load('game/superweapon.js');
 const campaign = await load('game/campaignbattle.js');
 const planetAbilities = await load('game/planetabilities.js');
+const spaceCampaign = await load('game/spacecampaign.js');
+const { TacticalVictory } = await load('game/tacticalvictory.js');
 const tacticalSuperweapon = await load('game/tacticalsuperweapon.js');
 const { aiUseAbilities } = await load('game/abilities.js');
 const { execute } = await load('game/commands.js');
@@ -181,7 +183,7 @@ async function setUp(m) {
   events.length = 0;
   // A campaign's battle set out as its page sets it out, its events kept.
   const opened = openCampaignBattle(w, m, db, { campaign, superweapon, planetAbilities, Team: sim.Team,
-    Player: sim.Player });
+    Player: sim.Player, spaceCampaign, TacticalVictory });
   const made = [],
     deploys = [],
     uses = [],
@@ -193,7 +195,7 @@ async function setUp(m) {
     asked = [],
     moved = [];
   m.afterwards.forEach((step, index) => {
-    made.push(...take(w, step, byId, uses, looks, deploys, calls, asked, moved));
+    if (!takeCampaign(w, step, opened, turn)) made.push(...take(w, step, byId, uses, looks, deploys, calls, asked, moved));
     for (const u of w.units)
       if (u.statuses.length)
         held.push({ step: index, unit: u.id, statuses: u.statuses.map(status), abilityMods: abilityMods(u) });
@@ -681,6 +683,7 @@ for (let made = 0; made < Number(given.count); made++) {
   };
   setup.campaignBattle = campaignBattleOf(setup, Number(given.campaigns ?? 0.3), units.ships, units.upgrades,
     units.flown, SPECIAL_WEAPONS, grounded);
+  campaignSteps(setup);
   let answer;
   try {
     const { w, made: after, deploys, events, uses, held, looks, scans, fires, calls, asked, moved, opened } =

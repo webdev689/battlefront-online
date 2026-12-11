@@ -38,7 +38,7 @@ impl ScanAhead {
         }
         let due = |unit: &Unit| {
             let armed = unit.has_weapons || unit.wing.is_some();
-            let waits = unit.dead || unit.hyper.is_some();
+            let waits = unit.dead || unit.hyper.is_some() || unit.retreat_flight;
             !waits && unit.player >= 0 && armed && !unit.is_fighter && unit.scan_timer - dt <= 0.0
         };
         for (place, unit) in units.iter().enumerate().filter(|(_, unit)| due(unit)).take(MOST_SCANS) {

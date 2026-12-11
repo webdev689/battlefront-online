@@ -177,7 +177,7 @@ impl World {
             turn_rate: unit.turn_rate,
             min_speed: unit.min_speed,
             max_speed: unit.max_speed,
-            speed_factor: unit.bonus.speed * unit.mods.speed,
+            speed_factor: unit.bonus.speed * unit.mods.speed * self.pursuit(database, place),
             slot,
             thrust: kind.as_ref().map_or(0.0, |kind| handling(database, kind).thrust),
             acceleration: unit.acceleration,
@@ -275,7 +275,7 @@ impl World {
     /// the first fighter flies at the cell's middle at full speed.
     fn dogfight(&mut self, database: &Database, place: usize, squad: usize, enemy: usize, lead: bool) -> Dogfight {
         let unit = &self.units[place];
-        let factor = unit.bonus.speed * unit.mods.speed;
+        let factor = unit.bonus.speed * unit.mods.speed * self.pursuit(database, place);
         let (top, low) = (unit.max_speed * factor, unit.min_speed * factor);
         let key = self.squads[enemy].plan.dog_key;
         if key < 0.0 {
