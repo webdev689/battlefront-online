@@ -1817,3 +1817,34 @@ is at least; the charge is held at 0, and the clock never goes back; a faction's
 trims it again; a neutral's player is numbered below 0, so never shares a weapon's team; launching tells of nothing, so
 the order of its telling is the same; a dead squadron keeps no fighters; the kind of gun is read only for units; and a
 weapon with no pulses left returns before it looks.
+
+25,000 random databases and setups through the reference's own `World` and its `tacticalsuperweapon.js`, made as the
+special weapons' are, with a campaign's battle besides in about a third of them: two superweapon types, their targets,
+planets and what a target leaves written every way, a planet now and then destroyed already, a defending team or none,
+the map's targets, and steps that order superweapons, by their players or another, close or fire them straight, kill
+them and make more of them, some from hyperspace: 98,863,349 checks, no difference. In 7,837 battles 17,089 superweapons
+were taken and 5,707 targets; at the ends of the cases 1,665 were closing, 979 in range and 29 still firing. They fired
+406 times, destroying 384 targets and 382 planets; they were warned of 4,188 times, 330 targets left what their types
+do, and 377 firings ended, 7 more cut short. A fallen superweapon was asked to close or fire 1,146 times. Left out, as
+before, are the cases where the reference fails (43 raising a station to a squadron, 42 reading a dead fighter dropped
+but kept in its squadron) and five that never end: four fighters searching for an idle cell, and one world that grows
+past 3,000 units (the most in a case kept was 2,995). Two more sets, every battle with superweapons and half their steps
+about them: 300 cases gave 1,408,732 checks and 2,000 cases 10,041,881, no difference; superweapons fired 132 times in
+them and destroyed 128 targets. The comparison found three places that had not been followed: a fallen superweapon
+closing, mended as above; a squadron's travel speed not a number, which the reference's fighters decided one at a time
+keep, where the port's took their top speed; and, in the comparison itself, arriving ships the mended scan-ahead lists
+took though the job walks no cell they are filed in (each mended in its own change). Of 146 changes to the port, 135
+were caught: 100 by the crate's first tests, 17 more by the comparison, and 18 by tests written once both had run: its
+steps are counted from seconds rounded as a single and cut toward nothing (two); it is not ready as it fires; a battle
+without superweapons takes none, and one installed is taken once; a player of no faction name is of the neutral side;
+the nearest target is nearest in all three dimensions, and the first of any as near; an order whose superweapon changed
+hands before the step is dropped; a superweapon fallen and taken off the map as it fires lets the victory go; one
+standing at its target stays there, raised or not; its top speed is scaled by its modifiers and rounded as a single; it
+is warned of as its distance from range comes exactly to a mark (two), and is in range as it starts a step exactly at
+its attack distance; and its own target is let go once it destroys the planet. The eleven missed cannot change a result:
+a superweapon has one record; the planet's type is always the database's; a target falls only to a superweapon, which
+destroys the planet with it; values read from files are trimmed as they are read; an order to a fallen superweapon is
+turned away by closing and firing themselves; the first state is never set, in either; its speed is always 0 as it
+starts closing; warnings come only at marks above 0, so a distance from range below 0 is as 0; every unit's player has a
+team, a neutral's numbered below 0; at a top speed of 0 a warning's test is never met; and the step its target is
+destroyed always has one.
