@@ -217,7 +217,9 @@ the order the note gives (Claude's call).
   (`ai-equations`).
 - Built: `landbrain.js`'s files (the brain, players, difficulty adjustments, hint sets), compared with the reference
   (`ai-brain`).
-- Next: the space AI's brain (`spacebrain.js`), then the space skirmish AI (`ai.js`) on the space world.
+- Built: what the space AI perceives (`spacebrain.js`), over a view of the space world, compared with the reference
+  (`ai-space-mind`).
+- Next: the space skirmish AI (`ai.js`) on `crates/space`'s world, building that view.
 - Waits: the free store, planning and the galactic AI (`galacticfreestore.js`, `galacticplanning.js`,
   `galacticai.js`) run the AI's Lua through the galaxy's story host (`galacticstory.js`), `scripts`' and not ported
   ([[AI]], Claude's calls).

@@ -2,7 +2,8 @@
 
 The computer players: `crates/ai`, which the room runs for each side the AI plays ([[Architecture]], Rules), and the
 strategic weights in `crates/galaxy` that the AI, auto-resolve and the story share. So far the strategic weights, then
-the AI's picture of forces and weighted type lists, then its network of routes, then its fleets' routes, then its budget, then the equations every AI reads and the AI's files; this note holds the order the reference's rows come over in, and a section for each slice ported.
+the AI's picture of forces and weighted type lists, then its network of routes, then its fleets' routes, then its budget, then the equations every AI reads, the AI's files and what the space AI perceives; this note
+holds the order the reference's rows come over in, and a section for each slice ported.
 
 ## What the AI rows call
 
@@ -239,6 +240,32 @@ Comments are taken out first; one left open stays.
   normal for medium, hard), else the level's `_Default`; a player a story hands a side to that has none gives none.
 - **Hint sets:** each file of the HintSets folder read as XML, every set by tag in capitals, its hints' numbers.
 
+## What the space AI perceives
+
+`SpaceMind` (`spacebrain.js`), over `SpaceView`: the space world as its AI sees it (units, players, teams, fields, a
+retreat, the map's bounds), which the space skirmish AI builds from the world. A target (`SpaceTarget`) is a unit, a
+place with a reach, or a region, each with the key its equations' values are kept by.
+
+- **Counted:** units alive, of a player (id 0 or more), not a pad, not in hyperspace and not their team's first
+  station; friends of the side's team, foes of the others; the first stations alive and not jumping join them among
+  all (for nearest units). The total is both sides' power.
+- **Power** (`weigh`): AI_Combat_Power, at least 0; with an attenuation, less the share of health lost (held to 0 to
+  1, whole where unknown) times it. A category wanted matches a type's categories (with the enumeration's masks); a
+  SPACEHERO counts as a HERO. Sums are kept for the mind's life.
+- **Threat cells:** DesiredSpaceFOWCellSize (100 where none) times AI_FogCellsPerThreatCell (4, at least 1), at least
+  50, over the map. A unit's power stands in its cell, or spreads evenly over the square of its reach (its maximum
+  range, else its weapon's, at least half a cell's diagonal), each cell at a single's precision. About a target, the
+  cells over its rectangle, or over a square of its unit's reach (at least half a cell); a unit standing counts less
+  itself; force is scaled by AI_SpaceAreaThreatScaleFactor (1 where none or 0).
+- **Perceptions** (`perceive`): `Game.` force visibility (the share of foes and other players' friends the side sees,
+  all without fog), campaign, age and total; the nearest asteroid field or nebula a script asks for; `Variable_Self.`
+  and `Variable_Enemy.` forces (normalised by the total or by the side's own), reinforcements' power (a squadron's
+  members, 20 where unknown), base and technology levels, room under the population cap, credits, faction,
+  difficulty, units held, structures built or building, open pads, defending, retreating; `Variable_Target.` type,
+  capture, built pads, forces and concentrations about it, its own force, nearest friend and enemy (edge to edge;
+  1e18 for none), health (not a number where unknown), shield, heroes, a hardpoint kind's share alive, engines, when
+  last seen, and nearness to either start; 0 for anything else.
+
 ## Claude's calls, for the owner to change
 
 - The order of the slices (above).
@@ -260,6 +287,10 @@ Comments are taken out first; one left open stays.
   (`report`) is not ported.
 - The reference keeps the players, adjustments, hint sets and brains read for the page; `AiData` is read once by
   the room, and a brain is read where asked: the same answer, as the files do not change.
+- The space mind reads a view of the world (`SpaceView`) rather than the world itself, so it is compared alone; the
+  view is built from `crates/space`'s world with `ai.js`. Script perceptions (`Script_`, answered by the scripts'
+  host) give 0 until the host comes, as the reference's do without one. The reference keeps perceptions that do not
+  depend on the target by name and parameters; they are worked out again: the same answer.
 - What a side perceives is handed to the equations as `Senses`, the reference's subclasses' `see`; a target is kept
   by the key its senses give it.
 - The free store, planning and the galactic AI wait for the galaxy's story host; when it comes, `ai` stays below
