@@ -218,8 +218,11 @@ story (`ScriptHost`) are left for their own slices.
 - Built: a battle waiting holds its companies by mark (`Held`), found wherever fleets merge or sweep them, as the
   reference holds the records; compared with the reference (`galaxy-orders`, `galaxy-battles`, `galaxy-landing`,
   `galaxy-simulate`, `galaxy-waiting`).
-- Next: `save` and `result` wait on the room's saves and the battle rooms; then `applyResult` and `battleSetup` as the
-  battle rooms come. Found while porting the orders and `simulate`:
+- Built: a space battle's record (`galactic.js`'s `battleSetup`, its `campaign`'s sides, units, station, orbital
+  structures, upgrades, planet's owner and superweapons), compared with the reference (`galaxy-setup`). The story's,
+  snapshot's, view's and players' parts wait, and `landBattleSetup`.
+- Next: `applyResult` for a space battle, as far as it stands without the battle rooms; `save` and `result` wait on
+  the room's saves and the battle rooms. Found while porting the orders and `simulate`:
   - `step_politics_with` finds the fleets in orbit again after a capture's merge; the reference counts a merged
     fleet twice for the planets after (Claude's call, in the note).
   - The AI's production hooks (`productionHooks`) are not asked yet; the AI's session adds them to `TurnHooks`.

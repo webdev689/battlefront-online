@@ -238,6 +238,13 @@ pub(crate) const COMPARISONS: &[Comparison] = &[
         compare: galaxy::victory::compare,
     },
     Comparison {
+        name: "galaxy-setup",
+        script: "galaxy/setup.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::setup::compare,
+    },
+    Comparison {
         name: "galaxy-sell",
         script: "galaxy/sell.mjs",
         quick: 200,

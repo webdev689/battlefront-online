@@ -777,6 +777,29 @@ humans. Factions compare in capitals.
   chose to fight; else auto-resolved. A seat leaving drops out, its side too where it left the game (`left`); where
   no human side is playable then, it is auto-resolved.
 
+## A space battle's record
+
+`galactic.js`'s `battleSetup`, its space part's `campaign` record (`space_setup`, `Game::battle_setup` for the battle
+under way; none for a land battle, whose `landBattleSetup` waits). Types are held by their place.
+
+- **Each side's ships** (`units`): those of the fleets in orbit at the planet, not in a jump, whose own owner, else
+  their fleet's, is the side as written, in the fleets' order, each by its id `fleet:unit`, the type it fights as
+  (`space_battle_type`), its name where it has one not empty, the company it carries where that company fights as this
+  ship (`company_space_form`) or rides the flagship (`rides_flagship`: it has members, and each says
+  Attach_To_Flagship_During_Space_Battle, has no Unique_Space_Unit and no Space_Model_Name), and whether it leads: its
+  own `pathfinder`, or the AI's pathfinder among the side's ships (`ai_pathfinder`).
+- **The defender** also brings the planet's station, where its holder (the station's owner, else the planet's) is the
+  defender as written, and its orbital structures of the defender as written, by `o:structure`, type and name.
+- **The rest**: the planet and its type, each faction's upgrades (`battle_upgrades`), the two sides, the planet's
+  owner, and the types of its ground structures alive that fire into space (Is_Special_Weapon_In_Space, a
+  Special_Weapon_Index of 0 or more).
+- **Waiting**: the story's plots and map, the galaxy's snapshot and the view, the players, auto-resolve's word, the
+  AI's perceptions, global values, powers, treasuries, technology, the black market, corruption and spawns, which the
+  story, the AI and the battle rooms give.
+- **Joined by the room**: galaxy does not depend on space, so the battle room copies this record into `crates/space`'s
+  own: each `SetupUnit` of a side's ships into a `Roster` field by field (id as `gid`), the station's type and each
+  orbital structure into an `Orbital` by its type's name, and the upgrades and planet's weapons as they are.
+
 ## History
 
 `galacticlogdata.js`'s `sampleHistory` and `updateHistory`: each faction's history, for the galactic log's chart
@@ -1000,6 +1023,8 @@ its place among the trade routes.
   (`Held`), found again wherever fleets merged, swept or moved it. A unit gone from the galaxy is not found; the
   reference still counts such a record, which only a living company sold, despawned or wiped while a landing waits
   would be.
+- `ridesFlagship` (`campaignbattle.js`'s) is ported in galaxy for the battle's record, as galaxy does not depend on
+  space; space has its own (`campaign_fleet`). The two could meet in `tactical`.
 - What the reference keeps for the page is the galaxy's: its relations set by stories, whether abilities were switched,
   and its types' effects. The reference also caches each relation worked out until a story sets one; working each out
   again gives the same answer.
@@ -1749,3 +1774,18 @@ case 488 no longer comes up on the cases as they stand before the change either;
 under a landing waiting and resolve it. Three faults put in on purpose, two caught: the units held found nowhere, by all
 four; a new mark each time a unit is held, by `galaxy-landing` and `galaxy-battles`. One cannot change a result:
 a fleet's last unit with a mark taken for its first, as no two units carry one mark.
+
+`galaxy-setup` at seeds 1 to 3, 10,000 random cases each, through `galactic.js`'s own `battleSetup` read from its
+source, with `fleetmanagement.js`'s `aiPathfinder`, `invasion.js`'s `spaceBattleType`, `carriedCompany` and
+`companySpaceForm`, `campaignbattle.js`'s `ridesFlagship`, `planetabilities.js`'s `battleUpgrades` and
+`unitnames.js`'s `unitNameField`, the story, snapshot, view and players stood in: `world.mjs`'s galaxies with units
+named, empty and not, leading or not, the AI's pathfinders on or off and Preferred_Pathfinder_Types of every case;
+companies of members riding the flagship or not, with ships or models of their own, of none and of types not there;
+a Hutt corruption upgrade; ground structures firing into space with indices 0, 2, -1 and not a number; battles at each
+planet between factions named every way and none. 74,967 battles, 173,433 ships; 74,967 checks, no difference.
+
+Eleven faults put in on purpose, ten caught: a company of no members riding; a model in space ignored; an empty name
+kept; a company needing both its ship and the flagship; the AI's pathfinder not leading; the station or the orbital
+structures brought whoever holds them; an index of 0 refused; ships by their fleet's owner only; the planet's owner
+taken before the station's. One cannot change a result here: ships in a jump brought, as a fleet in a jump has no
+planet in these galaxies.

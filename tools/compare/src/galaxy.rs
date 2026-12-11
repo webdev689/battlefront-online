@@ -28,6 +28,7 @@ pub mod respawn;
 pub mod sabotage;
 pub mod sell;
 pub mod settings;
+pub mod setup;
 pub mod simulate;
 pub mod slicer;
 pub mod slots;
