@@ -27,7 +27,7 @@ fn number_or(object: &Object<'_>, key: &str, default: f64) -> f64 {
     object.num(key).unwrap_or(default)
 }
 
-fn round_to_f32(value: f64) -> f64 {
+pub(crate) fn round_to_f32(value: f64) -> f64 {
     #[expect(clippy::cast_possible_truncation, reason = "Math.fround: to the nearest single, as JavaScript rounds")]
     let single = value as f32;
     f64::from(single)

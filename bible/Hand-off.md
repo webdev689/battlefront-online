@@ -171,8 +171,11 @@ story (`ScriptHost`) are left for their own slices.
   reference (`galaxy-obliterate`, `galaxy-pause`).
 - Built: a battle waiting for its players (`galacticpending.js`'s rules and vote), compared with the reference
   (`galaxy-pending`).
-- Next: the leaves the turn calls (`galacticlogdata.js`'s history, `orbitpanes.js`'s visibility, `baselayoutdata.js`),
-  then the turn (slice 12, `galactic.js`).
+- Built: each faction's history for the log (`galacticlogdata.js`'s `sampleHistory`, `updateHistory`), compared with
+  the reference (`galaxy-history`).
+- Next: the leaves the turn calls (`orbitpanes.js`'s visibility, `baselayoutdata.js`), auto-resolve
+  (`galacticautoresolve.js`, now that `strategicPower` is in `crates/galaxy`), then the turn (slice 12,
+  `galactic.js`).
 
 ## Land
 

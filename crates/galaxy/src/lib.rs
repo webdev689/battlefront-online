@@ -19,6 +19,7 @@ mod fog;
 mod forces;
 mod hack;
 mod hero_respawn;
+mod history;
 mod invasion;
 mod invasion_result;
 mod market;
@@ -93,6 +94,7 @@ pub use hack::{Hacked, activate_hack, can_hack, execute_hack, hack_cost};
 pub use hero_respawn::{
     Respawned, ability_respawn_time, force_hero_respawn, schedule_hero_respawn, step_hero_respawns,
 };
+pub use history::{sample_history, update_history};
 pub use invasion::{
     Embark, Invaded, InvadingForce, InvasionResult, StructureLeft, can_land, carried_company, company_space_form,
     company_transport, embark_ground, invasion_forces, land_friendly, raise_ground, space_battle_type,
@@ -137,8 +139,8 @@ pub use production::{
 pub use queue::{Built, Completed, ProductionAi, cancel_production, queue_ai_production, queue_unit, step_production};
 pub use raid::{is_raid_force, raid_capable};
 pub use record::{
-    BaseLevels, CorruptionWork, Fiscal, Fleet, GalacticUnit, Galaxy, Gambling, Intel, KilledHero, Leg, Link, Planet,
-    Player, PoliticalEffect, Production, ProductionItem, Route, TacticalStructure, UnitPlace, Visibility,
+    BaseLevels, CorruptionWork, Fiscal, Fleet, GalacticUnit, Galaxy, Gambling, HistoryRow, Intel, KilledHero, Leg,
+    Link, Planet, Player, PoliticalEffect, Production, ProductionItem, Route, TacticalStructure, UnitPlace, Visibility,
     VisibilityModifier, given, key, text_or,
 };
 pub use relation::{ALLIED, ENEMIES, NEUTRAL, conflict_at, diplomacy, enemy, hidden, relation, set_relation};
