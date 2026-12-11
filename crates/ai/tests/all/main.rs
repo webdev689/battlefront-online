@@ -4,6 +4,7 @@
 #![cfg(test)]
 
 mod forces;
+mod network;
 mod type_list;
 
 use std::collections::BTreeMap;

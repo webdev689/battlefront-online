@@ -197,7 +197,8 @@ the order the note gives (Claude's call).
   them, compared with the reference (`ai-forces`).
 - Built: `crates/ai`, with the AI's picture of forces (`GalacticForces`) and weighted type lists
   (`evaluatetypelist.js`), compared with the reference (`ai-picture`).
-- Next: the AI's network of routes (`galacticnetwork.js`), then `airoute.js` behind the galaxy's `AiRoutes`.
+- Built: the AI's network of routes (`galacticnetwork.js`), compared with the reference (`ai-network`).
+- Next: `airoute.js`, behind the galaxy's `AiRoutes`.
 
 ## Open questions
 

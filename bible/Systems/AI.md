@@ -2,7 +2,7 @@
 
 The computer players: `crates/ai`, which the room runs for each side the AI plays ([[Architecture]], Rules), and the
 strategic weights in `crates/galaxy` that the AI, auto-resolve and the story share. So far the strategic weights, then
-the AI's picture of forces and weighted type lists; this note holds the order the reference's rows come over in, and a section for each slice ported.
+the AI's picture of forces and weighted type lists, then its network of routes; this note holds the order the reference's rows come over in, and a section for each slice ported.
 
 ## What the AI rows call
 
@@ -102,6 +102,26 @@ planet for a faction's opponents: units of the fleets in orbit, not in a jump, w
 enemy, with the companies they carry; the garrison and structures by their own owner, else the planet's; the station
 by the planet's owner. Dead units are passed over. With no planet, none stands.
 
+## The network
+
+`GalacticNetwork` (`galacticnetwork.js`): each side's network of routes, by its faction as named, kept for 3 seconds
+of game time and then made again (`matrix`).
+
+- **Jumps' lengths:** between each two planets, in tenths of a unit made whole and kept to 16 bits: along a trade
+  route (the last named for the pair) its length over its HS_Speed_Factor (1 where none; 0 gives an endless length,
+  which reads as 0), else where within MaximumFleetMovementDistance (100 where none); none otherwise. The planet left's
+  type's Layer_Z_Adjust raises the other planet.
+- **Planets used:** not in the background, destroyed or restricted, and known: planets reveal themselves, it is
+  revealed, or humans play.
+- **Weights:** the enemies' power in space at each planet (by the side's own lists), and a station's AI_Combat_Power
+  where its owner (its own, else the planet's) is an enemy, over 100, made whole as JavaScript's bitwise operators
+  do, shifted into the upper 16 bits, so that strength outweighs any jump.
+- **Rows** (`row`): the cheapest paths from a planet over the planets used (Dijkstra's search, ties to the lower
+  planet), each jump costing its length and the weight of the planet entered, as 32 bits; a cost past them is held at
+  `u32::MAX - 1`. A start not used reaches nothing.
+- **Paths** (`path`): the planets from one to another, both with them; a planet to itself is the two; none where the
+  side has no AI, either end is missing or no path is found.
+
 ## Claude's calls, for the owner to change
 
 - The order of the slices (above).
@@ -114,6 +134,11 @@ by the planet's owner. Dead units are passed over. With no planet, none stands.
 - What types spawn is worked out each time, where the reference keeps it: the same answer.
 - A weighted type list's entries are handed to `types_present` in order (`Listed`); how a script builds the list is the
   scripts' host's. Its `__order`, which nothing in the reference sets, is not ported.
+- The network's jump lengths are worked out each time the network is made, where the reference keeps them while
+  the galaxy's planets, their types and positions and its routes stay the same objects: the same answer, as they
+  do not change in a conquest. A row is worked out again where the reference keeps the last network's rows when
+  nothing it rests on changed: the same answer.
+- The network finds a side's AI by its faction in capitals; the caller hands that AI's faction to `path`.
 - The picture's lists stand at each planet's place among the planets, where the reference uses the planet's `index`:
   the galaxy keeps the two the same.
 
@@ -152,3 +177,21 @@ maintenance; build times not made whole; categories in their case; the most summ
 structures left out of an owner's own; spawns not exact; companies in space; ships by garrison categories; a player
 found in its case; spawns' categories skipped; fleets in jumps found by a list; carried companies not found; structures
 by the planet's owner; the station not found; friends found; the dead found.
+
+`ai-network` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticnetwork.js` and
+`galacticforces.js`, on databases read by its `loadGameData` and trade routes by `galaxy.js`'s `loadCampaignData`:
+up to six planets placed on a grid (for ties) and at random, raised by their types up to far past 16 bits, in the
+background, destroyed, restricted and revealed; trade routes of every speed (0 and a hundredth among them), named twice
+and from a planet to itself; jump reaches of every size; enemies' ships and stations of every power, not a number and
+past a single; humans and reveal settings; sides with and without an AI named in any case; then up to 12 steps of time
+passing by 0 to 5 seconds, fleets moving and dying and planets restricted, between which sides ask for whole networks
+and rows or paths. 194,089 checks, no difference.
+
+Twenty-two faults put in on purpose: nineteen caught by the comparison, seventeen by seed 1's quick run, after the
+cases were widened for three first missed (lengths past 16 bits, ties, the top cost): trade routes' speed ignored; the
+first route of a pair kept; the other planet raised; the reach inclusive; lengths not kept to 16 bits, or rounded; ties
+to the higher planet; weights shifted 15; friendly stations counted, or of the planet's owner; networks kept for 3
+seconds inclusive, or never; the background used; humans ignored; no reveal setting read as off; friends' power
+weighed; the top cost not held; steps' costs not wrapped to 32 bits; a planet to itself once. Three cannot change a
+result: a path's length checked one sooner, which a path without loops never reaches; finished planets relaxed again,
+which steps that cost nothing below cannot lower; and a start not used searched, which the search never expands.
