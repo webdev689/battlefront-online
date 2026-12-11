@@ -6,6 +6,7 @@
 mod battles;
 mod corruption;
 mod destruction;
+mod detect;
 mod economy;
 mod fleets;
 mod fog;

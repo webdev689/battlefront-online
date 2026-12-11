@@ -19,7 +19,7 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 | `public/js/game/galacticbounty.js` | Pays galactic kill bounties and adjusts corruption when a planet changes owner. | rules | crates/galaxy | ported |
 | `public/js/game/galacticbribe.js` | Bribe costs and payments for moving fleets through corrupted or enemy planets. | rules | crates/galaxy | ported |
 | `public/js/game/galacticcorruption.js` | Underworld corruption: types, requirements, starting, stepping and removing it, siphons, AI choice, success and failure holograms. | split | startCorruption/stepCorruption/removal/siphon/requirements/aiPick/executeCorruption -> crates/galaxy; playHologram speech, hologram movie and subtitle -> client/src/audio | porting |
-| `public/js/game/galacticdetect.js` | Detects stealthed heroes at planets with anti-stealth units, sending them to respawn and clearing siphons. | rules | crates/galaxy | to port |
+| `public/js/game/galacticdetect.js` | Detects stealthed heroes at planets with anti-stealth units, sending them to respawn and clearing siphons. | rules | crates/galaxy | ported |
 | `public/js/game/galacticeconomy.js` | Planet and player income, fiscal cycles, credit caps and credit changes. | rules | crates/galaxy | ported |
 | `public/js/game/galacticfog.js` | Galactic fog of war: per-player planet intelligence, stealth, unit visibility and what each viewer may know. | rules | crates/galaxy | ported |
 | `public/js/game/galactichack.js` | Hack superweapon ability: who can hack, its cost, and its effect on the planet. | rules | crates/galaxy | ported |
