@@ -485,6 +485,13 @@ pub(crate) const COMPARISONS: &[Comparison] = &[
         compare: scripts::types::compare,
     },
     Comparison {
+        name: "scripts-units",
+        script: "scripts/units.mjs",
+        quick: 100,
+        full: 5_000,
+        compare: scripts::units::compare,
+    },
+    Comparison {
         name: "space-abilities",
         script: "space/abilities.mjs",
         quick: 200,

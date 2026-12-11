@@ -19,6 +19,8 @@ pub(crate) enum Mark {
     Type(usize),
     Position([f64; 3]),
     Player(crate::host_players::PlayerKey),
+    /// A unit or squadron, by its number.
+    Thing(u32),
 }
 
 /// An object the host made.

@@ -124,7 +124,11 @@ A parallel session ports the script bridge into `crates/scripts` ([[Scripts]]), 
   `WeightedTypeList`, with `Battle` filled by the space world (`SpaceBattle`), compared with the reference over its
   `sim.js` World (`scripts-types`).
 - Built: players (slice 3): `playerWrap`, `Find_Player`, campaign factions, allies and enemies, locked types and
-  slicing, compared with the reference (`scripts-players`). Next: units, read (slice 4).
+  slicing, compared with the reference (`scripts-players`).
+- Built: units, read (slice 4, first part): `unitWrap`'s questions of owner, type, place, health, categories, orders,
+  parents and heroes, through `Battle::thing` filled by the space world, and players' stations (`scripts-units`).
+  Next: the rest of slice 4 (abilities, energy, weapons and projectiles, hints, pads, bones, the planet, the
+  superweapon), then units, ordered (slice 5).
 - Not ported, as the room does not need them: `luaTrace` (a debugging log), and the reference's waits for models
   while a script spawns (`whenArt`), which only the browser has.
 
