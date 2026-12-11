@@ -1,4 +1,4 @@
-// The stand-in game the turn's comparisons run `galactic.js`'s own methods on (`landing.mjs`, `simulate.mjs`): its
+// The stand-in game the turn's comparisons run `galactic.js`'s own methods on (`landing.mjs`, `simulate.mjs`, `orders.mjs`): its
 // methods read from the reference's source, with the real battles (`GalacticBattles`), battle waiting
 // (`PendingBattle`) and victory (`GalacticVictory`); the AI, the story and the client recorded as calls.
 import { readFileSync } from 'node:fs';
@@ -37,7 +37,12 @@ export async function turnGame(given) {
     routeAllied: (await load('game/humanroute.js')).allied, activateSlot: (await load('game/abilityslots.js')).activateSlot,
     stepVisibility: (await load('game/galacticfog.js')).stepVisibility, stepOtherVisibility: (await load('game/galacticfog.js')).stepOtherVisibility,
     storyMoviesDone: sourced('storyrewards.js', 'storyMoviesDone(host)'), stampIds: galaxy.stampIds,
-    constructStory: () => {}
+    constructStory: () => {},
+    runCommand: (await load('game/galacticnet.js')).runCommand, orderMove: fleets.orderMove, embarkGround: invasion.embarkGround,
+    transferFleetUnits: (await load('game/fleetmanagement.js')).transferFleetUnits,
+    dropOverviewUnits: (await load('game/fleetmanagement.js')).dropOverviewUnits,
+    queueUnit: (await load('game/galacticproduction.js')).queueUnit, cancelProduction: (await load('game/galacticproduction.js')).cancelProduction,
+    sellRecord: (await load('game/galacticsell.js')).sellRecord
   };
   const source = readFileSync(join(given.reference, 'public/js/game/galactic.js'), 'utf8');
   const method = (head, change = s => s) => {
@@ -67,7 +72,18 @@ export async function turnGame(given) {
     updateStoryNet: method('updateStoryNet(dt, held)'),
     startBattle: method("startBattle(p, attacker, defender, mode = 'space', options = {})"),
     isHuman: method('isHuman(faction)'),
-    playable: method('playable(humans)')
+    playable: method('playable(humans)'),
+    execute: method('execute(pid, cmd)'),
+    syncFleetViews: method('syncFleetViews()'),
+    moveFleet: method('moveFleet(f, to, slot = null, path = null)'),
+    transferUnits: method('transferUnits(f, slot, recs, tf)'),
+    embarkFresh: method('embarkFresh(p, slot)'),
+    // the room embarks at once; the reference's waits only to draw the fleet
+    embark: method('async embark(p, options = {})', body => body.replace('await ', '')),
+    dropUnits: method('dropUnits(s, t)'),
+    queueBuild: method('queueBuild(p, type)'),
+    cancelBuild: method('cancelBuild(p, item)'),
+    sellRecord: method('sellRecord(rec, faction = this.me)')
   };
 
   // A game of the galaxy given, its story (or none) and its AI's contrast table, recording into `calls`.

@@ -19,6 +19,7 @@ pub mod market;
 pub mod merge;
 pub mod obliterate;
 pub mod orbit;
+pub mod orders;
 pub mod pause;
 pub mod pending;
 pub mod politics;

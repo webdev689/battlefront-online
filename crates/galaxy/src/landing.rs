@@ -43,7 +43,13 @@ fn places_of(galaxy: &Galaxy, units: &[u32]) -> Vec<UnitPlace> {
 
 impl Game {
     /// Tells what fighting or landing at a planet told, as the turn does.
-    fn tell_at(&mut self, data: Data<'_>, hooks: &dyn TurnHooks, (planet, sides): (usize, Sides), events: Vec<Fought>) {
+    pub(crate) fn tell_at(
+        &mut self,
+        data: Data<'_>,
+        hooks: &dyn TurnHooks,
+        (planet, sides): (usize, Sides),
+        events: Vec<Fought>,
+    ) {
         let (galaxy, mut turn) = self.turn(data, hooks);
         turn.tell(galaxy, (planet, sides, false), events);
     }

@@ -7,6 +7,7 @@ use crate::battles_fight::{Fought, Resolved};
 use crate::corruption_step::CorruptionChanged;
 use crate::economy::Payment;
 use crate::fleets::AiRoutes;
+use crate::forces::OrbitEntry;
 use crate::game::Game;
 use crate::hero_respawn::Respawned;
 use crate::politics::Capture;
@@ -23,25 +24,55 @@ pub type Sides = (Option<String>, Option<String>);
 /// overrun (`present`), and the AI's plans to be worked out again (`ai.invalidate`). As the galaxy steps: the incomes
 /// paid (for the AI), corruption changed, a planet captured by politics (for the story), heroes found by detection,
 /// what production did, a fleet bounced off a restricted planet or entering orbit (its id, and the planet it raids),
-/// heroes come back, and the campaign won.
+/// heroes come back, and the campaign won. As orders run: a fleet entering orbit, a seat's jump begun, a unit sold.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Told {
-    Fought { planet: usize, sides: Sides, space: bool, event: Fought },
-    Conflict { planet: usize, sides: (Option<String>, Option<String>), space: bool },
+    Fought {
+        planet: usize,
+        sides: Sides,
+        space: bool,
+        event: Fought,
+    },
+    Conflict {
+        planet: usize,
+        sides: (Option<String>, Option<String>),
+        space: bool,
+    },
     BattleBegun(Engagement),
     Prompted(Engagement),
     VoteOpened(Engagement),
-    Presented { request: BattleRequest, resolved: Box<Resolved>, silent: bool },
+    Presented {
+        request: BattleRequest,
+        resolved: Box<Resolved>,
+        silent: bool,
+    },
     Invalidated,
     Income(Vec<Payment>),
     Corrupted(Vec<CorruptionChanged>),
     Captured(Capture),
     Detected(Vec<GalacticUnit>),
     Produced(Box<Built>),
-    Bounced { fleet: Option<u32>, owner: Option<String>, planet: usize },
-    Entered { fleet: Option<u32>, owner: Option<String>, planet: usize, raid: Option<usize> },
+    Bounced {
+        fleet: Option<u32>,
+        owner: Option<String>,
+        planet: usize,
+    },
+    Entered {
+        fleet: Option<u32>,
+        owner: Option<String>,
+        planet: usize,
+        raid: Option<usize>,
+    },
     Respawned(Vec<Respawned>),
     Won(Winner),
+    /// A fleet entered orbit as an order sent companies up (`onOrbit`, the story's `fleetEntered`).
+    Orbited(OrbitEntry),
+    /// A seat's side began a jump it ordered (the story's `start_hyperspace`, as that seat's side).
+    StartHyperspace {
+        seat: usize,
+    },
+    /// A unit sold, for the story to mark its object dead.
+    Sold(Box<GalacticUnit>),
 }
 
 /// What the turn asks of the story, the AI and the client: whether a story runs and its bounties are on
@@ -80,6 +111,11 @@ pub trait TurnHooks {
     }
 
     fn invasion_bounced(&self, _planet: usize) -> bool {
+        false
+    }
+
+    /// Whether the story has locked the player's controls (`controlsLocked`).
+    fn controls_locked(&self) -> bool {
         false
     }
 
