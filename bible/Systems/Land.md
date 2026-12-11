@@ -1,7 +1,7 @@
 # Land
 
 Land battles' rules: `crates/land`, with the leaves it stands on in `xml`, `maps` and `paths` ([[Architecture]], The
-battle's objects). So far the tables and the ground; this note holds the order the reference's rows come over in, and a section for
+battle's objects). So far the tables, the ground and surfaces; this note holds the order the reference's rows come over in, and a section for
 each slice ported.
 
 ## What the land rows call
@@ -122,6 +122,23 @@ Found in the reference, for the slices that call them: Battlefront digs a crater
 terrain is painted, so the surface under a unit can hang on drawing. The room does both without drawing; whether that
 parts from the reference headless is settled with the slices that call them.
 
+## Surfaces
+
+`land`'s surfaces are `landsurface.js`'s rules; how a surface's status is shown, its icon and its pulsing tint
+(`surfaceStatus`, `surfaceLight`), is the client's.
+
+- `surface_at` (`surfaceAt`): where the ground is more than half a unit under water of mode 1, 2 or 3, the water's
+  surface (water 4, lava 8, ice 7); else the kind of the terrain's layer at the nearest point of its grid, as a 32-bit
+  whole number. A terrain of no grid, a place not a number, or a point of no layer is 0.
+- `surface_effect` (`surfaceEffect`): for a unit of the surface groups its type names (`SurfaceFX_Name`, as
+  [[Object Database]]'s `list` reads it), each group's kind of that surface, by the surface's name (`SURFACES`), in
+  order: good ground's defence and damage dealt, high ground's sight and range, slow ground's and water's speed, each
+  that is not 0 a modifier from `surface:` and the group in capitals; on lava and damaging ground, the last group's
+  damage above 0 and its delay. A surface below 0 or of no name does nothing.
+
+The reference keeps each type's effects once worked out; the port works them out each time, the same, and the world
+may keep them.
+
 ## Checked
 
 Tables: 60,000 random sets of files (seeds 1 to 3, 20,000 each) through the reference's own `loadLandTables`, made to
@@ -141,3 +158,12 @@ of the grid exactly and the blast whose crater is exactly 1 deep. The two missed
 within the last bit: the point before a place found by rounding down rather than toward 0, which differs only on a
 grid of fewer than two points, where there is no height either way; and a crater's distances found without
 `Math.hypot`'s care, whose last bit the grid's 32-bit floats lose.
+
+Surfaces: 60,000 random terrains and tables (seeds 1 to 3, 20,000 each) through the reference's own `surfaceAt` and
+`surfaceEffect`: terrains of every size, none among them, layers of every kind, past the surfaces' names and past 31
+bits, points of no layer, water of every mode or none, some half a unit above the ground; places inside, on the edges,
+off the grid and not numbers; tables of groups and kinds whose values are 0, -0 and not, asked by groups in any case,
+some not there and some twice, on every surface number and some past them. 1,038,813 checks, no difference. Of 20
+changes to the port, 18 were caught, one only once the cases held water half a unit above the ground. The two missed
+cannot change a result: a terrain of no grid answered as one, as its point has no layer either way; and a surface of
+no name looked up, as those surfaces give no modifiers and do not burn.
