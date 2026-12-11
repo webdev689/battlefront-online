@@ -624,7 +624,7 @@ const tally = { flown: 0, decidedWhole: 0, tailing: 0, looping: 0, fightersSet: 
   escortPlaces: 0, guardingAfter: 0, forces: 0, forcesLeft: 0, replans: 0, attackSlots: 0, aimedOrders: 0,
   deploys: 0, deployed: 0, kept: 0, specials: 0, sourced: 0, specialFired: 0, specialOnline: 0, specialPulsing: 0,
   specialRefused: {}, tsw: { battles: 0, superweapons: 0, targets: 0, closing: 0, inRange: 0, firing: 0, fired: 0,
-    destroyed: 0, planets: 0, voices: 0, left: 0, done: 0, cutShort: 0 } };
+    destroyed: 0, planets: 0, voices: 0, left: 0, done: 0, cutShort: 0, fallen: 0 } };
 const id = entity => (entity ? entity.id : null);
 for (let made = 0; made < Number(given.count); made++) {
   const played = random.chance(0.6);

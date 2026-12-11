@@ -202,9 +202,13 @@ impl World {
     #[must_use]
     pub fn first_superweapon(&self, player: Option<i32>) -> Option<u32> {
         let records = &self.tactical_superweapons.as_ref()?.records;
-        let first =
-            records.iter().map(|record| record.unit).find(|&id| self.unit(id).is_some_and(|unit| !unit.dead))?;
+        let first = records.iter().map(|record| record.unit).find(|&id| self.superweapon_standing(id))?;
         player.is_none_or(|player| self.unit(first).is_some_and(|unit| unit.player == player)).then_some(first)
+    }
+
+    /// Whether a unit is on the map and has not fallen.
+    fn superweapon_standing(&self, unit: u32) -> bool {
+        self.unit(unit).is_some_and(|unit| !unit.dead)
     }
 
     /// A unit's side, in capitals: its player's faction, the neutral side's where it has none (`faction`).
@@ -232,10 +236,10 @@ impl World {
         target
     }
 
-    /// Sets a superweapon closing on the nearest target, where it is idle and the planet may be destroyed
-    /// (`approach`); whether it did.
+    /// Sets a superweapon closing on the nearest target, where it stands, is idle and the planet may be destroyed
+    /// (`approach`); whether it did. A fallen one does not: see The world: tactical superweapons.
     pub fn approach_superweapon(&mut self, database: &Database, unit: u32) -> bool {
-        let Some(at) = self.superweapon_at(unit) else { return false };
+        let Some(at) = self.superweapon_at(unit).filter(|_| self.superweapon_standing(unit)) else { return false };
         let manager = self.tactical_superweapons.as_ref().expect("a record is the manager's");
         if manager.records[at].state != 0 || !manager.eligible(database) {
             return false;
@@ -248,10 +252,10 @@ impl World {
         true
     }
 
-    /// Fires a superweapon in range at its standing target, where the planet may be destroyed (`fire`): it powers up
-    /// for its countdown and holds the battle's victory back. Whether it did.
+    /// Fires a superweapon that stands in range at its standing target, where the planet may be destroyed (`fire`): it
+    /// powers up for its countdown and holds the battle's victory back. Whether it did.
     pub fn fire_superweapon(&mut self, database: &Database, unit: u32) -> bool {
-        let Some(at) = self.superweapon_at(unit) else { return false };
+        let Some(at) = self.superweapon_at(unit).filter(|_| self.superweapon_standing(unit)) else { return false };
         let manager = self.tactical_superweapons.as_ref().expect("a record is the manager's");
         let record = manager.records[at];
         let standing = record.target.is_some_and(|target| !manager.targets[target].dead);
@@ -276,7 +280,7 @@ impl World {
     /// idle, else to fire where it is in range (`command`). Whether it was taken.
     pub fn command_superweapon(&mut self, database: &Database, unit: u32, player: i32) -> bool {
         let Some(at) = self.superweapon_at(unit) else { return false };
-        let theirs = self.unit(unit).is_some_and(|unit| !unit.dead && unit.player == player);
+        let theirs = self.superweapon_standing(unit) && self.unit(unit).is_some_and(|unit| unit.player == player);
         let manager = self.superweapons();
         let state = manager.records[at].state;
         if !theirs || !manager.eligible(database) || !matches!(state, 0 | 4) {

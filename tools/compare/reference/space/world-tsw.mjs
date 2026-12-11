@@ -135,9 +135,18 @@ export function installTsw(w, m, db, tsw) {
 const transformOf = at => [at.x, at.y, at.z, ...at.rotation, at.scale].map(encode);
 
 // The port's mends (`bible/Systems/Space.md`, tactical superweapons): a defender in range at once knows its target's
-// type, so that what the target leaves is put down; and a firing whose superweapon is dead or whose target fell before
-// it fired ends as a finished one does, its controls reset, its music stopped and the victory no longer held back.
+// type, so that what the target leaves is put down; a fallen superweapon neither closes nor fires; and a firing whose
+// superweapon is dead or whose target fell before it fired ends as a finished one does, its controls reset, its music
+// stopped and the victory no longer held back.
 function mendTsw(manager) {
+  for (const name of ['approach', 'fire']) {
+    const asked = manager[name].bind(manager);
+    manager[name] = unit => {
+      if (!unit.dead) return asked(unit);
+      manager.fallen = (manager.fallen || 0) + 1;
+      return false;
+    };
+  }
   const initialize = manager.initialize.bind(manager);
   manager.initialize = r => {
     initialize(r);
@@ -203,7 +212,8 @@ export function tswOf(w) {
 }
 
 // The tally: battles with superweapons, superweapons, targets, orders, closings, firings, targets destroyed, planets
-// destroyed, warnings, what was left, firings cut short, and superweapons still firing at the end.
+// destroyed, warnings, what was left, firings cut short, superweapons still firing at the end, and fallen ones asked to
+// close or fire.
 export function tallyTsw(tally, w) {
   const m = w.tacticalSuperweapons;
   if (!m) return;
@@ -221,4 +231,5 @@ export function tallyTsw(tally, w) {
   tally.tsw.left += told('replace');
   tally.tsw.done += told('reset') - (m.mended || 0);
   tally.tsw.cutShort += m.mended || 0;
+  tally.tsw.fallen += m.fallen || 0;
 }
