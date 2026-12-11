@@ -1,12 +1,13 @@
 # Space
 
 Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
-decisions and flight, units' abilities as their types give them, and the world's first nineteen slices: its sides and
+decisions and flight, units' abilities as their types give them, and the world's first twenty slices: its sides and
 the units made from their types, then damage and kills, then the bonuses units give each other, then a unit's own turn
 short of moving and firing, then abilities in play, then sight and the scan, then orders and ships' movement, then
 weapons and the shots they launch, then shots in flight and blasts, then squadrons and what units keep, then squadrons'
 turns, then squadrons' flight, then fighters' firing, then hyperspace and reinforcing, then building, then the step,
-then group orders, then attacks and forces, then special weapons ([[Architecture]], The battle's objects).
+then group orders, then attacks and forces, then special weapons, then tactical superweapons ([[Architecture]], The
+battle's objects).
 
 ## The hit grid
 
@@ -144,8 +145,9 @@ deals ([[Game]]), where the reference keeps these for the page.
 Squadrons and companies are made as The world: squadrons and what units keep says. A unit's model's
 shape (its radius, hit and collision shapes, hardpoints' and muzzles' places) comes with the slice that first reads it;
 until then it is as the reference makes a unit without a model. The bonus sources a type offers and takes came with
-bonuses and the income modifiers' effects with a unit's turn; map markers, fields, tactical superweapons and saved
-battles come with their slices; units jumping in are in The world: hyperspace and reinforcing.
+bonuses and the income modifiers' effects with a unit's turn; map markers, fields and saved battles come with their
+slices; units jumping in are in The world: hyperspace and reinforcing, and a campaign's tactical superweapons in The
+world: tactical superweapons.
 
 ## The world: damage and kills
 
@@ -646,7 +648,8 @@ blast are `abilities.js`'s.
 What comes with later slices: with models, the hit boxes, collision meshes and spheres units are struck as, the
 hardpoint a mesh tells was struck, the edge a blast meets on a mesh and a hardpoint's own share of a hull (until then a
 unit is a sphere of its hit radius, and what falls on a hardpoint falls on its hull), beams and an energy weapon's and a
-super laser's fire; a squadron's leader alone setting off its blast; with tactical superweapons, theirs. The losing
+super laser's fire; a squadron's leader alone setting off its blast. A tactical superweapon's fire is no shot: it
+destroys its target outright (The world: tactical superweapons). The losing
 team's bonus, overrun and dropping the dead are in The world: the step. What draws, sounds or hides a shot, a blast, a
 stun or a heal is the client's.
 
@@ -919,11 +922,10 @@ Claude's calls, for the owner to change:
   its hard extents, reckoned on along its heading for 115 frames where it is not static and moves faster than 0.5. An
   ion storm, a nebula or an asteroid field in the lane is named; anything else is in the way.
 
-What comes with later slices: the AI's own call-ins (`reinforceStep`, whose pool is the AI's); with scripts, a tactical
-superweapon's unit, which does not jump (`tacticalSuperweapons`), and a campaign's and scripts' hooks (`buildGate`,
-`reinforcementsOff`, `onReinforce`); with the step's start, abilities fired by themselves, which pass over a unit
-jumping; with fields, asteroids' damage, which passes over it too; and retreats. A jump's streak, its scale and sounds,
-and a reinforcement's sound are the client's.
+What comes with later slices: the AI's own call-ins (`reinforceStep`, whose pool is the AI's); a campaign's and scripts'
+hooks (`buildGate`, `reinforcementsOff`, `onReinforce`); with the step's start, abilities fired by themselves, which
+pass over a unit jumping; with fields, asteroids' damage, which passes over it too; and retreats. A jump's streak, its
+scale and sounds, and a reinforcement's sound are the client's.
 
 Claude's calls, for the owner to change:
 
@@ -1038,7 +1040,8 @@ a target (`approach`), `sim.js`'s `checkPending`, and `abilities.js`'s `aiUseAbi
 
 What comes with later slices: wings are merged (`mergeWings`) with group orders (The world: group orders), forces
 rechecked (`recheckForces`) with attacks (The world: attacks and forces) and special weapons' turns taken with theirs
-(The world: special weapons); tactical superweapons with theirs; with fields, a nebula's hold on abilities
+(The world: special weapons) and tactical superweapons' with theirs (The world: tactical superweapons); with fields,
+a nebula's hold on abilities
 (`abilityLock`); with swarms, the swarms a hurt ally is looked for among. Beams are the page's, and the path finder
 answers at once, as its lockstep mode does.
 
@@ -1203,6 +1206,65 @@ Claude's calls, for the owner to change:
   with special weapons as the [[Hand-off]] had them.
 - A special weapon fires as a shooter that is no unit, where the reference hands `launch` the weapon itself, made to
   look enough like a unit; its events name it by its place among the world's and its target by number.
+
+## The world: tactical superweapons
+
+`tactical_superweapon.rs` and `tactical_superweapon_turn.rs` are `tacticalsuperweapon.js`'s `TacticalSuperweapons`: a
+Death Star brought to a campaign's battle, which closes on the planet's stand-in on the map and, ordered to fire,
+destroys it and the planet.
+
+- **Installed.** A battle that has them is given its planet (its type, and whether it is destroyed already), the team
+  defending it and the map's targets (`DUMMY_TACTICAL_SUPER_WEAPON_TARGET`) in the map's order, none once the planet
+  is destroyed. Then every standing unit of a type that is one (`TACTICAL_SUPER_WEAPON`) is taken, and each made
+  after; one made from hyperspace does not jump.
+- **The planet** may be destroyed while there is one, it stands and its type does not forbid it
+  (`Planet_Is_Destroyable_By_TSW`). Until then no superweapon closes, fires or takes an order.
+- **Placed.** On its first turn a superweapon is set, turned to 0, on the line from the nearest standing target not of
+  its side to where it stands: at its attack distance (`TSW_Attack_Distance_From_Target`) where its player's team
+  defends the planet, else at its start distance (`TSW_Start_Distance_From_Target`), and left where it is where that is
+  0 or less. Its height is the target's where its type says so (`TSW_Start_Pos_Match_Targets_Z`), then raised by its
+  `TSW_Z_Adjust_Relative_To_Target_Pos`. A defender is in range at once; any other closes on the target. With no
+  target it stays, turned to the map's middle.
+- **Closing.** Turned to its target, it gains its thrust (`Max_Thrust`) in speed each step up to its fastest
+  (`Max_Speed`, with its bonuses and modifiers) and moves straight at the target; once it stood within its attack
+  distance at a step's start it is in range, and loses its thrust each step to a stop. At full speed it is warned of
+  as it passes 60, 30, 15 and 5 seconds from range, and again on coming in range.
+- **Orders.** A player's order to a superweapon of theirs that stands, taken while the planet may be destroyed, is
+  carried out at the next step, where the superweapon stands and is theirs yet: an idle one closes, one in range
+  fires.
+- **Firing.** One in range fires at its standing target: the camera turns to it, it powers up for its
+  `TSW_Power_Up_Countdown_Seconds` (30 steps a second), its music plays (`TSW_MusicEvent_Activation_Start`), and the
+  battle's victory is held back until the firing ends. Turned to the target, its attack plays out for its
+  `TSW_Attack_Anim_Duration_Seconds`; then the target is destroyed where it stood, with an explosion picked at random
+  from its type's `Death_Explosions`, and the planet with it where it stands yet. Its
+  `TSW_Explosion_Debris_Creation_Frame_Delay` steps later, what the target's type leaves (`Death_By_TSW_Replacements`)
+  is put down where it stood, and its `TSW_Post_Destruction_Wait_Frames` steps after that the controls show afresh,
+  the music stops and the victory is let go. A target that falls before it is destroyed leaves the superweapon idle.
+
+What comes with later slices: with a campaign's battle, whether the planet's fall wins it (`destroyPlanet`,
+`requestVictory`) and a saved battle's superweapons (`restoreTacticalSuperweapons`); with scripts, asking whether one is
+ready and firing it (`Is_Tactical_Superweapon_Ready`, `Fire_Tactical_Superweapon`); with the AI, leaving superweapons
+out of its orders (`noAI`, which the AI reads from the records). Its sounds, animations, camera, voice, music and
+controls (`tacticalsuperweaponhud.js`, `tacticalsuperweaponcamera.js`) are the client's: the world tells them as
+events.
+
+Mended, as [[Perfect, and Better Than the Source]] has it, and mirrored by the comparison:
+
+- A defender in range at once knows its target's type, as one that closed on it does. The reference left it unknown,
+  so what the target leaves was never put down.
+- A firing cut short, its superweapon fallen or its target fallen before it fired, ends as a finished one does: the
+  controls show afresh, the music stops and the victory is no longer held back. The reference held it back for the
+  rest of the battle.
+- A fallen superweapon neither closes nor fires. The reference's would where a script asked, its controls and music
+  starting for a dead Death Star; the comparison found one closing.
+
+Claude's calls, for the owner to change:
+
+- A squadron is never taken as a tactical superweapon, where the reference's `add` would take one of a type with the
+  behaviour: a superweapon is placed, turned and moved as a unit is, which a squadron is only through its fighters.
+- The targets are the manager's own, by their place in the map's order, with where each stood and how it was turned
+  and scaled, where the reference keeps the map's objects; what the reference hands its battle's hooks (`camera`,
+  `music`, `voice`, `replace`, `resetHUD`, a target's `remove`, `destroyPlanet`) the world tells as events.
 
 ## Checked
 
@@ -1732,24 +1794,24 @@ the target is the same; an escort on an attack keeps what it fires on in passing
 come over to its side).
 
 25,000 random databases and setups through the reference's own `World` and its `superweapon.js`, made as the attacks'
-are, with special weapons besides: placed for a skirmish's players at a source on the map or none, fired now and then
-at any unit or squadron of the world's or at a live enemy, with and without the upgrades that let them, and turns after
-for their pulses and charge: 87,938,698 checks, no difference. 13,645 special weapons were placed, and 6,613 cases had
-a source on the map; they fired 726 times and were ready again 393 times, and 10 were still pulsing at the ends of the cases. Firing was refused
-5,032 times for want of an upgrade, 2,588 for a target not valid, 897 for a missing projectile and 323 for want of
-charge. Left out, as before, are the cases where the reference fails (51 raising a station to a squadron, 1 a pad
-raising a type that makes nothing, 29 reading a dead fighter dropped but kept in its squadron) and seven that never
-end: six fighters searching for an idle cell, and one world that grows without end, units whose destruction leaves
-thousands of survivors of their own kind, now left out once it passes 3,000 units (the most in a case kept was 1,675).
-The comparison writes each case as it is made, as holding 5,000 of them ran out of memory. Two more sets, half their
-steps firing a special weapon: 300 cases gave 1,831,446 checks and 1,500 cases 8,187,491, no difference. The comparison
-found one place the port had not followed: a ship late for its attack's meeting worked its target's course out afresh,
-where `leadPoint` asks for it only while the meeting is still to come (mended in its own change). Of 86 changes to the
-port, 78 were caught: 60 by the crate's first tests, 14 more by the comparison, and 4 by tests written once both had
-run: placing again starts afresh and passes over a player numbered below 0; a squadron of two types is judged by its
-first fighter; and a shot aims at the hardpoint the weapon's own priority set picks. The eight missed cannot change a
-result: the charge's divisor is held at a tenth of a second, which every recharge already is at least; the charge is
-held at 0, and the clock never goes back; a faction's weapon is trimmed, and the type lookup trims it again; a
-neutral's player is numbered below 0, so never shares a weapon's team; launching tells of nothing, so the order of its
-telling is the same; a dead squadron keeps no fighters; the kind of gun is read only for units; and a weapon with no
-pulses left returns before it looks.
+are, with special weapons besides: placed for a skirmish's players at a source on the map or none, fired now and then at
+any unit or squadron of the world's or at a live enemy, with and without the upgrades that let them, and turns after for
+their pulses and charge: 87,938,698 checks, no difference. 13,645 special weapons were placed, and 6,613 cases had a
+source on the map; they fired 726 times and were ready again 393 times, and 10 were still pulsing at the ends of the
+cases. Firing was refused 5,032 times for want of an upgrade, 2,588 for a target not valid, 897 for a missing projectile
+and 323 for want of charge. Left out, as before, are the cases where the reference fails (51 raising a station to a
+squadron, 1 a pad raising a type that makes nothing, 29 reading a dead fighter dropped but kept in its squadron) and
+seven that never end: six fighters searching for an idle cell, and one world that grows without end, units whose
+destruction leaves thousands of survivors of their own kind, now left out once it passes 3,000 units (the most in a case
+kept was 1,675). The comparison writes each case as it is made, as holding 5,000 of them ran out of memory. Two more
+sets, half their steps firing a special weapon: 300 cases gave 1,831,446 checks and 1,500 cases 8,187,491, no
+difference. The comparison found one place the port had not followed: a ship late for its attack's meeting worked its
+target's course out afresh, where `leadPoint` asks for it only while the meeting is still to come (mended in its own
+change). Of 86 changes to the port, 78 were caught: 60 by the crate's first tests, 14 more by the comparison, and 4 by
+tests written once both had run: placing again starts afresh and passes over a player numbered below 0; a squadron of
+two types is judged by its first fighter; and a shot aims at the hardpoint the weapon's own priority set picks. The
+eight missed cannot change a result: the charge's divisor is held at a tenth of a second, which every recharge already
+is at least; the charge is held at 0, and the clock never goes back; a faction's weapon is trimmed, and the type lookup
+trims it again; a neutral's player is numbered below 0, so never shares a weapon's team; launching tells of nothing, so
+the order of its telling is the same; a dead squadron keeps no fighters; the kind of gun is read only for units; and a
+weapon with no pulses left returns before it looks.

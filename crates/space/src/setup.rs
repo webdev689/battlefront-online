@@ -1,7 +1,8 @@
 //! A space battle set up from what its host sends (`spacebattleworker.js`'s `setUp`), so far its sides and the units
 //! the map places: the teams and their players, a skirmish's special weapons, then each placed object made for its
-//! owner, then each team's main station where the setup names one. Map markers, fields, tactical superweapons, a saved
-//! battle and units already jumping in come with their slices. A player's colour is the client's.
+//! owner, then each team's main station where the setup names one. A campaign's battle installs its tactical
+//! superweapons (`install_tactical_superweapons`); map markers, fields, a saved battle and units already jumping in come
+//! with their slices. A player's colour is the client's.
 
 use game::RuleMode;
 use xml::Database;
