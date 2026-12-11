@@ -59,7 +59,7 @@ pub(crate) fn holds(text: &str, word: &str) -> bool {
 }
 
 /// Whether a text holds a word in any case, standing alone (`/\bword\b/i`).
-fn holds_word(text: &str, word: &str) -> bool {
+pub(crate) fn holds_word(text: &str, word: &str) -> bool {
     let bytes = text.as_bytes();
     let part_of_word = |at: usize| bytes.get(at).is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_');
     (0..=bytes.len().saturating_sub(word.len())).any(|start| {

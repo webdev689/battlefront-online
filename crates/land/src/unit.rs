@@ -1,7 +1,11 @@
 //! A land unit (`land.js`'s `LandUnit`) and a squad of them (`LandSquad`): what the world holds of each so far, and a
 //! squad's totals over its members.
 
+use std::collections::BTreeMap;
+
 use js::{max, min};
+
+use crate::sight::{Glimpse, Spot};
 
 /// What a unit is for targeting (`kind`), by its categories.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -94,6 +98,14 @@ pub struct LandUnit {
     pub scale: f64,
     /// The way it is walking, point by point (`path`).
     pub path: Vec<paths::LandPoint>,
+    /// Whether it is a structure built on a site (`structure`), and hidden by an ability (`cloaked`).
+    pub structure: bool,
+    pub cloaked: bool,
+    /// How far it sees, read from its type when first asked (`sight`).
+    pub sight: Option<f64>,
+    /// When each team last saw it, by team (`vis`), and the sides its firing showed it to (`spotted`).
+    pub vis: BTreeMap<i32, Glimpse>,
+    pub spotted: Vec<Spot>,
 }
 
 impl LandUnit {
@@ -146,6 +158,11 @@ impl LandUnit {
             model_box: None,
             scale: 1.0,
             path: Vec::new(),
+            structure: false,
+            cloaked: false,
+            sight: None,
+            vis: BTreeMap::new(),
+            spotted: Vec::new(),
         }
     }
 
