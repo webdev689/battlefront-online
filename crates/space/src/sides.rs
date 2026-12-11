@@ -104,6 +104,12 @@ pub struct Player {
     pub autofire: Option<bool>,
     /// Where their AI gathers, where the setup says (`spawn`).
     pub spawn: Option<[f64; 2]>,
+    /// When a hardpoint they set last fired, and the seconds it then takes to show charged again (`manualStart`,
+    /// `manualSpan`).
+    pub manual_start: f64,
+    pub manual_span: f64,
+    /// Whether they have left the battle (`left`).
+    pub left: bool,
 }
 
 /// What a setup says of a player (`Player`'s options), the reference's defaults where it does not.
@@ -157,6 +163,9 @@ impl Player {
             ai_player_type: None,
             autofire: None,
             spawn: None,
+            manual_start: 0.0,
+            manual_span: 0.0,
+            left: false,
         }
     }
 

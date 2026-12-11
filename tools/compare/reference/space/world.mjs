@@ -26,7 +26,8 @@
 // nebulae and ion storms are set down, and more over units in play, one that asteroids harm sent off across its own
 // (`world-fields.mjs`). A case also has a station's hardpoint worn and repaired, and the two sides a campaign battle
 // weighs for an overrun. Buzz droids whose spec names a type are made as swarms, each unit's swarm written with it
-// (`world-swarms.mjs`). The world's effects and sounds go nowhere.
+// (`world-swarms.mjs`). Players send commands (`commands.js`), what each answers kept (`world-commands.mjs`). The
+// world's effects and sounds go nowhere.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, writer } from '../common.mjs';
@@ -42,6 +43,7 @@ import { keeping, mendAimedHardpoints, squadOf, takeSquads, tallySquadTurns, tal
 import { arrivalsOf, countArrivals, mendArrivalLists, takeArrivals, tallyArrivals } from './world-arrive.mjs';
 import { PAD_FAILS, RAISE_FAILS, buildsOf, countBuilds, takeBuilds, tallyBuilds } from './world-build.mjs';
 import { forceOf, takeGroups, tallyGroups, wingOf } from './world-groups.mjs';
+import { beaconsOf, takeCommand, tallyCommands } from './world-commands.mjs';
 import { KEPT_DEAD, countSteps, endBonuses, endDead, mendMixedSight, stepOf, takeClose, takeRepair,
   tallySteps, useAutomatic } from './world-step.mjs';
 
@@ -70,6 +72,7 @@ const orders = await load('game/orders.js');
 const superweapon = await load('game/superweapon.js');
 const tacticalSuperweapon = await load('game/tacticalsuperweapon.js');
 const { aiUseAbilities } = await load('game/abilities.js');
+const { execute } = await load('game/commands.js');
 const { loadPrioritySets } = await load('game/priorities.js');
 const { pathAt } = await load('game/projflight.js');
 const { SHOT_PLAIN } = await load('game/shots.js');
@@ -98,8 +101,8 @@ async function setUp(m) {
   const events = [];
   w.onEvent = (name, e) => events.push({ name, unit: id(e.unit ?? e.entity ?? e.pad), killer: id(e.killer),
     team: id(e.team), winner: id(e.winner), level: e.level === undefined ? null : encode(e.level),
-    player: id(e.player), by: id(e.by), replaced: id(e.replaced), station: id(e.station), old: id(e.old),
-    type: e.type ? e.type.name : 'null', on: e.on ?? null,
+    player: id(e.player ?? e.beacon?.owner), by: id(e.by), replaced: id(e.replaced), station: id(e.station),
+    old: id(e.old), type: e.type ? e.type.name : e.beacon ? e.beacon.type.name : 'null', on: e.on ?? null,
     weapon: e.weapon ? w.specialWeapons.indexOf(e.weapon) : null, target: id(e.target) });
   await w.paths.deterministic();
   countSwarms(w);
@@ -360,7 +363,7 @@ const orderMade = (w, at) => given => {
 // A step once the world is set up: the number of a unit it made, if it makes one. What a use answers is kept.
 function take(w, step, byId, uses, looks, deploys, calls, asked, moved) {
   const at = index => (index === undefined ? null : w.units[index] ?? null);
-  if (takeGroups(w, step, orders, moved)) return [];
+  if (takeGroups(w, step, orders, moved) || takeCommand(w, step, execute, superweapon)) return [];
   if (takeSquads(w, step, orderMade(w, at), deploys)) return [];
   if (takeArrivals(w, step, byId, db, calls)) return [];
   if (takeBuilds(w, step, byId, db, asked)) return [];
@@ -595,7 +598,7 @@ const player = p => ({
   aiPlayerType: p.aiPlayerType, autofire: p.autofire ?? null, spawn: p.spawn ? encoded([p.spawn.x, p.spawn.y]) : null,
   adjust: p.adjust && (({ build, ...rest }) => numbers({ ...rest, buildSpace: build.space }))(p.adjust), stats: numbers(p.stats), techLevel: encode(p.techLevel),
   numbers: encoded([p.credits, p.pop, p.popCap, p.popCapFixed, p.popExtra ?? NaN, p.bounty, p.campaignTech ?? NaN,
-    p.creditCap])
+    p.creditCap]), manual: encoded([p.manualStart, p.manualSpan]), left: !!p.left
 });
 // A holder of bonuses, with the live units it gave to, each once, in the order of their numbers.
 const holder = h => ({
@@ -689,6 +692,7 @@ for (let made = 0; made < Number(given.count); made++) {
       specials: w.specialWeapons.map(specialOf),
       specialSource: w.specialWeaponSource ? encoded([w.specialWeaponSource.x, w.specialWeaponSource.y,
         w.specialWeaponSource.z]) : null,
+      commands: w.commandAnswers || [], beacons: beaconsOf(w),
       tsw: tswOf(w), fields: fieldsOf(w), wingSeq: w.wingSeq || 0, forces: w.forces.map(f => forceOf(hpOf, f)), forceSeq: w.forceSeq || 0, draws: simRandomDraws(),
       state: simRandomState() };
     tallySquads(tally, w, deploys);
@@ -700,6 +704,7 @@ for (let made = 0; made < Number(given.count); made++) {
     tallyTsw(tally, w);
     tallyFields(tally, w, setup, uses);
     tallySwarms(tally, w);
+    tallyCommands(tally, w, events);
     tally.events += events.length;
     tally.respawns += respawns.length;
     tally.dead += w.units.filter(u => u.dead).length;

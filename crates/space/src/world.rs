@@ -5,7 +5,7 @@
 
 use game::{Random, RuleMode, UnitNames};
 use indexmap::{IndexMap, IndexSet};
-use tactical::{BattlePowers, BountyBook, DiminishingFirepower, ProjectileMods, SPACE, bonus_sources};
+use tactical::{BattlePowers, Beacons, BountyBook, DiminishingFirepower, ProjectileMods, SPACE, bonus_sources};
 use xml::{Database, Object, PrioritySets};
 
 use crate::blast::Timer;
@@ -162,6 +162,8 @@ pub struct World {
     pub special_weapon_source: Option<[f64; 3]>,
     /// Its tactical superweapons, where it is a battle that has them (`tacticalSuperweapons`).
     pub tactical_superweapons: Option<crate::tactical_superweapon::TacticalSuperweapons>,
+    /// The beacons players place, by player number (`beacons`).
+    pub beacons: Beacons<i32>,
 }
 
 impl World {
@@ -240,6 +242,7 @@ impl World {
             special_weapons: Vec::new(),
             special_weapon_source: None,
             tactical_superweapons: None,
+            beacons: Beacons::new(database),
         })
     }
 

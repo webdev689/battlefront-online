@@ -2,8 +2,8 @@
 //! flight ([`ShotStore`]), the steering decisions of squadrons' fighters ([`decide_squadron`]), their flight round
 //! obstacles ([`move_fighter`]), units' abilities as their types give them ([`abilities`]), and the battle's world
 //! ([`World`]), so far its sides, the units and squadrons made from their types, damage and kills, the bonuses units
-//! give, a unit's own turn, abilities in play, what each team sees, the scan, ships' movement, their firing and the
-//! shots' flight.
+//! give, a unit's own turn, abilities in play, what each team sees, the scan, ships' movement, their firing, the
+//! shots' flight and players' commands ([`Command`]).
 
 mod abilities;
 mod ability_auto;
@@ -16,6 +16,7 @@ mod blast;
 mod bonuses;
 mod build;
 mod capture;
+mod commands;
 mod construct;
 mod damage;
 mod dogfight;
@@ -40,6 +41,7 @@ mod launch;
 mod moving;
 mod numbers;
 mod orders;
+mod player_special;
 mod reinforce;
 mod repairs;
 mod scan;
@@ -78,6 +80,7 @@ pub use attack::Force;
 pub use blast::{Blast, Delayed, Timer};
 pub use bonuses::{BonusHolder, Giver};
 pub use build::{Building, Construction, Queued, Unbuildable, build_cost, build_time, is_upgrade_type};
+pub use commands::{Answer, Command, Why};
 pub use construct::UpgradeObject;
 pub use damage::Hit;
 pub use dogfight::DogCells;
@@ -100,6 +103,7 @@ pub use income::{IncomeMod, IncomeModAbility};
 pub use launch::Shot;
 pub use moving::side_firepower;
 pub use orders::{Order, OrderKind};
+pub use player_special::{PlayerSpecial, faction_weapon_index};
 pub use reinforce::{Barred, Carried};
 pub use scan::ScanAhead;
 pub use setup::{MapObject, PlayerEntry, Setup, TeamSetup};

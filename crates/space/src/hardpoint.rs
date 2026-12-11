@@ -65,7 +65,7 @@ pub struct Hardpoint {
     pub target: Option<u32>,
     pub target_hardpoint: Option<(u32, usize)>,
     /// The unit it fires at only, where it fires only where set (`manual`), and the player who set it there
-    /// (`manualBy`), by number: commands, and a player's wait to set another, come with their slice.
+    /// (`manualBy`), by number ([`World::assign_manual`](crate::World::assign_manual)).
     pub manual: Option<u32>,
     pub manual_by: Option<i32>,
     /// When it fires at will, as first needed (`rules`), and when it next looks for a target of its own (`lookAt`).

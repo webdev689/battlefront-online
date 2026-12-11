@@ -109,7 +109,8 @@ const HARDPOINTS: &str = r#"<HardPoints>
 <Allow_Opportunity_Fire_When_Targeting>No</Allow_Opportunity_Fire_When_Targeting></HardPoint>
 <HardPoint Name="HP_Manual"><Type>HARD_POINT_WEAPON_LASER</Type><Fire_Projectile_Type>Bolt</Fire_Projectile_Type>
 <Fire_Cone_Width>360</Fire_Cone_Width><Fire_Range_Distance>600</Fire_Range_Distance><Fire_Min_Recharge_Seconds>1</Fire_Min_Recharge_Seconds>
-<Requires_Manual_Target_Assignment>Yes</Requires_Manual_Target_Assignment></HardPoint>
+<Requires_Manual_Target_Assignment>Yes</Requires_Manual_Target_Assignment>
+<Manual_Hardpoint_Firing_Cooldown_Secs>2.71</Manual_Hardpoint_Firing_Cooldown_Secs></HardPoint>
 <HardPoint Name="HP_Bomb"><Type>HARD_POINT_WEAPON_TORPEDO</Type><Fire_Projectile_Type>Bomb</Fire_Projectile_Type>
 <Fire_Cone_Width>360</Fire_Cone_Width><Fire_Range_Distance>600</Fire_Range_Distance><Fire_Min_Recharge_Seconds>1</Fire_Min_Recharge_Seconds></HardPoint>
 <HardPoint Name="HP_Nose"><Type>HARD_POINT_WEAPON_LASER</Type><Fire_Projectile_Type>Bolt</Fire_Projectile_Type><Fires_Forward>Yes</Fires_Forward>
@@ -363,7 +364,7 @@ fn an_attack_on_a_squadron_whose_first_fighter_lies_dead_is_none_and_a_slow_hard
 }
 
 #[test]
-fn manual_hardpoints_fire_only_where_set_and_let_go_of_what_a_player_set() {
+fn manual_hardpoints_fire_only_where_set_and_let_go_of_what_a_player_set_who_then_waits() {
     let database = database();
     let (mut world, manual, hulk) = facing(&database, false, "Manual", 0.0, "Hulk", [300.0, 0.0, 0.0]);
     let id = world.units[hulk].id;
@@ -375,6 +376,9 @@ fn manual_hardpoints_fire_only_where_set_and_let_go_of_what_a_player_set() {
     assert_eq!(run(&mut world, &database, manual, 30, false), [(4, id)]);
     let hardpoint = &world.units[manual].hardpoints[0];
     assert_eq!((hardpoint.manual, hardpoint.manual_by), (None, None));
+    // The player who set it waits from when it fired, to a thirtieth of a second.
+    let setter = world.player(1).unwrap();
+    assert_eq!((setter.manual_start, setter.manual_span), (6.499_999_999_999_993, 2.7));
 }
 
 #[test]

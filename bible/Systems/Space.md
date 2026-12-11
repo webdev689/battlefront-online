@@ -1,13 +1,13 @@
 # Space
 
 Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
-decisions and flight, units' abilities as their types give them, and the world's first twenty slices: its sides and
-the units made from their types, then damage and kills, then the bonuses units give each other, then a unit's own turn
-short of moving and firing, then abilities in play, then sight and the scan, then orders and ships' movement, then
+decisions and flight, units' abilities as their types give them, and the world's first twenty-three slices: its sides
+and the units made from their types, then damage and kills, then the bonuses units give each other, then a unit's own
+turn short of moving and firing, then abilities in play, then sight and the scan, then orders and ships' movement, then
 weapons and the shots they launch, then shots in flight and blasts, then squadrons and what units keep, then squadrons'
 turns, then squadrons' flight, then fighters' firing, then hyperspace and reinforcing, then building, then the step,
-then group orders, then attacks and forces, then special weapons, then tactical superweapons ([[Architecture]], The
-battle's objects).
+then group orders, then attacks and forces, then special weapons, then tactical superweapons, then fields, then swarms,
+then players' commands ([[Architecture]], The battle's objects).
 
 ## The hit grid
 
@@ -579,9 +579,8 @@ shots of `abilities.js` launch through `launch`.
   firing is shown to its target's team.
 
 What comes with later slices: with models, where hardpoints sit, their fire bones, turrets that turn and units' muzzles
-(until then a hardpoint sits and fires at its unit's centre, and a unit's own weapon from half its height up); with
-commands, a hardpoint a player sets (`assignManual`, and the player's wait before setting another) and the hardpoint of
-a target a player aims at; gunners, pilots, direct control and a captained ship firing over its deck; the priority sets
+(until then a hardpoint sits and fires at its unit's centre, and a unit's own weapon from half its height up);
+gunners, pilots, direct control and a captained ship firing over its deck; the priority sets
 the AI's plans give; and the squadron leader that alone fires a squadron's lucky shot. What only draws or sounds a shot,
 and hiding it under a viewer's fog, are the client's.
 
@@ -1349,6 +1348,65 @@ those passed over as a hurt ally in `ability_auto.rs`.
 
 What comes with later slices: a saved battle's swarms. Where sparks fly and how they look are the client's.
 
+## The world: players' commands
+
+`commands.rs` is `commands.js`'s `execute`, and `player_special.rs` is `superweapon.js`'s `factionWeaponIndex`,
+`playerSpecial` and `specialTargets` with `sim.js`'s `assignManual`: what a player sends the battle, and what each
+answers (nothing, an ability used, or why not).
+
+- **What a command names.** Units, fighters and squadrons by number, a live one only, 0 naming nothing; each command
+  acts on those of the player's own. Its points are held within the battle, and its numbers not finite are taken as
+  0. Ordering any to move, face, attack or guard first stops the hunt of those hunting.
+- **Moves** (`move`) order those that move or are armed, and squadrons: attacking on the way, added after moves under
+  way, or fast, each at its top speed and, but for an attack, through every field (The world: group orders). Placed
+  (`formmove`), each that moves goes to its own point, a ship to face the heading given there.
+- **Facing** (`face`) turns the player's ships (units that move, but structures): their queues dropped, each waits
+  facing the heading, folded to within a half turn.
+- **Attacks** (`attack`) are at a unit or squadron of an enemy, or of the map's that would come back, and no build
+  pad; at the hardpoint of it at the place given, where it has one (The world: attacks and forces).
+- **Guards** (`guard`) are of an ally named, else of the point; one named that is not an ally's does nothing.
+- **Stops** (`stop`) end the hunt of ships on a layer (`Space_Layer`) alone, then stop all named.
+- **Repairs** (`repair`) are of a hardpoint, by its place, of a station of the player's team; one not taken (The
+  world: the step) answers "Nothing to repair".
+- **Abilities** (`ability`) are used, or stopped, by those named that hold one of the kind: at the unit or squadron
+  named (one not found answers "Not a valid target"), else at the point given, else at nothing; one switched on at a
+  unit beyond its reach closes on it first. Used where any took it, else the first refusal. `auto` sets whether the
+  first of a kind of each named, a squadron's fighters each, fires by itself, where it may (`Supports_Autofire`);
+  `autofire` sets it for every such ability of all the player's units, and a human's choice for those made after.
+- **Beacons** (`beacon`) are of the faction's type ([[Tactical]], beacons), at the point and height given, once the
+  wait since the player's last is over; one placed is told as an event.
+- **Building** (`build`) asks for a type at a builder the player may build at, 1 to 5 times (a whole number from 32
+  bits), until one is refused; why is answered where it was asked for once. **Cancelling** (`cancel`) takes from a
+  queue of the player's (named from their number) the type at the place given, else its last of the type.
+- **Reinforcing** (`reinforce`) calls in a type waiting, by name, at the point, facing the heading; why not is
+  answered (The world: hyperspace and reinforcing).
+- **What a player fires at will** (`playerSpecial`, `special`): where their faction names a special weapon
+  (`Standalone_Space_Maps_Special_Weapon_A`'s `Special_Weapon_Index`, -1 where none), theirs of that index on the
+  field, fired at the unit or squadron named where it may be fired at it ("Not a valid target" else), what stops it
+  answered (The world: special weapons). Else, for a faction that gains from corruption (`Benefits_From_Corruption`),
+  the first live station of their team and its first hardpoint fired by hand (`Requires_Manual_Target_Assignment`):
+  set on the unit named where that hardpoint lives and is not set already, and the unit (a squadron's first fighter)
+  lives, is an enemy's of a player, is seen by the station's player and is borne on; "Not a valid target" else. Once it
+  has fired its volley the hardpoint is let go, and its setter waits its `Manual_Hardpoint_Firing_Cooldown_Secs`, to a
+  thirtieth of a second, until it shows charged again (0 with no such hardpoint, or one destroyed).
+- **What it may be fired at** (`specialTargets`), for the client to show: a special weapon's, as it may be fired; a
+  station's hardpoint's, a live unit (a squadron's first fighter) of a player not of the station's team, no build
+  pad, that the hardpoint is not barred from.
+- **Leaving** (`left`) marks the player as gone; asking to **retreat** (`retreat`) is a campaign's battle's.
+
+What comes with later slices: reading commands off the wire and checking who may send them, with the room and
+`protocol`; asking to retreat, with a campaign's battle, which holds the retreat ([[Tactical]]); a campaign's special
+weapons (`placeCampaignSpecialWeapons`) with it too.
+
+Claude's calls, for the owner to change:
+
+- Commands are typed (`Command`) and answered as typed (`Answer`), a refusal kept as what refused it (`Why`) for the
+  client to word, where the reference answers in English; the comparison words them as the reference does.
+- An ability's point is taken on the plane, the height a command sends left out: no ability ported reads it.
+- The world keeps its beacons from the start (`beacons`), where the reference makes them at the first one placed.
+- A special weapon is found among the world's by its player and index; the reference also passes over one fallen,
+  which none ever is.
+
 ## Checked
 
 20,300 random grids through the reference's own `hitgrid.js`: play areas of every size, a cell wide, none and
@@ -1974,3 +2032,27 @@ fires at an attack's target only while it lives (#157). Porting found a third, m
 enemy pass over those in hyperspace (`abilities.js`'s `start`). Of 47 changes to the port, all were caught: 32 by the
 crate's first tests, 12 more by the comparison (11 by its first 600 focused cases), and 3 by tests written once both had
 run: a swarm passes over an enemy in limbo and one jumping in, and its sting is `Damage_Default`.
+
+18,000 random databases and setups through the reference's own `World` with players' commands (`commands.js`'s
+`execute`), made as the swarms' are, a station now and then listing first a hardpoint fired by hand; and steps in which
+a player sends a command of any kind, some naming nothing, 0, others' units and squadrons, and points and numbers not
+finite, and asks what it fires at will (`playerSpecial`) and at what (`specialTargets`). What each command answers, each
+player's special, its charge and targets, who has left, the beacons placed, and all the earlier slices check: 76,965,613
+checks, no difference. Of 12,218 commands, of every kind, 2,959 changed the world; abilities were used 62 times and
+refused 35, 242 repairs found nothing to repair, 163 specials were not at a valid target and 25 refused else, and 28
+builds and 8 reinforcements were refused, each answered as the reference words it. Players asked their special 1,792
+times, a station's 1,033, 237 of them with a hardpoint fired by hand; 352 beacons were placed and 244 players left. 700
+cases more, where commands are five times as common, give 2,622,170 checks, no difference. Left out, as before, are the
+cases where the reference fails (27 raising a station to a squadron, 1 a pad raising a type that makes nothing, 21
+reading a dead fighter dropped but kept in its squadron) and 9 that never end: eight fighters searching for an idle
+cell, and one world that grows without end (the most units in a case kept was 1,944). A hardpoint set by hand is rare in
+random worlds (once), as it needs a station of a faction that gains from corruption, with such a hardpoint alive, and an
+enemy's unit it sees and bears on; the crate's tests carry it. Of 58 changes to the port, 53 were caught: 38 by the
+crate's first tests, 5 more by the comparison, and 10 by tests written once both had run: a waypoint queued behind a
+move under way; a moving structure not faced; a map's unit that comes back attacked only once on the map; an ability
+used at a unit beyond its reach closing on it first; a cancel at the place given; a reinforcement's heading; no build
+pad, nor a unit its hardpoint is barred from, among a station's targets; and no hardpoint set that is destroyed, or at a
+unit its station's player does not see. The five missed cannot change a result: a face's queue dropped again, which its
+order has dropped; a hardpoint's place one past the last let through, which the attack checks again; a guard's point
+kept with an ally named, which guarding passes over; a layer trimmed again that the reader has trimmed; and the charge
+at its very end, 1 either way.
