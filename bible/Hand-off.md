@@ -111,14 +111,8 @@ A parallel session ports the script bridge into `crates/scripts` ([[Scripts]]), 
   gained a host value its natives reach (`set_host`) and userdata the host makes, kept in saved states.
   Engine objects on those userdata, with the engine's functions (`scripts-engine`): `lua.js` is ported.
   The campaign's global values (`globalvalues.js`, `scripts-global-values`).
-- `scripts.js` (`ScriptHost`) waits. It is one class bound to the battle: its constructor builds the engine's
-  commands on `orders.js` and `abilities.js`, the AI's plans (`aiplans.js`, `spacebrain.js`) and its persistence
-  (`tacticalsave.js`); unit, player and type objects (`unitWrap`, `playerWrap`, `typeWrap`) read the world,
-  `galacticforces.js` and `tacticalrules.js`; running scripts (`start`, `service`, `update`) runs on the world's time.
-  What needs none of these is small and hangs on the host's running script and threads: `Thread`, `GameRandom`,
-  `DiscreteDistribution`, `StringCompare`, `GetThreadID`, `_ScriptExit`, `_CustomScriptMessage`, `GlobalValue`, the
-  `NATIVES` stubs, `absent`, `tell`, `drop`, `storyCallback`, `storyEscape`. It comes with the host, once
-  `orders.js` and the AI are ported (the space world's step is); porting it before would invent the host's shape.
+- The host (`scripts.js`), with the AI's plans, the goal system and the space skirmish AI, is being ported by a
+  parallel session in the order [[Script Host]] gives.
 - Not ported, as the room does not need them: `luaTrace` (a debugging log), and the reference's waits for models
   while a script spawns (`whenArt`), which only the browser has.
 
@@ -226,9 +220,8 @@ the order the note gives (Claude's call).
   (`ai-brain`).
 - Built: what the space AI perceives (`spacebrain.js`), over a view of the space world, compared with the reference
   (`ai-space-mind`).
-- Waits: the space skirmish AI (`ai.js`), the goal system (`landgoals.js`, `spacegoals.js`) and the AI's plans
-  (`aiplans.js`) run through the scripts' host (`scripts.js`), which waits on them in turn: they come together, with
-  the host ([[AI]], Claude's calls). The land perceptions (`landbrain.js`'s `Mind`) wait for the land world.
+- The space skirmish AI (`ai.js`), the goal system (`landgoals.js`, `spacegoals.js`) and the AI's plans
+  (`aiplans.js`) come with the scripts' host ([[Script Host]]), in the Scripts session. The land perceptions (`landbrain.js`'s `Mind`) wait for the land world.
 - Waits: the free store, planning and the galactic AI (`galacticfreestore.js`, `galacticplanning.js`,
   `galacticai.js`) run the AI's Lua through the galaxy's story host (`galacticstory.js`), `scripts`' and not ported
   ([[AI]], Claude's calls).
