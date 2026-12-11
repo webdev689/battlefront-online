@@ -356,6 +356,8 @@ pub struct GalacticUnit {
     pub marker_id: Option<i64>,
     /// When each of its detection abilities next looks, by the ability's Name in capitals (`detectNext`).
     pub detect_next: IndexMap<String, f64>,
+    /// The planet a hero was sent to use its ability at as it arrives, where it was (`pendingAbility`).
+    pub pending_ability: Option<usize>,
 }
 
 /// A hero killed at a planet, due back: its type's name, owner, killer, and the frames it died and is due.
@@ -406,6 +408,9 @@ pub struct Fleet {
     pub ai_status: Option<i32>,
     pub human_order: bool,
     pub player_order: bool,
+    /// The planet it was sent to raid, and the one it lands on as it arrives, where it was (`raid`, `landOn`).
+    pub raid: Option<usize>,
+    pub land_on: Option<usize>,
 }
 
 /// A jump between two planets under way.
