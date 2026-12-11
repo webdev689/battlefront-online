@@ -85,7 +85,8 @@ pub struct Player {
     pub pop_cap: f64,
     /// The population limit the setup holds them to, where above 0.
     pub pop_cap_fixed: f64,
-    /// The room their units give beyond the faction's limit, as last counted.
+    /// The room their units give beyond the faction's limit, as last counted: not a number before it is first
+    /// counted, as the reference leaves it unset.
     pub pop_extra: f64,
     pub stats: Stats,
     pub bounty: f64,
@@ -151,7 +152,7 @@ impl Player {
             pop: 0.0,
             pop_cap: 0.0,
             pop_cap_fixed: setup.pop_cap,
-            pop_extra: 0.0,
+            pop_extra: f64::NAN,
             stats: Stats::default(),
             bounty: 0.0,
             campaign_tech: None,

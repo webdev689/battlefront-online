@@ -1,43 +1,15 @@
-//! Forces placed in the galaxy (`galaxy.js`'s `forceKind`, `placeStartingForce`, `replaceFirstFleet`, `stampIds`,
-//! `nameGalacticUnits` and `isHumanFaction`): what a type becomes when placed at a planet, the fleets it makes, and the
-//! ids and names given what the galaxy holds.
+//! Forces placed in the galaxy (`galaxy.js`'s `placeStartingForce`, `replaceFirstFleet`, `stampIds`,
+//! `nameGalacticUnits` and `isHumanFaction`): what a type becomes when placed at a planet (`forceKind`, which `tactical`
+//! holds as the battles read it too), the fleets it makes, and the ids and names given what the galaxy holds.
 
 use game::UnitNames;
 use xml::{Database, Object};
 
+pub use tactical::{ForceKind, force_kind};
+
 use crate::politics::surface_reachable;
 use crate::record::{Fleet, GalacticUnit, Galaxy, UnitPlace};
 use crate::stealth::strategic_stealth;
-
-/// What a type becomes when placed (`forceKind`), by the first of its behaviours in this order.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ForceKind {
-    /// A ground base, which placing passes over.
-    Skip,
-    Station,
-    GroundStructure,
-    OrbitalStructure,
-    Company,
-    Squadron,
-    Starship,
-}
-
-const FORCE_KINDS: [(&str, ForceKind); 7] = [
-    ("DUMMY_GROUND_BASE", ForceKind::Skip),
-    ("DUMMY_STAR_BASE", ForceKind::Station),
-    ("DUMMY_GROUND_STRUCTURE", ForceKind::GroundStructure),
-    ("DUMMY_ORBITAL_STRUCTURE", ForceKind::OrbitalStructure),
-    ("DUMMY_GROUND_COMPANY", ForceKind::Company),
-    ("DUMMY_SPACE_FIGHTER_SQUADRON", ForceKind::Squadron),
-    ("DUMMY_STARSHIP", ForceKind::Starship),
-];
-
-/// What a type becomes when placed (`forceKind`): none where its Behavior names no kind.
-#[must_use]
-pub fn force_kind(object: &Object<'_>) -> Option<ForceKind> {
-    let behaviours: Vec<String> = object.list("Behavior").into_iter().map(str::to_uppercase).collect();
-    FORCE_KINDS.iter().find(|(flag, _)| behaviours.iter().any(|behaviour| behaviour == flag)).map(|(_, kind)| *kind)
-}
 
 /// A fleet that entered orbit as forces were placed: the planet, its owner and the units it brought (none for a ship,
 /// which the reference tells the story of before it is made).

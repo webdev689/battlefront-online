@@ -163,6 +163,13 @@ impl World {
         self.squads.iter().find(|squad| squad.id == id)
     }
 
+    /// The type of a unit or squadron, by its number.
+    #[must_use]
+    pub fn made_kind(&self, id: Option<u32>) -> Option<usize> {
+        let id = id?;
+        self.unit(id).map(|unit| unit.kind).or_else(|| self.squad(id).map(|squad| squad.kind))
+    }
+
     /// A squadron's place among the world's squadrons, by its number.
     #[must_use]
     pub fn squad_place(&self, id: u32) -> Option<usize> {

@@ -164,6 +164,13 @@ pub struct World {
     pub tactical_superweapons: Option<crate::tactical_superweapon::TacticalSuperweapons>,
     /// The beacons players place, by player number (`beacons`).
     pub beacons: Beacons<i32>,
+    /// In a campaign's battle, the ships that lead their side (`flagship`), the types of the companies riding aboard
+    /// each that has any (`flagshipRiders`), and the way and place its sides retreat by (`retreatDir`,
+    /// `retreatMarker`).
+    pub flagships: IndexSet<u32>,
+    pub flagship_riders: IndexMap<u32, Vec<usize>>,
+    pub retreat_direction: Option<[f64; 3]>,
+    pub retreat_marker: Option<[f64; 3]>,
 }
 
 impl World {
@@ -243,6 +250,10 @@ impl World {
             special_weapon_source: None,
             tactical_superweapons: None,
             beacons: Beacons::new(database),
+            flagships: IndexSet::new(),
+            flagship_riders: IndexMap::new(),
+            retreat_direction: None,
+            retreat_marker: None,
         })
     }
 
@@ -357,7 +368,7 @@ impl World {
                 last = self.spawn_as(database, unit_kind, player, place, hyperspace);
             }
             if let Some(host) = last {
-                self.carry_bonuses(database, kind, player, host, &made);
+                self.carry_bonuses(database, kind, player, host, &made, &|_| true);
             }
             return last;
         }

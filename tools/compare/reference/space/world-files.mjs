@@ -5,6 +5,7 @@ let random;
 import { tswSetup, tswStep } from './world-tsw.mjs';
 import { fieldConstants, fieldStep, fieldsSetup } from './world-fields.mjs';
 import { swarmStep } from './world-swarms.mjs';
+import { companyTags, constantTags, escortUnits, heroTags, riderTags, shipTags, upgradeTags } from './world-campaign.mjs';
 
 export const useRandom = given => {
   random = given;
@@ -405,7 +406,7 @@ export function unitFile(projectileNames, hardpoints, played) {
   const ships = Array.from({ length: random.whole(2, 6) }, (_, index) => ship(index));
   const upgrades = ['Upgrade0', 'Upgrade1'];
   const squadrons = ['Squadron0', 'Squadron1', 'Squadron2'];
-  const companies = ['Company0', 'Company1'];
+  const companies = ['Company0', 'Company1', 'Escort0'];
   const keeps = ships.map(() => random.chance(0.45)),
     kept = ships.filter((_, index) => !keeps[index]);
   let text = '';
@@ -475,6 +476,7 @@ export function unitFile(projectileNames, hardpoints, played) {
     inner += some(0.3, 'Passive_Missile_Shield_Radius', usual(['0', '100', '400']));
     inner += some(0.6, 'Collidable_By_Projectile_Living', () => random.pick(['Yes', 'Yes', 'No', ...WORDS]));
     inner += death(ships) + abilities(ships, projectileNames, played) + unitAbilities(ships, projectileNames, played);
+    inner += shipTags();
     const tag = random.pick(TAGS);
     // A station now and then lists first the hardpoint more often fired by hand, for players' commands to set.
     if (tag.toLowerCase() === 'starbase' && random.chance(0.5)) inner = `<HardPoints>HP0</HardPoints>${inner}`;
@@ -522,6 +524,7 @@ export function unitFile(projectileNames, hardpoints, played) {
     inner += some(name === upgrades[0] ? 0.8 : 0.3, random.pick(['Enable_Special_Weapons', 'Is_Skirmish_Tactical_Super_Weapon']),
       () => random.pick(['Yes', 'Yes', 'Yes', ...WORDS]));
     inner += buildFields([...ships, ...upgrades]) + some(0.3, 'Lua_Script', () => random.pick(['Script', ' ', '']));
+    inner += upgradeTags(upgrades);
     let offered = bonuses(ships) + incomeMods(ships, 0.5);
     for (let count = random.pick([0, 0, 1, 2]); count > 0; count--)
       offered += random.pick(['<Starbase_Upgrade_Ability/>', '<STARBASE_UPGRADE_ABILITY></STARBASE_UPGRADE_ABILITY>']);
@@ -569,10 +572,11 @@ function squadronsOf(ships, kept, squadrons, projectiles, played) {
 // transports, some offering bonuses their units carry.
 function companiesOf(ships, kept, squadrons, companies) {
   let text = `<HeroUnit Name="Hero0">${some(0.8, 'Unique_Space_Unit', () => cased(random.pick([...kept, 'Missing'])))}`
-    + '</HeroUnit>';
+    + `${heroTags()}</HeroUnit><HeroUnit Name="Rider0">${riderTags(kept)}</HeroUnit>`;
   for (const name of companies) {
-    let inner = some(0.95, 'Company_Units', () => list([...kept, ...squadrons, 'Hero0', 'Missing'], 0, 3));
-    inner += some(0.3, 'Company_Transport_Unit', () => list([...kept, ...squadrons, 'Missing'], 1, 2));
+    let inner = name === 'Escort0' ? `<Company_Units>${escortUnits([...kept, 'Hero0', 'Missing'])}</Company_Units>`
+      : some(0.95, 'Company_Units', () => list([...kept, ...squadrons, 'Hero0', 'Rider0', 'Missing'], 0, 3));
+    inner += some(0.3, 'Company_Transport_Unit', () => list([...kept, ...squadrons, 'Missing'], 1, 2)) + companyTags();
     const offered = bonuses(ships);
     if (offered) inner += `<Abilities SubObjectList="Yes">${offered}</Abilities>`;
     text += `<GroundCompany Name="${name}">${inner}${buildFields(ships)}</GroundCompany>`;
@@ -638,6 +642,7 @@ export function constantsFile() {
   inner += some(0.3, 'Sensor_Jamming_Time', () => random.pick(['0.5', '0', '3', 'x']));
   inner += some(0.3, 'Space_Elevated_Vulnerability_Duration', () => random.pick(['15', '0', '3', '-1', 'x']));
   inner += some(0.3, 'Space_Elevated_Vulnerability_Factor', () => random.pick(['-3', '-2', '0', '0.5', 'x']));
+  inner += constantTags();
   inner += some(0.3, 'Space_Reinforcement_Collision_Check_Distance', () => random.pick(['200', '0', '800', 'x']));
   inner += some(0.3, 'Hardpoint_Recharge_Cutoff_For_Opportunity_Fire', () => random.pick(['3', '0', '1', '10', 'x']));
   inner += some(0.3, 'Auto_Rotate_For_Space_Targeting', () => random.pick(WORDS));

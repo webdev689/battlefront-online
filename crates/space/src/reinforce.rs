@@ -313,7 +313,8 @@ impl World {
         }
         let made = self.spawn_from_hyperspace(database, &object, player, [x, y, heading.unwrap_or(0.0)]);
         self.bonus_arrival(database, player, kind, made);
-        self.events.push(Event::Built { player, kind, unit: made, replaced: None });
+        let unit_kind = self.made_kind(made);
+        self.events.push(Event::Built { player, kind, unit: made, unit_kind, replaced: None });
         Ok(made)
     }
 
@@ -334,7 +335,7 @@ impl World {
         };
         let carried = self.carried.remove(at);
         if let Some(company) = database.types.at(carried.company) {
-            self.carry_bonuses(database, &company, player, host, &[]);
+            self.carry_bonuses(database, &company, player, host, &[], &|_| true);
         }
     }
 }

@@ -1201,8 +1201,7 @@ Claude's calls, for the owner to change:
 - **Its turn.** At the end of each step, once the projectiles' modifiers have run down, each weapon fires the pulses
   due; one charged again and enabled is ready, and says so (`specialWeaponOnline`).
 
-What comes with later slices: what a player finds to fire with and may fire at (`playerSpecial`, `factionWeaponIndex`,
-`specialTargets`) with the players' commands; placing a campaign's (`placeCampaignSpecialWeapons`) with a campaign's
+What a player fires at will is in The world: players' commands, and a campaign's placed in The world: a campaign's
 battle. The sounds announcing it firing and ready (`announce`) are the client's.
 
 Claude's calls, for the owner to change:
@@ -1395,8 +1394,8 @@ answers (nothing, an ability used, or why not).
 - **Leaving** (`left`) marks the player as gone; asking to **retreat** (`retreat`) is a campaign's battle's.
 
 What comes with later slices: reading commands off the wire and checking who may send them, with the room and
-`protocol`; asking to retreat, with a campaign's battle, which holds the retreat ([[Tactical]]); a campaign's special
-weapons (`placeCampaignSpecialWeapons`) with it too.
+`protocol`; asking to retreat, with the rest of a campaign's battle (`spacecampaign.js`), which holds the retreat
+([[Tactical]]).
 
 Claude's calls, for the owner to change:
 
@@ -1406,6 +1405,74 @@ Claude's calls, for the owner to change:
 - The world keeps its beacons from the start (`beacons`), where the reference makes them at the first one placed.
 - A special weapon is found among the world's by its player and index; the reference also passes over one fallen,
   which none ever is.
+
+## The world: a campaign's battle
+
+`campaign_battle.rs` is `campaignbattle.js`'s `placeCampaignBattle` and `markers`, the steps `main.js` takes after it,
+and `superweapon.js`'s `placeCampaignSpecialWeapons`; `campaign_fleet.rs` and `campaign_layout.rs` are its `shipClass`,
+`flagshipRider`, `ridesFlagship`, `flagshipScore`, `pickFlagship`, `splitForCap`, `smallCraftOrder`, `groupSize` and
+`arrange`; `campaign_result.rs` is its `spaceVictoryRelevant`, `sideBeaten` and `battleResult`. The galaxy hands the
+battle (`CampaignBattle`): each side's team and what it brings, by gid, type, company, name and whether it leads the
+fleet (its pathfinder); the defender's station and orbital structures; a linked battle's hero; the upgrades each
+faction carries; and the planet, its owner and its special weapons.
+
+- **Markers** are matched by name in capitals, each run of spaces and underscores one space. The defender's anchor is
+  the first Defending Forces Position, else the middle; the attacker's the Attacker Entry Position nearest it, else
+  across the middle from it (2,000 west of a defender in the middle). The retreat goes back along the first entry
+  marker's turn, from that marker. A linked battle shown as a cinematic holds hyperspace (The world: hyperspace and
+  reinforcing).
+- **The defender's station** stands at a Space Station Position the battle's stream draws, else at its anchor, facing
+  as its marker does (0 at an anchor without one), and is its team's station. Its orbital structures stand each at the
+  next Orbital Special Structure Position; one without a marker is not made.
+- **Each side**, the defender's first, then the attacker's, is played by its team's first human, else its first
+  player. A company's type crosses space in its transport, carrying it. What takes the field: in a linked battle, the
+  attacker's hero it is fought for, else its pathfinder where the battle asks, with its tactical superweapons; else a
+  fleet with a pathfinder, its pathfinders and superweapons; else, under the faction's Space_Tactical_Unit_Cap (none at
+  0 or below), what costs less than 1, then one of each type while it fits, then each type's share of the room left,
+  then any that fit. The rest wait as their owner's reinforcements, a company carried on arrival.
+- **Lined up** about the anchor, facing the other side's: supers on the anchor; the first group (capital ships, else
+  corvettes and frigates, else small craft) in rows a cell apart; the next screening it in an arc; small craft leading
+  farther out, bombers and fighters in pairs; transports in rows behind. Each ship is 30 each way, as the reference
+  makes one without a model. A super stands at the map's Death Star Position, where it has one. The attacker's jump in,
+  but tactical superweapons.
+- **The flagship**, where a side has a ship fit to lead, is the best of those made by hull and shields, with its
+  modifiers and its player's adjustment (no company's ship, squadron or super). It is marked where a company rides, or
+  could ride, aboard. A company all of whose units ride aboard (`Attach_To_Flagship_During_Space_Battle`, with no ship
+  of its own nor a model in space) is not made: the flagship takes its riders and their bonuses. Another company's
+  ship takes its bonuses, but for its riders', which go to the flagship where there is one.
+- **Then** each team without a place to bring reinforcements in is given its anchor, facing as its marker does, else
+  toward the middle, and the population is counted. Opening the battle (`open_campaign_battle`) also weighs its two
+  sides for an overrun (The world: the step), places the planet's special weapons for its owner's first human, else
+  first player, else for a side of the owner's faction added for the map, and gives the upgrades the galaxy carries
+  that a faction's players lack: before the station, all but those that raise one; after it, those too.
+- **What is called down or built** in the battle is kept with its type (`note_built`).
+- **The result** (`battle_result`): the ships not made; each made that lives, on the side it came for (the neutral
+  side's is none of the world's teams), and has not lost a whole team; of each side's squadrons of a type, the fighters
+  left filling the first in turn, each kept while filled to the refill share (`Squadron_Refill_Threshold`, a half
+  where unset); of those waiting, each still waiting, else the first of its type called down and not yet counted,
+  while it lives; the orbital structures not made or living; the station, and its level (as raised, else its type's
+  Base_Level); and who won. A linked battle hands back the first live station of a player. A team is beaten
+  (`side_beaten`) when nothing of its players is left that is Victory_Relevant or Space_Victory_Relevant, but pads.
+
+What comes with later slices: the rest of a campaign's battle (`spacecampaign.js`: the treasury, power overrides,
+the retreat, victory, auto-resolve and the cinematic's jumps); giving the attacker its entry markers
+(`giveEntryMarkersToAttacker`) with the map's markers as objects; the AI's pool of those waiting (`aiPool`) with the
+AI; and a retreat's and Space Battlefront's survivors (`retreated`, `split`, `parentModeDeaths`) with them. The room
+hands the galaxy's battle to the world and its result back ([[Galaxy]]).
+
+Claude's calls, for the owner to change:
+
+- `forceKind`, `companyTransport` and `giveFreeUpgrades` moved from `galaxy` to `tactical`, which both battles read;
+  `galaxy` re-exports them.
+- The battle comes typed (`CampaignBattle`), its types by their place in the database, and the book (`CampaignBook`)
+  keeps no anchors: the reference keeps them for its intro, which is the client's.
+- What is called down is kept with its type from the event (`Event::Built`'s `unit_kind`), as the reference keeps the
+  entity, which outlives the world's lists.
+- The flagships and their riders are the world's (`flagships`, `flagship_riders`), where the reference marks the
+  entity.
+- The black market's holds (`held_back`) are the caller's to set.
+- A player's room beyond the population (`pop_extra`) is not a number until first counted, as the reference leaves it
+  unset.
 
 ## Checked
 
@@ -2056,3 +2123,24 @@ unit its station's player does not see. The five missed cannot change a result: 
 order has dropped; a hardpoint's place one past the last let through, which the attack checks again; a guard's point
 kept with an ally named, which guarding passes over; a layer trimmed again that the reader has trimmed; and the charge
 at its very end, 1 either way.
+
+18,000 random databases and setups through the reference's own `World`, made as the commands' are, with a campaign's
+battle in about a third of them, set out as `main.js` sets one out (`campaignbattle.js`'s `placeCampaignBattle` and
+`battleResult`, `superweapon.js`'s `placeCampaignSpecialWeapons`, `planetabilities.js`'s `giveFreeUpgrades`): 4,588
+battles of ships, squadrons and companies, some riding aboard, some heroes and pathfinders, 1,157 of them linked, under
+caps and none; stations and orbital structures with and without their markers; maps of up to eleven markers, named in
+any case and spacing; the upgrades each faction carries, in lines and not; and the planet's owner and its special
+weapons. What each side placed (24,288), left waiting (12,905) and could not make (1,641), the station and orbital
+structures, what was called down (401), the flagships (135) and their riders (78), the retreat's way and marker, the
+hold, each team beaten and the result handed back, through the steps after, and all the earlier slices check:
+89,129,680 checks, no difference. 2,000 cases more with a battle in nine of ten give 13,903,922 checks, no difference.
+Left out are 169 cases whose station is a squadron's type, which the reference's team then holds as its station where
+the port's world looks for a team's station among its units; 94 where the side added for the planet's owner takes a
+number a player already has, which the reference allows and the port refuses; and, as before, 52 where the reference
+fails (33 raising a station to a squadron, 5 a pad raising a type that makes nothing, 14 reading a dead fighter kept in
+its squadron) and 10 that never end. Every map has a defending marker: a station without one stands at the very
+middle, where the reference refuses a lead and the port does not (The world: fighters' firing); the crate's tests
+carry a map without markers. Of 28 changes to the port, all were caught: 23 by the comparison, 2 more by the crate's
+first tests (the attacker's default entry, bombers' extra rounded up), and 3 by tests written once both had run: the
+flagship weighed by its player's shield adjustment, the cap's last pass taking a ship that fits exactly, and a ship
+called down counted for one of those waiting alone.
