@@ -5,6 +5,7 @@
 
 mod battles;
 mod corruption;
+mod destruction;
 mod economy;
 mod fleets;
 mod fog;

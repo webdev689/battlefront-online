@@ -2,6 +2,7 @@
 
 pub mod battles;
 pub mod corruption;
+pub mod destruction;
 pub mod economy;
 pub mod fleets;
 pub mod fog;
