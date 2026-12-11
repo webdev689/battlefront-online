@@ -720,6 +720,20 @@ humans. Factions compare in capitals.
 - **Brought up to date** (`update_history`): frames 0, 1 and 2, then 30 and each 30th, from the one after the last
   sampled, up to the galaxy's frame.
 
+## Orbits
+
+`orbitpanes.js`'s `fleetStealthed`, `orbitController` and `fleetsVisibleAt`, which the pending battle, the story's
+witnesses and the client read.
+
+- **A fleet stealthed** (`fleet_stealthed`): one with units, each dead or stealthed for the fleet's owner.
+- **Who holds an orbit** among fleets given (`orbit_controller`): the holder of a station standing at a level above 0
+  (its own owner, else the planet's); else the owner of the first fleet with units not stealthed, else of the first
+  with units.
+- **Whether a viewer sees the fleets given** (`fleets_visible_at`): where it sees the fleets' overlay at the planet;
+  else not where the planet's starbase hides fleets (Planet_Starbase_Stealth) and its standing station's holder,
+  named, is not the viewer's ally; else where one of them holds a unit alive of the Super category, or carrying a
+  company of it.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -814,6 +828,7 @@ its place among the trade routes.
 - The history is the galaxy's (`history`, `history_frame`), as the reference keeps it in the galaxy's log; the log's
   messages, rows, legend, chart and tech tree are the client's, and its summary screen with them. Types' combat
   powers are kept by the galaxy, where the reference keeps them for the page.
+- Grouping the fleets in orbit into the panes a viewer sees (`orbitPanes`) is the client's, on what the room sends.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
 
 ## What waits on others
@@ -1258,3 +1273,16 @@ Twenty-three faults put in on purpose: nineteen caught by the comparison, eighte
 the order above); four cannot change a result: adding a power of 0 (powers are finite), a history of 100 rows or
 more but odd (it grows a row at a time and halves at 100), and the frame after one past 2 never under 30, nor one
 under 30 then.
+
+`galaxy-orbit` at seeds 1 to 3, 20,000 random cases each, through the reference's own `orbitpanes.js`: types
+stealthed by an ability or a stealth company or not, of the Super category written every way or not, carried or
+carrying; planets whose starbase hides fleets or not, with stations at levels of 0 and above owned by themselves or the
+planet; factions allied, enemies and neutral, relations set by a story, abilities switched for players; fleets of
+every owner, units dead or stealthed as set; viewers who see the fleets' overlay or not; then up to 8 questions of
+whether a fleet is stealthed, who holds an orbit among fleets given, and whether a viewer may see them. 270,224
+checks, no difference.
+
+Fourteen faults put in on purpose, each caught by the comparison, twelve by seed 1's quick run (all but stealth read
+for the fleet's owner, and the relation's order), after the cases were widened for the first (abilities switched for
+players): fleets with no units, the dead, a station's level and owner, fleets with units, stealth, the overlay, the
+starbase's hiding, Super in any case, and dead or carried units.
