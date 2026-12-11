@@ -8,6 +8,8 @@ mod autoresolve;
 mod autoresolve_fight;
 mod base_layout;
 mod battles;
+mod battles_fight;
+mod battles_invade;
 mod battles_turn;
 mod bounty;
 mod bribe;
@@ -69,6 +71,8 @@ pub use base_layout::{
 pub use battles::{
     BattleRequest, BattleTurn, Battles, Engagement, TurnState, battle_hostile, defender_of, land_forces, land_records,
 };
+pub use battles_fight::{BattleRow, FightContext, Fought, Resolved, roster};
+pub use battles_invade::{Engage, SpaceTest};
 pub use bounty::galactic_bounty;
 pub use bribe::{
     BribeRun, FLEET_PRESENCE, allied, bribe_run, can_bribe, controller_of, credits_of, hostile_presence, hud_quote,

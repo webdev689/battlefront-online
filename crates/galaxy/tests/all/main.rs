@@ -9,6 +9,7 @@ mod corruption;
 mod destruction;
 mod detect;
 mod economy;
+mod fight;
 mod fleets;
 mod fog;
 mod hack;

@@ -446,6 +446,32 @@ The rest of `galacticfog.js`. Factions are compared in capitals, untrimmed.
 - **Saved** (`snapshot`, `restore`): who arrived where, and the battle a player was asked about, its attacker first
   among those that arrived in space.
 
+### Fighting
+
+`galacticbattles.js`'s fighting (`battles_fight`, `battles_invade`), on auto-resolve. Factions compare in capitals,
+but for the landing fleet's and companies' owners, as written.
+
+- **Rosters** (`roster`): in space, each side's units alive in orbit, not in a jump, by their own owners else their
+  fleets', transports as such, and the station of the planet where the side holds it; on land, the companies given
+  that are alive; else, where the side holds the planet and has structures there, its ground base (of no power,
+  fighting as the structures the last battle left it), then its garrison and ground structures alive.
+- **Resolving** (`resolve`): the AI's conflict begins and the story's tactical scores reset; the sides fight, on land
+  with the attacker's land bomber, drawing from the galaxy's stream; the planet, the defender's player and the
+  attacker's note when; the battle is kept, the last 100 (`history`), and the last's sides and result (`last`).
+- **In space** (`space`): a station not kept goes, with its orbital structures, its holder's bounty paid where a story
+  runs; one kept falls to the type kept, at its Base_Level. Each unit not living dies. The fleets there keep their
+  living, those of the two sides stopping; the loser retreats.
+- **On land** (`invade`): only where the attacker has a fleet there, by its owner as written, carrying a company given
+  that may land (a raid where every one given raids), and, unless a player asked, neither side is human. The
+  companies given that the planet allows fight, named by their ids; the defender's that lived are named by their
+  places in the garrison (`g:`) or structures (`s:`). Where the attacker won, the defender's companies that lived and
+  have a transport escape: they leave the garrison before the result is applied (`apply_invasion_result`), then go
+  up on their transports into a fleet of the defender's that retreats. Each unit not living, and each of a beaten
+  defender's that did not escape, is told killed (and whether it died). A beaten attacker retreats.
+- **The rest:** whether a battle waiting would be an overrun (`overrun`); auto-resolving one (`resolve_for`), on land
+  as a player asked, with the companies it sends; and testing a space battle for the AI (`test_space`): none where the
+  owner has no fleet with units there or meets no enemy, one waiting begun where a side is human, else fought.
+
 ## Auto-resolve
 
 `galacticautoresolve.js` (`autoresolve`, `autoresolve_fight`). Categories' bits are the database's, from
@@ -899,6 +925,10 @@ its place among the trade routes.
 - The history is the galaxy's (`history`, `history_frame`), as the reference keeps it in the galaxy's log; the log's
   messages, rows, legend, chart and tech tree are the client's, and its summary screen with them. Types' combat
   powers are kept by the galaxy, where the reference keeps them for the page.
+- What fighting tells the story, the AI and victory comes back in order (`Fought`): the AI's conflict, the story's
+  scores, stations, deaths, captures and the battle's end, victory's condition 3 for a superweapon destroyed, and the
+  AI's plans and the client to refresh. The story's `deaths` batch and `battleContext` are the story's, around them.
+  The AI's `block` answer to a test is the AI's, from `SpaceTest`.
 - Grouping the fleets in orbit into the panes a viewer sees (`orbitPanes`) is the client's, on what the room sends.
 - Drawing the base layout, dragging on it and swapping its markers (`swapLayoutMarkers`, `layoutMarkerPoint`) are
   the client's; a swap reaches the room as the order setting a unit's marker. A landing's listener (`onLanded`) is
@@ -911,8 +941,7 @@ its place among the trade routes.
 
 ## What waits on others
 
-- **Battles:** `galacticbattles.js`'s fighting (`space`, `invade`, `roster`, `overrun`, `resolveFor` and
-  `testSpace`) comes next, on auto-resolve and `strategic_power` ([[AI]]); a battle fought is a room
+- **Battles:** a battle fought is a room
   of its own ([[Architecture]], Rooms), so `startBattle`, `battleSetup` and `applyResult` wait on the battle rooms,
   and linked missions (`linktactical.js`, `linkedmission.js`, `tacticalcampaign.js`) with them.
 - **The AI:** `galacticai.js`, `airoute.js` and `galacticforces.js`'s `GalacticForces` are `ai`'s rows; the galaxy steps it once ported.
@@ -1394,3 +1423,19 @@ the cases were widened for three first missed (the hash's xor and its wrap, whic
 two bonuses on one striker); four cannot change a result: each bucket's sort on growing (a growing table only splits
 buckets, whose entries are sorted already), a Land_Bomber_Type trimmed (the database trims), a score kept above 0
 (both powers are positive, so it is), and a station's names looping (they only fall).
+
+`galaxy-fight` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticbattles.js` on a stand-in
+game recording what it tells the story, the AI and victory: ships, squadrons and their bombers, spawns, transports
+carrying companies with transports or not, stations that fall back level by level, orbital and ground structures,
+superweapons and their killers, stealthed ships; factions enemies, playable or not, gaining from corruption or not;
+linked planets with stations, structures, garrisons, structures left from battles, corruption and a NalHutta; fleets
+in orbit, leaving and in jumps, units of their own owners, raiding or dead; humans, a story or none, bounties on or
+off, in multiplayer or not; then up to 6 steps of rosters, space and land battles fought out, overruns, battles
+waiting auto-resolved and space battles tested for the AI. 264,493 checks, no difference; 26,452 space battles, 1,640
+on land, 23,552 deaths told. The first run found the cases naming companies for a battle asked for without them;
+mended in the cases.
+
+Fifty-one faults put in on purpose: forty-nine caught by the comparison, after the cases were widened for nine first
+missed (spawns, a planet's power, land bombers, fleets leaving, stealthed fleets, owners differing in case, escapes,
+and the planets to look at); two cannot change a result: a fleet in a jump at a planet, which a jump never is, and a
+ground base named among those that lived, whose id names none.
