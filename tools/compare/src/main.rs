@@ -90,6 +90,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: galaxy::leaves::compare,
     },
     Comparison {
+        name: "galaxy-market",
+        script: "galaxy/market.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::market::compare,
+    },
+    Comparison {
         name: "galaxy-politics",
         script: "galaxy/politics.mjs",
         quick: 100,
