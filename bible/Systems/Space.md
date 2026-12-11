@@ -1654,3 +1654,35 @@ as one escorting always has it; a place kept for its wing whatever the ship, as 
 made with; a guard order's wing, as a guard carries none; and the eleven that come with attacks in wings (a wing's
 target, an attack order's wing, and what an escort on an attack keeps, picks and fires on), as only `orderAttack`
 gives an attack a wing.
+
+25,000 random databases and setups through the reference's own `World` and its `orders.js`, made as the group orders'
+are, with groups sent at units and squadrons besides (at a hardpoint of them or none, ships, structures and squadrons
+together, up to twelve ships at once, the target now and then moved away from them), and long runs of turns after for
+the ships to close and the forces to be looked at again: 79,835,654 checks, no difference. 1,305 forces were made, 1,076
+of them still at the ends of the cases, and their spots were worked out again 1,166 times; at the ends 1,898 ships held
+spots off their targets and 835 units and squadrons aimed at a hardpoint. Left out, as before, are the cases where the
+reference fails (47 raising a station to a squadron, 2 a pad raising a type that makes nothing, 24 reading a dead
+fighter dropped but kept in its squadron) and four that never end. The comparison found one place the port had not
+followed: a shot whose shooter the step had let go no longer diminished as its hits did, where the reference keeps the
+shooter while the shot flies (mended in its own change). Of 210 changes to the port, 187 were caught: 141 by the
+comparison (79 by its quick run), 5 by the crate's first tests, and 41 by those written once both had run: where a
+target on its course is met, and one all but as fast as its attackers, or stood on by one; ships at the very edge of
+their reach and of their least distance; spots kept clear of structures, the room given across the way counted, and
+of ships of the layer on courses within their rooms, and not by the dead, fields put down or ships of another layer;
+the floor on a slow ship's pace; spots held by other attacks on the target; rings round batteries and behind the
+target once those before it are full, going on the way they turned and holding no more than their depth lets, and a
+middle ship looking to one side and then the other (two crowds a search of random layouts found); courses kept a third
+of a second for the next attack; a force set off a hair after its frame by rounding looked at, and one whose target
+has died but is not let go not; a ship at its very reach left where it stands; a squadron target's dead first fighter
+looked at again; closing to a hardpoint from its reach while it lives and is of the target; a hardpoint since fallen
+picked again; a squadron aiming at its order's hardpoint while it lives; and a ship escorted from its attack slot only
+on an attack. The twenty-three missed: seventeen cannot change a result. A squadron with no fighters heads somewhere
+only times a speed of 0; a root of less than 0 is not a number, skipped the same; a time of 0 makes 0 either way; an
+arc tangent of numbers not below 0 is a quarter turn at most; ring neighbours stand further apart than their rooms, a
+full turn is beyond the bound and a room not a number makes the radius not one; the end of a force's wait is always a
+number; hardpoints stand where their units do until models (four); a meet time of 0 gives 0 seconds, and an offset
+always comes with one; only an attack carries a hardpoint, and of its own target (three); only attacks carry an
+offset; fighters are always mobile; and every unit's radius is 30 until models. Six change a result only where no
+test or case came: a band one unit wide beyond reach behind the target; a chord exactly twice its ring's radius; one
+side's rooms outweighing the other's by twice the ring's width (none in 1,500 random layouts); a turn exactly at its
+bound; a course of one point, from a route found empty; and a route ending away from its slot, so the reach flips.
