@@ -4,6 +4,7 @@
 
 mod detour;
 mod geometry;
+mod land;
 mod pathfinder;
 mod reading;
 mod route;
