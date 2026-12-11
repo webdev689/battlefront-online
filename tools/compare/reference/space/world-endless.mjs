@@ -60,6 +60,22 @@ export function endSpawnLoops(w, tally) {
   };
 }
 
+// A world that grows without end, a step at a time: units whose destruction leaves thousands of survivors, which launch
+// squadrons and are destroyed in turn, each step slower than the last until memory runs out. Found where a unit's turns
+// begin with more than `CROWD` units; the most they began with, short of that, is counted.
+const CROWD = 3000;
+export function endCrowds(w, tally) {
+  const turns = w.updateSome;
+  w.updateSome = function (...args) {
+    if (this.units.length > CROWD) {
+      endedBy = 'crowds';
+      throw ENDLESS;
+    }
+    tally.mostUnits = Math.max(tally.mostUnits, this.units.length);
+    return turns.apply(this, args);
+  };
+}
+
 // A sweep of the path finder over its grid's cells (`sweep`, its lines that find the cells copied) that would take
 // minutes or more: one from a ship to a route point far off the map, as one routed at a huge speed is given. Found
 // where it would look through more than `SWEEP_CELLS` cells; the most of one, short of that, is counted.

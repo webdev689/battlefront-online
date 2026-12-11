@@ -237,8 +237,7 @@ impl World {
     /// scatter say, where its category strays; a bomb sets off along the shooter's heading and one that fires ahead
     /// along that way, straying none. It flies its range, else its projectile's, and the target's size and the height
     /// between them; it carries the shooter's damage bonus and the multiplier given. A unit that shows itself firing
-    /// is shown to the target's team. A special weapon fires as a unit with none of these would, heading nowhere, and
-    /// the shot names no unit as the one that fired it.
+    /// is shown to the target's team. A special weapon fires as a unit with none of these would, naming no shooter.
     pub(crate) fn launch(
         &mut self,
         database: &Database,

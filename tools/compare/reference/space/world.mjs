@@ -31,7 +31,7 @@ import { Random, encode, options, useLibm, writer } from '../common.mjs';
 import { constantsFile, factionFile, hardpointFile, priorityFile, setupOf, specialFile, unitFile, useRandom }
   from './world-files.mjs';
 import { placeSpecials, specialOf, takeSpecials, tallySpecials } from './world-special.mjs';
-import { ENDLESS, endIdleCells, endSpawnLoops, endWideSweeps, endedBy } from './world-endless.mjs';
+import { ENDLESS, endCrowds, endIdleCells, endSpawnLoops, endWideSweeps, endedBy } from './world-endless.mjs';
 import { keeping, mendAimedHardpoints, squadOf, takeSquads, tallySquadTurns, tallySquads } from './world-squads.mjs';
 import { arrivalsOf, countArrivals, mendArrivalLists, takeArrivals, tallyArrivals } from './world-arrive.mjs';
 import { PAD_FAILS, RAISE_FAILS, buildsOf, countBuilds, takeBuilds, tallyBuilds } from './world-build.mjs';
@@ -79,6 +79,7 @@ async function setUp(m) {
   endIdleCells(w);
   endSpawnLoops(w, tally);
   endWideSweeps(w, tally);
+  endCrowds(w, tally);
   mendAimedHardpoints(w);
   countArrivals(w);
   countBuilds(w);
@@ -605,7 +606,8 @@ const cases = writer(given);
 const tally = { flown: 0, decidedWhole: 0, tailing: 0, looping: 0, fightersSet: 0, fighterShots: 0,
   fighterHardpointShots: 0, fighterVolleys: 0,
   units: 0, hardpoints: 0, weapons: 0, garrisons: 0, heals: 0, stations: 0, refused: 0, endless: 0,
-  endedBy: { idleCells: 0, spawnLoops: 0, wideSweeps: 0 }, mostSpawnedInATurn: 0, widestSweep: 0, spawnedAfter: 0,
+  endedBy: { idleCells: 0, spawnLoops: 0, wideSweeps: 0, crowds: 0 }, mostSpawnedInATurn: 0, widestSweep: 0,
+  mostUnits: 0, spawnedAfter: 0,
   events: 0, respawns: 0, dead: 0, hurt: 0, bounties: 0, holders: 0, groups: 0, given: 0, modded: 0, played: 0,
   turns: 0, healed: 0, captured: 0, neutralised: 0, earning: 0, teamIncomeMods: 0, flying: 0, uses: 0, used: 0,
   statuses: 0, held: 0, inPlay: 0, reveals: 0, interdictors: 0, interdicts: 0, jammed: 0,
