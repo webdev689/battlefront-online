@@ -20,6 +20,7 @@ mod hack;
 mod hero_respawn;
 mod invasion;
 mod invasion_result;
+mod market;
 mod movement;
 mod overrides;
 mod owner;
@@ -91,6 +92,11 @@ pub use invasion::{
     tactical_transport_type,
 };
 pub use invasion_result::apply_invasion_result;
+pub use market::{
+    MarketActivation, MarketItem, MarketRow, activate_black_market, ai_choice, black_market_items, buy_item,
+    can_black_market, complete_purchase, displayed_tech, galactic_ability_locked, item_for, item_price, market_locked,
+    offers, roll_respawn,
+};
 pub use movement::{MoveHooks, MoveOrder, Moved, Stepped, order_move, retreat_fleet, step_fleets};
 pub use overrides::{ability_enabled, set_ability_override, yes_unless_no};
 pub use owner::{change_galactic_owner, fleet_of, ship_owner};
