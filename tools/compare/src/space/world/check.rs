@@ -361,6 +361,14 @@ fn event(port: &Event) -> (&'static str, [Option<f64>; 12], Option<bool>, Option
             ("specialWeaponFired", named(&[("weapon", place(weapon)), ("target", id(target))]))
         }
         Event::SpecialWeaponOnline { weapon } => ("specialWeaponOnline", named(&[("weapon", place(weapon))])),
+        // What a tactical superweapon tells its battle, compared with what the reference's hooks heard.
+        Event::SuperweaponCamera { .. }
+        | Event::SuperweaponMusic { .. }
+        | Event::SuperweaponVoice { .. }
+        | Event::SuperweaponReplacement { .. }
+        | Event::SuperweaponTargetGone { .. }
+        | Event::SuperweaponReset
+        | Event::PlanetDestroyed { .. } => ("superweapon", named(&[])),
     };
     (name, numbers, None, None)
 }
@@ -368,8 +376,9 @@ fn event(port: &Event) -> (&'static str, [Option<f64>; 12], Option<bool>, Option
 /// The world's events, the map's objects waiting to come back and gone, the winner, the time and the base alerts.
 pub fn world(check: &mut Check<'_>, database: &Database, world: &World, reference: &Value) {
     let events = list(&reference["events"]);
-    check.number("events", world.events.len() as f64, &Value::from(events.len()));
-    for (port, reference) in world.events.iter().zip(events) {
+    let told: Vec<&Event> = world.events.iter().filter(|event| !super::tsw::told(event)).collect();
+    check.number("events", told.len() as f64, &Value::from(events.len()));
+    for (port, reference) in told.into_iter().zip(events) {
         let (name, numbers, on, kind) = event(port);
         check.text("event", name, &reference["name"]);
         check.text("event on", &optional(on), &reference["on"]);

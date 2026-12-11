@@ -2,6 +2,8 @@
 //! objects waiting to come back, and what abilities leave on the battle: the places they show and where units
 //! interdict.
 
+use crate::tactical_superweapon::Transform;
+
 /// Something that happened in a battle, as the reference names it to `onEvent`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
@@ -87,6 +89,39 @@ pub enum Event {
     Interdict {
         unit: u32,
         on: bool,
+    },
+    /// A tactical superweapon began its firing at a target, by its place among the targets: the camera turns to it
+    /// (`superweaponCamera`).
+    SuperweaponCamera {
+        unit: u32,
+        target: usize,
+    },
+    /// The music a tactical superweapon's firing plays, and none once it is over (`superweaponMusic`).
+    SuperweaponMusic {
+        name: String,
+    },
+    /// A tactical superweapon closing at full speed passed a mark of seconds from range, or came in range at 0
+    /// (`voice`).
+    SuperweaponVoice {
+        unit: u32,
+        threshold: f64,
+    },
+    /// What a destroyed target leaves where it stood: an explosion picked from its type's, then what takes its place
+    /// (`tacticalReplacement`).
+    SuperweaponReplacement {
+        kind: usize,
+        at: Transform,
+        explosion: bool,
+    },
+    /// A target, by its place, was destroyed and is gone from the map (`superweaponTargetGone`).
+    SuperweaponTargetGone {
+        target: usize,
+    },
+    /// A tactical superweapon's firing is over, and its controls show afresh (`superweaponHUDReset`).
+    SuperweaponReset,
+    /// A tactical superweapon destroyed the planet (`destroyPlanet`); whether that wins the battle is a campaign's.
+    PlanetDestroyed {
+        by: u32,
     },
 }
 

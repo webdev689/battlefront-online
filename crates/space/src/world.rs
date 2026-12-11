@@ -158,6 +158,8 @@ pub struct World {
     /// fire from (`specialWeaponSource`), where it marks a place.
     pub special_weapons: Vec<crate::special_weapon::SpecialWeapon>,
     pub special_weapon_source: Option<[f64; 3]>,
+    /// Its tactical superweapons, where it is a battle that has them (`tacticalSuperweapons`).
+    pub tactical_superweapons: Option<crate::tactical_superweapon::TacticalSuperweapons>,
 }
 
 impl World {
@@ -234,6 +236,7 @@ impl World {
             plain_hitters_gone: IndexSet::new(),
             special_weapons: Vec::new(),
             special_weapon_source: None,
+            tactical_superweapons: None,
         })
     }
 
@@ -382,7 +385,8 @@ impl World {
                 team.station = Some(id);
             }
         }
-        if hyperspace && self.units[at].is_mobile {
+        self.add_tactical_superweapon(database, id);
+        if hyperspace && self.units[at].is_mobile && self.superweapon_at(id).is_none() {
             self.start_hyperspace(database, id);
         }
         self.recount_pop(database);

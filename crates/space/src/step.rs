@@ -1,7 +1,7 @@
 //! A space battle's step (`sim.js`'s `update`, `updateBegin` and `updateEnd`), its parts in the reference's order,
 //! with the losing sides' bonus (`losingTeamBonus`), a campaign battle's overrun (`checkOverrun`) and the dead
 //! dropped, group orders' wings joined (`mergeWings`) and the forces sent at a target looked at again
-//! (`recheckForces`). Special weapons and tactical superweapons come with theirs; beams are the page's, and the path
+//! (`recheckForces`), and the special weapons' and tactical superweapons' turns. Beams are the page's, and the path
 //! finder answers at once.
 
 use std::collections::{HashMap, HashSet};
@@ -117,6 +117,7 @@ impl World {
         for weapon in 0..self.special_weapons.len() {
             self.update_special(database, weapon);
         }
+        self.update_tactical_superweapons(database);
         if self.skirmish {
             self.bonus_timer -= dt;
             if self.bonus_timer <= 0.0 {
