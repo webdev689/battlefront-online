@@ -42,7 +42,7 @@ fn water(given: &[f64]) -> Water {
     }
 }
 
-fn terrain(case: &Value) -> Terrain {
+pub fn terrain(case: &Value) -> Terrain {
     let heights: Vec<f32> = numbers(&case["heights"]).into_iter().map(|height| height as f32).collect();
     Terrain {
         size: whole(&case["size"]),
@@ -58,7 +58,7 @@ fn terrain(case: &Value) -> Terrain {
     }
 }
 
-fn tables(table: &Value) -> LandTables {
+pub fn tables(table: &Value) -> LandTables {
     let kind = |values: &[f64]| Surface {
         speed: values[0],
         defense: values[1],

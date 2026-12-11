@@ -1,5 +1,5 @@
 //! A company's member made (`land.js`'s `spawn`, its `place`): what its type gives the unit, where it stands, what a
-//! saved battle kept of it and its side's difficulty.
+//! saved battle kept of it and its side's difficulty, and the bonuses it takes and carries.
 
 use std::collections::BTreeSet;
 use std::f64::consts::PI;
@@ -8,6 +8,7 @@ use js::{max, min, round};
 use maps::CELL;
 use xml::{Database, Object};
 
+use crate::combat::UnitMods;
 use crate::spawn::{Making, Member, behaviour, holds};
 use crate::types::land_health;
 use crate::unit::{LandSquad, LandUnit, Ranks, UnitKind, Wear};
@@ -170,8 +171,16 @@ impl LandWorld {
         let span = max(model_box[1][0] - model_box[0][0], model_box[1][1] - model_box[0][1]) * unit.scale;
         unit.need = self.need_of(kind.str("MovementClass"), if unit.foot || span <= CELL { 1 } else { 2 });
         unit.rider = member.rider;
-        self.last_unit = unit.id;
-        squad.members.push(unit.id);
+        unit.mods = Some(UnitMods::default());
+        let (id, side) = (unit.id, unit.side);
+        self.last_unit = id;
+        squad.members.push(id);
         self.units.push(unit);
+        self.sync_combat_bonuses(database);
+        if let Some(rider) = member.rider.and_then(|rider| database.types.at(rider))
+            && let Some(at) = self.bonus_source(database, &rider, side, Some(id))
+        {
+            self.bonus_holders[at].carried = true;
+        }
     }
 }

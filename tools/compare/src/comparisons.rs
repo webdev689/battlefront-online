@@ -315,6 +315,13 @@ pub(crate) const COMPARISONS: &[Comparison] = &[
         compare: javascript::number::compare,
     },
     Comparison {
+        name: "land-combat",
+        script: "land/combat.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: land::combat::compare,
+    },
+    Comparison {
         name: "land-economy",
         script: "land/economy.mjs",
         quick: 100,

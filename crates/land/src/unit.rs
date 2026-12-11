@@ -5,8 +5,12 @@ use std::collections::BTreeMap;
 
 use js::{max, min};
 
+use tactical::{CombatMods, Mod};
+
+use crate::combat::{Energy, ModSource, UnitMods};
 use crate::economy::{Heal, Income};
 use crate::sight::{Glimpse, Spot};
+use crate::standing::Standing;
 
 /// What a unit is for targeting (`kind`), by its categories.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -118,11 +122,22 @@ pub struct LandUnit {
     pub income: Option<Income>,
     pub heals: Vec<Heal>,
     pub base_site: bool,
+    /// Whether it is gone from the battle after dying (`gone`).
+    pub gone: bool,
+    /// Its combat modifiers (`cmods`), and what abilities and upgrades multiply of it (`mod`), which spawning gives.
+    pub combat_mods: CombatMods<ModSource>,
+    pub mods: Option<UnitMods>,
+    /// Its energy: not yet asked for, none, or its pool (`energy`); and whether it is cut off from power
+    /// (`unpowered`).
+    pub energy: Option<Option<Energy>>,
+    pub unpowered: bool,
+    /// The surface under it as last read ([`Standing`]).
+    pub standing: Standing,
 }
 
 impl LandUnit {
     #[must_use]
-    pub const fn new(id: u32, object_type: usize, side: i32) -> Self {
+    pub fn new(id: u32, object_type: usize, side: i32) -> Self {
         Self {
             id,
             object_type,
@@ -181,13 +196,19 @@ impl LandUnit {
             income: None,
             heals: Vec::new(),
             base_site: false,
+            gone: false,
+            combat_mods: CombatMods::new(),
+            mods: None,
+            energy: None,
+            unpowered: false,
+            standing: Standing::default(),
         }
     }
 
-    /// Its range (`range`); combat modifiers come with their slice.
+    /// Its range with its range modifiers (`range`).
     #[must_use]
-    pub const fn range(&self) -> Option<f64> {
-        self.base_range
+    pub fn range(&self) -> Option<f64> {
+        self.base_range.map(|range| range * self.combat_factor(Mod::Range))
     }
 }
 
@@ -253,7 +274,7 @@ pub struct Members<'units> {
 
 impl LandSquad {
     #[must_use]
-    pub const fn new(id: u32, object_type: usize, side: i32) -> Self {
+    pub fn new(id: u32, object_type: usize, side: i32) -> Self {
         Self {
             id,
             object_type,

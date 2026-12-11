@@ -5,7 +5,8 @@
 // for companies and units at places on and off the ground, facing any way, for any side, some restored from a saved
 // battle's members. Every member's model is served empty, which the reference builds with a box of -1 to 1; a type
 // naming no model, or one not served, makes no member. What each spawn gave back, and every unit and squad made, are
-// compared. No type has weapons, hardpoints, abilities, garrisons or combat bonuses, which come with their slices.
+// compared. Some types have combat bonuses, which members take and carry; none has weapons, hardpoints, other abilities
+// or garrisons, which come with their slices.
 import { register } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -55,7 +56,12 @@ const unitTags = () =>
   maybe('Land_Damage_Thresholds', ['0.5, 0.25', '0.5', '0x10, x, 3', ''], 0.2) + maybe('Land_Damage_SFX', ['A, B', 'A', ''], 0.3) +
   maybe('Has_Pre_Turn_Anim', ['Yes', 'No']) + maybe('Walk_Transition', ['Yes', 'No']) +
   maybe('Scale_Factor', ['1', '2', '0', '12', '0.5', '10']) + maybe('Custom_Hard_XExtent', NUMBER) + maybe('Custom_Hard_YExtent', NUMBER) +
-  maybe('FormationSpacing', ['0', '0.5', '1', 'x']) + maybe('Max_Squad_Size', ['0', '1', '2', '3', '2.5', '-1'], 0.3);
+  maybe('FormationSpacing', ['0', '0.5', '1', 'x']) + maybe('Max_Squad_Size', ['0', '1', '2', '3', '2.5', '-1'], 0.3) +
+  maybe('Apply_Special_Ability_To_Self_On_Creation', ['yes', 'no']) +
+  (random.chance(0.3) ? '<Abilities><Combat_Bonus_Ability>' + maybe('Health_Bonus_Percentage', ['0.5', '-0.5', '1']) +
+    maybe('Shield_Bonus_Percentage', ['0.5', '-1']) + maybe('Fire_Range_Bonus_Percentage', ['0.25', '-0.5']) +
+    maybe('Applicable_Unit_Categories', ['Infantry', 'Vehicle, Air', 'Structure | Infantry'], 0.8) +
+    maybe('Applicable_Unit_Types', ['U0', 'u1, U2'], 0.3) + '</Combat_Bonus_Ability></Abilities>' : '');
 
 const listOf = () => Array.from({ length: random.whole(0, 6) }, () => random.pick([...UNITS, 'Missing'])).join(random.pick([', ', ' ', ' | ']));
 const unitsFile = () =>
@@ -148,7 +154,8 @@ for (let made = 0; made < Number(given.count); made++) {
     type: unit.type.name, rider: unit.rider ? unit.rider.name : null, squad: unit.squad.id, unitName: unit.unitName,
     place: encodeAll([unit.x, unit.y, unit.z, unit.heading, unit.off.x, unit.off.y]),
     numbers: encodeAll([unit.speed, unit.turn, unit.stopTurn, unit.maxHealth, unit.health, unit.maxShield, unit.shield, unit.aimZ,
-      unit.baseRange, unit.minRange, unit.hitRadius, unit.lift, unit.hoverH, unit.body, unit.need]),
+      unit.baseRange, unit.minRange, unit.hitRadius, unit.lift, unit.hoverH, unit.body, unit.need, unit.range,
+      unit.cmods ? unit.cmods.size : 0]),
     flags: [!!unit.untargetable, !!unit.captures, !!unit.flies, !!unit.crusher, !!unit.supercrusher, !!unit.squashable,
       !!unit.squashableBig, !!unit.restoring, !!unit.foot, !!unit.preTurns, !!unit.walkTrans],
     armor: unit.armor, kind: unit.kind, inaccuracy: unit.inaccuracy.map(([category, value]) => [category, encode(value)]),
