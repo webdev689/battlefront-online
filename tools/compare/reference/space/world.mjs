@@ -46,7 +46,7 @@ import { forceOf, takeGroups, tallyGroups, wingOf } from './world-groups.mjs';
 import { beaconsOf, takeCommand, tallyCommands } from './world-commands.mjs';
 import { CampaignLeftOut, campaignBattleOf, campaignOf, campaignSteps, openCampaignBattle, takeCampaign, tallyCampaign,
   useCampaignRandom } from './world-campaign.mjs';
-import { KEPT_DEAD, countSteps, endBonuses, endDead, mendMixedSight, stepOf, takeClose, takeRepair,
+import { KEPT_DEAD, KEPT_TARGET, countSteps, endBonuses, endDead, mendMixedSight, stepOf, takeClose, takeRepair,
   tallySteps, useAutomatic } from './world-step.mjs';
 
 const given = options();
@@ -809,6 +809,10 @@ for (let made = 0; made < Number(given.count); made++) {
     }
     if (error === KEPT_DEAD) {
       tally.keptDead = (tally.keptDead || 0) + 1;
+      continue;
+    }
+    if (error === KEPT_TARGET) {
+      tally.keptTarget = (tally.keptTarget || 0) + 1;
       continue;
     }
     // Where a faction is unknown: the port refuses the setup.

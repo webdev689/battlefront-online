@@ -42,11 +42,15 @@ export function endBonuses(w, dt) {
 // case's `kill`, as only a script's `removeUnit` does in the game) stays in its squadron, which the reference goes on
 // reading once it is dropped where the port has let it go; the port marks none so, and the case is left out.
 export const KEPT_DEAD = new Error('a dead fighter dropped from the world but kept in its squadron');
+// So too a unit a retreat or a cinematic takes out of the battle without a kill, which a squadron chasing it goes on
+// reading once it is dropped.
+export const KEPT_TARGET = new Error('a dead target dropped from the world but kept by a squadron');
 export function endDead(w, dt) {
   const units = w.units;
   if ((w.overrunFrame = (w.overrunFrame || 0) + 1) % 15 === 0) w.checkOverrun();
   if (units.length > 64 && (w._gc = (w._gc || 0) + dt) > 3) {
     if (w.squads.some(s => !s.dead && s.fighters.some(f => f.dead))) throw KEPT_DEAD;
+    if (w.squads.some(s => !s.dead && s.target?.dead)) throw KEPT_TARGET;
     w._gc = 0;
     for (const u of units)
       if (u.dead) {
