@@ -19,7 +19,9 @@ pub(super) fn step(galaxy: &mut Galaxy, battles: &mut Battles, turn: &mut Turn<'
         "update" => {
             turn.answers = list(&step["answers"]).iter().map(flag).collect();
             let state = state(step);
-            battles.update(galaxy, database, (turn, state));
+            core::mem::swap(&mut turn.battles, battles);
+            Battles::update(galaxy, database, (&mut *turn, state));
+            core::mem::swap(&mut turn.battles, battles);
             Value::Null
         }
         "engage" => {

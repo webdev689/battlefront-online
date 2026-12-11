@@ -47,6 +47,8 @@ pub struct Game {
     /// Whether the prompt shown offers only fighting (`name`, the story's shell), as it was when shown.
     pub fight_only: bool,
     pub deferred: Option<Engagement>,
+    /// An auto-resolved battle's outcome being presented (`resolution`), on one machine.
+    pub presenting: bool,
     pub battle: Option<Engagement>,
     pub pause: Pause,
     pub holds: u32,
@@ -75,6 +77,7 @@ impl Game {
             waiting: None,
             fight_only: false,
             deferred: None,
+            presenting: false,
             battle: None,
             pause: Pause::default(),
             holds: 0,
@@ -98,10 +101,19 @@ impl Game {
         playable(&self.setup.seats, self.setup.single_player_campaign, humans)
     }
 
-    /// Whether a battle is under way or waits for players (`busy`), or one is deferred for the story.
+    /// Whether a battle is under way or waits for players (`busy`), one is deferred for the story, or an outcome is
+    /// being presented.
     #[must_use]
     pub fn busy(&self) -> bool {
-        self.battle.is_some() || self.waiting.is_some() || self.deferred.is_some()
+        self.battle.is_some() || self.waiting.is_some() || self.deferred.is_some() || self.presenting
+    }
+
+    /// An auto-resolved outcome presented (`finish`): the game busy with it no longer, and its pause let go. The room
+    /// presents it as the step that resolved it ends.
+    pub fn presented(&mut self) {
+        if core::mem::take(&mut self.presenting) {
+            self.pause.pause(false);
+        }
     }
 
     /// Whether the story holds the galaxy (`held`): its pauses and the dialogs waited on.

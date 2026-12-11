@@ -20,10 +20,15 @@ const FILES: [(&str, &str); 4] = [
 
 #[derive(Default)]
 struct Turn {
+    battles: Battles,
     calls: Vec<String>,
 }
 
 impl BattleTurn for Turn {
+    fn battles(&mut self) -> &mut Battles {
+        &mut self.battles
+    }
+
     fn is_human(&self, _: Option<&str>) -> bool {
         false
     }
@@ -66,11 +71,10 @@ fn setting() -> (Database, Galaxy) {
 #[test]
 fn each_pair_fights_once_whichever_side_finds_it() {
     let (database, mut galaxy) = setting();
-    let mut battles = Battles::new(&galaxy);
-    let mut turn = Turn::default();
-    battles.update(&mut galaxy, &database, (&mut turn, TurnState { pending: true, ..TurnState::default() }));
+    let mut turn = Turn { battles: Battles::new(&galaxy), ..Turn::default() };
+    Battles::update(&mut galaxy, &database, (&mut turn, TurnState { pending: true, ..TurnState::default() }));
     assert_eq!(turn.calls, ["space 0 Empire Rebel", "space 0 Hutts Empire"]);
-    assert!(battles.dirty.is_empty());
+    assert!(turn.battles.dirty.is_empty());
 }
 
 #[test]

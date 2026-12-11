@@ -264,6 +264,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: galaxy::settings::compare,
     },
     Comparison {
+        name: "galaxy-simulate",
+        script: "galaxy/simulate.mjs",
+        quick: 60,
+        full: 10_000,
+        compare: galaxy::simulate::compare,
+    },
+    Comparison {
         name: "galaxy-slicer",
         script: "galaxy/slicer.mjs",
         quick: 100,

@@ -38,25 +38,20 @@ impl Battles {
         turn.begin(galaxy, engagement)
     }
 
-    /// Steps the battles (`update`), unless paused or a battle is under way: a battle a load waits on begins again
+    /// Steps the turn's battles (`update`), unless paused or a battle is under way: a battle a load waits on begins again
     /// where it may; raids end unless the turn is busy; then each planet to look at is, its arrivals first: the first
     /// fleet in orbit, not raiding or hidden, that meets an enemy fights the faction it would, each pair once. A pair
     /// with a human waits for the player, and the rest wait for the next step; any other is fought at once.
-    pub fn update(
-        &mut self,
-        galaxy: &mut Galaxy,
-        database: &Database,
-        (turn, state): (&mut dyn BattleTurn, TurnState),
-    ) {
+    pub fn update(galaxy: &mut Galaxy, database: &Database, (turn, state): (&mut dyn BattleTurn, TurnState)) {
         if state.paused || state.battle {
             return;
         }
         if !state.busy
-            && let Some(request) = self.resume.take()
+            && let Some(request) = turn.battles().resume.take()
         {
             let ids = (!request.ids.is_empty()).then(|| request.ids.clone());
             if !request.land || ids.is_some() {
-                self.dirty.shift_remove(&request.planet);
+                turn.battles().dirty.shift_remove(&request.planet);
                 let engagement = Engagement {
                     planet: request.planet,
                     attacker: request.attacker.clone(),
@@ -67,10 +62,10 @@ impl Battles {
                     ..Engagement::default()
                 };
                 if Self::engage(galaxy, database, (&mut *turn, state), engagement) {
-                    self.attackers.shift_remove(&request.planet);
+                    turn.battles().attackers.shift_remove(&request.planet);
                     return;
                 }
-                self.dirty.insert(request.planet);
+                turn.battles().dirty.insert(request.planet);
             }
         }
         if !state.busy {
@@ -78,13 +73,14 @@ impl Battles {
                 unit.raiding = false;
             }
         }
-        let planets: Vec<usize> = self.dirty.iter().copied().collect();
+        let planets: Vec<usize> = turn.battles().dirty.iter().copied().collect();
         for planet in planets {
-            self.dirty.shift_remove(&planet);
+            turn.battles().dirty.shift_remove(&planet);
             if planet >= galaxy.planets.len() {
                 continue;
             }
-            let mut owners: VecDeque<Option<String>> = self.attackers.shift_remove(&planet).unwrap_or_default().into();
+            let mut owners: VecDeque<Option<String>> =
+                turn.battles().attackers.shift_remove(&planet).unwrap_or_default().into();
             let mut fought: Vec<String> = Vec::new();
             loop {
                 let preferred = owners.pop_front();
@@ -98,13 +94,13 @@ impl Battles {
                         ..Engagement::default()
                     };
                     if !Self::engage(galaxy, database, (&mut *turn, state), engagement) {
-                        self.dirty.insert(planet);
+                        turn.battles().dirty.insert(planet);
                         if let Some(preferred) =
                             preferred.filter(|owner| owner.as_deref().is_some_and(|name| !name.is_empty()))
                         {
                             let mut again = vec![preferred];
                             again.extend(owners);
-                            self.attackers.insert(planet, again);
+                            turn.battles().attackers.insert(planet, again);
                         }
                     }
                     return;

@@ -181,88 +181,99 @@ pub struct Stepped {
     pub bounced: Vec<(usize, usize)>,
 }
 
-/// Fleets' step (`stepFleets`): each fleet in a jump flies `frames` steps. At the end of a jump it reaches the planet:
-/// a player's fleet bounces off a restricted one, back where it came from; it stops at the last planet of its path,
-/// or where an enemy blocks it, unless its owner may bribe and (by its own order, or paying to pass) goes on; the AI
-/// finds its way again from each planet. Stopping, it takes its slot.
+/// Fleets' step (`stepFleets`): each fleet in a jump flies `frames` steps ([`step_fleet`]). What arrived and bounced.
 pub fn step_fleets(
     galaxy: &mut Galaxy,
     data: (&Database, &CampaignData),
     frames: f64,
     hooks: &MoveHooks<'_>,
 ) -> Stepped {
-    let (database, campaign) = data;
     let mut stepped = Stepped::default();
     for fleet in 0..galaxy.fleets.len() {
-        let mut left = frames;
-        while left > 0.0 {
-            let Some(mut leg) = galaxy.fleets[fleet].leg.clone() else { break };
-            let position = galaxy.fleets[fleet].pos.unwrap_or(leg.from);
-            let flown = leg.t.unwrap_or_else(|| {
-                js::hypot(&[position[0] - leg.from[0], position[1] - leg.from[1], position[2] - leg.from[2]])
-                    / leg.speed
-            });
-            let need = leg_frames(&leg) - flown;
-            if need > left {
-                leg.t = Some(flown + left);
-                let t = flown + left;
-                galaxy.fleets[fleet].pos = Some([0, 1, 2].map(|axis| leg.from[axis] + leg.dir[axis] * leg.speed * t));
-                galaxy.fleets[fleet].leg = Some(leg);
-                break;
-            }
-            left -= js::max(0.0, need);
-            let mover = &mut galaxy.fleets[fleet];
-            mover.pos = Some(leg.to);
-            let planet = leg.b;
-            if !mover.path.is_empty() {
-                mover.path.remove(0);
-            }
-            if mover.player_order && barred(galaxy, fleet, planet, hooks.story_entry) {
-                stepped.bounced.push((fleet, planet));
-                let mover = &mut galaxy.fleets[fleet];
-                mover.path = vec![leg.a];
-                mover.dest = i64::try_from(leg.a).expect("few planets");
-                start_leg(galaxy, data, fleet, (planet, leg.a));
-                continue;
-            }
-            let owner = galaxy.fleets[fleet].owner.clone();
-            let stop = galaxy.fleets[fleet].path.is_empty()
-                || (blocks(galaxy, database, planet, owner.as_deref(), Some(fleet))
-                    && (!can_bribe(database, owner.as_deref())
-                        || (!galaxy.fleets[fleet].human_order && !pass(galaxy, database, fleet, planet))));
-            if stop {
-                arrive(galaxy, fleet, planet, true);
-                stepped.arrived.push((fleet, planet));
-                continue;
-            }
-            let destination = usize::try_from(galaxy.fleets[fleet].dest).ok();
-            if let (Some(status), Some(destination), Some(ai)) = (galaxy.fleets[fleet].ai_status, destination, hooks.ai)
-            {
-                let route = |at: &Planet, target: bool, previous: &Planet| {
-                    ai.penalty(galaxy, fleet, status, (at.index, target, previous.index))
-                };
-                let again = find_path(
-                    galaxy,
-                    campaign,
-                    (planet, destination),
-                    &PathRules { can_enter: None, penalty: Some(&route) },
-                );
-                match again.filter(|again| !again.is_empty()) {
-                    Some(again) if !ai.hop_blocked(galaxy, fleet, (again[0], destination), status) => {
-                        galaxy.fleets[fleet].path = again
-                    }
-                    _ => {
-                        arrive(galaxy, fleet, planet, false);
-                        stepped.arrived.push((fleet, planet));
-                        continue;
-                    }
-                }
-            }
-            let next = galaxy.fleets[fleet].path[0];
-            start_leg(galaxy, data, fleet, (planet, next));
+        if let Some(planet) = step_fleet(galaxy, data, (fleet, frames), hooks, &mut stepped.bounced) {
+            stepped.arrived.push((fleet, planet));
         }
     }
     stepped
+}
+
+/// A fleet's step in a jump (`stepFleets`, for one fleet): it flies `frames` steps. At the end of a jump it reaches
+/// the planet: a player's fleet bounces off a restricted one, back where it came from (told in `bounced`); it stops at
+/// the last planet of its path, or where an enemy blocks it, unless its owner may bribe and (by its own order, or
+/// paying to pass) goes on; the AI finds its way again from each planet. Stopping, it takes its slot, and its step
+/// ends there: the planet it arrived at, where it did.
+pub fn step_fleet(
+    galaxy: &mut Galaxy,
+    data: (&Database, &CampaignData),
+    (fleet, frames): (usize, f64),
+    hooks: &MoveHooks<'_>,
+    bounced: &mut Vec<(usize, usize)>,
+) -> Option<usize> {
+    let (database, campaign) = data;
+    let mut left = frames;
+    while left > 0.0 {
+        let Some(mut leg) = galaxy.fleets[fleet].leg.clone() else { break };
+        let position = galaxy.fleets[fleet].pos.unwrap_or(leg.from);
+        let flown = leg.t.unwrap_or_else(|| {
+            js::hypot(&[position[0] - leg.from[0], position[1] - leg.from[1], position[2] - leg.from[2]]) / leg.speed
+        });
+        let need = leg_frames(&leg) - flown;
+        if need > left {
+            leg.t = Some(flown + left);
+            let t = flown + left;
+            galaxy.fleets[fleet].pos = Some([0, 1, 2].map(|axis| leg.from[axis] + leg.dir[axis] * leg.speed * t));
+            galaxy.fleets[fleet].leg = Some(leg);
+            break;
+        }
+        left -= js::max(0.0, need);
+        let mover = &mut galaxy.fleets[fleet];
+        mover.pos = Some(leg.to);
+        let planet = leg.b;
+        if !mover.path.is_empty() {
+            mover.path.remove(0);
+        }
+        if mover.player_order && barred(galaxy, fleet, planet, hooks.story_entry) {
+            bounced.push((fleet, planet));
+            let mover = &mut galaxy.fleets[fleet];
+            mover.path = vec![leg.a];
+            mover.dest = i64::try_from(leg.a).expect("few planets");
+            start_leg(galaxy, data, fleet, (planet, leg.a));
+            continue;
+        }
+        let owner = galaxy.fleets[fleet].owner.clone();
+        let stop = galaxy.fleets[fleet].path.is_empty()
+            || (blocks(galaxy, database, planet, owner.as_deref(), Some(fleet))
+                && (!can_bribe(database, owner.as_deref())
+                    || (!galaxy.fleets[fleet].human_order && !pass(galaxy, database, fleet, planet))));
+        if stop {
+            arrive(galaxy, fleet, planet, true);
+            return Some(planet);
+        }
+        let destination = usize::try_from(galaxy.fleets[fleet].dest).ok();
+        if let (Some(status), Some(destination), Some(ai)) = (galaxy.fleets[fleet].ai_status, destination, hooks.ai) {
+            let route = |at: &Planet, target: bool, previous: &Planet| {
+                ai.penalty(galaxy, fleet, status, (at.index, target, previous.index))
+            };
+            let again = find_path(
+                galaxy,
+                campaign,
+                (planet, destination),
+                &PathRules { can_enter: None, penalty: Some(&route) },
+            );
+            match again.filter(|again| !again.is_empty()) {
+                Some(again) if !ai.hop_blocked(galaxy, fleet, (again[0], destination), status) => {
+                    galaxy.fleets[fleet].path = again
+                }
+                _ => {
+                    arrive(galaxy, fleet, planet, false);
+                    return Some(planet);
+                }
+            }
+        }
+        let next = galaxy.fleets[fleet].path[0];
+        start_leg(galaxy, data, fleet, (planet, next));
+    }
+    None
 }
 
 /// A fleet reaching orbit: the slot it was bound for at its destination where it is that, else its arrival slot.

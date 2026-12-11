@@ -27,10 +27,12 @@ pub mod respawn;
 pub mod sabotage;
 pub mod sell;
 pub mod settings;
+pub mod simulate;
 pub mod slicer;
 pub mod slots;
 pub mod start;
 pub mod stealth;
+pub mod turn;
 pub mod victory;
 pub mod waiting;
 

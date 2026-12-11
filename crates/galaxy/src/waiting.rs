@@ -11,7 +11,7 @@ use crate::movement::MoveHooks;
 use crate::pause::Pause;
 use crate::pending::{Choice, Decision, Pending, PendingContext};
 use crate::record::Galaxy;
-use crate::turn::{Told, TurnHooks};
+use crate::turn::{Sides, Told, TurnHooks};
 use crate::turn_fleets::merge_fleets;
 use crate::victory::Victory;
 
@@ -51,6 +51,7 @@ pub(crate) struct GameTurn<'a> {
     pub(crate) waiting: &'a mut Option<Engagement>,
     pub(crate) fight_only: &'a mut bool,
     pub(crate) deferred: &'a mut Option<Engagement>,
+    pub(crate) presenting: &'a mut bool,
     pub(crate) battle: &'a mut Option<Engagement>,
     pub(crate) pause: &'a mut Pause,
     pub(crate) victory: &'a mut Victory,
@@ -73,8 +74,21 @@ fn human(humans: &(Option<Vec<String>>, String), faction: Option<&str>) -> bool 
 impl Game {
     /// The parts a battle waiting changes, its fighting done with the game's own battles.
     pub(crate) fn turn<'a>(&'a mut self, data: Data<'a>, hooks: &'a dyn TurnHooks) -> (&'a mut Galaxy, GameTurn<'a>) {
-        let Self { galaxy, battles, pending, waiting, fight_only, deferred, battle, pause, victory, setup, me, .. } =
-            self;
+        let Self {
+            galaxy,
+            battles,
+            pending,
+            waiting,
+            fight_only,
+            deferred,
+            presenting,
+            battle,
+            pause,
+            victory,
+            setup,
+            me,
+            ..
+        } = self;
         let humans = (galaxy.humans.clone(), galaxy.active.clone());
         let turn = GameTurn {
             fighting: battles,
@@ -82,6 +96,7 @@ impl Game {
             waiting,
             fight_only,
             deferred,
+            presenting,
             battle,
             pause,
             victory,
@@ -206,26 +221,30 @@ impl GameTurn<'_> {
 
     /// Tells what fighting at a planet told, a superweapon destroyed giving its winner victory's condition 3, and the
     /// battles changed merging the fleets (`galacticBattleChanged`).
-    pub(crate) fn tell(&mut self, galaxy: &mut Galaxy, planet: usize, events: Vec<Fought>) {
+    pub(crate) fn tell(
+        &mut self,
+        galaxy: &mut Galaxy,
+        (planet, sides, space): (usize, Sides, bool),
+        events: Vec<Fought>,
+    ) {
         for event in events {
             if let Fought::SuperweaponDestroyed { winner } = &event {
                 self.victory.declare_condition(3, winner.as_deref(), 5.0, false);
             }
             let changed = event == Fought::Changed;
-            self.hooks.told(Told::Fought { planet, event });
+            self.hooks.told(Told::Fought { planet, sides: sides.clone(), space, event });
             if changed {
                 merge_fleets(galaxy);
             }
         }
     }
 
-    /// Begins a battle waiting (`begin`), not while another waits or is deferred (a battle under way does not stop
-    /// it; the battles' engaging does): by vote where votes are taken; deferred while the story
-    /// says; fought where the constants queue no battles; auto-resolved where the player's option or the campaign
-    /// says, or it settles by itself; auto-resolved silently where an overrun the story has not barred; else put to
-    /// the player.
+    /// Begins a battle waiting (`begin`), not while another waits, is deferred or is being presented (a battle under
+    /// way does not stop it; the battles' engaging does): by vote where votes are taken; deferred while the story says;
+    /// fought where the constants queue no battles; auto-resolved where the player's option or the campaign says, or it
+    /// settles by itself; auto-resolved silently where an overrun the story has not barred; else put to the player.
     pub(crate) fn begin(&mut self, galaxy: &mut Galaxy, engagement: Engagement) -> bool {
-        if self.waiting.is_some() || self.deferred.is_some() {
+        if self.waiting.is_some() || self.deferred.is_some() || *self.presenting {
             return false;
         }
         if self.voting() {
@@ -289,7 +308,8 @@ impl GameTurn<'_> {
     }
 
     /// Auto-resolves a battle waiting (`resolve`): bounties cleared, then fought out and presented; fought by its
-    /// players where it could not be. On one machine the galaxy is paused while it is, unless held already.
+    /// players where it could not be. On one machine the galaxy is paused while it is, unless held already, and the
+    /// game is busy with the outcome until it is presented ([`Game::presented`]).
     pub(crate) fn resolve(&mut self, galaxy: &mut Galaxy, engagement: Engagement, held: bool, silent: bool) -> bool {
         let voting = self.voting();
         if !voting && !held {
@@ -308,10 +328,11 @@ impl GameTurn<'_> {
             }
             return self.fight(galaxy, engagement);
         };
-        self.tell(galaxy, engagement.planet, events);
+        let sides = (engagement.attacker.clone(), engagement.defender.clone());
+        self.tell(galaxy, (engagement.planet, sides, !engagement.land), events);
         self.hooks.told(Told::Presented { request, resolved: Box::new(resolved), silent });
         if !voting {
-            self.pause.pause(false);
+            *self.presenting = true;
         }
         true
     }
@@ -343,6 +364,10 @@ impl GameTurn<'_> {
 }
 
 impl BattleTurn for GameTurn<'_> {
+    fn battles(&mut self) -> &mut Battles {
+        self.fighting
+    }
+
     fn is_human(&self, faction: Option<&str>) -> bool {
         human(&self.humans, faction)
     }
@@ -354,6 +379,7 @@ impl BattleTurn for GameTurn<'_> {
     fn space(&mut self, galaxy: &mut Galaxy, planet: usize, attacker: Option<&str>, defender: Option<&str>) {
         let (_, events) = self
             .fighting(galaxy, |battles, galaxy, context| battles.space(galaxy, context, (planet, attacker, defender)));
-        self.tell(galaxy, planet, events);
+        let sides = (attacker.map(str::to_owned), defender.map(str::to_owned));
+        self.tell(galaxy, (planet, sides, true), events);
     }
 }

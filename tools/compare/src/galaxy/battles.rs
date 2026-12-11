@@ -102,6 +102,7 @@ fn places(value: &Value) -> Vec<UnitPlace> {
 
 /// The stand-in game: its humans, the answers its battles waiting for a player give, and the calls it heard.
 struct Turn<'a> {
+    battles: Battles,
     data: (&'a Database, &'a CampaignData),
     humans: Vec<String>,
     answers: Vec<bool>,
@@ -109,6 +110,10 @@ struct Turn<'a> {
 }
 
 impl BattleTurn for Turn<'_> {
+    fn battles(&mut self) -> &mut Battles {
+        &mut self.battles
+    }
+
     fn is_human(&self, faction: Option<&str>) -> bool {
         self.humans.contains(&faction.unwrap_or_default().to_uppercase())
     }
@@ -171,8 +176,13 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         let mut battles = Battles::new(&galaxy);
         let humans: Vec<String> = list(&held["humans"]).iter().map(|faction| text(faction).to_uppercase()).collect();
         for each in list(&case["steps"]) {
-            let mut turn =
-                Turn { data: (&database, &campaign), humans: humans.clone(), answers: vec![false], calls: Vec::new() };
+            let mut turn = Turn {
+                battles: Battles::default(),
+                data: (&database, &campaign),
+                humans: humans.clone(),
+                answers: vec![false],
+                calls: Vec::new(),
+            };
             let answer = steps::step(&mut galaxy, &mut battles, &mut turn, each);
             let op = text(&each["op"]);
             same(tally, index, op, &answer, &each["answer"]);

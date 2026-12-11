@@ -4,21 +4,43 @@
 use crate::autoresolve::Contrast;
 use crate::battles::{BattleRequest, Engagement};
 use crate::battles_fight::{Fought, Resolved};
+use crate::corruption_step::CorruptionChanged;
+use crate::economy::Payment;
 use crate::fleets::AiRoutes;
+use crate::hero_respawn::Respawned;
+use crate::politics::Capture;
+use crate::queue::Built;
+use crate::record::{GalacticUnit, Galaxy, UnitPlace};
+use crate::victory::Winner;
 
-/// What the turn tells, in order: fighting at a planet (what fighting told), the AI's conflict as a battle begins
+/// A battle's attacker and defender.
+pub type Sides = (Option<String>, Option<String>);
+
+/// What the turn tells, in order: fighting at a planet (its sides, whether in space, and what fighting told), the AI's conflict as a battle begins
 /// (`plans.conflict`), a battle begun for a battle room to fight (`startBattle`), a battle waiting put to its player
 /// (the prompt, `show`) or to a vote (`openVote`), and an auto-resolved battle's outcome to present, silently where an
-/// overrun (`present`), and the AI's plans to be worked out again (`ai.invalidate`).
+/// overrun (`present`), and the AI's plans to be worked out again (`ai.invalidate`). As the galaxy steps: the incomes
+/// paid (for the AI), corruption changed, a planet captured by politics (for the story), heroes found by detection,
+/// what production did, a fleet bounced off a restricted planet or entering orbit (its id, and the planet it raids),
+/// heroes come back, and the campaign won.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Told {
-    Fought { planet: usize, event: Fought },
+    Fought { planet: usize, sides: Sides, space: bool, event: Fought },
     Conflict { planet: usize, sides: (Option<String>, Option<String>), space: bool },
     BattleBegun(Engagement),
     Prompted(Engagement),
     VoteOpened(Engagement),
     Presented { request: BattleRequest, resolved: Box<Resolved>, silent: bool },
     Invalidated,
+    Income(Vec<Payment>),
+    Corrupted(Vec<CorruptionChanged>),
+    Captured(Capture),
+    Detected(Vec<GalacticUnit>),
+    Produced(Box<Built>),
+    Bounced { fleet: Option<u32>, owner: Option<String>, planet: usize },
+    Entered { fleet: Option<u32>, owner: Option<String>, planet: usize, raid: Option<usize> },
+    Respawned(Vec<Respawned>),
+    Won(Winner),
 }
 
 /// What the turn asks of the story, the AI and the client: whether a story runs and its bounties are on
@@ -57,6 +79,14 @@ pub trait TurnHooks {
     }
 
     fn invasion_bounced(&self, _planet: usize) -> bool {
+        false
+    }
+
+    /// The AI's step (`ai.update`).
+    fn ai_update(&self, _galaxy: &mut Galaxy, _seconds: f64) {}
+
+    /// The story activating a unit's ability slot as its owner (`activateSlot`); whether it did.
+    fn activate_slot(&self, _galaxy: &mut Galaxy, _unit: UnitPlace, _planet: usize, _owner: Option<&str>) -> bool {
         false
     }
 }

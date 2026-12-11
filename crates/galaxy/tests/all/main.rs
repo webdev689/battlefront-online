@@ -30,6 +30,7 @@ mod respawn;
 mod sabotage;
 mod sell;
 mod settings;
+mod simulate;
 mod slicer;
 mod slots;
 mod start;

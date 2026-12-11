@@ -1,0 +1,97 @@
+//! The story, the AI and the client as `reference/galaxy/turn.mjs`'s stand-in game records them, for the turn's
+//! comparisons (`landing`, `simulate`).
+
+use std::cell::RefCell;
+
+use galaxy::{ContrastList, Galaxy, Told, TurnHooks, UnitPlace};
+use serde_json::{Value, json};
+use xml::Database;
+
+use super::fight::{calls, on_land, type_name};
+use super::text;
+use crate::cases::{list, number};
+
+pub(super) struct Recorder<'a> {
+    pub database: &'a Database,
+    pub contrast: Vec<(String, ContrastList)>,
+    pub story: bool,
+    pub bounty_on: Option<bool>,
+    /// The planets whose invasions the story bounces.
+    pub bounced: Vec<bool>,
+    pub calls: RefCell<Vec<Value>>,
+}
+
+impl<'a> Recorder<'a> {
+    pub fn new(database: &'a Database, case: &Value, story: bool, bounced: Vec<bool>) -> Self {
+        let contrast = list(&case["contrast"])
+            .iter()
+            .map(|entry| {
+                let kinds = list(&entry[1]).iter().map(|pair| (text(&pair[0]).to_owned(), number(&pair[1]))).collect();
+                (text(&entry[0]).to_owned(), ContrastList { types: Vec::new(), kinds })
+            })
+            .collect();
+        let bounty_on = case["galaxy"]["bountyOn"].as_bool();
+        Self { database, contrast, story, bounty_on, bounced, calls: RefCell::new(Vec::new()) }
+    }
+
+    /// The calls heard, but the client's refreshes.
+    pub fn heard(&self) -> Value {
+        json!(self.calls.borrow().iter().filter(|call| call[0].as_str() != Some("changed")).collect::<Vec<_>>())
+    }
+
+    fn push(&self, call: Value) {
+        self.calls.borrow_mut().push(call);
+    }
+}
+
+impl TurnHooks for Recorder<'_> {
+    fn told(&self, told: Told) {
+        let story = self.story;
+        match told {
+            Told::Fought { planet, sides, space, event } => {
+                let made = calls(self.database, (planet, [sides.0.as_deref(), sides.1.as_deref()], story), &[event]);
+                self.calls.borrow_mut().extend(if space { made } else { on_land(made) });
+            }
+            Told::Invalidated => self.push(json!(["invalidate"])),
+            Told::Conflict { planet, sides, space } => {
+                self.push(json!(["conflict", planet, sides.0, sides.1, space, true]))
+            }
+            Told::Presented { request, silent, .. } => self.push(json!(["present", request.planet, silent])),
+            Told::Captured(capture) if story => self.push(json!(["captured", capture.planet, capture.old])),
+            Told::Entered { owner, planet, raid, .. } if story => self.push(json!(["entered", planet, owner, raid])),
+            Told::Bounced { owner, planet, .. } if story => self.push(json!(["bounced", planet, owner])),
+            Told::Produced(built) => {
+                for entry in &built.entered {
+                    let units: Vec<Value> =
+                        entry.units.iter().map(|unit| type_name(self.database, Some(unit.kind))).collect();
+                    let owner = (!entry.owner.is_empty()).then_some(entry.owner.as_str());
+                    self.push(json!(["orbit", entry.planet, owner, units]));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn story(&self) -> bool {
+        self.story
+    }
+
+    fn bounty_on(&self) -> Option<bool> {
+        self.bounty_on
+    }
+
+    fn contrast(&self) -> Vec<(String, ContrastList)> {
+        self.contrast.clone()
+    }
+
+    fn invasion_bounced(&self, planet: usize) -> bool {
+        self.story && self.bounced.get(planet).copied().unwrap_or(false)
+    }
+
+    fn activate_slot(&self, galaxy: &mut Galaxy, unit: UnitPlace, planet: usize, owner: Option<&str>) -> bool {
+        if self.story {
+            self.push(json!(["activate", type_name(self.database, Some(galaxy.unit(unit).kind)), planet, owner]));
+        }
+        false
+    }
+}

@@ -194,19 +194,17 @@ story (`ScriptHost`) are left for their own slices.
 - Built: landing as the game does it (`galactic.js`'s `land`, `computerRaid`, `raidLanding`, and `applyResult` for a
   planet nobody defends), and the battles changing merging the fleets (`galacticBattleChanged`), which the battle
   waiting had left out, compared with the reference (`galaxy-landing`, `galaxy-waiting`).
-- Next: the rest of the turn (slice 12): `galactic.js`'s `simulate`, with `checkConflict` and `fireArrival`,
-  stepping what is ported in order and leaving the AI and the story as hooks (`TurnHooks`, `Told`). Found while
-  planning it:
-  - `stepFleets` iterates the fleets as they were while its arrivals merge, land and fight (fleets removed, added,
-    sent away), and `raidLanding` finds the raid's units after merging. The reference holds records; the port can
-    find fleets and units by id, the turn stamping them (`stamp_ids`) at the step's start as a network game does at
-    its end (Claude's call to make). `step_fleets` needs its arrival as a callback for this.
-  - `stepPolitics` calls its listener inside its loop, and victory's `ownershipChanged` reads the galaxy then, so
-    `step_politics` needs a callback too.
-  - `step_fleets` arrives a fleet at most once a step, so it can become a step of one fleet that says where it
-    arrived, the turn running the arrival between; a fleet the reference keeps stepping after an arrival dropped it
-    from the galaxy (an empty one in a jump that a landing swept) is not stepped.
-  - `simulate`'s comparison can stand on `landing.mjs`'s stand-in game, which runs the reference's own methods.
+- Built: the galaxy's step (`galactic.js`'s `simulate`, `checkConflict`, `fireArrival` and the arrival it hands
+  `stepFleets`), each row in the reference's order, the AI's step and the story's slots as hooks; an auto-resolved
+  outcome now keeps the game busy and paused until presented as the step ends (`presented`), as the reference's does,
+  compared with the reference (`galaxy-simulate`).
+- Next: the room's step around it (`galactic.js`'s `netStep`: the story's step, `simulate` unless paused, busy, held
+  or over, the battle waiting's `tick`, ids, then `presented`), and the orders' checks and effects (`galacticnet.js`'s
+  `runCommand`, into `crates/galaxy`; its messages are `protocol`'s); then `applyResult` and `battleSetup` as the
+  battle rooms come. Found while porting `simulate`:
+  - `step_politics_with` finds the fleets in orbit again after a capture's merge; the reference counts a merged
+    fleet twice for the planets after (Claude's call, in the note).
+  - The AI's production hooks (`productionHooks`) are not asked yet; the AI's session adds them to `TurnHooks`.
   - Fault runs: build `compare` in the dev profile; release rebuilds take about ten minutes each here.
 
 ## Land
