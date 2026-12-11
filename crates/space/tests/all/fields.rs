@@ -30,7 +30,24 @@ const UNITS: &str = r#"
 <Space_Layer>Frigate</Space_Layer><Tactical_Health>1000</Tactical_Health><HardPoints>HP_Thin</HardPoints></SpaceUnit>
 <SpaceUnit Name="Hunter"><Behavior>STARSHIP_LOCOMOTOR, ASTEROID_FIELD_DAMAGE</Behavior>
 <Space_Layer>Frigate</Space_Layer><Tactical_Health>1000</Tactical_Health><Max_Speed>2</Max_Speed>
-<Unit_Abilities_Data SubObjectList="Yes"><Unit_Ability><Type>HUNT</Type></Unit_Ability></Unit_Abilities_Data></SpaceUnit>
+<Unit_Abilities_Data SubObjectList="Yes"><Unit_Ability><Type>HUNT</Type></Unit_Ability></Unit_Abilities_Data>
+</SpaceUnit>
+<SpaceUnit Name="Keeper"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>500</Tactical_Health>
+<Unit_Abilities_Data SubObjectList="Yes">
+  <Unit_Ability><Type>HUNT</Type><Mod_Multiplier>SPEED_MULTIPLIER, 1</Mod_Multiplier></Unit_Ability>
+  <Unit_Ability><Type>LURE</Type><Mod_Multiplier>SPEED_MULTIPLIER, 1</Mod_Multiplier></Unit_Ability>
+  <Unit_Ability><Type>LUCKY_SHOT</Type><Mod_Multiplier>SPEED_MULTIPLIER, 1</Mod_Multiplier></Unit_Ability>
+  <Unit_Ability><Type>DEPLOY_TROOPERS</Type><Mod_Multiplier>SPEED_MULTIPLIER, 1</Mod_Multiplier></Unit_Ability>
+  <Unit_Ability><Type>DEPLOY_STORMTROOPERS</Type><Mod_Multiplier>SPEED_MULTIPLIER, 1</Mod_Multiplier></Unit_Ability>
+  <Unit_Ability><Type>SELF_DESTRUCT</Type><Expiration_Seconds>10</Expiration_Seconds></Unit_Ability>
+  <Unit_Ability><Type>SPRINT</Type><Mod_Multiplier>SPEED_MULTIPLIER, 1</Mod_Multiplier></Unit_Ability>
+  <Unit_Ability><Type>ION_CANNON_SHOT</Type><Mod_Multiplier>SPEED_MULTIPLIER, 1</Mod_Multiplier></Unit_Ability>
+  <Unit_Ability><Type>SPOILER_LOCK</Type><Mod_Multiplier>SPEED_MULTIPLIER, 1</Mod_Multiplier></Unit_Ability>
+  <Unit_Ability><Type>MAXIMUM_FIREPOWER</Type><Mod_Multiplier>SPEED_MULTIPLIER, 1</Mod_Multiplier></Unit_Ability>
+  <Unit_Ability><Type>MAX_FIREPOWER</Type><Mod_Multiplier>SPEED_MULTIPLIER, 1</Mod_Multiplier></Unit_Ability>
+  <Unit_Ability><Type>STIM_PACK</Type><Mod_Multiplier>SPEED_MULTIPLIER, 1</Mod_Multiplier></Unit_Ability>
+  <Unit_Ability><Type>TURBO</Type><Mod_Multiplier>SPEED_MULTIPLIER, 1</Mod_Multiplier></Unit_Ability>
+</Unit_Abilities_Data></SpaceUnit>
 <SpaceUnit Name="Guard">
   <Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>500</Tactical_Health>
   <Shield_Points>200</Shield_Points><Shield_Refresh_Rate>20</Shield_Refresh_Rate>
@@ -478,4 +495,18 @@ fn a_hunt_searches_a_point_clear_of_the_fields_that_harm_the_hunter() {
     let point = order.point.unwrap();
     assert!(point[0].hypot(point[1]) > 3000.0, "{point:?}");
     assert_eq!(world.clear_of(hunter, point, 0), point);
+}
+
+#[test]
+fn a_nebula_entered_leaves_in_play_the_abilities_it_keeps() {
+    let database = database("");
+    let mut world = world(&database, &[("Cloud", [0.0, 0.0], 1.0)]);
+    let keeper = spawn(&mut world, &database, "Keeper", 1, [0.0, 0.0]);
+    for ability in &mut unit_mut(&mut world, keeper).abilities {
+        ability.active = true;
+        ability.timer = 10.0;
+    }
+    turn(&mut world, &database, 0.25, 1);
+    let active: Vec<bool> = unit(&world, keeper).abilities.iter().map(|ability| ability.active).collect();
+    assert_eq!(active, [vec![true; 12], vec![false]].concat());
 }

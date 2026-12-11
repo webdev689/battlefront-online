@@ -1308,7 +1308,7 @@ asteroid fields, nebulae and ion storms on the map.
 - **Attack spots.** A spot near a target is kept from a ship (`obstacleAt`) where it falls within a field's radius and
   the ship's room, each field taken as the first of an asteroid field, an ion storm and a nebula it is: but not one of
   a kind the attack flies through, an asteroid field that does not harm the ship, nor one of a kind the ship or the
-  target stands in already (The world: attacks and forces).
+  target stands in already, its edge left out (The world: attacks and forces).
 - **Routes.** The path finder steers ships round the fields that harm them ([[Paths]]).
 
 What comes with later slices: with scripts, telling them an ability was cancelled (`Unit_Ability_Cancelled`). The
@@ -1903,3 +1903,29 @@ turned away by closing and firing themselves; the first state is never set, in e
 starts closing; warnings come only at marks above 0, so a distance from range below 0 is as 0; every unit's player has a
 team, a neutral's numbered below 0; at a top speed of 0 a warning's test is never met; and the step its target is
 destroyed always has one.
+
+25,000 random databases and setups through the reference's own `World` with its fields (`addField`, `updateFields`,
+`inIonStorm`, `hazardous`, `inHazard` and `clearOf`), made as the tactical superweapons' are, with field types of every
+mix of asteroid field, nebula and ion storm and of none, their reach now and then 0, below it or not a number, set down
+where units stand and scaled; ships that asteroids harm; and steps that set a field down over a unit, some moving it on
+through. Each unit's and squadron's turns among the fields, whether a field harms it and where it would stand clear of
+them, the world's fields, and all the earlier slices check: 106,011,638 checks, no difference. Of 51,075 fields asked
+for, 14,820 were set down; at the ends of the cases units stood 7,356 times in asteroid fields, 8,086 in nebulae and
+7,777 in ion storms, 7,029 were held by a nebula and 1,593 by an ion storm, and 3,173 stood in harm; asteroids struck
+2,946 times, 106 units showing it at the end, and 189 uses were refused for a nebula or an ion storm. Left out, as
+before, are the cases where the reference fails (40 raising a station to a squadron, 3 a pad raising a type that makes
+nothing, 27 reading a dead fighter dropped but kept in its squadron) and 11 that never end: nine fighters searching for
+an idle cell, one world that grows without end, and a ship whose path finder's sweep would look through too many cells
+(the most units in a case kept was 1,548). The comparison found two places the port had not followed: a squadron keeps
+60 of room about it among fields, where the port read its radius; and the point a hunt searches is moved clear of the
+fields that harm the hunter (both mended in this change). Of 92 changes to the port, 87 were caught: 41 by the crate's
+first tests, 28 more by the comparison (21 by its first thousand cases), and 18 by tests written once both had run: a
+nebula leaves in play each ability it keeps (three); a unit on a field's very edge is in it, and a ship on a nebula's
+very edge outside it as spots are kept; an ion storm noted at time 0, and held its full five seconds; a draw at the
+chance itself strikes; a strike shows again the moment it is due; asteroids deal `Damage_Asteroid`, stop once the ship
+falls and pass over hardpoints that cannot fall; the room of a unit without a radius; a point at a field's middle and
+one within 1 of it (two); and a spot kept by an asteroid field that harms the ship, but not one the attack is sent
+through (three). Four of the five missed cannot change a result: the kinds an order passes are looked at only where it
+passes any; a unit in hyperspace is never given a turn among fields; a blast passed over while a nebula holds would be
+refused anyway; and the path finder is given the fields afresh each time it is asked. The fifth changes a result only
+where a spot lies exactly a field's radius and the ship's room from its middle.

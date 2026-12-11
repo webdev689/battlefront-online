@@ -1,7 +1,8 @@
 //! Where ships sent at a target stand off it, at the edges of `attackSlots`: a target that moves (on its course, or
 //! all but as fast as its attackers), one stood on, ships at the very edge of their reach, what keeps a spot clear (a
 //! dead ship does not, nor a field put down as an object, nor a ship of another layer; a structure does, the room
-//! given round it counted, and so does an asteroid field that harms the ship, but where it is sent through), spots
+//! given round it counted, and so does an asteroid field that harms the ship, but where it is sent through, or a nebula
+//! but where the ship stands in one, one just on its edge being outside), spots
 //! held by other attacks, rings of big ships close in, and the floor on their pace; and two crowds a search of random
 //! layouts found, in which rings go on behind the target and a middle ship's first spot is blocked. Every value
 //! expected is the reference's own: its `orders.js` on the same units and times.
@@ -49,6 +50,7 @@ pub(super) const UNITS: &str = r#"<Units>
 <HardPoints>HP_Gun</HardPoints><Targeting_Max_Attack_Distance>400</Targeting_Max_Attack_Distance></SpaceUnit>
 <SpaceProp Name="Belt"><Is_Asteroid_Field>Yes</Is_Asteroid_Field><Space_Obstacle_Radius>60</Space_Obstacle_Radius>
 </SpaceProp>
+<SpaceProp Name="Haze"><Is_Nebula>Yes</Is_Nebula><Space_Obstacle_Radius>60</Space_Obstacle_Radius></SpaceProp>
 <SpaceUnit Name="Wing"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Tactical_Health>10</Tactical_Health>
 <Max_Speed>5</Max_Speed><Min_Speed>1</Min_Speed><Targeting_Max_Attack_Distance>300</Targeting_Max_Attack_Distance>
 <Projectile_Types>Bolt</Projectile_Types></SpaceUnit>
@@ -258,6 +260,30 @@ fn a_spot_in_an_asteroid_field_is_kept_from_ships_it_harms_but_one_sent_through_
         let first = (order.offset, order.pace, order.meet_at, order.start_at);
         assert_eq!(first != clear[0], kept, "{name} through {through}");
     }
+}
+
+#[test]
+fn a_ship_just_on_the_edge_of_a_nebula_is_outside_it_and_kept_from_spots_in_one() {
+    let first = |edge: f64| {
+        let database = database("");
+        let mut world = world(&database);
+        let haze = database.object_type("Haze").unwrap();
+        world.fields.extend(space::field_of(&haze, 622.0, -24.0, 1.0));
+        world.fields.extend(space::field_of(&haze, -2000.0, edge, 1.0));
+        let mark = spawn(&mut world, &database, "Mark", 2, 1000.0, 0.0);
+        let ships: Vec<u32> = [[-2000.0, 0.0], [-2000.0, 100.0]]
+            .iter()
+            .map(|&[x, y]| spawn(&mut world, &database, "Raider", 1, x, y))
+            .collect();
+        world.file_solids(&database);
+        world.order_attack(&database, &ships, mark, None, 0);
+        let order = world.unit(ships[0]).unwrap().order;
+        (order.offset, order.pace, order.meet_at, order.start_at)
+    };
+    let (outside, inside) = (first(-5000.0), first(0.0));
+    assert_ne!(outside, inside);
+    assert_eq!(first(-60.0), outside);
+    assert_eq!(first(-59.0), inside);
 }
 
 #[test]
