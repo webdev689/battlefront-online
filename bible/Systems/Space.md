@@ -799,7 +799,9 @@ units' turns are over and before the squadrons take theirs, the fighters decide 
   in formation, it fights no squadron out of formation, it has an aim where it fights and a route or goal where it
   moves; otherwise one fighter at a time, its first fighter leading, as the kernel decides it but where it fights
   another squadron out of formation. The fighters decided one at a time ask to fly first, then those decided whole.
-  What the first fighter sets its squadron's travel speed to is kept.
+  What the first fighter sets its squadron's travel speed to is kept. A travel speed not a number is none to the
+  kernel, which keeps to the wingmen's top speed and leaves the squadron's as it was; decided one at a time, it is
+  kept, and the wingmen want no number (`updateFighter`'s `travel ?? top`).
 - **A dogfight.** Where the enemy squadron fights in no cell, its first fighter takes its own out of any cell, sets
   it on the cell about the enemy's first fighter (the squadron's place where it has none) and flies there at full
   speed; its wingmen keep their slots. Within about 283 of its cell's middle a fighter has its squadron join the
