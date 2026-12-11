@@ -3,12 +3,12 @@
 
 use std::cell::RefCell;
 
-use galaxy::{ContrastList, Galaxy, Told, TurnHooks, UnitPlace};
+use galaxy::{ContrastList, Galaxy, Game, Told, TurnHooks, UnitPlace};
 use serde_json::{Value, json};
 use xml::Database;
 
 use super::fight::{calls, on_land, type_name};
-use super::text;
+use super::{encoded, text};
 use crate::cases::{list, number};
 
 pub(super) struct Recorder<'a> {
@@ -19,6 +19,8 @@ pub(super) struct Recorder<'a> {
     /// The planets whose invasions the story bounces.
     pub bounced: Vec<bool>,
     pub calls: RefCell<Vec<Value>>,
+    /// Whether the story holds the galaxy as it steps.
+    pub holds_on_step: bool,
 }
 
 impl<'a> Recorder<'a> {
@@ -31,7 +33,7 @@ impl<'a> Recorder<'a> {
             })
             .collect();
         let bounty_on = case["galaxy"]["bountyOn"].as_bool();
-        Self { database, contrast, story, bounty_on, bounced, calls: RefCell::new(Vec::new()) }
+        Self { database, contrast, story, bounty_on, bounced, calls: RefCell::new(Vec::new()), holds_on_step: false }
     }
 
     /// The calls heard, but the client's refreshes.
@@ -74,6 +76,15 @@ impl TurnHooks for Recorder<'_> {
 
     fn story(&self) -> bool {
         self.story
+    }
+
+    fn story_step(&self, game: &mut Game, seconds: f64, real: f64) {
+        if self.story {
+            self.push(json!(["story", encoded(seconds), false, encoded(real)]));
+            if self.holds_on_step {
+                game.holds = 1;
+            }
+        }
     }
 
     fn bounty_on(&self) -> Option<bool> {

@@ -1,6 +1,6 @@
 //! The galaxy's step (`galactic.js`'s `simulate`, with the arrival it hands `stepFleets`: `checkConflict`,
 //! `fireArrival`, a fleet landing as it arrives and `raidLanding`). Each row runs in the reference's order; the AI, the
-//! story and the client are asked through `TurnHooks` and told as `Told`.
+//! story and the client are asked through `TurnHooks` and told as `Told`. The room's step around it is `netStep`'s.
 
 use xml::{CampaignData, Database};
 
@@ -29,6 +29,27 @@ fn slot_of(fleet: &Fleet) -> Option<(i64, Option<String>, u32)> {
 }
 
 impl Game {
+    /// The room's step (`galactic.js`'s `netStep`), not once the campaign is over, nor while paused in a game of
+    /// several humans (whose pump steps nothing then): the story steps, given no game time where the galaxy was
+    /// paused, busy or held, and a frame of its own time unless held and not paused (`updateStoryNet`, with
+    /// `storyMoviesDone`); the galaxy steps unless paused, busy, held or over, as it was and is; the battle waiting
+    /// steps; every fleet and unit is given an id; and an auto-resolved outcome is presented ([`Game::presented`]).
+    pub fn step(&mut self, data: Data<'_>, hooks: &dyn TurnHooks, seconds: f64) {
+        if self.over || (self.setup.net && self.pause.paused) {
+            return;
+        }
+        let stopped = |game: &Self| game.pause.paused || game.busy() || game.held() || game.over;
+        let held = stopped(self);
+        let real = if self.pause.paused || !held { 1.0 / LOGIC_FPS } else { 0.0 };
+        hooks.story_step(self, if held { 0.0 } else { seconds }, real);
+        if !held && !stopped(self) {
+            self.simulate(data, hooks, seconds);
+        }
+        self.tick(data, hooks);
+        stamp_ids(&mut self.galaxy);
+        self.presented();
+    }
+
     /// Steps the galaxy `seconds` (`simulate`): every fleet and unit given an id first and last (a network game gives
     /// them at its step's end), units named; income, its payments told; corruption; politics, each capture told to the
     /// story (or victory, where none runs), the AI, and the fleets merged; detection; the AI; production (not at a

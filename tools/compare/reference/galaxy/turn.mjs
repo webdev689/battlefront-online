@@ -17,6 +17,12 @@ export async function turnGame(given) {
   const invasion = await load('game/invasion.js');
   const fleets = await load('game/fleets.js');
   const { relation } = await load('game/galacticrelation.js');
+  // A function read from its file's source, where importing the file would bring in drawing.
+  const sourced = (file, head) => {
+    const text = readFileSync(join(given.reference, 'public/js/game', file), 'utf8');
+    const found = text.match(new RegExp(`\\nexport function ${head.replace(/[()]/g, c => '\\' + c)} \\{\\n([\\s\\S]*?)\\n\\}\\n`));
+    return new Function(head.slice(head.indexOf('(') + 1, -1), found[1]);
+  };
   const deps = {
     db, isHumanFaction: galaxy.isHumanFaction, nameGalacticUnits: galaxy.nameGalacticUnits,
     canLand: invasion.canLand, landFriendly: invasion.landFriendly, invasionForces: invasion.invasionForces, applyInvasionResult: invasion.applyInvasionResult,
@@ -30,6 +36,7 @@ export async function turnGame(given) {
     blocks: fleets.blocks, pullIn: fleets.pullIn, isRaidForce: (await load('game/raid.js')).isRaidForce,
     routeAllied: (await load('game/humanroute.js')).allied, activateSlot: (await load('game/abilityslots.js')).activateSlot,
     stepVisibility: (await load('game/galacticfog.js')).stepVisibility, stepOtherVisibility: (await load('game/galacticfog.js')).stepOtherVisibility,
+    storyMoviesDone: sourced('storyrewards.js', 'storyMoviesDone(host)'), stampIds: galaxy.stampIds,
     constructStory: () => {}
   };
   const source = readFileSync(join(given.reference, 'public/js/game/galactic.js'), 'utf8');
@@ -56,6 +63,8 @@ export async function turnGame(given) {
     checkConflict: method('checkConflict(f, p)'),
     fireArrival: method('fireArrival(fleet, p)'),
     simulate: method('simulate(dt)'),
+    netStep: method('netStep(dt)'),
+    updateStoryNet: method('updateStoryNet(dt, held)'),
     startBattle: method("startBattle(p, attacker, defender, mode = 'space', options = {})"),
     isHuman: method('isHuman(faction)'),
     playable: method('playable(humans)')
@@ -72,7 +81,7 @@ export async function turnGame(given) {
         block: o => o }, invalidate: () => calls.push(['invalidate']), income() {}, update() {} },
       galacticBattleChanged() { calls.push(['changed']); this.mergeFleets(); },
       pauseGalactic(on) { if (!this.setup.net) pauseGalactic(this, on); },
-      get held() { return false; },
+      get held() { return (this.scriptPauses || 0) > 0; },
       get busy() { return !!(this.battle || this.pendingBattle?.busy); } };
     for (const [key, fn] of Object.entries(methods)) game[key] = fn;
     game.victory = new GalacticVictory(game);

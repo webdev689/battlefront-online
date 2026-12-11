@@ -1,5 +1,5 @@
 //! The galaxy's step (`reference/galaxy/simulate.mjs`): random galaxies stepped, fleets arriving, raiding, landing
-//! and firing their abilities, with what each step tells and the game after.
+//! and firing their abilities, by the galaxy's step or the room's, with what each step tells and the game after.
 
 use galaxy::{BattlePath, Engagement, Game, ProductionItem, Seat, Setup, merge_fleets, stamp_ids};
 use serde_json::{Value, json};
@@ -8,7 +8,7 @@ use xml::{CampaignData, Database};
 use super::fight::{dump, galaxy, given};
 use super::turn::Recorder;
 use super::{database, encoded, owned, same, text};
-use crate::cases::{Tally, list, number};
+use crate::cases::{Tally, list, number, whole};
 
 fn request(engagement: Option<&Engagement>) -> Value {
     engagement.map_or(Value::Null, |engaged| {
@@ -131,12 +131,36 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
             defender: owned(&battle[2]),
             ..Engagement::default()
         });
-        let hooks = Recorder::new(&database, case, given(&held["story"]), Vec::new());
+        let room = given(&start["netStep"]);
+        if given(&start["paused"]) {
+            game.pause.pause(true);
+        }
+        game.holds = u32::try_from(whole(&start["holds"])).unwrap_or(0);
+        game.over |= given(&start["over"]);
+        let mut hooks = Recorder::new(&database, case, given(&held["story"]), Vec::new());
+        hooks.holds_on_step = given(&start["storyHolds"]);
         let data = (&database, &campaign);
+        if let Some(vote) = start["vote"].as_array() {
+            let engagement = Engagement {
+                planet: whole(&vote[0]),
+                attacker: owned(&vote[1]),
+                defender: owned(&vote[2]),
+                land: given(&vote[3]),
+                ..Engagement::default()
+            };
+            game.begin(data, &hooks, engagement);
+            if let Some(open) = game.pending.vote.as_mut() {
+                open.steps = open.timeout - number(&start["voteLeft"]);
+            }
+        }
         for step in list(&case["steps"]) {
             hooks.calls.borrow_mut().clear();
-            game.simulate(data, &hooks, number(&step["dt"]));
-            game.presented();
+            if room {
+                game.step(data, &hooks, number(&step["dt"]));
+            } else {
+                game.simulate(data, &hooks, number(&step["dt"]));
+                game.presented();
+            }
             same(tally, index, "step calls", &hooks.heard(), &step["calls"]);
             same(tally, index, "step after", &state(&database, &game), &step["after"]);
         }
