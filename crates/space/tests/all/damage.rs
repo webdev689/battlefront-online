@@ -182,6 +182,40 @@ fn a_normal_hit_soon_after_another_is_worth_less() {
 }
 
 #[test]
+fn a_hit_from_one_let_go_diminishes_as_its_hits_did_when_it_went() {
+    let database = database();
+    let mut world = world(&database, Vec::new(), None);
+    let frigate = spawn(&mut world, &database, "Frigate", 1);
+    let (keeps, plain) = (spawn(&mut world, &database, "Gunboat", 2), spawn(&mut world, &database, "Gunboat", 2));
+    for _ in 0..63 {
+        spawn(&mut world, &database, "Pod", 1);
+    }
+    for dead in [keeps, plain] {
+        world.kill(&database, dead, None);
+    }
+    let place = world.place_of(plain).unwrap();
+    world.units[place].mods.diminish = false;
+    for _ in 0..4 {
+        world.time += 1.0;
+        world.update_end(&database, 1.0);
+    }
+    assert!(world.unit(keeps).is_none() && world.unit(plain).is_none());
+    let bolt = |from| Hit { from: Some(from), projectile: projectile(&database, "Bolt"), ..ion() };
+    let state = |world: &World| {
+        let unit = world.unit(frigate).unwrap();
+        (unit.health, unit.last_normal_hit, unit.loss_rate, unit.hurt_by.len())
+    };
+    world.time = 5.0;
+    world.damage(&database, frigate, 100.0, &bolt(keeps));
+    assert_eq!(state(&world), (300.0, Some(5.0), 50.0, 0));
+    world.time = 6.0;
+    world.damage(&database, frigate, 100.0, &bolt(keeps));
+    assert_eq!(state(&world), (237.5, Some(6.0), 61.576_532_985_631_67, 0));
+    world.damage(&database, frigate, 100.0, &bolt(plain));
+    assert_eq!(state(&world), (137.5, Some(6.0), 111.576_532_985_631_67, 0));
+}
+
+#[test]
 fn a_draining_hit_takes_energy_before_the_hull() {
     let database = database();
     let mut world = world(&database, Vec::new(), None);

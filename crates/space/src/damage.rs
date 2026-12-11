@@ -118,9 +118,14 @@ impl World {
         let (owner, kind) = (unit.player, unit.kind);
         let projectile = hit.projectile.and_then(|projectile| database.types.at(projectile));
         let from = hit.from.and_then(|from| self.place_of(from));
+        // One let go strikes as the reference's, which keeps it as it went.
+        let diminishes = match from {
+            Some(from) => self.units[from].mods.diminish,
+            None => hit.from.is_some_and(|from| !self.plain_hitters_gone.contains(&from)),
+        };
         let mut amount = amount;
-        if let (Some(projectile), Some(from)) = (&projectile, from)
-            && self.units[from].mods.diminish
+        if let Some(projectile) = &projectile
+            && diminishes
             && normal_damage(projectile)
         {
             amount *= self.diminishing.hit(&mut self.units[place].last_normal_hit, self.time);
