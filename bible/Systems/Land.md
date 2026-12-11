@@ -69,6 +69,13 @@ Then the world, into `crates/land`, compared with the reference's world built he
 
 Then `landcommands.js`, `campaignland.js` and `landgame.js`'s rules; Battlefront (`shooter.js` and its rows) after.
 
+How the world is to be compared, found while planning it: `spawn` makes a unit only where its model is built (it
+returns without one where `buildModel` gives none), and reads bones and meshes from it; land has no headless battle
+thread as space has. The reference's own land tests (`tools/test-land-*.mjs`) build a world without its constructor
+(`Object.create(LandWorld.prototype)` with the fields a test needs) and make units with `landUnit` directly. The
+comparison does the same, slice by slice, with `land.js` loaded as the other comparisons load their files, its imports
+pointed home; spawning with models waits for models built in memory on both sides.
+
 ## Tables
 
 `LandTables::load` in `xml` is `loadLandTables` (`landtables.js`): twelve files of the data folder, each read into its
