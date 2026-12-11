@@ -112,6 +112,8 @@ fn compare_unit(tally: &mut Tally, index: usize, database: &Database, unit: &Lan
         unit.hover_height,
         unit.body,
         f64::from(unit.need),
+        unit.range().unwrap_or(f64::NAN),
+        unit.combat_mods.len() as f64,
     ];
     compare_numbers(tally, index, "numbers", &values, &reference["numbers"]);
     let flags = [

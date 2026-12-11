@@ -256,10 +256,16 @@ the ground, surfaces, land paths and zone routes, then the world in the order th
   heals), slice 10, with points' eyes in sight, compared with the reference's constructor (`land-economy`,
   `land-sight`). Structures' streams and heals as read when built, the queues and sites `updateEconomy` counts down,
   `popPlanned` and points' pads and capturable structures come with build sites (slice 17).
-- Next: slice 11, weather, energy, combat mods and bonuses, and the surface under each unit each step ([[Land]], The
-  order). The rest of slice 8 needs squads' boxes and orders (formations, slice 16), so it comes with them. Stamping a footprint comes with structures (slice 17) and wrecks (slice 13), its
-  shapes with models; the surface under each unit each step with slice 11; whether the room paves the terrain
-  (`resurface`, client paint) with structures.
+- Built: the weather (`setWeather`, the step's turn for it, `wxOf`, `sightMod`), combat modifiers (`addCombatMod`,
+  `dropCombatMod`, `rescaleCombat`), energy (`energyOf`, `serviceEnergy`), bonuses (`bonusSource`, `carryBonuses`,
+  `dropCarried`, `refreshBonuses`, `syncCombatBonuses`, and spawning's calls of them) and the surface under each unit
+  (`tickSurfaces`), slice 11, compared with the reference's constructor (`land-combat`, `land-spawn`). Burns are given
+  back for the step to deal (Claude's call). `wxSpread`, `fireDelay` and `canShoot` come with firing; `grant`'s
+  weatherproofing with upgrades; `unpowered` with the base.
+- Next: slice 12, targeting ([[Land]], The order). The rest of slice 8 needs squads' boxes and orders (formations,
+  slice 16), so it comes with them. Stamping a footprint comes with structures (slice 17) and wrecks (slice 13), its
+  shapes with models; whether the room paves the terrain (`resurface`, client paint) with structures. The step
+  (slice 22) settles the bonus count (`bonusSeen`) against units leaving the list.
 
 ## AI
 

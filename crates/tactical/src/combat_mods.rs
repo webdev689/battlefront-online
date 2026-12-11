@@ -108,7 +108,7 @@ impl<S> Default for CombatMods<S> {
     }
 }
 
-impl<S: Copy + PartialEq> CombatMods<S> {
+impl<S: Clone + PartialEq> CombatMods<S> {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
@@ -139,6 +139,19 @@ impl<S: Copy + PartialEq> CombatMods<S> {
         list.push((source, value));
         self.len += 1;
         true
+    }
+
+    /// Adds a source's modifier in a category beside any it holds there (`add`).
+    pub fn add(&mut self, kind: Mod, key: f64, source: S, value: f64) {
+        self.lists[kind.index()].entry(Stack::new(key)).or_default().push((source, value));
+        self.len += 1;
+    }
+
+    /// Whether a source holds a modifier of a kind in a category at a value, 0 and -0 alike, a NaN never.
+    #[must_use]
+    pub fn holds(&self, kind: Mod, key: f64, source: S, value: f64) -> bool {
+        let list = self.lists[kind.index()].get(&Stack::new(key));
+        list.is_some_and(|list| list.iter().any(|(giver, held)| *giver == source && *held == value))
     }
 
     /// Takes away a source's modifiers of a kind in a category (`remove`): whether there were any.

@@ -1,8 +1,7 @@
 //! Spawning (`land.js`'s `spawn`): a company's squads, each member's place in them, and the units made, each with
 //! what its type gives it ([`crate::member`]), then let out round the place asked ([`crate::unload`]).
 //!
-//! What the members' weapons, hardpoints, abilities, garrisons, upgrades and combat bonuses give them comes with those
-//! slices; turrets, a crusher's reach and a stealth mesh with models. A member is made where the room builds its
+//! What the members' weapons, hardpoints, abilities, garrisons and upgrades give them comes with those slices; turrets, a crusher's reach and a stealth mesh with models. A member is made where the room builds its
 //! model, which the room tells by the model's box.
 
 use game::{Random, UnitNames};
@@ -82,7 +81,8 @@ fn stands_alone(object: &Object<'_>) -> bool {
 
 impl LandWorld {
     /// Makes a company of a type, or one squad of it, and lets it out round the place asked (`spawn`): its squads'
-    /// number, else the first made's, or none for a type not in the database. A squad none of whose members was made
+    /// number, else the first made's, or none for a type not in the database. A company's first member carries the
+    /// bonuses of its types that none of its members is. A squad none of whose members was made
     /// is not in the world.
     pub fn spawn(&mut self, database: &Database, making: &mut Making<'_>, asked: &SpawnAsk<'_>) -> Option<u32> {
         let object = database.object_type(asked.type_name)?;
@@ -165,11 +165,22 @@ impl LandWorld {
                 .collect();
         }
         let first = made.first().copied().unwrap_or(squads[0].id);
+        let host = squads.iter().find_map(|squad| squad.members.first().copied());
+        let mut kinds_made = Vec::new();
+        for unit in squads.iter().flat_map(|squad| &squad.members).filter_map(|&id| self.unit(id)) {
+            kinds_made.push(unit.object_type);
+            kinds_made.extend(unit.rider);
+        }
         for mut squad in squads {
             squad.forming = false;
             if !squad.members.is_empty() {
                 self.squads.push(squad);
             }
+        }
+        if object.has("Company_Units")
+            && let Some(host) = host
+        {
+            self.carry_bonuses(database, &object, Some(host), &kinds_made, None);
         }
         if asked.saved.is_none() {
             self.unload_grid(database, &made, asked.x, asked.y, asked.heading);

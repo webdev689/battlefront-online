@@ -198,9 +198,11 @@ impl LandWorld {
         Eye { x: point.x, y: point.y, reach_squared: reach * reach, height: point.z + 30.0 }
     }
 
-    /// A unit's eye: its reveal range (a structure's unchanged), from its aim's height times 1.5, 8 at least.
-    pub(crate) fn eye_of(unit: &LandUnit) -> Eye {
-        let reach = unit.sight.unwrap_or(150.0);
+    /// A unit's eye: its reveal range by what its sight is multiplied by (a structure's unchanged), from its aim's
+    /// height times 1.5, 8 at least.
+    pub(crate) fn eye_of(&self, database: &Database, unit: &LandUnit) -> Eye {
+        let by = if unit.structure { 1.0 } else { self.sight_mod(database, unit) };
+        let reach = unit.sight.unwrap_or(150.0) * by;
         Eye { x: unit.x, y: unit.y, reach_squared: reach * reach, height: unit.z + max(8.0, unit.aim_z * 1.5) }
     }
 
@@ -246,7 +248,7 @@ impl LandWorld {
                 }
                 continue;
             }
-            let grid = EyeGrid::new(&self.team_eyes(team));
+            let grid = EyeGrid::new(&self.team_eyes(database, team));
             let seen: Vec<usize> = (0..self.units.len())
                 .filter(|&place| {
                     let unit = &self.units[place];
@@ -271,9 +273,10 @@ impl LandWorld {
     }
 
     /// A team's eyes: its live units', its points', its pings' and those of the reveals made to it that last.
-    fn team_eyes(&self, team: i32) -> Vec<Eye> {
+    fn team_eyes(&self, database: &Database, team: i32) -> Vec<Eye> {
         let ours = |side: i32| self.team_of(side) == Some(team);
-        let units = self.units.iter().filter(|unit| !unit.dead && ours(unit.side)).map(Self::eye_of);
+        let units =
+            self.units.iter().filter(|unit| !unit.dead && ours(unit.side)).map(|unit| self.eye_of(database, unit));
         let points = self.points.iter().filter(|point| point.side >= 0 && ours(point.side)).map(Self::point_eye);
         let pings = self.pings.iter().filter(|ping| ours(ping.side)).map(|ping| Eye {
             x: ping.x,

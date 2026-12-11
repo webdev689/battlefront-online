@@ -9,15 +9,13 @@ description = "Land battles' rules: the world a land battle's room runs, as the 
 
 [dependencies]
 game = { path = "../game" }
+indexmap.workspace = true
 js = { path = "../js" }
 libm.workspace = true
 maps = { path = "../maps" }
 paths = { path = "../paths" }
 tactical = { path = "../tactical" }
 xml = { path = "../xml" }
-
-[dev-dependencies]
-indexmap.workspace = true
 
 [lints]
 workspace = true

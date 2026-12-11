@@ -3,8 +3,9 @@
 Land battles' rules: `crates/land`, with the leaves it stands on in `xml`, `maps` and `paths` ([[Architecture]], The
 battle's objects). So far the tables, the ground, surfaces, land paths and zone routes, and of the world what a type
 gives a unit, the world as it starts, with its squads, the room units have on its ground, spawning, the ground as it
-changes, routes, sight, and capture points, population and the economy; this note holds the order the reference's rows
-come over in, and a section for each slice ported.
+changes, routes, sight, capture points, population and the economy, and the weather, combat modifiers, energy, bonuses
+and the surface under each unit; this note holds the order the reference's rows come over in, and a section for each
+slice ported.
 
 ## What the land rows call
 
@@ -223,8 +224,7 @@ once a battle gives them (`tables`, none at first).
 
 The rest of slice 7 but stamping: `grid.rs`. Stamping a unit's footprint (`stamp`, `blockObstacle`, `blockWreck`,
 `resurface`, `unstamp`) comes with what calls it, structures (slice 17) and wrecks (slice 13), its shapes with models
-(Claude's call); the surface under each unit each step (`tickSurfaces`) with combat mods, which it adds, and damage,
-which it deals.
+(Claude's call). The surface under each unit each step is in [[#Weather, combat modifiers and bonuses]].
 
 - **What occupies a cell** (`occupy`, `vacate`): an owner, by its number, adds kinds of ground to cells; leaving, it
   takes them all back and the ground changes. A cell's kinds are the map's with what occupies it, clear dropped where
@@ -265,11 +265,11 @@ squads' boxes, which `reroute` and `repath` also send round, and failed moves tr
 
 ## Sight
 
-Slice 9: `sight.rs` and `view.rs`. What a unit's eyes see is not yet changed by the weather or combat modifiers
-(`sightMod`, slice 11), whether a shot is hidden (`shotHidden`) with shots (slice 14), and who fires on whom
-(`firedOn`'s caller) with firing.
+Slice 9: `sight.rs` and `view.rs`. Whether a shot is hidden (`shotHidden`) comes with shots (slice 14), and who fires
+on whom (`firedOn`'s caller) with firing.
 
-- **Eyes:** a live unit's sees out to its type's `Land_FOW_Reveal_Range` (150 by default), from its aim's height
+- **Eyes:** a live unit's sees out to its type's `Land_FOW_Reveal_Range` (150 by default), times what its sight is
+  multiplied by (`sightMod`, [[#Weather, combat modifiers and bonuses]]) but for a structure, from its aim's height
   times 1.5 above it, 8 at least; a held capture point's out to its type's `Land_FOW_Reveal_Range` (250 by default)
   from 30 above it; a ping's and a script's reveal see out to their radius from a million up. Eyes are
   filed by the 256-wide cells their sight overlaps, those reaching past 1,024 kept apart (`gridEyes`), so a unit asks
@@ -370,6 +370,49 @@ Battlefront's income with Battlefront.
   A heal adds its amount and its share of the most health, no more than the most; each unit healed is given back
   with its sound and effect (`onSound`, `onFx`).
 
+## Weather, combat modifiers and bonuses
+
+Slice 11: `weather.rs`, `combat.rs`, `bonuses.rs` and `standing.rs`. What the weather does to a shot's aim (`wxSpread`)
+and the firing delay (`fireDelay`) come with firing (slice 14), with whether a weapon may fire on its energy
+(`canShoot`); what makes a side weatherproof (`grant`) and the modifiers upgrades give with upgrades (slice 17); what
+cuts a unit off from power (`unpowered`) with the base (slice 19); the step's calls (`update`) with the step (slice 22).
+
+- **The weather** (`set_weather`, `tick_weather`): a scenario of the tables, by its name in any case, runs its phases
+  in turn, each its seconds, then easing out over its `ease` into the next, the last followed by the first; while
+  easing, its level, lightning and fog go from the phase's to the next's. A phase begun of another name is given back
+  (`onWeather`). The weather now (`wxNow`) is the phase's name while the level is above a half, else `clear`.
+- **What it does to a unit** (`weather_of`, `wxOf`): nothing on a weatherproof side; else the tables' change of sight
+  and of speed for the weather now, by the first of the type's `Weather_Category` list, `MovementClass` and `Default`,
+  in capitals, that it names; 1 where none. A unit's sight is multiplied by that and its sight modifiers (`sightMod`).
+- **Combat modifiers** (`combatFactor`, `addCombatMod`, `dropCombatMod`): [[Tactical]]'s `CombatMods` on each unit,
+  by source (`ModSource`). A health or shield modifier added or taken scales the most health or shields by the
+  change in factor, and adding moves what it has by as much, no lower than nothing (health no lower than 1 where it
+  had that), unless restored from a save; it never has more than its most (`rescaleCombat`). Adding to a factor of 0
+  scales nothing. An energy modifier moves the energy held by the change in its pool. A unit's range is multiplied
+  by its range modifiers. The reference also gives each unit its side's modifiers (`sideMods`), which nothing in a
+  land battle adds to; the port leaves them out, as empty they change no sum.
+- **Energy** (`energy_of`, `service_energy`): a type `POWERED` among its `Behavior` and `LandBehavior` words, in any
+  case, has a pool of `Energy_Capacity` by its energy modifiers, starting full, refilled by `Energy_Refresh_Rate` by
+  what multiplies its refill (`mod`, which spawning gives) each `EnergyRechargeIntervalInSecs` (5) by what multiplies
+  its interval, a thirtieth of a second at least; emptied instead while unpowered.
+- **Bonuses** (`bonus_source`, `carry_bonuses`, `drop_carried`, `refresh_bonuses`, `sync_combat_bonuses`): a type's
+  sources on land ([[Tactical]]'s `bonus_sources`) are held by a holder for a side, by a unit or none, which gives
+  each live unit, not dead or gone, the modifiers of each source that is not its host's own unless it applies to
+  itself, is switched on by the battle's story powers or its `Initially_Enabled`, and fits the unit's type and side;
+  a modifier held already at that value is not given again. A holder with a host lists the units it gave to. Each
+  unit come into the world since last time holds its type's sources and takes every other live holder's; a holder
+  whose host is dead or gone takes its modifiers back from the live units it gave to, and goes. A story power
+  switched makes the type's holders take theirs back and give again. A unit carries the bonuses of the types it came
+  with (`carryBonuses`), until a campaign takes them from it (`dropCarried`).
+- **The surface under each unit** (`tick_surfaces`, `tickSurfaces`), once the battle gives the tables: a unit not
+  dead and not inside another reads the surface where it stands again only when it has moved, as the reference keeps
+  it; any other is on none (-1). On a surface changed, the old surface's modifiers are taken away and the new one's
+  added in category 0, unless both give nothing, and it next burns after the new one's delay; on the same surface,
+  burning ground burns it each delay. Claude's call, for the owner to change: the burns are given back, in order, for
+  the step to deal as damage of no attacker (`hurt`, slice 13), which the reference deals at once.
+- The reference keeps its bonus count (`bonusSeen`) as a place among the units, and its step takes gone units out of
+  that list without moving the count; the port keeps the same count, to be settled with the step (slice 22).
+
 ## Spawning
 
 The rest of slice 6: `spawn.rs`, `member.rs` and `unload.rs`, `spawn` whole but what later slices and models give.
@@ -404,8 +447,11 @@ to 1 (`model.js`'s `buildModel`); no game data is needed on either side.
 - A saved member takes its place, heading and formation place; its health and shields where the save kept a finite
   health (restoring), else full health and shields no more than its most. Flying members take no capture points. The
   side's difficulty multiplies most health, and health unless kept; and shields alike where it has any.
+- **Bonuses:** each member made, once in the world, has bonuses kept up (`syncCombatBonuses`), and one with a rider
+  carries its rider's type's bonuses ([[#Weather, combat modifiers and bonuses]]).
 - **After:** each squad with members counts its full health at least its members' most, knows its company's squads
-  (`mates`) and what it was made of (`roster`), and joins the world; one with none does not. A spawn gives back the
+  (`mates`) and what it was made of (`roster`), and joins the world; one with none does not. A company's first member
+  carries the bonuses of the company's types that none of its members, nor their riders, is (`carryBonuses`). A spawn gives back the
   first squad made, else the first squad, or none for a type not in the database.
 - **Letting out** (`unloadGrid`), unless restored from a save: soldiers of a team (`LAND_TEAM_INFANTRY_LOCOMOTOR`,
   not flying) as one, each other member alone, each taking room by its reach (`Custom_Hard_XExtent` and `YExtent`,
@@ -415,7 +461,7 @@ to 1 (`model.js`'s `buildModel`); no game data is needed on either side.
   spot; each unit kept where it stands in its team, or the nearest open cell to that.
 
 Left to their slices: weapons (`arm`), hardpoints and their guns, deflecting and absorbing blasters, garrisons,
-abilities, upgrades owned, combat bonuses and riders' bonuses; scripts' hold on a squad being made (it is made at
+abilities, upgrades owned; scripts' hold on a squad being made (it is made at
 once, so no script can reach it); units walking out of a structure (`walkOut`), squads' boxes and units' paths and
 units inside others. The reference's single-player spreading of a big spawn over frames, and its waiting for files,
 keep the same order, so the port makes the company at once.
@@ -538,3 +584,23 @@ radius or reach and above their most health. The four missed cannot change a res
 rather than -1, as no side is below -1; a bonus paid for four teams, which `losing_side_bonus` pays nothing; the
 bonus's leaving out units of no side and campaign-only streams, as it runs only out of a campaign and a side below 0
 has no team to pay; and an unheld point's eye, as a side of -1 has no team.
+
+Weather, combat modifiers and bonuses: 30,000 random worlds (seeds 1 to 3, 10,000 each) made by the reference's own
+`LandWorld` constructor on databases read by its `loadGameData`: types powered by either list of behaviours or not, of
+odd energy pools, refills and intervals, weather categories, movement classes, surface groups and categories, with
+combat bonus abilities of every bonus, category, style, target, exclusion, faction and switch, and battlefield
+modifiers of sight; weather, scenario and surface tables of every kind; terrains of every surface, water or none; two
+to four sides on teams or not; units of odd health, shields, ranges and multipliers, some dead, inside, restoring or
+unpowered. Up to ten steps each of: scenarios set, the weather's turn (its text in `update`, run as it is), modifiers
+given and taken (half the time the one last given), bonus sources offered, carried and dropped, story powers switched,
+units made, moved, dying and gone, sides made weatherproof, bonuses kept up, energy serviced and the surfaces' turn.
+After each, every unit's health, shields, energy, factors, range, sight and speed, surface and burns, the weather and
+the bonus holders. 20,083,460 checks, no difference. Of 50 changes to the port, 44 were caught, one only once the cases
+dropped the modifier last given. The six missed cannot change a result: the easing share kept from 0 to 1, as a
+phase eases a tenth at least and its time left never passes its easing; the time between refills not found again, as
+nothing yet changes what multiplies it; a holder not giving to its own host when it comes, as it gave it at once; a
+gone unit looked at for bonuses, as gone units are dead; the surface read again where a unit has not moved, as the
+terrain does not yet change; and a change between two surfaces that give nothing, as nothing is taken or given. Spawning
+was run again with members' bonuses (30,000 worlds, 4,537,807 checks, no difference): of 5 changes, 4 were caught; the
+one missed, a rider's bonuses not marked carried, is read only by `dropCarried`, which the combat comparison catches.
+Sight was run again with eyes by `sightMod` (30,000 worlds, 32,261,302 checks, no difference).

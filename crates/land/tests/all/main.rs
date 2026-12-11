@@ -2,6 +2,7 @@
 
 #![cfg(test)]
 
+mod combat;
 mod craters;
 mod economy;
 mod rooms;

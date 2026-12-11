@@ -65,8 +65,12 @@ impl LandWorld {
     pub fn update_sight(&mut self, database: &Database, terrain: &Terrain, raised: &Ground, view: &mut View) {
         self.note_sight(database);
         let (side, now) = (view.side, self.time);
-        let mut eyes: Vec<Eye> =
-            self.units.iter().filter(|unit| !unit.dead && self.ally(unit.side, side)).map(Self::eye_of).collect();
+        let mut eyes: Vec<Eye> = self
+            .units
+            .iter()
+            .filter(|unit| !unit.dead && self.ally(unit.side, side))
+            .map(|unit| self.eye_of(database, unit))
+            .collect();
         let points = self.points.iter().filter(|point| point.side >= 0 && self.ally(point.side, side));
         eyes.extend(points.map(Self::point_eye));
         eyes.extend(self.pings.iter().filter(|ping| self.ally(ping.side, side)).map(|ping| Eye {

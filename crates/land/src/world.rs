@@ -10,11 +10,15 @@ use maps::Terrain;
 use paths::{LandGround, LandPaths};
 use xml::{Database, LandTables, Object, terrain};
 
+use tactical::BattlePowers;
+
+use crate::bonuses::BonusHolder;
 use crate::grid::Kept;
 use crate::points::CapturePoint;
 use crate::population::CapMemo;
 use crate::sight::{Ping, Reveal};
 use crate::unit::{LandSquad, LandUnit, Members};
+use crate::weather::Weather;
 
 /// What a battle starts with (the constructor's options): its factions, the team of each (its place by default),
 /// each side's credits and a population cap set for the battle (0 for each faction's own); and the play area.
@@ -147,6 +151,16 @@ pub struct LandWorld {
     /// where none is given.
     pub bonus_timer: Option<f64>,
     pub player_sides: Option<usize>,
+    /// The weather (`weather`), and the sides it does nothing to (`weatherproof`).
+    pub weather: Weather,
+    pub weatherproof: BTreeSet<i32>,
+    /// The battle's story powers (`powerOverrides`).
+    pub powers: BattlePowers,
+    /// The holders of bonus sources (`bonusHolders`), the last holder's number, and how many units have been
+    /// looked at for bonuses (`bonusSeen`).
+    pub bonus_holders: Vec<BonusHolder>,
+    pub last_holder: u32,
+    pub bonus_seen: usize,
 }
 
 /// A faction's unit cap for a battle of `sides` (`popLimits`): its table's pairs of a count of players and a cap,
@@ -263,6 +277,12 @@ impl LandWorld {
             cap_memo: RefCell::default(),
             bonus_timer: None,
             player_sides: None,
+            weather: Weather::default(),
+            weatherproof: BTreeSet::new(),
+            powers: BattlePowers::new(),
+            bonus_holders: Vec::new(),
+            last_holder: 0,
+            bonus_seen: 0,
         }
     }
 
