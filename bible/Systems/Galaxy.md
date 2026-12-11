@@ -531,6 +531,24 @@ The rest of `galacticcorruption.js`. Factions compare trimmed, in capitals.
   between the ability's least and most, by a draw, for its cycles of Fiscal_Cycle_Time_In_Secs (45), vigilance
   catching a generic hero.
 
+## Hacking, spying and destroying planets
+
+`galactichack.js`, `galacticspy.js`, `planetdestruction.js`'s `destroyPlanet`, and `galacticvictory.js`'s `allied`
+(victory's own test: the second named, and the first or among its Allies, in capitals, untrimmed).
+
+- **Hacking** (`can_hack`, `activate_hack`, `execute_hack`): a planet not destroyed or in the background holding a
+  live unit of the constants' Hack_Super_Weapon_Required_Type in a fleet in orbit, not the hacker's ally. A human
+  pays Hack_Super_Weapon_Cost (0) and is offered the panel; the AI hacks free. Hacking starts removing the planet's
+  corruption over 5 seconds, sends the hacker to respawn, kills every unit in orbit not the hacker's ally (heroes to
+  respawn) and their fleets, destroys the planet and hands it to the neutral faction, which is paid its capture bonus.
+- **Spying** (`can_spy`, `activate_spy`, `spy_duration`): on a planet not destroyed, in the background or an ally's,
+  the owner sees what the ability shows (`spy_mask`) for Duration_In_Secs (30), at the planet or every planet not in
+  the background within the type's Galactic_Influence_Range; a spy whose ability Causes_Despawn leaves to respawn by
+  the ability's time.
+- **Destroying a planet** (`destroy_planet`): its garrison, ground structures and structures left from battles die,
+  heroes among them to respawn (counted while still there, as the reference counts them); its ground base, structure
+  slots, corruption and siphon are gone.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -594,6 +612,10 @@ its place among the trade routes.
 - Corruption's speeches, holograms, sounds, messages, dialog, the story's signals and despawns, and the tactical
   mission's launch are the turn's: corrupting says what it did (`Corrupted`, `CorruptionMission`), and the step what
   changed and revolted (`CorruptionChanged`, `Revolt`).
+- Hacking's and spying's sounds, dialog and the story's signals and despawns are the turn's: `activate_hack` and
+  `execute_hack` say what they did (`Hacked`), `activate_spy` whether the spy landed and left (`Spied`). Destroying a
+  planet's story events, the battle, the battles, the AI and the client are the turn's, which tells the story first;
+  the reference's `corruptionOwner` of -1 is only saved, and is not kept.
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
@@ -877,3 +899,19 @@ faction, squadrons needed, fleets in jumps holding what is needed); two more, a 
 hero's spending, are caught by the crate's tests; five cannot change a result: work under way with no kind pending,
 which work never lacks; a dead unit's side raised, which raises none; a cost below 0 against credits never below 0; a
 pick on a weight's very edge; and a removal multiplier below 0, which costs nothing either way.
+
+`galaxy-hack` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galactichack.js`,
+`galacticspy.js` and `planetdestruction.js`'s `destroyPlanet` (its random stream seeded for each case; an owner left
+out rather than null, as the reference keeps it, since its counts of a faction's units tell the two apart):
+superweapon types named every way, costs and respawn times; heroes named, tied to structures, in companies and carried
+in transports; spy abilities seeing each thing or not, with durations, ranges and despawns; factions allied, neutral
+and playable; galaxies of planets held, corrupted, siphoned, destroyed and in the background, with garrisons,
+structures, structures left from battles and fleets in orbit and in jumps; then up to 10 steps of checks, hacks
+activated for the AI and for local and remote humans and executed paid and free by live and dead actors, spies and
+planets destroyed; with the galaxy and random stream after each. 338,666 checks, no difference.
+
+Seventy faults put in on purpose: sixty-seven caught by the comparison, fifty-nine by seed 1's quick run; two more by
+crate tests (a fleet in a jump left empty, kept; and a planet whose owner is a blank name, which victory's `allied`
+counts as no one's); one cannot change a result: an empty superweapon type not refused, which no type's name matches.
+The comparison also found that `clear_siphon` kept a siphon found (`creditSiphonFound`), which the reference clears;
+fixed here.

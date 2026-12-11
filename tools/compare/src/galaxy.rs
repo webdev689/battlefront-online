@@ -5,6 +5,7 @@ pub mod corruption;
 pub mod economy;
 pub mod fleets;
 pub mod fog;
+pub mod hack;
 pub mod invasion;
 pub mod leaves;
 pub mod politics;

@@ -22,7 +22,7 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 | `public/js/game/galacticdetect.js` | Detects stealthed heroes at planets with anti-stealth units, sending them to respawn and clearing siphons. | rules | crates/galaxy | to port |
 | `public/js/game/galacticeconomy.js` | Planet and player income, fiscal cycles, credit caps and credit changes. | rules | crates/galaxy | ported |
 | `public/js/game/galacticfog.js` | Galactic fog of war: per-player planet intelligence, stealth, unit visibility and what each viewer may know. | rules | crates/galaxy | ported |
-| `public/js/game/galactichack.js` | Hack superweapon ability: who can hack, its cost, and its effect on the planet. | rules | crates/galaxy | to port |
+| `public/js/game/galactichack.js` | Hack superweapon ability: who can hack, its cost, and its effect on the planet. | rules | crates/galaxy | ported |
 | `public/js/game/galacticherorespawn.js` | Schedules and performs hero respawns after death or ability use. | rules | crates/galaxy | ported |
 | `public/js/game/galacticlogdata.js` | Droid log state, faction history samples, summary rows and tech tree data for the galactic log. | split | sampleHistory/updateHistory (every faction's power and economy) -> crates/galaxy; logState/appendLog/logRows/logLegend/historyChart/techTreeDialog -> client/src/interface | to port |
 | `public/js/game/galacticobliterate.js` | Story effects that wipe a faction's forces at a planet or hand the planet to another faction. | rules | crates/galaxy | to port |
@@ -36,8 +36,8 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 | `public/js/game/galacticsell.js` | Sells galactic units for half their build cost. | rules | crates/galaxy | ported |
 | `public/js/game/galacticslicer.js` | Slicer ability: tech theft options, rolls and effects. | rules | crates/galaxy | ported |
 | `public/js/game/galacticspeed.js` | Galactic game speed steps and their time multipliers, and the speed remembered in local storage. | split | STRATEGIC_FRAMES/strategicMultiplier -> crates/galaxy (room speed); remembered speed in local storage -> client/src/interface | porting |
-| `public/js/game/galacticspy.js` | System spy ability: what it reveals, for how long, and activating it. | rules | crates/galaxy | porting |
-| `public/js/game/galacticvictory.js` | Tests the campaign's galactic victory conditions (planets, credits, leaders, homeworld, cycles) and ends the campaign for the winner. | rules | crates/galaxy | to port |
+| `public/js/game/galacticspy.js` | System spy ability: what it reveals, for how long, and activating it. | rules | crates/galaxy | ported |
+| `public/js/game/galacticvictory.js` | Tests the campaign's galactic victory conditions (planets, credits, leaders, homeworld, cycles) and ends the campaign for the winner. | rules | crates/galaxy | porting |
 | `public/js/game/galaxy.js` | Builds the starting galaxy from a campaign (planets, forces, players), stamps ids and names, snapshots and restores galaxy state. | rules | crates/galaxy (startingGalaxy, placeStartingForce, stampIds, nameGalacticUnits); snapshotGalaxy/applyGalaxy -> crates/saves; loadCampaignData -> crates/xml | porting |
 | `public/js/game/humanroute.js` | Decides which planets a human player's fleet may route through or reach, given hostile presence, stealth and corruption. | rules | crates/galaxy | ported |
 | `public/js/game/invasion.js` | Galactic landing rules: which units can land, carrying companies on transports, raising ground forces, and applying invasion results. | rules | crates/galaxy | ported |
@@ -47,7 +47,7 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 | `public/js/game/orbitpanes.js` | Decides which fleets at a planet a viewer can see (stealth, starbase stealth) and groups them into orbit display slots. | split | fleetsVisibleAt, fleetStealthed, orbitController -> crates/galaxy (per-player visibility); orbitPanes slot grouping -> client/src/interface | to port |
 | `public/js/game/panelside.js` | Routes a galactic ability's choice to the AI or a human's panel, recording the offer a pick must match. | rules | crates/galaxy | ported |
 | `public/js/game/planetabilities.js` | Planet abilities: technology price cuts, galaxy-wide and corruption upgrades carried into battles, free upgrades, gambling income rolls. | rules | crates/galaxy | ported |
-| `public/js/game/planetdestruction.js` | Planet destruction and ground-activated hero abilities: checks, wipes the planet, story events, dispatches market, corruption, sabotage, hack, spy. | rules | crates/galaxy | to port |
+| `public/js/game/planetdestruction.js` | Planet destruction and ground-activated hero abilities: checks, wipes the planet, story events, dispatches market, corruption, sabotage, hack, spy. | rules | crates/galaxy | porting |
 | `public/js/game/planetstats.js` | Reads a planet's credit value, political control, maximum starbase level and ground structure slots, honouring campaign overrides. | rules | crates/galaxy | ported |
 | `public/js/game/raid.js` | Decides whether a fleet counts as a raid force and may raid a given planet under the raid limits. | rules | crates/galaxy | ported |
 | `public/js/game/tacticalcampaign.js` | Rebuilds the galaxy inside a campaign battle; handles planet destruction, its victory condition and the galaxy result. | rules | crates/galaxy | to port |

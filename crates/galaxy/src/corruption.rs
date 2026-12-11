@@ -202,6 +202,7 @@ pub fn clear_siphon(planet: &mut Planet) {
     planet.credit_siphon_pct = Some(0.0);
     planet.credit_siphon_end = 0.0;
     planet.credit_siphon_amount = 0.0;
+    planet.credit_siphon_found = false;
     planet.credit_siphon_type = None;
 }
 
