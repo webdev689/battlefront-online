@@ -3,7 +3,7 @@
 
 use std::cell::{Cell, RefCell};
 
-use galaxy::{ContrastList, Galaxy, Game, Told, TurnHooks, UnitPlace};
+use galaxy::{ContrastList, Game, Told, TurnHooks, UnitPlace};
 use serde_json::{Value, json};
 use xml::Database;
 
@@ -79,7 +79,18 @@ impl TurnHooks for Recorder<'_> {
                 let owner = (!entry.owner.is_empty()).then_some(entry.owner.as_str());
                 self.push(json!(["orbit", entry.planet, owner, units]));
             }
-            Told::StartHyperspace { seat } => self.push(json!(["hyperspace", seat])),
+            Told::StartHyperspace { seat } if story => self.push(json!(["hyperspace", seat])),
+            Told::Destroyed { dead, .. } if story => {
+                for unit in dead {
+                    self.push(json!(["sold", type_name(self.database, Some(unit.kind))]));
+                }
+            }
+            Told::Left { seat, faction, taken } => {
+                self.push(json!(["left", faction, seat, taken]));
+                if taken {
+                    self.push(json!(["reconcile"]));
+                }
+            }
             Told::Sold(unit) if story => self.push(json!(["sold", type_name(self.database, Some(unit.kind))])),
             Told::Produced(built) => {
                 for entry in &built.entered {
@@ -126,10 +137,32 @@ impl TurnHooks for Recorder<'_> {
         self.story && self.bounced.get(planet).copied().unwrap_or(false)
     }
 
-    fn activate_slot(&self, galaxy: &mut Galaxy, unit: UnitPlace, planet: usize, owner: Option<&str>) -> bool {
+    fn activate_slot(&self, game: &mut Game, unit: UnitPlace, planet: usize, owner: Option<&str>) -> bool {
         if self.story {
-            self.push(json!(["activate", type_name(self.database, Some(galaxy.unit(unit).kind)), planet, owner]));
+            self.push(json!(["activate", type_name(self.database, Some(game.galaxy.unit(unit).kind)), planet, owner]));
         }
         false
+    }
+
+    fn signal(&self, _game: &mut Game, _seat: Option<usize>, signal: &str, value: &str) {
+        if self.story {
+            self.push(json!(["signal", signal, value]));
+        }
+    }
+
+    fn story_generic(&self, _game: &mut Game, event: &str) {
+        if self.story {
+            self.push(json!(["generic", event]));
+        }
+    }
+
+    fn script_click(&self, _game: &mut Game, seat: usize, name: &str, native: bool) {
+        self.push(json!(["ui", seat, name, native]));
+    }
+
+    fn neutralize_answer(&self, _game: &mut Game, faction: &str, (id, index): (i64, i64), gui: Option<&str>) {
+        if self.story {
+            self.push(json!(["choice", faction, id, index, gui]));
+        }
     }
 }

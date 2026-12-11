@@ -206,10 +206,15 @@ story (`ScriptHost`) are left for their own slices.
   embark, land, drop, build, cancel, slot, marker, the base layout's, sell, battle, left and pop caps, typed
   (`Order`, `Answer`) with the wire left to `protocol` (Claude's call), compared with the reference
   (`galaxy-orders`).
-- Next: the rest of `runCommand`: the panel (corruption, slicing, hacking, sabotage, the black market through
-  `PanelOffers`), the story's orders (`select`, `zoom`, `ui`, `dialog`, `choice`, as hooks), and the takeover as a
-  player leaves (`takeOver`); `save` and `result` wait on the room's saves and the battle rooms. Then `applyResult` and
-  `battleSetup` as the battle rooms come. Found while porting `simulate`:
+- Built: the rest of the orders (`runCommand`'s `panel`, through `Game::offer_panel` and `Game::panels`, and the
+  story's `select`, `zoom`, `ui`, `dialog`, `choice` as hooks), the dialogs a game of humans waits on
+  (`holdForDialog`, `dialogDone`) and the takeover as a player leaves (`takeOver`), compared with the reference
+  (`galaxy-orders`). Corruption's draws of units to spend are made only where a story runs, as the reference's are.
+- Next: `save` and `result` wait on the room's saves and the battle rooms; then `applyResult` and `battleSetup` as the
+  battle rooms come. Found while porting the orders and `simulate`:
+  - A battle waiting holds its landing's units by place (`Engagement::records`, `leads`); fleets merged or swept
+    while it waits move them, and resolving it can then read past a fleet's end (`galaxy-orders` panicked at seed 12,
+    1,000 cases, case 488: land, votes, resolve). The reference holds the records themselves; the port wants ids.
   - `step_politics_with` finds the fleets in orbit again after a capture's merge; the reference counts a merged
     fleet twice for the planets after (Claude's call, in the note).
   - The AI's production hooks (`productionHooks`) are not asked yet; the AI's session adds them to `TurnHooks`.

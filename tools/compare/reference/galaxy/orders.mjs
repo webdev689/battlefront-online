@@ -2,7 +2,9 @@
 // `galacticnet.js`'s own `runCommand`, on the stand-in game of `turn.mjs`, in the random galaxies of `world.mjs` with
 // queues, stamped with ids: each kind of order from seats of each faction and none, naming fleets and units by id, by
 // place, as none, and gone; sides dragged in the overview; a battle under way, the campaign over, the story's
-// controls locked, and votes on battles waiting in games of several humans.
+// controls locked, and votes on battles waiting in games of several humans; heroes' panels offered (`offerPanel`) and
+// picked from, by corruption, slicing, hacking, sabotage and the black market; the story's orders; dialogs held and
+// read; and seats leaving, the computer taking over (`takeOver`).
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, write } from '../common.mjs';
@@ -23,7 +25,9 @@ const auto = await import(url('game/galacticautoresolve.js'));
 const { setDiplomacy } = await import(url('game/galacticrelation.js'));
 const { overrideState } = await import(url('game/abilityoverride.js'));
 const { seedSim, simRandomState } = await import(url('game/simrandom.js'));
-const { orders } = await import(url('game/galacticnet.js'));
+const { orders, recordRef } = await import(url('game/galacticnet.js'));
+const { offerPanel } = await import(url('game/panelside.js'));
+const { locateRecord } = await import(url('game/galacticsell.js'));
 const { FACTIONS, PLANETS, unitsFile, enumFile, constantsFile, factionsFile, galaxyOf, live, name, dump } = world(random, db, simRandomState);
 const { make, stampIds, onOrbit, onLanded } = await turnGame(given);
 const flush = () => new Promise(done => setImmediate(done));
@@ -38,7 +42,14 @@ const state = (game, pb) => {
     fleets: g.fleets.map(f => [f.nid ?? null, f.slot ?? null, f.raid ?? null, f.landOn ?? null, f.destinationSlot ?? null,
       f.units.map(u => [u.nid ?? null, !!u.pathfinder, u.pendingAbility ?? null, u.markerId ?? null])]),
     planets: g.planets.map(p => [p.garrison.map(u => u.markerId ?? null), p.production.space.map(item), p.production.ground.map(item)]),
-    caps: [encode(g.landPopCap ?? null), encode(g.spacePopCap ?? null)]
+    caps: [encode(g.landPopCap ?? null), encode(g.spacePopCap ?? null)],
+    players: g.players.map(p => [(p.unlockedTypes || []).slice(), (p.blackMarket || []).slice(), encode(p.tech ?? 0), p.ai ?? null]),
+    worlds: g.planets.map(p => [p.currentCorruption ?? null, p.corruptionPending ?? null, encode(p.sabotageCount ?? 0), !!p.destroyed,
+      (p.killedHeroes || []).map(e => [e.type, e.owner ?? null, encode(e.dueFrame)])]),
+    offers: [...(game.panelOffers || new Map())].map(([r, o]) => [r.nid ?? null, o.kind, o.planet.index, o.owner ?? null]),
+    holds: [...(game.holds || new Map())].map(([id, seats]) => [id, [...seats]]),
+    humans: g.humans ? [...g.humans] : null,
+    left: game.setup.players.map(p => !!p.left)
   };
 };
 const answer = r => (r.why ? ['why', r.why] : r.ok && r.type ? ['type', name(r.type)] : r.ok ? 'done' : null);
@@ -81,11 +92,68 @@ function side(g) {
   return { kind, planet, fleet: kind === 'fleet' || random.chance(0.3) ? fleetRef(g, fi) : null, recs: recsOf(g, units), slot: slotOf(), pf: random.chance(0.3) };
 }
 
+// A panel offered a hero with an id (the room names units by them): mostly at its planet, for its holder.
+function offer(game) {
+  const g = game.galaxy, units = allUnits(g).filter(([u]) => Number.isInteger(u.nid));
+  if (!units.length) return null;
+  const [record] = random.pick(units), at = locateRecord(g, record);
+  const planet = g.planets[at && at.planet >= 0 && random.chance(0.85) ? at.planet : random.whole(0, PLANETS - 1)];
+  const owner = random.chance(0.85) ? at?.owner ?? null : random.pick([...FACTIONS, 'empire']);
+  const kind = random.pick(['corruption', 'slice', 'hack', 'sabotage', 'market']);
+  let rows = [], extra = {};
+  if (kind === 'slice') {
+    rows = someOf(['Cruiser', 'Troopers', 'Ghost'], 0.7).map(t => ({ type: db.type(t), cost: random.pick([0, 100, 5000]), chance: random.pick([0, 0.5, 1]) }));
+    extra = { rows, respawn: random.pick([0, 10]), only: rows.length === 1 };
+  } else if (kind === 'sabotage') {
+    rows = [...planet.groundStructures, ...planet.orbitalStructures].filter(u => Number.isInteger(u.nid) && random.chance(0.8))
+      .map(structure => ({ structure, price: random.pick([0, 100, 5000, -1]) }));
+    extra = { rows };
+  } else if (kind === 'market') {
+    rows = someOf(['Item_A', 'Item_B'], 0.8).map(name => ({ item: { name }, price: random.pick([0, 100, 5000]) }));
+    extra = { rows, respawn: random.pick([0, 10]) };
+  }
+  offerPanel(game, kind, { record, owner }, planet, extra);
+  const described = rows.map(r => kind === 'slice' ? [r.type.name, r.cost, r.chance] : kind === 'sabotage' ? [r.structure.nid, r.price] : [r.item.name, r.price]);
+  return { rec: recordRef(g, record), kind, planet: planet.index, owner, rows: described, respawn: extra.respawn ?? 0, only: !!extra.only };
+}
+
+function panel(game) {
+  const g = game.galaxy, offers = [...(game.panelOffers || new Map())];
+  const [record, o] = offers.length && random.chance(0.85) ? random.pick(offers) : [null, null];
+  hint = o?.owner;
+  const kind = o && random.chance(0.85) ? o.kind : random.pick(['corruption', 'slice', 'hack', 'sabotage', 'market', 'other']);
+  const cmd = { c: 'panel', rec: record && random.chance(0.9) ? recordRef(g, record) : someRec(g), p: o && random.chance(0.85) ? o.planet.index : planetOf(), kind };
+  const row = kind === o?.kind && o.rows?.length && random.chance(0.85) ? random.pick(o.rows) : null;
+  const cased = name => (random.chance(0.2) ? name.toUpperCase() : name);
+  if (kind === 'corruption') cmd.slot = random.pick([1, 1, 2, 3, null]);
+  if (kind === 'slice') cmd.type = row ? cased(row.type.name) : random.pick(['Nope', undefined]);
+  if (kind === 'sabotage') cmd.s = row ? recordRef(g, row.structure) : someRec(g);
+  if (kind === 'market') cmd.item = row ? cased(row.item.name) : 'Nope';
+  return cmd;
+}
+
+function story(game, kind = random.pick(['select', 'zoom', 'ui', 'dialog', 'choice'])) {
+  const p = random.pick([undefined, null, 0, 1, 2, 2, 3, -1, 2 ** 32 + 1]);
+  if (kind === 'select') return { c: 'select', p };
+  if (kind === 'zoom') return { c: 'zoom', p, out: random.chance(0.5) };
+  if (kind === 'ui') return { c: 'ui', name: random.pick(['Button_A', '', undefined]), native: random.chance(0.3) };
+  const held = [...(game.holds || new Map())];
+  if (kind === 'dialog' && held.length && random.chance(0.7)) {
+    const [id, waiting] = random.pick(held);
+    hint = waiting.size ? game.setup.players[random.pick([...waiting])].faction : hint;
+    return { c: 'dialog', id };
+  }
+  if (kind === 'dialog') return { c: 'dialog', id: random.pick([0, 1, 2, 'x']) };
+  return { c: 'choice', id: random.whole(0, 3), index: random.pick([-1, 0, 1]), gui: random.pick(['Gui_A', undefined, 5]) };
+}
+
 let hint = null;
 function command(game, pb) {
   const g = game.galaxy, fi = fleetAt(g), f = g.fleets[fi];
   let p = f && f.planet >= 0 && random.chance(0.7) ? f.planet : planetOf();
   hint = random.chance(0.5) ? f?.owner : g.planets[p]?.owner;
+  if (game.panelOffers?.size && random.chance(0.4)) return panel(game);
+  if (game.holds?.size && random.chance(0.4)) return story(game, 'dialog');
   if (pb.request?.voters && random.chance(0.5)) return { c: 'battle', id: pb.request.id, choice: random.pick(['fight', 'resolve', 'resolve', 'run']) };
   if (f?.units.length && f.planet >= 0 && random.chance(0.1)) {
     const mates = g.fleets.map((o, i) => i).filter(i => i !== fi && g.fleets[i].planet === f.planet && !g.fleets[i].leg && g.fleets[i].owner === f.owner);
@@ -94,7 +162,7 @@ function command(game, pb) {
     return { c: 'drop', s: lead, t: { kind: 'fleet', planet: f.planet, fleet: mates.length ? random.pick(mates) : null, recs: null, slot: random.whole(0, 2), pf: true } };
   }
   const kind = random.pick(['move', 'move', 'transfer', 'transfer', 'embark', 'embark', 'land', 'drop', 'drop', 'drop', 'build', 'cancel',
-    'slot', 'marker', 'layoutEmbark', 'layoutLand', 'sell', 'battle', 'left', 'popcaps']);
+    'slot', 'marker', 'layoutEmbark', 'layoutLand', 'sell', 'battle', 'left', 'popcaps', 'panel', 'panel', 'panel', 'story', 'story']);
   switch (kind) {
     case 'move': {
       const to = planetOf();
@@ -167,6 +235,10 @@ function command(game, pb) {
       return { c: 'battle', id: pb.request?.id ?? random.whole(0, 3), choice: random.pick(['fight', 'resolve', 'run']) };
     case 'left':
       return { c: 'left' };
+    case 'panel':
+      return panel(game);
+    case 'story':
+      return story(game);
     default:
       return { c: 'popcaps', land: random.pick([undefined, null, 40, 7.5, 2000]), space: random.pick([undefined, null, 500, 61, -5]) };
   }
@@ -191,9 +263,26 @@ async function step(game, pb, seats) {
     game.controlsLocked = !game.controlsLocked;
     return done('locked', { on: game.controlsLocked });
   }
+  if (pick < 0.24) {
+    const made = offer(game);
+    return done('offer', { offer: made });
+  }
+  if (pick < 0.3) {
+    const hold = { id: random.pick([0, 1, 2, 3]), owner: random.pick([...FACTIONS, 'empire', null]) };
+    game.holdForDialog({ id: hold.id }, hold.owner);
+    return done('hold', { hold });
+  }
   const cmd = JSON.parse(JSON.stringify(command(game, pb)));
   const owned = seats.indexOf(hint);
   const pid = owned >= 0 && random.chance(0.8) ? owned : random.whole(0, seats.length - 1);
+  if (cmd.c === 'left') {
+    const player = game.setup.players[pid];
+    if (player.left) return done('order', { pid, cmd, answer: null });
+    // the battle rooms, heard only as a seat leaves: the stand-in game fights its battles without them
+    game.mpBattles = { left: (faction, at, taken) => calls.push(['left', faction, at, taken]) };
+    calls.push(['takeover', game.takeOver(player, pid)]);
+    delete game.mpBattles;
+  }
   const r = game.execute(pid, cmd);
   return done('order', { pid, cmd, answer: answer(r) });
 }
@@ -201,15 +290,18 @@ async function step(game, pb, seats) {
 const off = [onOrbit((pl, who, units) => calls.push(['orbit', pl.index, who ?? null, units.map(u => name(u.type))])),
   onLanded((_, pl, u) => calls.push(['landed', pl.index, pl.garrison.indexOf(u)]))];
 const cases = [];
-const tally = { orders: 0, answered: 0, changed: 0 };
+const tally = { orders: 0, answered: 0, changed: 0, offers: 0, picked: 0, story: 0, takeovers: 0 };
 for (let made = 0; made < Number(given.count); made++) {
   const units = unitsFile().replace('</Units>', '<SpaceUnit Name="Main"/></Units>')
     .replace('<Planet Name="Moon">', '<Planet Name="Moon"><Behavior>PLANET</Behavior>').replace('<Planet Name="NalHutta"/>', '<Planet Name="NalHutta"><Behavior>PLANET</Behavior></Planet>')
     .replace('<Planet Name="Moon">', '<Planet Name="Moon"><Land_Tactical_Map>m.ted</Land_Tactical_Map>')
+    .replace('<Planet Name="Moon">', `<Planet Name="Moon"><Corruption_1_Type>Intimidation</Corruption_1_Type>${random.pick(['', '<Corruption_1_Credit_Cost>100</Corruption_1_Credit_Cost>', '<Corruption_1_Credit_Cost>5000</Corruption_1_Credit_Cost>'])}` +
+      `<Corruption_2_Type>Piracy</Corruption_2_Type><Corruption_2_Required_Unit_Type>Troopers</Corruption_2_Required_Unit_Type><Corruption_2_Required_Unit_Count>1</Corruption_2_Required_Unit_Count>`)
     .replace('<SpaceUnit Name="Death_Star">', random.chance(0.7) ? '<SpaceUnit Name="Death_Star"><SpaceBehavior>Tactical_Super_Weapon</SpaceBehavior>' : '<SpaceUnit Name="Death_Star">')
     .replace(/<SpaceUnit Name="\w+">/g, open => (random.chance(0.9) ? open + '<Hyperspace>yes</Hyperspace>' : open));
-  const texts = { 'Data/XML/GameObjectFiles.xml': '<Files><File>Units.xml</File></Files>', 'Data/XML/GameConstants.xml': constantsFile(),
-    'Data/XML/Factions.xml': factionsFile(), 'Data/XML/Units.xml': units, 'Data/XML/Enum/GameObjectCategoryType.xml': enumFile };
+  const texts = { 'Data/XML/GameObjectFiles.xml': '<Files><File>Units.xml</File></Files>', 'Data/XML/GameConstants.xml': constantsFile().replace('</GameConstants>',
+      (random.chance(0.8) ? '<Hack_Super_Weapon_Required_Type>Death_Star</Hack_Super_Weapon_Required_Type>' : '') + random.pick(['', '<Hack_Super_Weapon_Cost>500</Hack_Super_Weapon_Cost>']) + '</GameConstants>'),
+    'Data/XML/Factions.xml': factionsFile().replace(/<Faction Name="(\w+)">/g, open => (random.chance(0.5) ? open + '<Basic_AI>Computer</Basic_AI>' : open)), 'Data/XML/Units.xml': units, 'Data/XML/Enum/GameObjectCategoryType.xml': enumFile };
   files.clear();
   for (const [path, text] of Object.entries(texts)) files.set(keyOf(path), Uint8Array.from(text, c => c.charCodeAt(0)).buffer);
   for (const table of [db.types, db.typesByCrc, db.hardpoints, db.factions]) table.clear();
@@ -231,6 +323,7 @@ for (let made = 0; made < Number(given.count); made++) {
   g.active = held.active = random.pick(FACTIONS);
   g.campaign = db.type('Main');
   g.landPopCap = g.spacePopCap = 0;
+  g.players.forEach(p => (p.maxTech = 5));
   stampIds(g);
   seedSim(held.seed);
   const contrast = await auto.nativeAutoContrast(held.contrast.map(([n, l]) => [n, { types: new Map(), kinds: new Map(l.kinds) }]));
@@ -240,21 +333,41 @@ for (let made = 0; made < Number(given.count); made++) {
     stationChanged: (pl, old, nu, by) => calls.push(['station', pl.index, name(old), name(nu), by ?? null]),
     combatDeath: (rec, pl, who, killer, died) => calls.push(['death', name(rec.type), name(rec.carries), who ?? null, killer ?? null, died ?? null]),
     captureBaseCleanup: (pl, a) => calls.push(['cleanup', pl.index, a ?? null]), planetCaptured: (pl, old) => calls.push(['captured', pl.index, old ?? null]),
-    battleFinished: (pl, sides, rosters, winner, space) => calls.push(['finished', pl.index, winner, space]) } : null;
+    battleFinished: (pl, sides, rosters, winner, space) => calls.push(['finished', pl.index, winner, space]),
+    signal: (name, value) => calls.push(['signal', name, value]), generic: name => calls.push(name === 'start_hyperspace' ? ['hyperspace', side] : ['generic', name]), despawn() {}, eventTypes: new Map(),
+    neutralizeAnswer: (faction, id, index, gui) => calls.push(['choice', faction, id, index, gui]) } : null;
   const seats = [...FACTIONS.filter(() => random.chance(0.8)), ...(random.chance(0.2) ? [''] : [])];
   if (!seats.length) seats.push(random.pick(FACTIONS));
   const players = seats.map(faction => ({ faction, human: held.humans.includes(faction), left: false }));
   const host = random.pick([0, 1, -1]);
   const setup = { net: held.net ? { lock: { hostPlayer: host } } : null, players, singlePlayerCampaign: false, options: {} };
   const { game, pb } = make({ g, story, contrast, calls, setup, autoResolveOption: random.chance(0.3) });
-  game.asStorySide = pid => calls.push(['hyperspace', pid]);
+  let side = null;
+  game.asStorySide = (pid, fn) => {
+    side = pid;
+    try {
+      return fn();
+    } finally {
+      side = null;
+    }
+  };
   game.activateHeroSlot = (rec, pl, owner) => (story && calls.push(['activate', name(rec.type), pl.index, owner]), false);
+  game.fadeEl = { style: {} };
+  game.storyPartner = () => true;
+  game.storyLocal = owner => owner;
+  game.message = () => {};
+  game.scriptClick = (pid, label, native) => calls.push(['ui', pid, label, native]);
+  game.ai.reconcile = () => (calls.push(['reconcile']), Promise.resolve());
   const start = { autoResolveOption: game.autoResolveOption, seats, host };
   const steps = [];
-  for (let n = random.whole(1, 8); n > 0; n--) steps.push(await step(game, pb, seats));
+  for (let n = random.whole(1, 12); n > 0; n--) steps.push(await step(game, pb, seats));
   tally.orders += steps.filter(s => s.op === 'order').length;
   tally.answered += steps.filter(s => s.answer).length;
   tally.changed += steps.filter(s => s.calls.length).length;
+  tally.offers += steps.filter(s => s.offer).length;
+  tally.picked += steps.filter(s => s.cmd?.c === 'panel' && s.answer === 'done').length;
+  tally.story += steps.filter(s => s.calls.some(c => ['signal', 'generic', 'ui', 'choice'].includes(c[0]))).length;
+  tally.takeovers += steps.filter(s => s.calls.some(c => c[0] === 'takeover')).length;
   cases.push({ texts, contrast: [...contrast].map(([n, l]) => [n, [...l.kinds]]), galaxy: held, start, steps });
 }
 off.forEach(f => f());

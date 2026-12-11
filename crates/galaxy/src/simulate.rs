@@ -239,7 +239,7 @@ impl Game {
             {
                 continue;
             }
-            if hooks.activate_slot(&mut self.galaxy, place, planet, owner.as_deref()) {
+            if hooks.activate_slot(self, place, planet, owner.as_deref()) {
                 merge_fleets(&mut self.galaxy);
             }
         }

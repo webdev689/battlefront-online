@@ -35,7 +35,9 @@ mod movement;
 mod obliterate;
 mod orbit;
 mod orders;
+mod orders_panel;
 mod orders_run;
+mod orders_story;
 mod overrides;
 mod owner;
 mod panel;
@@ -136,7 +138,8 @@ pub use market::{
 pub use movement::{MoveHooks, MoveOrder, Moved, Stepped, order_move, retreat_fleet, step_fleet, step_fleets};
 pub use obliterate::{Wiped, obliterate, planet_faction_change};
 pub use orbit::{fleet_stealthed, fleets_visible_at, orbit_controller};
-pub use orders::{Answer, FleetRef, Order, RecordRef, Side, SideKind};
+pub use orders::{Answer, FleetRef, Order, PanelPick, RecordRef, Side, SideKind};
+pub use orders_panel::{PanelRows, Picked};
 pub use overrides::{ability_enabled, set_ability_override, yes_unless_no};
 pub use owner::{change_galactic_owner, fleet_of, ship_owner};
 pub use panel::{PanelOffer, PanelOffers, PanelSide, panel_side};
@@ -148,7 +151,7 @@ pub use planet_abilities::{
 };
 pub use planet_destruction::{
     GroundActivated, GroundContext, GroundOutcome, activate_planet_destruction, activate_political, destroy_planet,
-    ground_activated, has_planet_destruction, planet_destruction_allowed,
+    ground_activated, has_planet_destruction, planet_destruction_allowed, planet_records,
 };
 pub use politics::{
     Capture, Claim, Goal, Handover, Presence, add_political_effect, change_controller, faction_political_max,

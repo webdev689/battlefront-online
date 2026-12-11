@@ -2,8 +2,8 @@
 //! what it told and the game after.
 
 use galaxy::{
-    Answer, BattlePath, Choice, Engagement, FleetRef, Game, Order, ProductionItem, QueueKind, RecordRef, Seat, Setup,
-    Side, SideKind, stamp_ids,
+    Answer, BattlePath, Choice, Engagement, FleetRef, Game, MarketItem, MarketRow, Order, PanelPick, PanelRows,
+    ProductionItem, QueueKind, RecordRef, Seat, Setup, Side, SideKind, SliceRow, UnitPlace, stamp_ids,
 };
 use serde_json::{Value, json};
 use xml::{CampaignData, Database};
@@ -48,6 +48,28 @@ fn state(database: &Database, game: &Game) -> Value {
             json!([markers, space, ground])
         })
         .collect();
+    let players: Vec<Value> = galaxy
+        .players
+        .iter()
+        .map(|player| json!([player.unlocked_types, player.black_market, encoded(player.tech), player.ai]))
+        .collect();
+    let worlds: Vec<Value> = galaxy
+        .planets
+        .iter()
+        .map(|planet| {
+            let killed: Vec<Value> =
+                planet.killed_heroes.iter().map(|hero| json!([hero.kind, hero.owner, encoded(hero.due)])).collect();
+            json!([
+                planet.current_corruption,
+                planet.corruption_pending,
+                encoded(planet.sabotage_count),
+                planet.destroyed,
+                killed
+            ])
+        })
+        .collect();
+    let holds: Vec<Value> = game.dialogs.iter().map(|(id, seats)| json!([id, seats])).collect();
+    let left: Vec<bool> = game.setup.seats.iter().map(|seat| seat.left).collect();
     json!({
         "galaxy": dump(database, galaxy, &game.battles),
         "waiting": request(game.waiting.as_ref()),
@@ -55,7 +77,18 @@ fn state(database: &Database, game: &Game) -> Value {
         "fleets": fleets,
         "planets": planets,
         "caps": [encoded(galaxy.land_pop_cap), encoded(galaxy.space_pop_cap)],
+        "players": players,
+        "worlds": worlds,
+        "offers": offers(game),
+        "holds": holds,
+        "humans": galaxy.humans,
+        "left": left,
     })
+}
+
+/// The offers made, by the heroes' ids, in the order made.
+fn offers(game: &Game) -> Value {
+    game.panels.iter().map(|(id, offer)| json!([id, offer.kind, offer.planet, offer.owner])).collect()
 }
 
 fn int(value: &Value) -> Option<i64> {
@@ -176,8 +209,95 @@ fn order(cmd: &Value) -> Order {
             },
         },
         "left" => Order::Left,
+        "panel" => Order::Panel { record: record_ref(&cmd["rec"]), planet: at("p"), pick: pick(cmd) },
+        "select" => Order::Select { planet: at("p") },
+        "zoom" => Order::Zoom { planet: at("p"), out: flag("out") },
+        "ui" => Order::Ui { name: words(&cmd["name"]), native: flag("native") },
+        "dialog" => Order::Dialog { id: cmd["id"].as_i64() },
+        "choice" => Order::Choice {
+            id: at("id").unwrap_or(0),
+            index: at("index").unwrap_or(0),
+            gui: cmd["gui"].as_str().map(str::to_owned),
+        },
         _ => Order::PopCaps { land: cap_given(cmd, "land"), space: cap_given(cmd, "space") },
     }
+}
+
+/// A text given, none as empty.
+fn words(value: &Value) -> String {
+    value.as_str().unwrap_or_default().to_owned()
+}
+
+/// A panel's pick, by its kind.
+fn pick(cmd: &Value) -> PanelPick {
+    match text(&cmd["kind"]) {
+        "corruption" => PanelPick::Corruption { slot: int(&cmd["slot"]) },
+        "slice" => PanelPick::Slice { kind: words(&cmd["type"]) },
+        "hack" => PanelPick::Hack,
+        "sabotage" => PanelPick::Sabotage { structure: record_ref(&cmd["s"]) },
+        "market" => PanelPick::Market { item: words(&cmd["item"]) },
+        _ => PanelPick::None,
+    }
+}
+
+/// The unit with an id.
+fn unit_with(game: &Game, id: i64) -> Option<UnitPlace> {
+    let is = |unit: &galaxy::GalacticUnit| unit.id.is_some_and(|own| i64::from(own) == id);
+    for (fleet, at) in game.galaxy.fleets.iter().enumerate() {
+        if let Some(unit) = at.units.iter().position(is) {
+            return Some(UnitPlace::Fleet { fleet, unit });
+        }
+    }
+    for (planet, at) in game.galaxy.planets.iter().enumerate() {
+        if let Some(unit) = at.garrison.iter().position(is) {
+            return Some(UnitPlace::Garrison { planet, unit });
+        }
+        if let Some(unit) = at.ground_structures.iter().position(is) {
+            return Some(UnitPlace::GroundStructure { planet, unit });
+        }
+        if let Some(unit) = at.orbital_structures.iter().position(is) {
+            return Some(UnitPlace::OrbitalStructure { planet, unit });
+        }
+    }
+    None
+}
+
+/// The offer `orders.mjs` made, made again.
+fn offer(database: &Database, game: &mut Game, made: &Value) {
+    let Some(record) = made["rec"].as_array().and_then(|parts| unit_with(game, int(&parts[1])?)) else { return };
+    let rows = list(&made["rows"]);
+    let respawn = number(&made["respawn"]);
+    let offered = match text(&made["kind"]) {
+        "corruption" => PanelRows::Corruption,
+        "hack" => PanelRows::Hack,
+        "slice" => PanelRows::Slice {
+            rows: rows
+                .iter()
+                .map(|row| SliceRow {
+                    kind: database.types.place(text(&row[0])).expect("a type"),
+                    cost: number(&row[1]),
+                    chance: number(&row[2]),
+                })
+                .collect(),
+            respawn,
+            only: given(&made["only"]),
+        },
+        "sabotage" => PanelRows::Sabotage(
+            rows.iter().map(|row| (u32::try_from(whole(&row[0])).expect("an id"), number(&row[1]))).collect(),
+        ),
+        _ => PanelRows::Market {
+            items: rows
+                .iter()
+                .map(|row| MarketItem { name: text(&row[0]).to_owned(), ..MarketItem::default() })
+                .collect(),
+            rows: (0..rows.len())
+                .map(|item| MarketRow { item, price: number(&rows[item][1]), bought: false })
+                .collect(),
+            respawn,
+        },
+    };
+    let owner = owned(&made["owner"]);
+    game.offer_panel(record, whole(&made["planet"]), owner.as_deref(), offered);
 }
 
 fn cap_given(cmd: &Value, name: &str) -> Option<f64> {
@@ -228,6 +348,12 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
                 unit.pathfinder = given(flag);
             }
         }
+        for player in &mut galaxy.players {
+            player.max_tech = 5.0;
+        }
+        for planet in &mut galaxy.planets {
+            planet.name = type_name(&database, planet.kind).as_str().unwrap_or_default().to_owned();
+        }
         stamp_ids(&mut galaxy);
         let humans: Vec<String> = list(&held["humans"]).iter().map(|faction| text(faction).to_owned()).collect();
         let seats = list(&start["seats"])
@@ -268,9 +394,18 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
                 }
                 "over" => game.over = given(&step["on"]),
                 "locked" => hooks.locked.set(given(&step["on"])),
+                "offer" => offer(&database, &mut game, &step["offer"]),
+                "hold" => game.hold_for_dialog(int(&step["hold"]["id"]).unwrap_or(0), step["hold"]["owner"].as_str()),
                 _ => {
                     let cmd = &step["cmd"];
-                    let answer = game.execute(data, &hooks, whole(&step["pid"]), order(cmd));
+                    let seat = whole(&step["pid"]);
+                    let leaving = text(&cmd["c"]) == "left";
+                    let gone = leaving && game.setup.seats[seat].left;
+                    if leaving && !gone {
+                        let taken = game.take_over(&database, &hooks, seat);
+                        hooks.calls.borrow_mut().push(json!(["takeover", taken]));
+                    }
+                    let answer = if gone { Answer::Nothing } else { game.execute(data, &hooks, seat, order(cmd)) };
                     let what = format!("{} answer", text(&cmd["c"]));
                     same(tally, index, &what, &answered(&database, &answer), &step["answer"]);
                 }

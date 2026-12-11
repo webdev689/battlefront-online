@@ -30,10 +30,12 @@ fn begin(galaxy: &mut Galaxy, player: usize, planet: usize, kind: i32) {
 }
 
 /// Spends the units a choice needs (`executeCorruption`'s part): a named hero of the type first found leaves to
-/// respawn and goes; otherwise as many of the type at planets, other than the actor, are despawned by draws.
+/// respawn and goes; otherwise as many of the type at planets, other than the actor, are despawned by draws, made only
+/// where a story runs (the reference draws in the story's call, which is skipped without one).
 fn spend(
     galaxy: &mut Galaxy,
     database: &Database,
+    story: bool,
     (faction, planet, actor): (Option<&str>, usize, Option<UnitPlace>),
     choice: &CorruptionChoice,
     done: &mut Corrupted,
@@ -76,7 +78,7 @@ fn spend(
         .filter(|&place| holds(database, galaxy.unit(place), &[kind]) && Some(place) != actor)
         .collect();
     let mut left = choice.unit_count;
-    while left > 0.0 && !pool.is_empty() {
+    while story && left > 0.0 && !pool.is_empty() {
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
@@ -121,7 +123,7 @@ pub fn execute_corruption(
         return None;
     }
     let mut done = Corrupted { mission: None, despawned: Vec::new(), hero: None };
-    spend(galaxy, database, (Some(&faction), planet, place), choice, &mut done);
+    spend(galaxy, database, turn.story, (Some(&faction), planet, place), choice, &mut done);
     if mission {
         done.mission = Some(CorruptionMission {
             planet,

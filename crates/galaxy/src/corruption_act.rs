@@ -142,12 +142,13 @@ pub fn ai_pick(galaxy: &mut Galaxy, database: &Database, player: usize, choices:
 }
 
 /// The game's part in corrupting: whose panel the choice goes to, whether a tactical mission may be fought (not in
-/// multiplayer, nor where turned off), and whether one is under way.
+/// multiplayer, nor where turned off), whether one is under way, and whether a story runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CorruptionTurn {
     pub side: PanelSide,
     pub missions: bool,
     pub tactical_busy: bool,
+    pub story: bool,
 }
 
 /// A tactical mission to fight for a corruption (`queueMission`'s request): its planet, land or space, sides, map,

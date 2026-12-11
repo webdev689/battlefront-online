@@ -64,7 +64,7 @@ fn a_leaders_planet_destroyed_and_a_carried_agents_sabotage() {
     let side = PanelSide::Ai;
     let context = GroundContext {
         side,
-        corruption: CorruptionTurn { side, missions: false, tactical_busy: false },
+        corruption: CorruptionTurn { side, missions: false, tactical_busy: false, story: false },
         items: None,
         disabled: false,
         victory: None,

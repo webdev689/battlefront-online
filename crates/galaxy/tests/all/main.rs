@@ -24,6 +24,7 @@ mod merge;
 mod obliterate;
 mod orbit;
 mod orders;
+mod orders_story;
 mod pending;
 mod politics;
 mod production;

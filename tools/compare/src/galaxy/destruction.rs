@@ -153,7 +153,7 @@ fn step(
             let mut answers = list(&step["neutralized"]).iter().map(|answer| answer.as_bool().unwrap_or(false));
             let context = GroundContext {
                 side,
-                corruption: CorruptionTurn { side, missions: false, tactical_busy: false },
+                corruption: CorruptionTurn { side, missions: false, tactical_busy: false, story: false },
                 items: Some(items),
                 disabled: flag(&step["disabled"]),
                 victory: Some(victory),

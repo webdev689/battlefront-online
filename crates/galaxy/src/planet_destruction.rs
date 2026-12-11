@@ -65,6 +65,18 @@ pub fn planet_destruction_allowed(
         })
 }
 
+/// What dies with a planet: its garrison, ground structures and the structures left from battles, in that order.
+#[must_use]
+pub fn planet_records(galaxy: &Galaxy, planet: usize) -> Vec<GalacticUnit> {
+    let at = &galaxy.planets[planet];
+    let structures = at.tactical_structures.iter().map(|structure| GalacticUnit {
+        kind: structure.kind,
+        owner: structure.owner.clone(),
+        ..GalacticUnit::default()
+    });
+    at.garrison.iter().chain(&at.ground_structures).cloned().chain(structures).collect()
+}
+
 /// Destroys a planet (`destroyPlanet`), unless it is destroyed: its garrison, ground structures and structures left
 /// from battles die, each hero among them to respawn; its ground base, structure slots, corruption and siphon are
 /// gone. Whether it was destroyed. The turn tells the story first, then the battle, the battles, the AI and the
@@ -73,14 +85,7 @@ pub fn destroy_planet(galaxy: &mut Galaxy, database: &Database, planet: usize) -
     if galaxy.planets.get(planet).is_none_or(|at| at.destroyed) {
         return false;
     }
-    let at = &galaxy.planets[planet];
-    let structures = at.tactical_structures.iter().map(|structure| GalacticUnit {
-        kind: structure.kind,
-        owner: structure.owner.clone(),
-        ..GalacticUnit::default()
-    });
-    let records: Vec<GalacticUnit> =
-        at.garrison.iter().chain(&at.ground_structures).cloned().chain(structures).collect();
+    let records = planet_records(galaxy, planet);
     for record in &records {
         schedule_hero_respawn(galaxy, database, (record, planet), (record.owner.as_deref(), None), (0.0, false));
     }
