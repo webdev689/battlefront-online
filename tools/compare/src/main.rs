@@ -68,6 +68,13 @@ const COMPARISONS: &[Comparison] = &[
     },
     Comparison { name: "ai-route", script: "ai/route.mjs", quick: 200, full: 20_000, compare: ai::route::compare },
     Comparison {
+        name: "galaxy-autoresolve",
+        script: "galaxy/autoresolve.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::autoresolve::compare,
+    },
+    Comparison {
         name: "galaxy-battles",
         script: "galaxy/battles.mjs",
         quick: 100,

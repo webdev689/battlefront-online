@@ -1,5 +1,6 @@
 //! The galaxy comparisons (`reference/galaxy/`).
 
+pub mod autoresolve;
 pub mod battles;
 pub mod corruption;
 pub mod destruction;

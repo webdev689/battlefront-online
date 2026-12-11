@@ -3,6 +3,7 @@
 
 #![cfg(test)]
 
+mod autoresolve;
 mod battles;
 mod corruption;
 mod destruction;

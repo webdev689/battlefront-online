@@ -4,6 +4,8 @@
 //! ([`prerequisite`], [`queue_unit`], [`step_production`]); bribes, routes and fleets ([`order_move`], [`step_fleets`]);
 //! and the fog ([`step_visibility`], [`unit_visible`]).
 
+mod autoresolve;
+mod autoresolve_fight;
 mod base_layout;
 mod battles;
 mod battles_turn;
@@ -55,6 +57,11 @@ mod strategic;
 mod tech;
 mod victory;
 
+pub use autoresolve::{
+    BombingRun, Combatant, CombatantOptions, Contrast, ContrastList, auto_combatant, contrast_weight, land_bomber,
+    named_hero, native_auto_contrast, orbit_bombing_run, special_combatant,
+};
+pub use autoresolve_fight::{AutoBattle, AutoOptions, Bucket, Survivors, overrun_side, resolve_auto_battle};
 pub use base_layout::{
     BaseLayout, BuildingSlot, LayoutMarker, MarkerGroups, UnitSlot, assign_base_layout, can_view_base_layout,
     embark_layout_company, land_layout_company, layout_marker_groups, layout_orbit_companies,
