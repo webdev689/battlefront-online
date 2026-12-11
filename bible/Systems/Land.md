@@ -1,8 +1,8 @@
 # Land
 
 Land battles' rules: `crates/land`, with the leaves it stands on in `xml`, `maps` and `paths` ([[Architecture]], The
-battle's objects). Nothing is ported yet; this note holds the order the reference's rows come over in, and will hold a
-section for each slice ported.
+battle's objects). So far the tables; this note holds the order the reference's rows come over in, and a section for
+each slice ported.
 
 ## What the land rows call
 
@@ -68,3 +68,42 @@ Then the world, into `crates/land`, compared with the reference's world built he
 22. The step (`update`).
 
 Then `landcommands.js`, `campaignland.js` and `landgame.js`'s rules; Battlefront (`shooter.js` and its rows) after.
+
+## Tables
+
+`LandTables::load` in `xml` is `loadLandTables` (`landtables.js`): twelve files of the data folder, each read into its
+table; a missing or empty file gives an empty one. An XML file's entries are the children of its first top element
+that has children. Keys keep the case the reference gives them and the order it first met them, a later entry of a key
+taking an earlier one's value. A number the files leave out, or write as anything but a finite number, takes the
+reference's default; where the reference writes `x || default`, 0 takes it too.
+
+- **Surfaces** (SurfaceFX.xml), by group in capitals, then kind in small letters (`Surface`): names of effects, `none`
+  in any case read as none; changes to speed, defence, damage dealt, sight and range; the ground's damage and its
+  delay. A group's track bones are its own, else the first a kind gives.
+- **Weather** (WeatherModifiers.xml), by name in small letters: its texts, trimmed; and each change with a `name` and a
+  finite number, as sight, speed or aim by how its tag starts, by the name in capitals.
+- **Scenarios** (WeatherScenarios.xml): each child whose tag holds `phase` is a phase, `clear` unless named, lasting a
+  second at least and easing out a tenth at least.
+- **Decals**, **difficulty** (named without a `_Default` ending), **tracks** and **lightning** (its ranges least first,
+  its colours from 0 to 1) as the reference reads them.
+- **Weather sounds** (WeatherAudio.xml): each entry's text split at commas, three fields at least and a sound not
+  `none`; intermittent where its tag says so.
+- **Animation events** (AnimationSFXMaps.txt): lines of four words or more starting `SOUND` or `SURFACE`, by animation
+  in capitals, timed in hundredths of a frame at 30 a second.
+- **The radar** (RadarMap.xml): found by the reference's patterns, not as a tree: comments taken out, then each colour
+  set by name and each colour of a kind in small letters; the fog's colour, 10, 10, 10, 100 unless given.
+- **Movement classes** (MovementClassTypeDefs.xml): each class the kinds of ground its text names between bars, as
+  `terrain`'s bits (`TERRAIN`); a class of none is left out. **Terrain effectiveness**: each class's numbers by
+  terrain, none below 0.
+
+The rules read surfaces, weather, scenarios, difficulty, movement classes, terrain effectiveness and lightning's names;
+the rest only the client draws and plays, read here so both read the files one way ([[Architecture]], The client).
+
+## Checked
+
+Tables: 60,000 random sets of files (seeds 1 to 3, 20,000 each) through the reference's own `loadLandTables`, made to
+read each set afresh: each of the twelve files there or not, its entries' tags and attributes in any letter case,
+numbers odd and not numbers, `none`, empty values, the first top element empty, bytes past ASCII, lines of animation
+events in any spacing, and the radar's comments, sets and colours whole, cut or misspelt. 14,360,589 checks, no
+difference. Each of 34 changes to the port was caught; one, a weather change sorted by a tag holding `Speed` anywhere,
+only once the cases held such a tag.

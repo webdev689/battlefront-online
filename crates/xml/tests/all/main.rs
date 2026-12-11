@@ -2,6 +2,7 @@
 
 #![cfg(test)]
 
+mod land_tables;
 mod objects;
 mod parse;
 mod skirmish;
