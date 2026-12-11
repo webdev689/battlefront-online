@@ -188,9 +188,18 @@ story (`ScriptHost`) are left for their own slices.
   and the vote, `galactic.js`'s `startBattle`), both paths behind the setup's `lone_human`, with the turn's hooks
   (`TurnHooks`, `Told`), compared with the reference (`galaxy-waiting`).
 - Next: the rest of the turn (slice 12): `galactic.js`'s `simulate`, with `land`, `computerRaid`, `raidLanding`,
-  `checkConflict` and `fireArrival`, stepping what is ported in order and leaving the AI, battles fought and the story
-  as hooks. Open for the owner: whether a lone human's battle takes the reference's single-player path or its network
-  path (Open questions); the setup's `lone_human` holds it.
+  `checkConflict` and `fireArrival`, stepping what is ported in order and leaving the AI and the story as hooks
+  (`TurnHooks`, `Told`). Found while planning it:
+  - `stepFleets` iterates the fleets as they were while its arrivals merge, land and fight (fleets removed, added,
+    sent away), and `raidLanding` finds the raid's units after merging. The reference holds records; the port can
+    find fleets and units by id, the turn stamping them (`stamp_ids`) at the step's start as a network game does at
+    its end (Claude's call to make). `step_fleets` needs its arrival as a callback for this.
+  - `stepPolitics` calls its listener inside its loop, and victory's `ownershipChanged` reads the galaxy then, so
+    `step_politics` needs a callback too.
+  - `land` on a planet nobody defends: the reference reloads the page with the result on one machine and applies it
+    at once in a network game; the room applies it at once. Compare it by running the reference's `land` as a
+    network game's.
+  - Fault runs: build `compare` in the dev profile; release rebuilds take about ten minutes each here.
 
 ## Land
 
