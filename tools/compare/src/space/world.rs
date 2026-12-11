@@ -17,6 +17,7 @@ mod sight;
 mod special;
 mod squads;
 mod step;
+mod tsw;
 
 use game::RuleMode;
 use serde_json::Value;
@@ -157,12 +158,14 @@ struct After {
     calls: Vec<Option<String>>,
     asked: Vec<(&'static str, Value)>,
     moved: Vec<usize>,
+    /// What a tactical superweapon's fire or close answered.
+    answers: Vec<bool>,
 }
 
 /// The steps taken once the world is set up, as the reference took them.
 fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
     let mut after = After::default();
-    let After { made, deploys, uses, held, looks, scans, fires, calls, asked, moved } = &mut after;
+    let After { made, deploys, uses, held, looks, scans, fires, calls, asked, moved, answers } = &mut after;
     for (index, step) in list(steps).iter().enumerate() {
         let at =
             |world: &World, key: &str| given(&step[key]).and_then(|at| world.units.get(whole(at))).map(|unit| unit.id);
@@ -178,6 +181,7 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
             || step::take(world, step, uses)
             || step::close(database, world, step, uses)
             || special::take(database, world, step, uses)
+            || tsw::take(database, world, step, answers)
         {
         } else if let Some(kill) = given(&step["kill"]) {
             if let Some(unit) = world.units.get_mut(whole(kill)) {
@@ -358,7 +362,8 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         special::place(&database, &mut world, &case["setup"]);
         world.fog_lifted = integer(&case["setup"]["fogLifted"]);
         step::sides(&mut world, &case["setup"]);
-        let After { made, deploys, uses, held, looks, scans, fires, calls, asked, moved } =
+        tsw::install(&database, &mut world, &case["setup"]);
+        let After { made, deploys, uses, held, looks, scans, fires, calls, asked, moved, answers: fired } =
             afterwards(&database, &mut world, &case["setup"]["afterwards"]);
         check.text("refused", "false", &answer["refused"]);
         if answer["refused"] == true {
@@ -404,6 +409,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         step::check(&mut check, &world, &answer["step"]);
         groups::check(&mut check, &world, &moved, answer);
         special::check(&mut check, &database, &world, answer);
+        tsw::check(&mut check, &database, &world, &fired, answer);
         sight::world(&mut check, &world, answer);
         let income: Vec<f64> = world.income_mod_units.iter().map(|&id| f64::from(id)).collect();
         check.numbers("income modifying units", &income, &answer["incomeModUnits"]);

@@ -55,6 +55,8 @@ mod squad_turn;
 mod status;
 mod step;
 mod strike;
+mod tactical_superweapon;
+mod tactical_superweapon_turn;
 mod turn;
 mod unit;
 mod unit_grid;
@@ -104,6 +106,10 @@ pub use squad::{FighterState, Replenish, Squad, Wing};
 pub use squad_plan::{About, Chase, EscortPlace, Goal, RouteKey, SquadPlan, SquadRoute};
 pub use status::{Status, StatusSource, definitions};
 pub use strike::HitTargets;
+pub use tactical_superweapon::{
+    SuperweaponCommand, SuperweaponPlanet, SuperweaponRecord, SuperweaponTarget, TacticalSuperweapons, Transform,
+    is_superweapon_target, is_tactical_superweapon,
+};
 pub use unit::{Making, Unit};
 pub use unit_grid::{UNIT_CELL, UNIT_PAD, UnitGrid};
 pub use unit_parts::{

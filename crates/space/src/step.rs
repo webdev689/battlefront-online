@@ -117,6 +117,7 @@ impl World {
         for weapon in 0..self.special_weapons.len() {
             self.update_special(database, weapon);
         }
+        self.update_tactical_superweapons(database);
         if self.skirmish {
             self.bonus_timer -= dt;
             if self.bonus_timer <= 0.0 {

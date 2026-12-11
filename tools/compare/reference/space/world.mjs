@@ -20,8 +20,8 @@
 // (`updateSquad`), bonuses and projectiles' mods running out, the losing sides paid, the shots in flight stepped
 // (`updateProjectiles`), sight worked out every quarter second, an overrun checked and the dead dropped
 // (`world-step.mjs`), with group orders' wings joined (`mergeWings`) and the forces sent at a target looked at again
-// (`recheckForces`), and special weapons' turns (`superweapon.js`). What comes with later slices (tactical
-// superweapons) is never held here. Special weapons are placed where the map's objects have them fire from, in a
+// (`recheckForces`), special weapons' turns (`superweapon.js`) and tactical superweapons' (`tacticalsuperweapon.js`,
+// in a campaign's battle that has them, `world-tsw.mjs`). Special weapons are placed where the map's objects have them fire from, in a
 // skirmish and now and then outside one, and fired at units and squadrons. A case also has a station's hardpoint worn
 // and repaired, and the two sides a campaign battle weighs for an overrun. Abilities' swarms do nothing, as they come with their slice. The
 // world's effects and sounds go nowhere.
@@ -31,17 +31,19 @@ import { Random, encode, options, useLibm, writer } from '../common.mjs';
 import { constantsFile, factionFile, hardpointFile, priorityFile, setupOf, specialFile, unitFile, useRandom }
   from './world-files.mjs';
 import { placeSpecials, specialOf, takeSpecials, tallySpecials } from './world-special.mjs';
+import { installTsw, takeTsw, tallyTsw, tswFile, tswOf, useTswRandom } from './world-tsw.mjs';
 import { ENDLESS, endCrowds, endIdleCells, endSpawnLoops, endWideSweeps, endedBy } from './world-endless.mjs';
 import { keeping, mendAimedHardpoints, squadOf, takeSquads, tallySquadTurns, tallySquads } from './world-squads.mjs';
 import { arrivalsOf, countArrivals, mendArrivalLists, takeArrivals, tallyArrivals } from './world-arrive.mjs';
 import { PAD_FAILS, RAISE_FAILS, buildsOf, countBuilds, takeBuilds, tallyBuilds } from './world-build.mjs';
 import { forceOf, takeGroups, tallyGroups, wingOf } from './world-groups.mjs';
-import { KEPT_DEAD, UNPORTED, countSteps, endBonuses, endDead, mendMixedSight, stepOf, takeClose, takeRepair,
+import { KEPT_DEAD, countSteps, endBonuses, endDead, mendMixedSight, stepOf, takeClose, takeRepair,
   tallySteps, useAutomatic } from './world-step.mjs';
 
 const given = options();
 const random = new Random(given.seed);
 useRandom(random);
+useTswRandom(random);
 useLibm(given.libm);
 globalThis.location = { search: '?nowasm', href: 'http://localhost/' };
 // The case's files, by the reference's own key for a path, as windows-1252's bytes; none for any other path.
@@ -59,6 +61,7 @@ const { setBattlePower } = await load('game/battlepowers.js');
 const { ScanAhead } = await load('game/scanjobs.js');
 const orders = await load('game/orders.js');
 const superweapon = await load('game/superweapon.js');
+const tacticalSuperweapon = await load('game/tacticalsuperweapon.js');
 const { aiUseAbilities } = await load('game/abilities.js');
 const { loadPrioritySets } = await load('game/priorities.js');
 const { pathAt } = await load('game/projflight.js');
@@ -158,6 +161,7 @@ async function setUp(m) {
   w.recountPop();
   // The two sides a campaign battle weighs for an overrun, as its battle thread sets them.
   if (m.overrunSides) w.overrunSides = m.overrunSides.map(i => w.teams[i]).filter(Boolean);
+  installTsw(w, m, db, tacticalSuperweapon);
   events.length = 0;
   const made = [],
     deploys = [],
@@ -353,6 +357,7 @@ function take(w, step, byId, uses, looks, deploys, calls, asked, moved) {
   if (takeArrivals(w, step, byId, db, calls)) return [];
   if (takeBuilds(w, step, byId, db, asked)) return [];
   if (takeRepair(w, step, byId, uses) || takeClose(w, step, uses) || takeSpecials(w, step, byId, uses)) return [];
+  if (takeTsw(w, step, byId)) return [];
   if (step.kill !== undefined) {
     if (w.units[step.kill]) w.units[step.kill].dead = true;
   } else if (step.hit !== undefined) {
@@ -618,7 +623,8 @@ const tally = { flown: 0, decidedWhole: 0, tailing: 0, looping: 0, fightersSet: 
   stacked: 0, jumps: 0, arrivalFires: 0, groupOrders: 0, wings: 0, wingsLeft: 0, escorting: 0, following: 0,
   escortPlaces: 0, guardingAfter: 0, forces: 0, forcesLeft: 0, replans: 0, attackSlots: 0, aimedOrders: 0,
   deploys: 0, deployed: 0, kept: 0, specials: 0, sourced: 0, specialFired: 0, specialOnline: 0, specialPulsing: 0,
-  specialRefused: {} };
+  specialRefused: {}, tsw: { battles: 0, superweapons: 0, targets: 0, closing: 0, inRange: 0, firing: 0, fired: 0,
+    destroyed: 0, planets: 0, voices: 0, left: 0, done: 0, cutShort: 0 } };
 const id = entity => (entity ? entity.id : null);
 for (let made = 0; made < Number(given.count); made++) {
   const played = random.chance(0.6);
@@ -627,12 +633,13 @@ for (let made = 0; made < Number(given.count); made++) {
   const hardpoints = hardpointFile(projectiles);
   const units = unitFile(projectiles, hardpoints.names, played);
   const texts = {
-    'Data/XML/GameObjectFiles.xml': '<Files><File>Units.xml</File><File>Specials.xml</File></Files>',
+    'Data/XML/GameObjectFiles.xml': '<Files><File>Units.xml</File><File>Specials.xml</File><File>Tsw.xml</File></Files>',
     'Data/XML/HardPointDataFiles.xml': '<Files><File>HardPoints.xml</File></Files>',
     'Data/XML/GameConstants.xml': constantsFile(),
     'Data/XML/Factions.xml': factionFile(),
     'Data/XML/Units.xml': units.text,
     'Data/XML/Specials.xml': specialFile(projectiles),
+    'Data/XML/Tsw.xml': tswFile(),
     'Data/XML/HardPoints.xml': hardpoints.text,
     'Data/XML/TargetingPrioritySetFiles.xml': '<Files><File>Priorities.xml</File></Files>',
     'Data/XML/Priorities.xml': priorityFile(units.ships)
@@ -670,7 +677,7 @@ for (let made = 0; made < Number(given.count); made++) {
       specials: w.specialWeapons.map(specialOf),
       specialSource: w.specialWeaponSource ? encoded([w.specialWeaponSource.x, w.specialWeaponSource.y,
         w.specialWeaponSource.z]) : null,
-      wingSeq: w.wingSeq || 0, forces: w.forces.map(f => forceOf(hpOf, f)), forceSeq: w.forceSeq || 0, draws: simRandomDraws(),
+      tsw: tswOf(w), wingSeq: w.wingSeq || 0, forces: w.forces.map(f => forceOf(hpOf, f)), forceSeq: w.forceSeq || 0, draws: simRandomDraws(),
       state: simRandomState() };
     tallySquads(tally, w, deploys);
     tallyArrivals(tally, w, calls);
@@ -678,6 +685,7 @@ for (let made = 0; made < Number(given.count); made++) {
     tallySteps(tally, w, events, uses);
     tallyGroups(tally, w, moved);
     tallySpecials(tally, w, events);
+    tallyTsw(tally, w);
     tally.events += events.length;
     tally.respawns += respawns.length;
     tally.dead += w.units.filter(u => u.dead).length;
@@ -754,10 +762,6 @@ for (let made = 0; made < Number(given.count); made++) {
     }
     if (error === PAD_FAILS) {
       tally.raisedNothing = (tally.raisedNothing || 0) + 1;
-      continue;
-    }
-    if (error === UNPORTED) {
-      tally.unported = (tally.unported || 0) + 1;
       continue;
     }
     if (error === KEPT_DEAD) {

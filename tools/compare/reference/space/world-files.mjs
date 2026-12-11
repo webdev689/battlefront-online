@@ -2,6 +2,8 @@
 // and constants, and what a battle's host sends, with the steps taken once the world is set up. Every value is drawn
 // from the stream `useRandom` gives.
 let random;
+import { tswSetup, tswStep } from './world-tsw.mjs';
+
 export const useRandom = given => {
   random = given;
 };
@@ -906,7 +908,8 @@ const specialStep = (ships, owners, upgrades) => {
 };
 
 // A step taken once the world is set up, its units and squadrons by their places among the world's.
-function step(ships, projectiles, owners, upgrades, played, places, flown) {
+function step(ships, projectiles, owners, upgrades, played, places, flown, tsw) {
+  if (tsw && random.chance(0.3)) return tswStep(owners);
   if (random.chance(0.1)) return specialStep(ships, owners, upgrades);
   if (random.chance(0.05)) return repair(owners);
   if (played && random.chance(0.06)) return close();
@@ -974,6 +977,8 @@ export function setupOf(ships, upgrades, projectiles, played, flown) {
     pitch: random.pick([0, -0.2]),
     mapIndex
   }));
+  // Now and then a campaign's battle with tactical superweapons, which the map places among its objects.
+  const tsw = maybe(0.35, () => tswSetup(teams, ids, mapObjects));
   for (const team of teams) if (random.chance(0.5)) team.station = random.whole(0, mapObjects.length);
   // The objects of the map that special weapons may fire from, by type, now and then of no source or none known.
   const sources = maybe(0.6, () => Array.from({ length: random.whole(0, 3) }, () => ({
@@ -989,7 +994,7 @@ export function setupOf(ships, upgrades, projectiles, played, flown) {
     for (let count = random.whole(1, 4); count > 0; count--) bought.push({ die: unitAt(), attacker: random.pick(ids) });
   }
   const steps = Array.from({ length: random.whole(0, 20) },
-    () => step(ships, projectiles, owners, upgrades, played, mapObjects, flown)).flat();
+    () => step(ships, projectiles, owners, upgrades, played, mapObjects, flown, tsw)).flat();
   const afterwards = [...bought, ...steps];
   return {
     seed: random.whole(0, 4294967295),
@@ -1007,6 +1012,7 @@ export function setupOf(ships, upgrades, projectiles, played, flown) {
     players,
     mapObjects,
     sources,
+    tsw,
     afterwards
   };
 }
