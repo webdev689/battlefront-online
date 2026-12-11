@@ -8,9 +8,14 @@ publish.workspace = true
 description = "The game's script API, which its Lua calls: story flags, the engine's hash-table order, engine objects passed to and from Lua."
 
 [dependencies]
+galaxy = { path = "../galaxy" }
+game = { path = "../game" }
 indexmap.workspace = true
 js = { path = "../js" }
 lua = { path = "../lua" }
+space = { path = "../space" }
+tactical = { path = "../tactical" }
+xml = { path = "../xml" }
 
 [lints]
 workspace = true

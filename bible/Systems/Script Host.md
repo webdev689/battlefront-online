@@ -110,3 +110,60 @@ killed; `_ScriptExit` ignored; a thread's errors not named apart; what scoring i
 unnamed `_CustomScriptMessage` file named; `.TED` kept on the map's name; the library's files last; threads numbered
 from 0; a failed `Base_Definitions` kept. Starting three a step rather than two cannot change a result while scoring
 is the only instance; the objects' scripts bring more.
+
+## Types and positions
+
+The host runs on the space world through `SpaceBattle`: the world (`sim.js`'s `World`) and the object database its
+types come from. `Battle` gives the host the database and the battle's rules (`tacticalRules`); a battle without a
+database has no types.
+
+- **A type** (`typeWrap`) is one object for each type of the database, the same each time scripts are handed it, so
+  scripts may compare them. It is named as the database writes it (`tostring`) and answers: `Get_Name` in capitals;
+  `Is_Hero` where its CategoryMask holds `HERO`; `Get_Combat_Rating`, its power in a tactical battle
+  (`tacticalPower`, [[AI]]), worked out once for the battle; `Get_Score_Cost_Credits`, `Get_Min_Range` and
+  `Get_Tech_Level`, 0 where none; `Get_Max_Range` from Targeting_Max_Attack_Distance, else Max_Attack_Distance,
+  else 800; `Get_Build_Cost` from Tactical_Build_Cost_Multiplayer, else Build_Cost_Credits; `Get_Tactical_Build_Cost`
+  by the battle's rules (`tacticalCost`, [[Tactical]]); `Is_Affected_By_Missile_Shield` for projectiles of the
+  rocket categories and `Is_Affected_By_Laser_Defense` for those and missiles, the category trimmed and in any case;
+  `Is_Valid` yes and `Is_Obsolete` no. A method it lacks does nothing, but `Get_Type`, which it has not.
+- **A type's questions of a player or a unit** answer as the reference's do while scripts hold neither:
+  `Is_Affiliated_With` no, `Is_Build_Locked` from Build_Initially_Locked, `Get_Bribe_Cost` 0, which the space world
+  always gives as it has no bribes. They come to ask players with players (slice 3).
+- **Finding a type** (`typeOf`): a type the host made, or the name a value is written as (nothing where it is false,
+  0, nil or empty), trimmed and in any case. `Find_Object_Type` gives the type, or nothing.
+- **A position** (`pos`) is a new object each time, holding `x`, `y` and `z`: `Get_XYZ` gives the three,
+  `Get_Distance` the distance on the plane to another position (1e9 to what is not a place; units and forces come
+  with their slices), `Get_Game_Object` nothing, `Is_Valid` yes. `Create_Position` keeps a number as given, NaN and
+  infinity included, and reads anything else as JavaScript's `+value`, 0 where that is not a number or 0.
+- **A weighted list** (`WeightedTypeList.Create`) holds types with weights and the names of no type as kinds, in
+  capitals and trimmed, each weight `+weight` or 0. `Parse` takes a list of names, each weighted by the weight at its
+  place in a list of weights or by the one weight given; or text split at commas, each part weighted by the weight at
+  its place in a list, or else names and weights in turn. `Add_Type` adds one; `Get_Count` counts the types;
+  `Get_Weight` gives the first weight of a type, 0 for none; `Get_Type_At` the type at a place from 1, nothing at a
+  place that is no whole number in the list. The kinds are read by `EvaluateTypeList` (slice 7).
+
+### Claude's calls, for the owner to change
+
+- `SpaceBattle` lives in `scripts`, so `space` needs no change; the database is shared with it (`Rc`).
+- The caches `tacticalPower` keeps for the database's life are kept by the host, for the battle.
+- The reference's own fields of its objects (`__type`, `__pos`, `__wrap`, `__name`), which scripts may read, are not
+  given; nor is a table holding `__pos` or `__type` read as a position or a type, as the reference reads it.
+
+### Checked
+
+Compared with the reference's `ScriptHost` over its space world (`scripts-types`), on random databases of six types
+(members, categories, powers, ranges, prices, technology levels, projectile categories and locks written every way,
+some types variants of others) and random rules: game scoring's script finds types by names in any case, padded,
+missing, of no text and by the objects found, compares them, asks each question with arguments of every kind, makes
+positions of numbers and of what is no number, reads their places and distances, and fills weighted lists from lists
+and text. Seeds 2, 3 and 4 at 2,000 cases and seed 5 at 5,000: no difference.
+
+Twenty-four faults put in on purpose, twenty-two caught by seed 5's 5,000 cases, seventeen by seed 1's quick run: a
+type's name not in capitals; a hero found by `HER`; its rating its strategic power; a range of 700 by default, or
+without Max_Attack_Distance; a build cost without Build_Cost_Credits; a price by the default rules; laser defence
+without missiles; a type locked by default; a type made again each time; names that are false read as text; a
+coordinate not a number kept; a distance of 1e8 to what is no place, or with the height; `Get_XYZ` without the
+height; a weight not a number kept; text's pairs taken one by one; a list's names given the one weight; `Get_Type_At`
+from 0, or at a fraction; a type without `absent`; the last weight of a type found. A projectile category not
+trimmed cannot change a result, as the database trims every value it reads; nor kinds not trimmed until
+`EvaluateTypeList` reads them.

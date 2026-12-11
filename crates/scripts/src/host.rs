@@ -5,10 +5,14 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use galaxy::StrategicCache;
+use game::RuleMode;
 use indexmap::IndexMap;
+use xml::Database;
 
 use crate::host_globals::define_globals;
 use crate::host_instance::{Instance, InstanceRef, ThreadRef, start};
+use crate::host_types::define_type_globals;
 use crate::machine::{ScriptMachine, Scripts};
 use crate::value::{HostValue, Record};
 
@@ -21,6 +25,16 @@ pub trait Battle: 'static {
     /// Whether it is a land battle.
     fn land(&self) -> bool {
         false
+    }
+
+    /// The object database its types come from (`db`); a battle without one has no types.
+    fn database(&self) -> Option<&Database> {
+        None
+    }
+
+    /// The rules it is played by (`tacticalRules`).
+    fn rules(&self) -> RuleMode {
+        RuleMode::default()
     }
 }
 
@@ -89,6 +103,10 @@ pub(crate) struct HostState {
     /// Threads killed, let go once no service may still resume them.
     pub killed: Vec<ThreadRef>,
     pub sids: u32,
+    /// The object made for each type scripts were handed, by the type's place, the same each time (`wrapped`).
+    pub types: IndexMap<usize, HostValue>,
+    /// What types' power is worked out from, kept for the battle (`galacticforces.js`'s caches).
+    pub strategic: StrategicCache,
 }
 
 /// The host as its functions for scripts hold it.
@@ -141,10 +159,13 @@ impl<W: Battle> ScriptHost<W> {
             story_time: 0.0,
             killed: Vec::new(),
             sids: 0,
+            types: IndexMap::new(),
+            strategic: StrategicCache::default(),
         };
         let shared = Rc::new(Shared { world, library, state: RefCell::new(state) });
         let mut host = Self { machine, shared };
         define_globals(&mut host.machine.scripts(), &host.shared);
+        define_type_globals(&mut host.machine.scripts(), &host.shared);
         if host.shared.library.has(SCORING) {
             let scoring = Instance::global(b"GameScoring", SCORING);
             add(&host.shared, &scoring);
