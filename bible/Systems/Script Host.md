@@ -232,3 +232,65 @@ player's level, one type to slice unlocked and not raised, unlocked types sliced
 type unlocked still read as locked. Not found: a player as their own enemy, which no result can show (a player is on
 their own team); and slicing weights at a double's precision and a draw divided by 32,768, which change a pick only
 on a draw's boundary.
+
+## Units, read
+
+`Battle` gives the host a unit or squadron by its number (`thing`), as its questions read it: its type, owner (a
+build pad's holder, else its player), place, whether it is dead and selectable, its order, what holds it, and its
+members, a squadron's live fighters or else the unit itself, each with its health, shields, damage by the second,
+target, engines, fields, jump and speeds; and the live station of a player's team (`station`). The space world fills
+both (`SpaceBattle`).
+
+- **A unit or squadron** (`unitWrap`) is one object for each, the same each time, named by its type. `ScriptHost`'s
+  `object` gives it to the room, as the reference's `wrap` does for the battle's events. It answers: `Is_Valid`
+  while it lives, a squadron while it has fighters; `Get_Owner`; `Get_Type` and `Get_Game_Scoring_Type`;
+  `Get_Position`, at height 0 where it has none; `Get_Hull` and `Get_Health`, its first member's share of health;
+  `Get_Shield`, that member's share of shields, 0 without any; `Get_Rate_Of_Damage_Taken`, the health and shields
+  that member lost by the second since the last call, measured again no sooner than 0.05 seconds after;
+  `Is_Category`, of its first member's type and the categories sharing their bits, named in capitals and split at
+  bars; `Has_Property` of that type; `Get_Parent_Object`, a fighter's squadron, else the unit that launched it;
+  `Get_AI_Power_Vs_Unit`, AI_Combat_Power by the share of health; `Can_Garrison_Fire`; `Contains_Hero`, among its
+  members; `Get_Contained_Heroes`, a squadron's live heroes, none for a unit; `Get_Attack_Target`, what its attack
+  order is on, else what its first member is set on, while that lives, a fighter given as its squadron;
+  `Has_Attack_Target`; `Has_Active_Orders`, under any order but idling; `Are_Engines_Online`; `Get_Distance` on the
+  plane, 1e9 to what is no place; `Get_Time_Till_Dead`, what its live members have left, shields included, over the
+  damage they take by the second, 1e6 where none, 0 where none lives; `Is_Selectable`; `Is_In_Nebula`,
+  `Is_In_Asteroid_Field` and `Is_In_Ion_Storm`, any member; `Get_Contained_Object_Count`, a squadron's fighters, 0 for
+  a unit; `Get_Parent_Mode_Object_ID`, its number; `Can_Move`, a live member not jumping in with a speed; and the
+  missile shield's and laser defence's questions of its type. The garrison's questions answer no and none, as the
+  space battle has no garrisons. A method it lacks does nothing, as for every object.
+- **A position's distance** (`Get_Distance`) is now to units too, and a player's station (`Get_Space_Station`) is
+  given.
+
+### Claude's calls, for the owner to change
+
+- Slice 4 comes as two pull requests: these questions, then those of abilities, energy, weapons and projectiles,
+  hints, build pads, bones, the planet and the superweapon.
+- The host reads the battle afresh at each question, as the reference reads its objects' fields. Once the battle no
+  longer holds a unit, the host answers from what it last read of it, dead; the reference's object keeps the fields
+  it had when it was dropped, which differ where they changed after the last question. The battle's events (slice
+  7) tell the host of each death.
+
+### Checked
+
+Compared with the reference's `ScriptHost` over its space world (`scripts-units`), on random databases of ships, a
+station, fighters and a squadron (behaviours, speeds, health, shields, categories with bits, combat power, garrison
+guns, heroes, properties, projectile categories and engine hardpoints written every way) and units of each made for
+both players and the neutral side: each is handed to game scoring's script, and over up to five rounds of the
+battle's time units are damaged, killed, ordered, set on targets, put in fields, lose their engines, are made
+unselectable, given carriers and lose all their fighters, served at rates from 0.05 seconds, while the script asks
+every question with arguments of every kind, each unit's damage every round, and players' stations. Seeds 2, 3 and 4
+at 2,000 cases and seed 5 at 5,000: no difference.
+
+Faults, each put in and taken out alone (`scripts-units`, seed 1 at 100 cases and seed 5 at 5,000): of 34, 30 are
+found at 5,000 and 21 at 100. Found: hull as health, not its share; shields' share without shields; damage measured
+after 0.5 seconds, below 0, or without shields; categories trimmed at both ends, without their bits, or in their
+case; a carrier before a squadron; power without health; garrison guns at 0; named heroes only; a unit holding
+itself as a hero; a fighter attacked not given as its squadron; a dead target given; the first member's target before
+the order's; guarding as no order; engines of an empty squadron online; a distance of 1e8 to no place, or with the
+height; a property of the squadron's type; time till dead without shields, or 1e9 where no damage is taken; every unit
+selectable; a nebula read of the first member only; a unit holding one; moving by speed alone; a dead station given;
+an object made again each time; a squadron's type as its first member's. Not found: the last measure of damage kept
+over a call too soon, as no two services come within 0.05 seconds and no damage falls between calls in one; a
+squadron's carrier as its parent, as the comparison launches none; an empty squadron valid, as a squadron dies with
+its last fighter in space; a build pad's holder ignored, as the comparison makes no pads.

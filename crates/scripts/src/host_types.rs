@@ -32,9 +32,11 @@ pub(crate) fn define_type_globals<W: Battle>(scripts: &mut Scripts<'_>, shared: 
             give(kind.map(|kind| type_object(&shared, kind)))
         }),
     );
+    let placing = Rc::downgrade(shared);
     scripts.global(
         b"Create_Position",
-        &engine(|_, arguments| {
+        &engine(move |_, arguments| {
+            let Some(shared) = placing.upgrade() else { return Ok(Vec::new()) };
             let coordinate = |place: usize| match argument(&arguments, place) {
                 HostValue::Number(number) => *number,
                 value => {
@@ -42,7 +44,7 @@ pub(crate) fn define_type_globals<W: Battle>(scripts: &mut Scripts<'_>, shared: 
                     if number.is_nan() || number == 0.0 { 0.0 } else { number }
                 }
             };
-            one(position([coordinate(0), coordinate(1), coordinate(2)]))
+            one(position(&shared, [coordinate(0), coordinate(1), coordinate(2)]))
         }),
     );
     let making = Rc::downgrade(shared);
@@ -62,17 +64,20 @@ pub(crate) fn type_of<W: Battle>(shared: &Shared<W>, value: &HostValue) -> Optio
     world.database()?.object_type(&String::from_utf8_lossy(&name)).map(|object| object.place())
 }
 
-/// `at`: the place a value stands for, where it is a position. Units and forces come with their slices.
-pub(crate) fn at(value: &HostValue) -> Option<[f64; 3]> {
+/// `at`: the place a value stands for, where it is a position or a unit, as the host reads the unit now. Forces come
+/// with the plans.
+pub(crate) fn at<W: Battle>(shared: &Shared<W>, value: &HostValue) -> Option<[f64; 3]> {
     match mark_of(value) {
         Some(Mark::Position(place)) => Some(*place),
+        Some(Mark::Thing(id)) => crate::host_units::read(shared, *id).map(|thing| thing.place),
         _ => None,
     }
 }
 
 /// `pos`: a position, a new object each time.
-pub(crate) fn position(place: [f64; 3]) -> HostValue {
+pub(crate) fn position<W: Battle>(shared: &SharedRef<W>, place: [f64; 3]) -> HostValue {
     let [x, y, z] = place;
+    let measuring = Rc::downgrade(shared);
     HostObject::new("Position")
         .marked(Mark::Position(place))
         .value("x", HostValue::Number(x))
@@ -81,7 +86,9 @@ pub(crate) fn position(place: [f64; 3]) -> HostValue {
         .method("Is_Valid", |_, _| one(HostValue::Boolean(true)))
         .method("Get_Game_Object", nothing)
         .method("Get_Distance", move |_, arguments| {
-            let distance = at(argument(&arguments, 0)).map_or(1e9, |other| js::hypot(&[other[0] - x, other[1] - y]));
+            let Some(shared) = measuring.upgrade() else { return Ok(Vec::new()) };
+            let other = at(&shared, argument(&arguments, 0));
+            let distance = other.map_or(1e9, |other| js::hypot(&[other[0] - x, other[1] - y]));
             one(HostValue::Number(distance))
         })
         .method("Get_XYZ", move |_, _| Ok(vec![HostValue::Number(x), HostValue::Number(y), HostValue::Number(z)]))
@@ -130,8 +137,12 @@ fn with_argument<W: Battle>(
     }
 }
 
+/// The projectile categories a missile shield turns, and those a laser defence does.
+pub(crate) const MISSILE_SHIELDED: &[&str] = &["ROCKET", "MPTL_ROCKET"];
+pub(crate) const LASER_DEFENDED: &[&str] = &["MISSILE", "ROCKET", "MPTL_ROCKET"];
+
 /// Whether a type's projectiles are of one of these categories, its Projectile_Category trimmed, in any case.
-fn projectile_among(object: &Object<'_>, categories: &[&str]) -> HostValue {
+pub(crate) fn projectile_among(object: &Object<'_>, categories: &[&str]) -> HostValue {
     let category = js::trim(object.str("Projectile_Category"));
     HostValue::Boolean(categories.iter().any(|wanted| category.eq_ignore_ascii_case(wanted)))
 }
@@ -192,7 +203,7 @@ pub(crate) fn type_wrap<W: Battle>(shared: &SharedRef<W>, kind: usize) -> HostVa
         .method("Is_Valid", |_, _| one(HostValue::Boolean(true)))
         .method(
             "Is_Affected_By_Missile_Shield",
-            ask(&weak, kind, |_, object| projectile_among(object, &["ROCKET", "MPTL_ROCKET"])),
+            ask(&weak, kind, |_, object| projectile_among(object, MISSILE_SHIELDED)),
         )
         .method(
             "Is_Affiliated_With",
@@ -213,10 +224,7 @@ pub(crate) fn type_wrap<W: Battle>(shared: &SharedRef<W>, kind: usize) -> HostVa
         )
         .method("Is_Obsolete", |_, _| one(HostValue::Boolean(false)))
         .method("Get_Bribe_Cost", |_, _| one(HostValue::Number(0.0)))
-        .method(
-            "Is_Affected_By_Laser_Defense",
-            ask(&weak, kind, |_, object| projectile_among(object, &["MISSILE", "ROCKET", "MPTL_ROCKET"])),
-        )
+        .method("Is_Affected_By_Laser_Defense", ask(&weak, kind, |_, object| projectile_among(object, LASER_DEFENDED)))
         .absent("Type")
         .into_value()
 }

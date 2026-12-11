@@ -7,7 +7,10 @@ use game::RuleMode;
 use indexmap::IndexSet;
 use xml::Database;
 
+use space::{Order, OrderKind, Unit};
+
 use crate::host::{Battle, PlayerInfo};
+use crate::thing::{Body, Thing};
 
 /// A space battle: its world and the database its types come from.
 #[derive(Debug)]
@@ -84,9 +87,75 @@ impl Battle for SpaceBattle {
         let team = self.world.add_team(&faction);
         self.move_to(id, team);
     }
+
+    /// A unit (`Unit`) or squadron (`Squad`) of the world: a squadron's members its live fighters, at height 0.
+    fn thing(&self, id: u32) -> Option<Thing> {
+        let ordered = |order: &Order| order.kind != OrderKind::Idle;
+        let attacking = |order: &Order| order.target.filter(|_| order.kind == OrderKind::Attack);
+        if let Some(unit) = self.world.unit(id) {
+            return Some(Thing {
+                id,
+                kind: unit.kind,
+                squad: false,
+                owner: unit.pad_owner.filter(|_| unit.is_pad).unwrap_or(unit.player),
+                place: [unit.x, unit.y, if unit.z.is_nan() { 0.0 } else { unit.z }],
+                dead: unit.dead,
+                selectable: unit.selectable,
+                ordered: ordered(&unit.order),
+                attack_target: attacking(&unit.order),
+                squadron: unit.wing.map(|wing| wing.squad),
+                carrier: unit.carrier,
+                members: vec![self.body(unit)],
+            });
+        }
+        let squad = self.world.squad(id)?;
+        let fighters = squad.fighters.iter().filter_map(|&fighter| self.world.unit(fighter));
+        Some(Thing {
+            id,
+            kind: squad.kind,
+            squad: true,
+            owner: squad.player,
+            place: [squad.x, squad.y, 0.0],
+            dead: squad.dead,
+            selectable: true,
+            ordered: ordered(&squad.order),
+            attack_target: attacking(&squad.order),
+            squadron: None,
+            carrier: squad.carrier,
+            members: fighters.map(|unit| self.body(unit)).collect(),
+        })
+    }
+
+    /// The station of the player's team (`station`) where it lives.
+    fn station(&self, player: i32) -> Option<u32> {
+        let team = self.world.team(self.world.player(player)?.team)?;
+        team.station.filter(|&station| self.world.unit(station).is_some_and(|unit| !unit.dead))
+    }
 }
 
 impl SpaceBattle {
+    fn body(&self, unit: &Unit) -> Body {
+        Body {
+            id: unit.id,
+            kind: unit.kind,
+            dead: unit.dead,
+            health_fraction: unit.health_fraction(),
+            health: unit.health,
+            to_kill: unit.to_kill(),
+            shield: unit.shield,
+            max_shield: unit.max_shield,
+            damage_rate: self.world.damage_rate(unit),
+            target: unit.target,
+            engines_online: unit.engine_alive(),
+            in_nebula: unit.fields.nebula,
+            in_asteroids: unit.fields.asteroids,
+            in_ion_storm: unit.fields.ion,
+            jumping: unit.hyper.is_some(),
+            speed: unit.speed,
+            max_speed: unit.max_speed,
+        }
+    }
+
     fn move_to(&mut self, id: i32, team: i32) {
         let Some(player) = self.world.player_mut(id) else { return };
         let was = player.team;

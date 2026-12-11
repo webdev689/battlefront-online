@@ -14,7 +14,9 @@ use crate::host_globals::define_globals;
 use crate::host_instance::{Instance, InstanceRef, ThreadRef, start};
 use crate::host_players::{CampaignPlayer, PlayerKey, PlayerState, define_player_globals};
 use crate::host_types::define_type_globals;
+use crate::host_units::ThingState;
 use crate::machine::{ScriptMachine, Scripts};
+use crate::thing::Thing;
 use crate::value::{HostValue, Record};
 
 /// The battle the host runs on: its world as the host reads and orders it.
@@ -82,6 +84,18 @@ pub trait Battle: 'static {
 
     fn leave_team(&mut self, id: i32) {
         let _ = id;
+    }
+
+    /// A unit or squadron the battle holds, by its number, as scripts' questions read it.
+    fn thing(&self, id: u32) -> Option<Thing> {
+        let _ = id;
+        None
+    }
+
+    /// The live station of a player's team (`station`), by number.
+    fn station(&self, player: i32) -> Option<u32> {
+        let _ = player;
+        None
     }
 }
 
@@ -182,6 +196,8 @@ pub(crate) struct HostState {
     pub player_states: IndexMap<PlayerKey, PlayerState>,
     /// The factions of a campaign that have no player in the battle, in the order first found (`campaignPlayers`).
     pub campaign_players: Vec<CampaignPlayer>,
+    /// What the host keeps of each unit or squadron scripts were handed, its object among it, by its number.
+    pub things: IndexMap<u32, ThingState>,
 }
 
 /// The host as its functions for scripts hold it.
@@ -240,6 +256,7 @@ impl<W: Battle> ScriptHost<W> {
             players: IndexMap::new(),
             player_states: IndexMap::new(),
             campaign_players: Vec::new(),
+            things: IndexMap::new(),
         };
         let map = setup.map_file.clone();
         let mut state = state;
@@ -342,6 +359,14 @@ impl<W: Battle> ScriptHost<W> {
     /// The campaign's global values as scripts left them (`GlobalValue`).
     pub fn global_values(&self) -> Vec<(Vec<u8>, HostValue)> {
         self.shared.state.borrow().values.iter().map(|(name, value)| (name.clone(), value.clone())).collect()
+    }
+
+    /// `wrap`: the object scripts hold for a unit or squadron, by its number, the same each time; none where the
+    /// battle has none of that number.
+    pub fn object(&mut self, id: u32) -> Option<HostValue> {
+        let known = self.shared.state.borrow().things.contains_key(&id);
+        (known || self.shared.world.borrow().thing(id).is_some())
+            .then(|| crate::host_units::thing_object(&self.shared, id))
     }
 
     /// Game scoring's script's state: `new`, `run` or `over`, or `none` where the game has none.

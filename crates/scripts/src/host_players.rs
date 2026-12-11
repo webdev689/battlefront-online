@@ -243,7 +243,7 @@ fn difficulty(name: &str) -> &'static str {
     }
 }
 
-/// `playerWrap`. Its station (`Get_Space_Station`) comes with units; `Select_Object`, `Retreat` and
+/// `playerWrap`. `Select_Object`, `Retreat` and
 /// `Release_Credits_For_Tactical` do nothing in a space battle, which has no selection by script, no retreat to ask
 /// and no sessions of credits.
 fn player_wrap<W: Battle>(shared: &SharedRef<W>, key: PlayerKey) -> HostValue {
@@ -273,7 +273,7 @@ fn player_wrap<W: Battle>(shared: &SharedRef<W>, key: PlayerKey) -> HostValue {
         .method("Give_Random_Sliceable_Tech", method(&weak, key, crate::host_slice::random_sliceable_tech))
         .method("Release_Credits_For_Tactical", nothing)
         .method("Get_Difficulty", ask(&weak, key, |side| HostValue::text(difficulty(&side.difficulty))))
-        .method("Get_Space_Station", nothing)
+        .method("Get_Space_Station", method(&weak, key, station))
         .method("Get_Enemy", method(&weak, key, enemy))
         .method("Retreat", move |_, _| one(boolean(false)))
         .method(
@@ -300,6 +300,13 @@ fn player_wrap<W: Battle>(shared: &SharedRef<W>, key: PlayerKey) -> HostValue {
         )
         .absent("Player")
         .into_value()
+}
+
+/// `Get_Space_Station`: the live station of a battle player's team.
+fn station<W: Battle>(shared: &SharedRef<W>, key: PlayerKey, _: &[HostValue]) -> Returned {
+    let PlayerKey::Battle(id) = key else { return Ok(Vec::new()) };
+    let station = shared.world.borrow().station(id);
+    give(station.map(|station| crate::host_units::thing_object(shared, station)))
 }
 
 /// `Is_Enemy` (neither neutral, on other teams) and `Is_Ally` (on one team) of another player.

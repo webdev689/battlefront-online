@@ -7,3 +7,4 @@ pub mod host;
 pub mod players;
 pub mod tables;
 pub mod types;
+pub mod units;
