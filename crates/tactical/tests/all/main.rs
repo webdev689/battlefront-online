@@ -11,6 +11,7 @@ mod flight;
 mod losing_bonus;
 mod priorities;
 mod projectile_mods;
+mod retreat;
 mod victory;
 mod weapon_swap;
 

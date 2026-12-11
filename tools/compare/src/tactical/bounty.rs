@@ -7,12 +7,12 @@ use xml::{Database, Node};
 
 use crate::cases::{Tally, flag, list, number, whole};
 
-fn text(value: &Value) -> &str {
+pub(crate) fn text(value: &Value) -> &str {
     value.as_str().unwrap_or_else(|| panic!("not a text: {value}"))
 }
 
 /// The case's files as the game holds them, in windows-1252.
-fn database(files: &Value) -> Database {
+pub(crate) fn database(files: &Value) -> Database {
     let files: Vec<(&str, Vec<u8>)> = files
         .as_object()
         .unwrap_or_else(|| panic!("not files: {files}"))

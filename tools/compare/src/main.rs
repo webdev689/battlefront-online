@@ -475,6 +475,13 @@ const COMPARISONS: &[Comparison] = &[
         full: 20_000,
         compare: tactical::bounty::compare,
     },
+    Comparison {
+        name: "tactical-retreat",
+        script: "tactical/retreat.mjs",
+        quick: 300,
+        full: 20_000,
+        compare: tactical::retreat::compare,
+    },
 ];
 
 fn main() -> ExitCode {
