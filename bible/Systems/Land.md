@@ -1,7 +1,7 @@
 # Land
 
 Land battles' rules: `crates/land`, with the leaves it stands on in `xml`, `maps` and `paths` ([[Architecture]], The
-battle's objects). So far the tables, the ground, surfaces and land paths; this note holds the order the reference's rows come over in, and a section for
+battle's objects). So far the tables, the ground, surfaces, land paths and zone routes; this note holds the order the reference's rows come over in, and a section for
 each slice ported.
 
 ## What the land rows call
@@ -142,11 +142,12 @@ may keep them.
 ## Land paths
 
 `paths`'s `LandPaths` is `landpath.js`, whole: the grid of rectangles, zones, the search, routes and lines
-([[Paths]], Land paths).
+([[Paths]], Land paths). Its `LandZonePaths` is `landzones.js`, routes between the map's AI zones, which the AI asks for
+([[Paths]], Zone routes).
 
 ## Checked
 
-Land paths are checked in [[Paths]], Checked.
+Land paths and zone routes are checked in [[Paths]], Checked.
 
 Tables: 60,000 random sets of files (seeds 1 to 3, 20,000 each) through the reference's own `loadLandTables`, made to
 read each set afresh: each of the twelve files there or not, its entries' tags and attributes in any letter case,

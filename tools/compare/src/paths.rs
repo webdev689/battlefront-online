@@ -7,6 +7,7 @@ pub mod pathfinder;
 pub mod reading;
 pub mod scene;
 pub mod search;
+pub mod zones;
 
 use paths::{Extent, Field, Scene, Ship, Still, Track, TrackPoint};
 use serde_json::Value;

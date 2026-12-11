@@ -15,6 +15,7 @@ mod land_lines;
 mod land_paths;
 mod land_search;
 mod land_smooth;
+mod land_zones;
 mod path_core;
 mod pathfinder;
 mod reading;
@@ -30,6 +31,7 @@ pub use geometry::{Arrival, Extent, Sweep, Tangent, arrival_tangent, search_budg
 pub use land_grid::{LandGround, LandPoint};
 pub use land_lines::Danger;
 pub use land_paths::LandPaths;
+pub use land_zones::{LandZonePaths, ZoneHint, ZoneRoute, ZoneRouteOptions};
 pub use path_core::PathCore;
 pub use pathfinder::{Battle, Pathfinder, Route, Solid, Solids};
 pub use reading::{ALL_LAYERS, ASTEROID_LAYERS, Body, layer_mask, obstacle_offset, path_extent, path_scale, ring_step};

@@ -312,6 +312,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: paths::search::compare,
     },
     Comparison {
+        name: "paths-zones",
+        script: "paths/zones.mjs",
+        quick: 200,
+        full: 20_000,
+        compare: paths::zones::compare,
+    },
+    Comparison {
         name: "scripts-bridge",
         script: "scripts/bridge.mjs",
         quick: 100,

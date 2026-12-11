@@ -10,3 +10,4 @@ mod reading;
 mod route;
 mod scene;
 mod search;
+mod zones;
