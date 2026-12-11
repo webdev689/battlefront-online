@@ -224,7 +224,8 @@ and who holds it by presence. Factions are compared in capitals, as written.
   when asked or time ran back. Its holder by presence takes it: outright where politics has not run there, else as a
   capture. A planet with an owner then has its goal set, held to the most, and control starts there where it had none.
   Control moves towards the goal by the step's seconds over Political_Control_Change_Time_Seconds (7 where none, at
-  least 0.001) times its rate (at least 10⁻⁶), unless protected from falling.
+  least 0.001) times its rate (at least 10⁻⁶), unless protected from falling. Each capture is told as it happens
+  (`step_politics_with`), and the fleets in orbit are found again after it, as the turn merges them then.
 
 ## The starting galaxy
 
@@ -364,7 +365,7 @@ a ground or orbital structure, a company, a squadron and a starship.
   Piracy_Value_Credits, for the faction that benefits from corruption unless it is that or its ally), and starts its
   jump: from the edge of the planet to the edge of the next, at its speed (`start_leg`). `retreat_fleet` sends it
   straight on.
-- **Jumps** (`step_fleets`, `leg_frames`): a jump takes its length over its speed, less two, whole, plus one steps, at
+- **Jumps** (`step_fleets`, one fleet at a time `step_fleet`, `leg_frames`): a jump takes its length over its speed, less two, whole, plus one steps, at
   least one. At its end a player's fleet bounces off a restricted planet back where it came from; a fleet stops at the
   last planet of its path, or where an enemy blocks it (`blocks`) unless it may bribe and goes on by a human's or free
   order, or pays to pass; the AI finds its way again from each planet. A fleet stopping takes the slot it was bound for
@@ -430,7 +431,8 @@ The rest of `galacticfog.js`. Factions are compared in capitals, untrimmed.
 
 ## Battles found
 
-`galacticbattles.js`'s bookkeeping (`Battles`): fighting a battle is the turn's (`BattleTurn`).
+`galacticbattles.js`'s bookkeeping (`Battles`): fighting a battle is the turn's (`BattleTurn`), which holds the
+battles its step looks at and fights with (`battles`).
 
 - **Arrivals** (`arrive`): a fleet with units arriving at a planet marks it to be looked at, its owner among those
   that arrived there, in order. Every planet is looked at first.
@@ -894,6 +896,26 @@ worked out again as `Told::Invalidated`.
   their ids) lands them, a human's as its faction, the computer's as its raid; where none landed, they raid no longer,
   wherever they are.
 
+The galaxy's step (`galactic.js`'s `simulate`, with the arrival it hands `stepFleets`), each row in the reference's
+order; what it tells comes back as `Told`, the AI's step (`ai_update`) and the story's activating a slot
+(`activate_slot`) asked through `TurnHooks`.
+
+- **The step** (`simulate`): ids given (`stamp_ids`), units named; income, its payments told; corruption; politics,
+  each capture told to the story or, where none runs, to victory, then the AI, and the fleets merged; detection; the
+  AI; production, not interrupting a station at the planet of the battle under way or waiting, and where anything was
+  built the fleets merged and the planets looked at; empty fleets swept; the fleets in a jump as the step began flown
+  one at a time, by id, each arrival handled before the next flies; the battles stepped; the turn's faction's fog,
+  and every human's in a game of several; victory, its heroes come back and its winner ending the campaign; ids given
+  again.
+- **An arrival** (`arrival`): a fleet sent to raid here that is a raiding force raids, its units raiding; the story
+  told it entered; not raiding and blocked, the fleets bound here of its owner or the planet's are pulled in and told.
+  The fleets merge; the fleet it is now part of (its owner's, in its slot) is looked at for battles (`checkConflict`)
+  and fires its units' abilities waiting for this planet (`fireArrival`): each waits no longer, and, unless the turn
+  is busy, the campaign over, the fleet not a human's or blocked, the story activates its slot, the fleets merging
+  where it did. Sent to land here, it lands as its owner where the turn is not busy, the planet is its ally's, the
+  fleet as it arrived is not blocked (hidden, or with no enemy there) and the fleet it joined has units. A raid then
+  lands.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -1001,12 +1023,21 @@ its place among the trade routes.
   The contrast table is the AI's to build, a category given twice in a list keeping its first place and last weight,
   as the reference's `Map` does; auto-resolve's caches are not kept, as working a weight out again gives the same.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
-- The game the turn runs on (`Game`) holds the rules' state of the reference's `GalacticGame` and none of its views;
-  the result of a battle presented (`resolution`) does not keep it busy, as the room presents nothing.
+- The game the turn runs on (`Game`) holds the rules' state of the reference's `GalacticGame` and none of its views.
+- An outcome auto-resolved on one machine is presented as the step that resolved it ends (`presented`): until then the
+  game is busy with it (`presenting`, the reference's `resolution`) and the galaxy paused, as the reference's are
+  until its player has seen it.
 - The faction the turn acts as (`me`) starts as the galaxy's active faction, as the reference's single player's does;
   in a game of several humans the reference's is each machine's own, and the room's is the setup's to give.
 - A battle put to a player is always prompted: the reference fights at once where it has no interface to ask with.
-  An outcome auto-resolved is presented at once, so the pause it holds is let go in the same step.
+- The step gives every fleet and unit an id (`stamp_ids`) at its start as well as its end, where the reference's
+  network game gives them at its end: the step finds the fleets it flies and a raid's units by id. An object a
+  command made between steps takes its id before those the step makes, where the reference numbers them together.
+- A fleet gone from the galaxy while the fleets fly (an empty one in a jump that a landing swept) is flown no more,
+  where the reference flies it on, unseen.
+- Politics finds the fleets in orbit again after a capture merges them, where the reference counts a fleet merged then
+  both in the fleet it joined and as it was, for the planets after.
+- The AI's hooks into production (`productionHooks`) wait for the AI: the step builds as for no AI.
 - A lone human's bounties are a single player's whichever path its battles take (`Setup::net`, several humans), where
   the reference's are a network game's in any network game.
 - A landing on a planet nobody defends is applied at once, as the reference's network game does it; on one machine
@@ -1553,3 +1584,25 @@ Ten faults put in on purpose, each caught: busy ignored, victory not told, a rai
 the companies chosen ignored, the land map not looked at, the AI told after the capture, the story's bounce ignored,
 the campaign's end ignored, and a human's raid taken as the computer's. Not merging when the battles change was
 caught by `galaxy-waiting`.
+
+`galaxy-simulate` at seeds 1 to 3, 3,000 random cases each, through `galactic.js`'s own `simulate`, `checkConflict`
+and `fireArrival` with what they call, read from its source, on `turn.mjs`'s stand-in game (now `landing.mjs`'s too),
+in `world.mjs`'s random galaxies stamped with ids: planets held politically or not and building ships, companies or
+stations; a battle under way or none; fleets in orbit merged or not, some empty; fleets in jumps, half raiding forces,
+bound for a slot or not, sent to raid or land, by a player's order or not, their units waiting to use an ability;
+the Empire not always naming the Hutts its enemies; one machine or a game of humans; a story or none; then up to 4
+steps of 0.05, 0.2 or 1 seconds, each stamping ids at its end as a network game does, the fog, queues, political
+control, time, ids, raids, landings and victory read after each. 45,160 checks, no difference. The first runs found
+an auto-resolved outcome let go at once, where the reference keeps the game busy and paused until it is presented,
+after the step (mended: `presented`); the cases' recorder not answering the story's bounties, and its stand-in story
+taking production's objects for slots activated (mended in the cases). With outcomes presented as the step ends, `galaxy-landing`
+at seeds 1 to 3 (80,683 checks) and `galaxy-waiting` at seeds 1 and 2 (64,677 checks) agree, no difference.
+
+Eighteen faults put in on purpose: sixteen caught (after the cases were widened for five first missed: raiding forces,
+empty fleets, stations, fleets bound for a slot, galaxies not merged): politics not merging or not telling victory,
+production not marking planets, not merging, or interrupting stations at a battle's planet, empty fleets not swept,
+raids not marked or not landed, fleets not pulled in or not arriving, landing on arrival ignored, abilities kept
+waiting or fired while busy, ids not given at the end, every human's fog stepped in a game of one, and victory not
+stepped. Two cannot change a result: landing on arrival while blocked, and judging that by the fleet joined rather
+than the fleet arriving, as `can_land` refuses wherever the fleet is blocked, unless a story's diplomacy departs from
+the factions' lists.

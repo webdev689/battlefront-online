@@ -75,6 +75,8 @@ pub struct Engagement {
 /// What the turn does for the battles: whether a faction is a human's, beginning a battle that waits for a player
 /// (`pendingBattle.begin`), and fighting one out at once (`space`, which auto-resolves).
 pub trait BattleTurn {
+    /// The battles it steps and fights with.
+    fn battles(&mut self) -> &mut Battles;
     fn is_human(&self, faction: Option<&str>) -> bool;
     fn begin(&mut self, galaxy: &mut Galaxy, engagement: Engagement) -> bool;
     fn space(&mut self, galaxy: &mut Galaxy, planet: usize, attacker: Option<&str>, defender: Option<&str>);

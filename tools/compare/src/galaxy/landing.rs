@@ -1,88 +1,14 @@
 //! Landing companies as the game does it (`reference/galaxy/landing.mjs`): fleets landing, raids arriving and the
 //! computer's raids, with what each tells and the game after.
 
-use std::cell::RefCell;
-
-use galaxy::{BattlePath, ContrastList, Engagement, Fought, Game, Seat, Setup, Told, TurnHooks, stamp_ids};
+use galaxy::{BattlePath, Engagement, Game, Seat, Setup, stamp_ids};
 use serde_json::{Value, json};
 use xml::{CampaignData, Database};
 
-use super::fight::{calls, dump, galaxy, given, on_land};
+use super::fight::{dump, galaxy, given};
+use super::turn::Recorder;
 use super::{database, owned, same, text};
 use crate::cases::{Tally, list, whole};
-
-/// What was told and not yet turned into the reference's calls.
-enum Heard {
-    Fought(Fought),
-    Invalidated,
-}
-
-/// The story, the AI and the client as the reference's stand-in game records them.
-struct Recorder<'a> {
-    database: &'a Database,
-    contrast: Vec<(String, ContrastList)>,
-    story: bool,
-    bounced: Vec<bool>,
-    heard: RefCell<Vec<Heard>>,
-    calls: RefCell<Vec<Value>>,
-}
-
-impl Recorder<'_> {
-    /// Turns what was heard into calls, for a land battle at a planet between the sides given.
-    fn flush(&self, planet: usize, sides: [Option<&str>; 2]) {
-        let heard: Vec<Heard> = self.heard.borrow_mut().drain(..).collect();
-        let mut out = self.calls.borrow_mut();
-        for each in heard {
-            match each {
-                Heard::Fought(event) => {
-                    out.extend(on_land(calls(self.database, (planet, sides, self.story), &[event])))
-                }
-                Heard::Invalidated => out.push(json!(["invalidate"])),
-            }
-        }
-    }
-}
-
-impl TurnHooks for Recorder<'_> {
-    fn told(&self, told: Told) {
-        match told {
-            Told::Fought { event, .. } => self.heard.borrow_mut().push(Heard::Fought(event)),
-            Told::Invalidated => self.heard.borrow_mut().push(Heard::Invalidated),
-            Told::Conflict { planet, sides, space } => {
-                self.calls.borrow_mut().push(json!(["conflict", planet, sides.0, sides.1, space, true]));
-            }
-            Told::Presented { request, silent, .. } => {
-                let sides = [request.attacker.as_deref(), request.defender.as_deref()];
-                if request.land {
-                    self.flush(request.planet, sides);
-                } else {
-                    let heard: Vec<Fought> = self
-                        .heard
-                        .borrow_mut()
-                        .drain(..)
-                        .filter_map(|each| if let Heard::Fought(event) = each { Some(event) } else { None })
-                        .collect();
-                    let made = calls(self.database, (request.planet, sides, self.story), &heard);
-                    self.calls.borrow_mut().extend(made);
-                }
-                self.calls.borrow_mut().push(json!(["present", request.planet, silent]));
-            }
-            _ => {}
-        }
-    }
-
-    fn story(&self) -> bool {
-        self.story
-    }
-
-    fn contrast(&self) -> Vec<(String, ContrastList)> {
-        self.contrast.clone()
-    }
-
-    fn invasion_bounced(&self, planet: usize) -> bool {
-        self.story && self.bounced[planet]
-    }
-}
 
 fn request(engagement: Option<&Engagement>) -> Value {
     engagement.map_or(Value::Null, |engaged| {
@@ -152,24 +78,8 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         let main = database.object_type("Main").expect("the campaign");
         let mut game = Game::new(galaxy, &database, &main, setup, game::UnitNames::default());
         game.battles.dirty.clear();
-        let contrast = list(&case["contrast"])
-            .iter()
-            .map(|entry| {
-                let kinds = list(&entry[1])
-                    .iter()
-                    .map(|pair| (text(&pair[0]).to_owned(), crate::cases::number(&pair[1])))
-                    .collect();
-                (text(&entry[0]).to_owned(), ContrastList { types: Vec::new(), kinds })
-            })
-            .collect();
-        let hooks = Recorder {
-            database: &database,
-            contrast,
-            story: given(&held["story"]),
-            bounced: list(&start["bounced"]).iter().map(given).collect(),
-            heard: RefCell::new(Vec::new()),
-            calls: RefCell::new(Vec::new()),
-        };
+        let bounced = list(&start["bounced"]).iter().map(given).collect();
+        let hooks = Recorder::new(&database, case, given(&held["story"]), bounced);
         let data = (&database, &campaign);
         for step in list(&case["steps"]) {
             hooks.calls.borrow_mut().clear();
@@ -214,13 +124,8 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
                 }
                 _ => {}
             }
-            if let Some(planet) = planet {
-                let sides = [step["sides"][0].as_str(), step["sides"][1].as_str()];
-                hooks.flush(planet, sides);
-            }
-            let made: Vec<Value> =
-                hooks.calls.borrow().iter().filter(|call| call[0].as_str() != Some("changed")).cloned().collect();
-            same(tally, index, &format!("{op} calls"), &json!(made), &step["calls"]);
+            game.presented();
+            same(tally, index, &format!("{op} calls"), &hooks.heard(), &step["calls"]);
             same(tally, index, &format!("{op} after"), &state(&database, &game), &step["after"]);
         }
     }

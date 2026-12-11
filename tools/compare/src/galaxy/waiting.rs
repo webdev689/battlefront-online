@@ -25,7 +25,7 @@ struct Recorder<'a> {
 impl TurnHooks for Recorder<'_> {
     fn told(&self, told: Told) {
         match told {
-            Told::Fought { planet, event } => self.fought.borrow_mut().push((planet, event)),
+            Told::Fought { planet, event, .. } => self.fought.borrow_mut().push((planet, event)),
             Told::Conflict { planet, sides, space } => {
                 self.calls.borrow_mut().push(json!(["conflict", planet, sides.0, sides.1, space, true]));
             }
@@ -198,6 +198,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
                     }
                 }
             }
+            game.presented();
             same(tally, index, &format!("{op} calls"), &json!(*hooks.calls.borrow()), &step["calls"]);
             same(tally, index, &format!("{op} after"), &state(&database, &game), &step["after"]);
         }

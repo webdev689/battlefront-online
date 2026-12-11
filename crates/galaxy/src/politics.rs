@@ -466,14 +466,12 @@ pub fn politically_held(planet: &Planet) -> bool {
 /// the goal by `seconds` over Political_Control_Change_Time_Seconds (7 where none) times its rate, unless protected
 /// from falling. The planets captured, in order.
 pub fn step_politics(galaxy: &mut Galaxy, data: (&Database, &CampaignData), seconds: f64) -> Vec<Capture> {
-    let database = data.0;
     let mut captured = Vec::new();
-    if seconds.is_nan() || seconds <= 0.0 {
-        return captured;
-    }
-    let top = max_control(database);
-    let change = js::max(1e-3, number_or(&database.constants(), "Political_Control_Change_Time_Seconds", 7.0));
-    let now = or_zero(galaxy.time);
+    step_politics_with(galaxy, data, seconds, &mut |_, capture| captured.push(capture.clone()));
+    captured
+}
+
+fn orbits_of(galaxy: &Galaxy) -> IndexMap<usize, Vec<usize>> {
     let mut orbits: IndexMap<usize, Vec<usize>> = IndexMap::new();
     for (place, fleet) in galaxy.fleets.iter().enumerate() {
         if let Ok(planet) = usize::try_from(fleet.planet)
@@ -483,6 +481,25 @@ pub fn step_politics(galaxy: &mut Galaxy, data: (&Database, &CampaignData), seco
             orbits.entry(planet).or_default().push(place);
         }
     }
+    orbits
+}
+
+/// Politics' step as [`step_politics`], each capture told to `listener` as it happens (the `captured` callback). The
+/// fleets in orbit are found again after it, as it may merge them.
+pub fn step_politics_with(
+    galaxy: &mut Galaxy,
+    data: (&Database, &CampaignData),
+    seconds: f64,
+    listener: &mut dyn FnMut(&mut Galaxy, &Capture),
+) {
+    let database = data.0;
+    if seconds.is_nan() || seconds <= 0.0 {
+        return;
+    }
+    let top = max_control(database);
+    let change = js::max(1e-3, number_or(&database.constants(), "Political_Control_Change_Time_Seconds", 7.0));
+    let now = or_zero(galaxy.time);
+    let mut orbits = orbits_of(galaxy);
     for planet in 0..galaxy.planets.len() {
         if galaxy.planets[planet].background {
             continue;
@@ -491,7 +508,7 @@ pub fn step_politics(galaxy: &mut Galaxy, data: (&Database, &CampaignData), seco
         let due = checked.is_none_or(|checked| checked < 0.0 || now - checked >= 0.25 || now < checked);
         if due {
             let index = galaxy.planets[planet].index;
-            let orbit = orbits.get(&index).cloned().unwrap_or_default();
+            let mut orbit = orbits.get(&index).cloned().unwrap_or_default();
             let claim = presence_controller(galaxy, database, &galaxy.planets[planet], &orbit);
             let at = &galaxy.planets[planet];
             if let Some(owner) = given(claim.owner.as_deref())
@@ -501,7 +518,9 @@ pub fn step_politics(galaxy: &mut Galaxy, data: (&Database, &CampaignData), seco
                     galaxy.planets[planet].owner = Some(owner.to_owned());
                 } else {
                     let handover = change_controller(galaxy, database, planet, owner, true);
-                    captured.push(Capture { planet, old: handover.old, by: claim.by });
+                    listener(galaxy, &Capture { planet, old: handover.old, by: claim.by });
+                    orbits = orbits_of(galaxy);
+                    orbit = orbits.get(&index).cloned().unwrap_or_default();
                 }
             }
             if given(galaxy.planets[planet].owner.as_deref()).is_none() {
@@ -529,5 +548,4 @@ pub fn step_politics(galaxy: &mut Galaxy, data: (&Database, &CampaignData), seco
         at.political_value =
             Some(if value < target { js::min(target, value + step) } else { js::max(target, value - step) });
     }
-    captured
 }

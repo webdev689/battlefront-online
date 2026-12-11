@@ -11,7 +11,7 @@ use crate::invasion::{Invaded, InvasionResult, can_land, invasion_forces, land_f
 use crate::invasion_result::apply_invasion_result;
 use crate::movement::MoveHooks;
 use crate::record::{Galaxy, UnitPlace};
-use crate::turn::{Told, TurnHooks};
+use crate::turn::{Sides, Told, TurnHooks};
 use crate::turn_fleets::merge_fleets;
 
 type Data<'a> = (&'a Database, &'a CampaignData);
@@ -43,9 +43,9 @@ fn places_of(galaxy: &Galaxy, units: &[u32]) -> Vec<UnitPlace> {
 
 impl Game {
     /// Tells what fighting or landing at a planet told, as the turn does.
-    fn tell_at(&mut self, data: Data<'_>, hooks: &dyn TurnHooks, planet: usize, events: Vec<Fought>) {
+    fn tell_at(&mut self, data: Data<'_>, hooks: &dyn TurnHooks, (planet, sides): (usize, Sides), events: Vec<Fought>) {
         let (galaxy, mut turn) = self.turn(data, hooks);
-        turn.tell(galaxy, planet, events);
+        turn.tell(galaxy, (planet, sides, false), events);
     }
 
     /// Lands a fleet's companies, those at the places given (all where none), as the turn's faction (`land`): not
@@ -105,7 +105,7 @@ impl Game {
             return false;
         };
         let events = landed.into_iter().map(|place| Fought::Invaded(Invaded::Landed(place))).collect();
-        self.tell_at(data, hooks, planet, events);
+        self.tell_at(data, hooks, (planet, (Some(owner), former)), events);
         true
     }
 
@@ -120,6 +120,7 @@ impl Game {
         (attacker, former): (String, Option<String>),
         ids: Vec<String>,
     ) {
+        let sides = (Some(attacker.clone()), former.clone());
         let mut events = vec![Fought::CaptureBaseCleanup];
         let result = InvasionResult {
             planet,
@@ -138,7 +139,7 @@ impl Game {
             events.push(Fought::PlanetCaptured { old: former });
         }
         events.extend([Fought::Conflict { begin: false }, Fought::Finished { winner: 0 }]);
-        self.tell_at(data, hooks, planet, events);
+        self.tell_at(data, hooks, (planet, sides), events);
         merge_fleets(&mut self.galaxy);
         hooks.told(Told::Invalidated);
     }
@@ -166,9 +167,10 @@ impl Game {
                 return false;
             };
             let events = landed.into_iter().map(|place| Fought::Invaded(Invaded::Landed(place))).collect();
-            self.tell_at(data, hooks, planet, events);
+            self.tell_at(data, hooks, (planet, (Some(owner), former)), events);
             return true;
         }
+        let sides = (Some(owner.clone()), former.clone());
         if at.garrison.is_empty() && at.ground_structures.is_empty() {
             let galaxy = &self.galaxy;
             let ids: Vec<String> = invasion_forces(galaxy, database, planet, Some(&owner))
@@ -193,9 +195,9 @@ impl Game {
             let applied = apply_invasion_result(&mut self.galaxy, data, &result, &moves);
             let mut events = vec![Fought::CaptureBaseCleanup];
             events.extend(applied.into_iter().map(Fought::Invaded));
-            self.tell_at(data, hooks, planet, events);
+            self.tell_at(data, hooks, (planet, sides.clone()), events);
             hooks.told(Told::Invalidated);
-            self.tell_at(data, hooks, planet, vec![Fought::PlanetCaptured { old: former }]);
+            self.tell_at(data, hooks, (planet, sides), vec![Fought::PlanetCaptured { old: former }]);
             merge_fleets(&mut self.galaxy);
             return true;
         }
@@ -213,11 +215,11 @@ impl Game {
             return !self.busy() && self.engage(data, hooks, engagement);
         }
         let (galaxy, mut turn) = self.turn(data, hooks);
-        let sides = (planet, Some(owner.as_str()), former.as_deref());
-        let fought =
-            turn.fighting(galaxy, |battles, galaxy, context| battles.invade(galaxy, context, sides, (&records, false)));
+        let fought = turn.fighting(galaxy, |battles, galaxy, context| {
+            battles.invade(galaxy, context, (planet, Some(owner.as_str()), former.as_deref()), (&records, false))
+        });
         let Some((_, events)) = fought else { return false };
-        turn.tell(galaxy, planet, events);
+        turn.tell(galaxy, (planet, sides, false), events);
         true
     }
 

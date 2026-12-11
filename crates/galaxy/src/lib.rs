@@ -50,6 +50,7 @@ mod relation;
 mod sabotage;
 mod sell;
 mod settings;
+mod simulate;
 mod slicer;
 mod slots;
 mod speed;
@@ -129,7 +130,7 @@ pub use market::{
     can_black_market, complete_purchase, displayed_tech, galactic_ability_locked, item_for, item_price, market_locked,
     offers, roll_respawn,
 };
-pub use movement::{MoveHooks, MoveOrder, Moved, Stepped, order_move, retreat_fleet, step_fleets};
+pub use movement::{MoveHooks, MoveOrder, Moved, Stepped, order_move, retreat_fleet, step_fleet, step_fleets};
 pub use obliterate::{Wiped, obliterate, planet_faction_change};
 pub use orbit::{fleet_stealthed, fleets_visible_at, orbit_controller};
 pub use overrides::{ability_enabled, set_ability_override, yes_unless_no};
@@ -148,7 +149,7 @@ pub use planet_destruction::{
 pub use politics::{
     Capture, Claim, Goal, Handover, Presence, add_political_effect, change_controller, faction_political_max,
     political_effects, political_flip, political_goal, political_groups, politically_held, presence_controller,
-    retains_residual_influence, step_politics, surface_reachable,
+    retains_residual_influence, step_politics, step_politics_with, surface_reachable,
 };
 pub use prerequisites::{
     NO_PLANET, NOT_HERE, NOT_PRODUCED, POP_CAP, ai_production_block, ai_type_blocked, available_units, enemy_in_orbit,
