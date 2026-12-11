@@ -192,7 +192,9 @@ the ground, surfaces, land paths and zone routes, then the world in the order th
 - Built: surfaces (`landsurface.js`'s `surfaceAt` and `surfaceEffect`), compared with the reference
   (`land-surfaces`).
 - Built: land paths (`landpath.js`'s `LandPaths`, into `paths`), compared with the reference (`paths-land`).
-- Next: zone routes (`landzones.js`, into `paths`).
+- Built: zone routes (`landzones.js`'s `LandZonePaths`, into `paths`), compared with the reference (`paths-zones`).
+  The AI's threat (`zoneThreat`) comes with the AI.
+- The leaves are done. Next: the world, into `crates/land`, slice 6 (units and squads) ([[Land]], The order).
 
 ## AI
 

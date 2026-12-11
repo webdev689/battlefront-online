@@ -3,7 +3,7 @@
 Path search and routes: `crates/paths`. The space search of `pathcore.js`: the geometry it stands on, the scene it
 looks through, the search itself and its detours; what `pathfind.js` reads of the game's data, and its path finder,
 which files the battle each step and steers each ship along its route. And the land search of `landpath.js`, over the
-land map's grid of cells.
+land map's grid of cells, and `landzones.js`'s routes between its AI zones.
 
 ## The space search's geometry
 
@@ -310,6 +310,27 @@ Claude's calls, for the owner to change:
 - A play area whose corners cross throws in the reference, making the grid; here it files no rectangles, and no route
   is found.
 
+## Zone routes
+
+`LandZonePaths` is `landzones.js`'s, over a land map's AI zones ([[Maps]], Zones), which the AI plans by.
+
+- **Neighbours:** a zone's links of some kind to zones in the list, ordered by the CRC-32 of their places as 32-bit
+  floats, join two zones only where the link runs from a zone to a later one; a link from a later zone to an earlier
+  joins nothing unless the earlier links back. Each link's kinds are kept by the first zone's place times the count of
+  zones plus the second's number, as the reference keys them, so a link to a number past the zones lands on a later
+  zone's key.
+- **`route`:** a search from one zone to another; a step costs the distance between the zones as a 32-bit float, and
+  but into the goal, made dearer by kinds of link (`link_factors`), by zone values (`hints`, from a level, by a weight;
+  a name every JavaScript object answers to reads as not a number where the zone has no value of its own), and by the
+  threat in the zone, below the threshold as a share of it; a link without a kind of the mask, or a zone whose threat
+  passes the threshold, is not taken. Costs are 32-bit floats; the distance left is added before rounding. A route to
+  its own zone is that zone alone, of no cost.
+- **`reach`:** the zones reached ring by ring from one without crossing a zone whose threat passes the threshold;
+  from a zone itself past it, the largest such group beside it.
+
+The threat is the AI's (`zoneThreat`, its mind's `at`), given to each as a function of a zone's place, and the map's
+`zonePaths` is held by whatever asks; both come with the AI.
+
 ## Checked
 
 400,000 random cases through the reference's own `pathcore.js`, with its sine, cosine, arc tangent and arc cosine
@@ -408,3 +429,14 @@ twice, as the cells beside a rectangle always have rectangles and a pair seen ag
 in the grid's border column, which holds none; and `reaches` without the zones' check, as a mask's search reaches the
 goal's rectangle exactly where they share a zone. Two need an exact tie: a stretch to cut exactly 15 long, and room
 exactly a tenth short of that asked.
+
+Zone routes: 60,000 random sets of zones (seeds 1 to 3, 20,000 each) through the reference's own `LandZonePaths`: one
+to 30 zones at places alike, on a grid and not, with values by name and links to zones there and not, of every kind
+and none; up to eight asks each: routes from and to zones there and not, with thresholds (below 0 too), weights, link
+masks (-2 among them), dearer kinds of link, hints (names every object answers to among them) and threats, odd ones
+too; and the zones reached from one. 1,107,941 checks, no difference. The comparison found two faults in the port: a
+link's kinds kept by its pair of zones, where the reference's key lets a link past the zones land on another pair; and
+the distance left rounded before it was added. Of 25 changes to the port, 23 were caught, five only once the cases
+held masks below -1, thresholds below 0 or 20,000 sets. Of the two missed, a zone over the threshold beside the start
+left unmarked cannot change a result, as no zone over it is filled; and a zone closed but reached cheaper not opened
+again changes a route only where it is reached cheaper twice before it is taken again.

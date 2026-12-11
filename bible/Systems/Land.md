@@ -1,7 +1,7 @@
 # Land
 
 Land battles' rules: `crates/land`, with the leaves it stands on in `xml`, `maps` and `paths` ([[Architecture]], The
-battle's objects). So far the tables, the ground, surfaces and land paths; this note holds the order the reference's rows come over in, and a section for
+battle's objects). So far the tables, the ground, surfaces, land paths and zone routes; this note holds the order the reference's rows come over in, and a section for
 each slice ported.
 
 ## What the land rows call
@@ -68,6 +68,14 @@ Then the world, into `crates/land`, compared with the reference's world built he
 22. The step (`update`).
 
 Then `landcommands.js`, `campaignland.js` and `landgame.js`'s rules; Battlefront (`shooter.js` and its rows) after.
+
+How the world is to be compared, found while planning it: `spawn` makes a unit only where its model is built (it
+returns without one where `buildModel` gives none), and reads bones and meshes from it; land has no headless battle
+thread as space has. The reference's own land tests (`tools/test-land-*.mjs`) build a world without its constructor
+(`Object.create(LandWorld.prototype)` with the fields a test needs) and make units with `landUnit` directly. The
+comparison does the same, slice by slice. `land.js` loads in Node unchanged once a resolve hook (`node:module`'s
+`register`) sends the bare `three` that eight files of its graph import to the vendored copy, which was tried; spawning
+with models waits for models built in memory on both sides.
 
 ## Tables
 
@@ -142,11 +150,12 @@ may keep them.
 ## Land paths
 
 `paths`'s `LandPaths` is `landpath.js`, whole: the grid of rectangles, zones, the search, routes and lines
-([[Paths]], Land paths).
+([[Paths]], Land paths). Its `LandZonePaths` is `landzones.js`, routes between the map's AI zones, which the AI asks for
+([[Paths]], Zone routes).
 
 ## Checked
 
-Land paths are checked in [[Paths]], Checked.
+Land paths and zone routes are checked in [[Paths]], Checked.
 
 Tables: 60,000 random sets of files (seeds 1 to 3, 20,000 each) through the reference's own `loadLandTables`, made to
 read each set afresh: each of the twelve files there or not, its entries' tags and attributes in any letter case,
