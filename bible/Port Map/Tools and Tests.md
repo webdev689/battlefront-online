@@ -66,7 +66,7 @@ The reference's development tools and tests. Columns and values: [[Port Map]].
 | `tools/test-engine-hash.mjs` | Checks the engine's CRC hash table growth and bucket order that story plots are walked in. | tool | crates/scripts tests | to port |
 | `tools/test-fire-modes.mjs` | Checks hardpoint fire mode flags: which weapons fire in normal and rocket attack modes, and their delays. | tool | crates/tactical tests | ported |
 | `tools/test-fleet-ids.mjs` | Checks galaxy orders name fleets and units by stable ids and are dropped when their target is gone. | tool | crates/galaxy tests | to port |
-| `tools/test-fleet-layout.mjs` | Checks how a campaign fleet is arranged at battle start: capital rows, screen arcs and lead ships. | tool | crates/space tests | to port |
+| `tools/test-fleet-layout.mjs` | Checks how a campaign fleet is arranged at battle start: capital rows, screen arcs and lead ships. | tool | crates/space tests (`campaign.rs`) | ported |
 | `tools/test-fleet-pathfinder.mjs` | Checks fleet pathfinder slots: one per fleet, AI picks preferred types, drawing and dragging in the slot. | tool | crates/galaxy tests; client/src/interface tests (pathfinder slot) | to port |
 | `tools/test-fleet-transfers.mjs` | Checks fleet transfers, embarking and landing, battle results and units that changed sides on a real campaign. | tool | crates/galaxy tests | to port |
 | `tools/test-fog-units.mjs` | Checks galactic unit visibility: stealthed heroes, fleet contents, major and minor hero sight, structures. | tool | crates/galaxy tests | to port |
@@ -212,7 +212,7 @@ The reference's development tools and tests. Columns and values: [[Port Map]].
 | `tools/test-space-visibility.mjs` | Checks space visibility matches a scan from every observer. | tool | crates/space tests | ported |
 | `tools/test-spawn-reward.mjs` | Checks story spawn rewards: planet choice, counts, nearest owned planet, radar flash for the local player only. | tool | crates/scripts tests; client/src/interface tests (radar flash) | to port |
 | `tools/test-speech.mjs` | Checks speech playback: localized file paths, queueing, completion without estimates, one transition per update. | tool | client/src/audio tests | to port |
-| `tools/test-squadron-refill.mjs` | Checks battle results merge surviving fighters into earlier squadrons and disband small remnants. | tool | crates/galaxy tests | to port |
+| `tools/test-squadron-refill.mjs` | Checks battle results merge surviving fighters into earlier squadrons and disband small remnants. | tool | crates/space tests (`campaign.rs`) | ported |
 | `tools/test-starbase-rules.mjs` | Checks star base building: no skipped levels, one in the queue, blocked by enemies in orbit, orbit cleared. | tool | crates/galaxy tests | to port |
 | `tools/test-start-placement.mjs` | Checks starting forces stay in orbit or land according to flags, enemies in orbit and stealth. | tool | crates/galaxy tests | to port |
 | `tools/test-story-arrival.mjs` | Checks story arrival events: fleet and planet filters, raid fleets, landings, friendly-only filters. | tool | crates/scripts tests | to port |

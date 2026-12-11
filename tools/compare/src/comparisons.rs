@@ -1,21 +1,21 @@
-//! Every comparison, by name: its reference side and the port's.
+//! Every comparison with the reference: its name, its reference side and how many cases a run makes.
 
 use serde_json::Value;
 
 use crate::cases::Tally;
 use crate::{ai, galaxy, javascript, land, paths, scripts, space, tactical, xml};
 
-pub struct Comparison {
-    pub name: &'static str,
+pub(crate) struct Comparison {
+    pub(crate) name: &'static str,
     /// Its reference side, under `tools/compare/reference/`.
-    pub script: &'static str,
+    pub(crate) script: &'static str,
     /// The cases a quick run and a full run make.
-    pub quick: u32,
-    pub full: u32,
-    pub compare: fn(&[Value], &mut Tally),
+    pub(crate) quick: u32,
+    pub(crate) full: u32,
+    pub(crate) compare: fn(&[Value], &mut Tally),
 }
 
-pub const COMPARISONS: &[Comparison] = &[
+pub(crate) const COMPARISONS: &[Comparison] = &[
     Comparison {
         name: "ai-space-mind",
         script: "ai/space-mind.mjs",
@@ -238,6 +238,20 @@ pub const COMPARISONS: &[Comparison] = &[
         compare: galaxy::victory::compare,
     },
     Comparison {
+        name: "galaxy-result",
+        script: "galaxy/result.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::result::compare,
+    },
+    Comparison {
+        name: "galaxy-setup",
+        script: "galaxy/setup.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::setup::compare,
+    },
+    Comparison {
         name: "galaxy-sell",
         script: "galaxy/sell.mjs",
         quick: 200,
@@ -441,6 +455,13 @@ pub const COMPARISONS: &[Comparison] = &[
         quick: 100,
         full: 5_000,
         compare: scripts::host::compare,
+    },
+    Comparison {
+        name: "scripts-players",
+        script: "scripts/players.mjs",
+        quick: 100,
+        full: 5_000,
+        compare: scripts::players::compare,
     },
     Comparison {
         name: "scripts-tables",

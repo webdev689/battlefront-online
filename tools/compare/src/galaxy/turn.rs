@@ -91,6 +91,16 @@ impl TurnHooks for Recorder<'_> {
                     self.push(json!(["reconcile"]));
                 }
             }
+            Told::Budget { faction, .. } => self.push(json!(["budget", faction])),
+            Told::Logged(tally) => self.push(json!([
+                "logged",
+                tally.planet,
+                tally.side,
+                tally.mine,
+                tally.theirs,
+                tally.defenders,
+                tally.won
+            ])),
             Told::Sold(unit) if story => self.push(json!(["sold", type_name(self.database, Some(unit.kind))])),
             Told::Produced(built) => {
                 for entry in &built.entered {

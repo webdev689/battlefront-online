@@ -273,6 +273,17 @@ Claude's calls, for the owner to change:
   what the reference's adapters leave out has a default. A hook the reference would call with no retreat under way
   (`cancelled`, `flightEnd`), which only a save holding both a countdown and a flight brings about, is not called.
 
+## What a conquest brings to its battles
+
+`campaign_forces.rs` is what the galaxy and both battles read alike: what a type becomes when placed (`galaxy.js`'s
+`forceKind`, `force_kind`), the transport a company crosses space in (`invasion.js`'s `companyTransport`,
+`company_transport`), and the upgrades a faction is given free (`planetabilities.js`'s `giveFreeUpgrades`,
+`give_free_upgrades`, with the lines it reads, `free_upgrade_lines`). How each works is in [[Galaxy]]; a campaign's
+space battle gives the upgrades as it opens ([[Space]], The world: a campaign's battle).
+
+Claude's call, for the owner to change: they moved here from `galaxy` with the campaign's space battle, which may not
+read `galaxy`; `galaxy` re-exports them.
+
 ## Checked
 
 20,000 random databases through the reference's own `diminishing.js`, `firemodes.js` and `survivors.js`, read by

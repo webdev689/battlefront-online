@@ -330,7 +330,7 @@ fn event(port: &Event) -> (&'static str, [Option<f64>; 12], Option<bool>, Option
     let place = |at: usize| Some(at as f64);
     let (name, numbers) = match *port {
         Event::Interdict { unit, on } => return ("interdict", named(&[("unit", id(unit))]), Some(on), None),
-        Event::Built { player: by, kind, unit, replaced } => {
+        Event::Built { player: by, kind, unit, replaced, .. } => {
             let numbers = [("unit", unit.and_then(id)), ("player", player(by)), ("replaced", replaced.and_then(id))];
             return ("built", named(&numbers), None, Some(kind));
         }

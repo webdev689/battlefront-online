@@ -33,7 +33,7 @@ pub(super) fn step(galaxy: &mut Galaxy, battles: &mut Battles, turn: &mut Turn<'
                 defender: owned(&step["defender"]),
                 land: flag(&step["land"]),
                 raid: flag(&step["raid"]),
-                records: ids.is_null().then(|| places(&step["records"])),
+                records: ids.is_null().then(|| galaxy.hold_all(&places(&step["records"]))),
                 invasion_ids: (!ids.is_null()).then(|| list(ids).iter().map(|id| text(id).to_owned()).collect()),
                 ..Engagement::default()
             };

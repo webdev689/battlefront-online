@@ -1,6 +1,6 @@
-// The stand-in game the turn's comparisons run `galactic.js`'s own methods on (`landing.mjs`, `simulate.mjs`, `orders.mjs`): its
-// methods read from the reference's source, with the real battles (`GalacticBattles`), battle waiting
-// (`PendingBattle`) and victory (`GalacticVictory`); the AI, the story and the client recorded as calls.
+// The stand-in game the turn's comparisons run `galactic.js`'s own methods on (`landing.mjs`, `simulate.mjs`, `orders.mjs`,
+// `result.mjs`): its methods read from the reference's source, with the real battles (`GalacticBattles`), battle
+// waiting (`PendingBattle`) and victory (`GalacticVictory`); the AI, the story and the client recorded as calls.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -61,6 +61,9 @@ export async function turnGame(given) {
     raidLanding: method('raidLanding(units, p)'),
     applyResult: method('applyResult(r)'),
     battleTally: method('battleTally(r)'),
+    applyTacticalCredits: method('applyTacticalCredits(r)'),
+    inBattle: method('inBattle(f, r)'),
+    shipInBattle: method('shipInBattle(ship, fleet, r)'),
     logBattle: method('logBattle(r, t)'),
     asFaction: method('asFaction(faction, fn)'),
     mergeFleets: method('mergeFleets()'),

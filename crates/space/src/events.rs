@@ -52,12 +52,14 @@ pub enum Event {
         pad: u32,
         player: i32,
     },
-    /// Something a player called in or built came, the unit or squadron it made where it made one, and the building
-    /// it rose from where it rose on a pad (`built`).
+    /// Something a player called in or built came, the unit or squadron it made where it made one and that one's type
+    /// (the event's `entity`, which outlives the world's lists), and the building it rose from where it rose on a pad
+    /// (`built`).
     Built {
         player: i32,
         kind: usize,
         unit: Option<u32>,
+        unit_kind: Option<usize>,
         replaced: Option<u32>,
     },
     /// A player's upgrade was built (`upgrade`).

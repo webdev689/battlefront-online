@@ -1,6 +1,8 @@
-//! Companies in the galaxy (`invasion.js`): carried in transports, embarked from a garrison and raised into orbit,
-//! landed on a friendly planet, sent to invade, and a land battle's result applied to the planet.
+//! Companies in the galaxy (`invasion.js`): carried in transports (`companyTransport`, which `tactical` holds as the
+//! battles read it too), embarked from a garrison and raised into orbit, landed on a friendly planet, sent to invade,
+//! and a land battle's result applied to the planet.
 
+pub use tactical::company_transport;
 use xml::Database;
 
 use crate::forces::{ForceKind, OrbitEntry, force_kind};
@@ -17,14 +19,6 @@ pub fn carried_company(database: &Database, unit: &GalacticUnit) -> Option<usize
         let kind = database.types.at(unit.kind)?;
         (force_kind(&kind) == Some(ForceKind::Company)).then_some(unit.kind)
     })
-}
-
-/// The transport that carries a company in space: its first Company_Transport_Unit (`companyTransport`).
-#[must_use]
-pub fn company_transport(database: &Database, company: Option<usize>) -> Option<usize> {
-    let kind = database.types.at(company?)?;
-    let name = kind.list("Company_Transport_Unit").first().copied()?;
-    database.object_type(name).map(|object| object.place())
 }
 
 /// The type a unit takes in a land battle's space: a company's transport, else its own (`tacticalTransportType`).

@@ -1,17 +1,18 @@
 //! The rules both kinds of battle share: so far, diminishing firepower ([`DiminishingFirepower`]), which ability modes
 //! let a hardpoint fire and how fast ([`mode_allows`]), units that swap weapons ([`swap_mode`]), the survivors a dying
-//! object leaves ([`survivor_picks`]), the combat modifiers on units ([`CombatMods`]) with the sources that give them
-//! ([`bonus_sources`]), how projectiles fly ([`intercept`], [`rocket_path`], [`sweep`] and the rest), the mods their
-//! hits put on units ([`ProjectileMods`]), targeting priorities ([`priority_of`]), the bonus paid to teams behind
-//! ([`losing_side_bonus`]), what building costs by a battle's rules ([`tactical_cost`]), map beacons
-//! ([`Beacons`]), the powers stories switch in battle ([`BattlePowers`]), victory ([`TacticalVictory`]), bounties for
-//! kills ([`BountyBook`]), and a side's retreat ([`Retreat`]).
+//! object leaves ([`survivor_picks`]), combat modifiers ([`CombatMods`]) and their sources ([`bonus_sources`]), how
+//! projectiles fly ([`intercept`], [`rocket_path`], [`sweep`] and the rest), the mods their hits put on units
+//! ([`ProjectileMods`]), targeting priorities ([`priority_of`]), the bonus to teams behind ([`losing_side_bonus`]),
+//! building costs ([`tactical_cost`]), map beacons ([`Beacons`]), the powers stories switch ([`BattlePowers`]), victory
+//! ([`TacticalVictory`]), bounties ([`BountyBook`]), a side's retreat ([`Retreat`]), and what a conquest brings its
+//! battles ([`force_kind`], [`company_transport`], [`give_free_upgrades`]).
 
 mod battle_powers;
 mod beacons;
 mod bonus_sources;
 mod bounty;
 mod build_costs;
+mod campaign_forces;
 mod combat_mods;
 mod diminishing;
 mod fire_modes;
@@ -34,6 +35,7 @@ pub use beacons::{Beacon, Beacons, beacon_type};
 pub use bonus_sources::{BonusSource, CombatBonus, LAND, SPACE, bonus_sources, combat_bonus};
 pub use bounty::{BountyBook, bounty_value, round_away};
 pub use build_costs::{build_list_tag, pad_cost, tactical_cost};
+pub use campaign_forces::{ForceKind, company_transport, force_kind, free_upgrade_lines, give_free_upgrades};
 pub use combat_mods::{CombatMods, Mod};
 pub use diminishing::{DiminishingFirepower, normal_damage};
 pub use fire_modes::{

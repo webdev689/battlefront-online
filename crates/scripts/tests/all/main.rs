@@ -7,5 +7,6 @@ mod bridge;
 mod engine;
 mod global_values;
 mod host;
+mod players;
 mod tables;
 mod types;

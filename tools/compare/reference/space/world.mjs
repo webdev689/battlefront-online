@@ -31,8 +31,8 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, writer } from '../common.mjs';
-import { constantsFile, factionFile, hardpointFile, priorityFile, setupOf, specialFile, unitFile, useRandom }
-  from './world-files.mjs';
+import { SPECIAL_WEAPONS, constantsFile, factionFile, hardpointFile, priorityFile, setupOf, specialFile, unitFile,
+  useRandom } from './world-files.mjs';
 import { placeSpecials, specialOf, takeSpecials, tallySpecials } from './world-special.mjs';
 import { installTsw, takeTsw, tallyTsw, tswFile, tswOf, useTswRandom } from './world-tsw.mjs';
 import { fieldFile, fieldsOf, inFields, placeFields, takeField, tallyFields, useFieldRandom }
@@ -44,6 +44,8 @@ import { arrivalsOf, countArrivals, mendArrivalLists, takeArrivals, tallyArrival
 import { PAD_FAILS, RAISE_FAILS, buildsOf, countBuilds, takeBuilds, tallyBuilds } from './world-build.mjs';
 import { forceOf, takeGroups, tallyGroups, wingOf } from './world-groups.mjs';
 import { beaconsOf, takeCommand, tallyCommands } from './world-commands.mjs';
+import { CampaignLeftOut, campaignBattleOf, campaignOf, openCampaignBattle, tallyCampaign, useCampaignRandom }
+  from './world-campaign.mjs';
 import { KEPT_DEAD, countSteps, endBonuses, endDead, mendMixedSight, stepOf, takeClose, takeRepair,
   tallySteps, useAutomatic } from './world-step.mjs';
 
@@ -53,6 +55,7 @@ useRandom(random);
 useTswRandom(random);
 useFieldRandom(random);
 useSwarmRandom(random);
+useCampaignRandom(random);
 useLibm(given.libm);
 globalThis.location = { search: '?nowasm', href: 'http://localhost/' };
 // The case's files, by the reference's own key for a path, as windows-1252's bytes; none for any other path.
@@ -70,6 +73,8 @@ const { setBattlePower } = await load('game/battlepowers.js');
 const { ScanAhead, UNIT_CELL, UNIT_PAD } = await load('game/scanjobs.js');
 const orders = await load('game/orders.js');
 const superweapon = await load('game/superweapon.js');
+const campaign = await load('game/campaignbattle.js');
+const planetAbilities = await load('game/planetabilities.js');
 const tacticalSuperweapon = await load('game/tacticalsuperweapon.js');
 const { aiUseAbilities } = await load('game/abilities.js');
 const { execute } = await load('game/commands.js');
@@ -174,6 +179,9 @@ async function setUp(m) {
   if (m.overrunSides) w.overrunSides = m.overrunSides.map(i => w.teams[i]).filter(Boolean);
   installTsw(w, m, db, tacticalSuperweapon);
   events.length = 0;
+  // A campaign's battle set out as its page sets it out, its events kept.
+  const opened = openCampaignBattle(w, m, db, { campaign, superweapon, planetAbilities, Team: sim.Team,
+    Player: sim.Player });
   const made = [],
     deploys = [],
     uses = [],
@@ -194,7 +202,7 @@ async function setUp(m) {
       fires.push({ step: index, units: w.units.map(firing), shots: w.projectiles.length,
         flying: w.projectiles.map(flying(w)), timers: w.timers.length });
   });
-  return { w, made, deploys, events, uses, held, looks, scans, fires, calls, asked, moved };
+  return { w, made, deploys, events, uses, held, looks, scans, fires, calls, asked, moved, opened };
 }
 
 // Whether ships pass through a unit (`sim.js`'s `flownThrough`, copied): a field, or a structure that is no obstacle.
@@ -667,9 +675,15 @@ for (let made = 0; made < Number(given.count); made++) {
   await loadGameData();
   await loadPrioritySets();
   const setup = setupOf(units.ships, units.upgrades, projectiles, played, units.flown);
+  const grounded = name => {
+    const t = db.type(name);
+    return !!t && !sim.isSquadronType(t) && !t.behaviors().has('FIGHTER_LOCOMOTOR') && !t.bool('Create_Team');
+  };
+  setup.campaignBattle = campaignBattleOf(setup, Number(given.campaigns ?? 0.3), units.ships, units.upgrades,
+    units.flown, SPECIAL_WEAPONS, grounded);
   let answer;
   try {
-    const { w, made: after, deploys, events, uses, held, looks, scans, fires, calls, asked, moved } =
+    const { w, made: after, deploys, events, uses, held, looks, scans, fires, calls, asked, moved, opened } =
       await setUp(setup);
     const first = (w.firstShot ?? 1) - 1;
     for (const fired of fires) for (const shot of fired.flying) shot[0] -= first;
@@ -695,6 +709,8 @@ for (let made = 0; made < Number(given.count); made++) {
       commands: w.commandAnswers || [], beacons: beaconsOf(w),
       tsw: tswOf(w), fields: fieldsOf(w), wingSeq: w.wingSeq || 0, forces: w.forces.map(f => forceOf(hpOf, f)), forceSeq: w.forceSeq || 0, draws: simRandomDraws(),
       state: simRandomState() };
+    answer.campaign = campaignOf(w, setup, opened, campaign);
+    tallyCampaign(tally, w, opened, answer.campaign);
     tallySquads(tally, w, deploys);
     tallyArrivals(tally, w, calls);
     tallyBuilds(tally, w, asked);
@@ -781,6 +797,11 @@ for (let made = 0; made < Number(given.count); made++) {
     }
     if (error === PAD_FAILS) {
       tally.raisedNothing = (tally.raisedNothing || 0) + 1;
+      continue;
+    }
+    if (error instanceof CampaignLeftOut) {
+      const left = (tally.campaignLeftOut ||= {});
+      left[error.reason] = (left[error.reason] || 0) + 1;
       continue;
     }
     if (error === KEPT_DEAD) {

@@ -98,7 +98,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
             .collect();
         let global_values: Record =
             list(&case["values"]).iter().map(|pair| (text(&pair[0]), decode(&pair[1]))).collect();
-        let setup = HostSetup { map_file: text(&case["mapFile"]).to_owned(), global_values };
+        let setup = HostSetup { map_file: text(&case["mapFile"]).to_owned(), global_values, ..HostSetup::default() };
         let mut host = ScriptHost::new(Rc::clone(&world), files, setup);
         if flag(&case["prime"]) {
             host.prime();

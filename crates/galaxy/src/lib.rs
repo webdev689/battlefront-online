@@ -7,6 +7,8 @@
 mod autoresolve;
 mod autoresolve_fight;
 mod base_layout;
+mod battle_result;
+mod battle_setup;
 mod battles;
 mod battles_fight;
 mod battles_invade;
@@ -25,6 +27,7 @@ mod fog;
 mod forces;
 mod game;
 mod hack;
+mod held;
 mod hero_respawn;
 mod history;
 mod invasion;
@@ -79,6 +82,8 @@ pub use base_layout::{
     BaseLayout, BuildingSlot, LayoutMarker, MarkerGroups, UnitSlot, assign_base_layout, can_view_base_layout,
     embark_layout_company, land_layout_company, layout_marker_groups, layout_orbit_companies,
 };
+pub use battle_result::{BattleCredits, BattleTally, SpaceResult, battle_tally, take_battle_powers};
+pub use battle_setup::{SetupSide, SetupUnit, SpaceSetup, rides_flagship, space_setup};
 pub use battles::{
     BattleRequest, BattleTurn, Battles, Engagement, TurnState, battle_hostile, defender_of, land_forces, land_records,
 };
@@ -120,6 +125,7 @@ pub use forces::{
 };
 pub use game::{BattlePath, Game, Setup};
 pub use hack::{Hacked, activate_hack, can_hack, execute_hack, hack_cost};
+pub use held::Held;
 pub use hero_respawn::{
     Respawned, ability_respawn_time, force_hero_respawn, schedule_hero_respawn, step_hero_respawns,
 };

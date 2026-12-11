@@ -56,7 +56,7 @@ fn a_pad_raises_what_is_built_on_it_which_rises_into_its_type_and_its_death_free
     assert_eq!(
         world.events,
         [
-            Event::Built { player: 1, kind: mine, unit: Some(3), replaced: Some(2) },
+            Event::Built { player: 1, kind: mine, unit: Some(3), unit_kind: Some(mine), replaced: Some(2) },
             Event::Killed { unit: 3, killer: None },
             Event::Died { unit: 3 },
             Event::Died { unit: 1 },
@@ -192,7 +192,7 @@ fn an_upgrade_raises_the_station_it_was_built_at_which_hands_on_its_queues_pad_g
         [
             Event::StationUpgraded { player: 1, station: 10, old: 2 },
             Event::Upgrade { player: 1, kind: raise },
-            Event::Built { player: 1, kind: frigates, unit: Some(13), replaced: None },
+            Event::Built { player: 1, kind: frigates, unit: Some(13), unit_kind: Some(frigates), replaced: None },
         ]
     );
 }

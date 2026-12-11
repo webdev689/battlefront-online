@@ -116,8 +116,8 @@ impl World {
     }
 
     /// Offers the bonuses a company's types offer to the last unit or squadron it made, which carries them
-    /// (`carryBonuses`): the company's own and its units' the database has, but the host's own type and those the
-    /// company made.
+    /// (`carryBonuses`): the company's own and its units' the database has, but the host's own type, those the
+    /// company made and those not kept.
     pub(crate) fn carry_bonuses(
         &mut self,
         database: &Database,
@@ -125,11 +125,16 @@ impl World {
         owner: i32,
         host: u32,
         made: &[Object<'_>],
+        keep: &dyn Fn(&Object<'_>) -> bool,
     ) {
         let host_kind = self.unit(host).map(|unit| unit.kind).or_else(|| self.squad(host).map(|squad| squad.kind));
         let units = company.list("Company_Units").into_iter().filter_map(|name| database.object_type(name));
         for kind in std::iter::once(*company).chain(units) {
-            if Some(kind.place()) == host_kind || made.contains(&kind) || bonus_sources(&kind, SPACE).is_empty() {
+            if Some(kind.place()) == host_kind
+                || made.contains(&kind)
+                || !keep(&kind)
+                || bonus_sources(&kind, SPACE).is_empty()
+            {
                 continue;
             }
             self.bonus_source(database, &kind, owner, Some(host), false, true);

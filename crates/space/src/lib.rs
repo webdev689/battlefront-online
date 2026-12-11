@@ -3,7 +3,8 @@
 //! obstacles ([`move_fighter`]), units' abilities as their types give them ([`abilities`]), and the battle's world
 //! ([`World`]), so far its sides, the units and squadrons made from their types, damage and kills, the bonuses units
 //! give, a unit's own turn, abilities in play, what each team sees, the scan, ships' movement, their firing, the
-//! shots' flight and players' commands ([`Command`]).
+//! shots' flight, players' commands ([`Command`]) and a campaign's battle set out and its result
+//! ([`CampaignBattle`], [`BattleResult`]).
 
 mod abilities;
 mod ability_auto;
@@ -15,6 +16,10 @@ mod attack_slots;
 mod blast;
 mod bonuses;
 mod build;
+mod campaign_battle;
+mod campaign_fleet;
+mod campaign_layout;
+mod campaign_result;
 mod capture;
 mod commands;
 mod construct;
@@ -80,6 +85,12 @@ pub use attack::Force;
 pub use blast::{Blast, Delayed, Timer};
 pub use bonuses::{BonusHolder, Giver};
 pub use build::{Building, Construction, Queued, Unbuildable, build_cost, build_time, is_upgrade_type};
+pub use campaign_battle::{CampaignBattle, CampaignBook, CampaignSide, MapPlace, Orbital, Roster, Waiting};
+pub use campaign_fleet::{
+    Fielded, Linked, flagship_rider, flagship_score, rides_flagship, ship_class, small_craft_order, split_for_cap,
+};
+pub use campaign_layout::arrange;
+pub use campaign_result::{BattleResult, space_victory_relevant};
 pub use commands::{Answer, Command, Why};
 pub use construct::UpgradeObject;
 pub use damage::Hit;
