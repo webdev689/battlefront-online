@@ -2,7 +2,7 @@
 
 The computer players: `crates/ai`, which the room runs for each side the AI plays ([[Architecture]], Rules), and the
 strategic weights in `crates/galaxy` that the AI, auto-resolve and the story share. So far the strategic weights, then
-the AI's picture of forces and weighted type lists, then its network of routes, then its fleets' routes; this note holds the order the reference's rows come over in, and a section for each slice ported.
+the AI's picture of forces and weighted type lists, then its network of routes, then its fleets' routes, then its budget; this note holds the order the reference's rows come over in, and a section for each slice ported.
 
 ## What the AI rows call
 
@@ -150,6 +150,33 @@ of game time and then made again (`matrix`).
   An ally's target that is passable starts the spread; else each usable neighbour in turn starts a region, and
   SINGLE_HOP_DISCONNECTED gives all regions, the rest the largest, the first of equals.
 
+## The budget
+
+`GalacticBudget` (`galacticbudget.js`): a player's credits split among spending categories (named in capitals), and
+the rows plans reserve. Sums are kept at a single's precision where the reference rounds them so.
+
+- **Weights** (`weights`): each category named takes its value (at least 0, 0 where not finite) over their sum, or an
+  even share where the sum is 0; where the values could not all be worked out every weight is 0 and the budget is
+  blocked, admitting only what is free. A category not named falls to 0. A new category or a changed weight marks the
+  weights changed. The first complete setting starts each category's total at its share of the player's credits.
+- **Cash and income** (`service`): each category's cash is its total less what its rows saved, and its income its
+  total income; each row is then funded (`fund`): what it still needs comes from the cash where there is cash, the
+  rest drawn from the income over the row's time (or the last cycle's); where that leaves the income below 0 with no
+  cash, the row gives back what the income cannot bear.
+- **Asking** (`available`, `admits`): a category's cash and its income over a time (within a limit, -1 for none), at
+  least 0; it admits a cost its cash and income over the row's time or the last cycle's, the longer, reach.
+- **Rows** (`reserve`, `allocate`, `spendable`, `wait`, `pay`, `release`): a row is reserved where its category
+  admits the cost, then funded. Plans move what it asks to what it is allotted; it may spend what it saved and holds,
+  at most what it is allotted. A payment it cannot make, to the whole credit, raises the least it must hold; one it
+  can comes from what it saved first and from the category's total. Released, what it saved and holds returns to the
+  category's cash. The waiting share is what it lacks over what it is still owed, by its time.
+- **Cycles** (`fiscal`): each category's income is its weight at the cycle's start times the income a second; each
+  row saves its share of its category's income (at least a ten-thousandth a second where it saves any), less what it
+  still lacks, and the rest of its share, with what the row holds, returns to the category's total; the row's time
+  shortens by the cycle. The totals and the spare credits pool, are split by the weights again where they changed,
+  and the credits the player holds beyond the pool are shared by weight. Credits gained or lost between cycles are
+  shared by weight (`credit_change`).
+
 ## Claude's calls, for the owner to change
 
 - The order of the slices (above).
@@ -166,6 +193,9 @@ of game time and then made again (`matrix`).
   the galaxy's planets, their types and positions and its routes stay the same objects: the same answer, as they
   do not change in a conquest. A row is worked out again where the reference keeps the last network's rows when
   nothing it rests on changed: the same answer.
+- A budget's rows are held by their place and kept after they are released; the plans name them by it. The budget's
+  saved form (`snapshot`, `restore`) is not ported: the room saves its state whole. Its report for the debugging panel
+  (`report`) is not ported.
 - The network finds a side's AI by its faction in capitals; the caller hands that AI's faction to `path`.
 - The picture's lists stand at each planet's place among the planets, where the reference uses the planet's `index`:
   the galaxy keeps the two the same.
@@ -240,3 +270,20 @@ humans ignored; the planet left from not looked at; targets free in every status
 corruption free, or for every faction; controllers untrimmed; the destination not told from the hop; held back below
 ENEMY_UNDEFENDED; passing only in ANY; crossing from ENEMY_DESTINATION; SINGLE_HOP_DISCONNECTED given the largest
 region; the later of equal regions; the target needed an ally's in ENEMY_DESTINATION; the spread's start not marked.
+
+`ai-budget` at seeds 1 to 3, 20,000 random cases each, through the reference's own `galacticbudget.js`: runs of up to
+30 steps of weights set (complete or not, names in any case and twice, values not finite, below 0 and 0) for credits
+of every size; rows reserved for costs, times and limits of every kind, allotted what they ask and other amounts, paid
+what they hold, half and other amounts, waited on and released; fiscal cycles of every length (0 too) and income;
+credits gained and lost; spare credits; with every answer and the whole budget compared after each step. 1,487,094
+checks, no difference.
+
+Thirty-three faults put in on purpose, each caught by the comparison, twenty-nine by seed 1's quick run: values not
+finite or below 0 kept; no even share; weights kept when incomplete; names in their case; new categories not marking
+the weights changed; categories not named keeping their weight; totals not started, or not at a single's precision; a
+limit of 0 read as none; blocked budgets admitting; admitting without the last cycle's length; any limit below 0 read
+as none; requests not at a single's precision; savings not set aside; a surplus kept; all of a need unfunded; no cycle's
+length for a row's rate; an income below 0 borne; released rows allotted; spending past what is allotted; waits and
+payments not to the whole credit; waits over the whole time; the least to hold not raised; paying from what is held
+before what is saved; income by the weight now; no least saving; the spare not pooled; totals not split again; rows'
+time not spent; credit changes not by weight; a release keeping its savings.
