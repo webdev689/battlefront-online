@@ -656,6 +656,27 @@ Allies.
   draw below its chance finds the siphon, which the first eliminating ability clears, despawning the detector where
   it says. What the story is to despawn is given, in order.
 
+## Wipes
+
+`galacticobliterate.js`, which the story calls. Factions compare in capitals.
+
+- **Wiping a faction at a planet** (`obliterate`): its station and orbital structures where the station is the
+  faction's (its owner's, else the planet's), its ground structures where its ground base is the faction's (its
+  holder's, else the planet's), its fleets' units in orbit there, not in a jump, and its garrison. In each list
+  touched the units whose own owner is the faction are despawned and the dead dropped; a unit in a fleet is taken by
+  its own owner, as the reference does, so one with none stays. Fleets left empty go; a station that stood at a level
+  above 0 is told lost.
+- **Handing a planet over** (`planet_faction_change`): unless the faction holds it, its ground structures are
+  despawned, its station taken away (told lost where its level was above 0) and it changes hands as
+  `change_controller` says, paying the capture bonus.
+
+## Pauses
+
+`galacticpause.js`'s counting (`Pause`): each pause asked for counts; the first stops time and letting the last go
+starts it, where the client restarts the music; letting go with none asked does nothing. The player's pause is one
+of them, taken only where it changes and, pausing, while no other pause holds; the interface's pause and shell follow
+it on the client. The game's own wrappers (no pausing in a network game, fast-forward stopped) are the turn's.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -740,6 +761,10 @@ its place among the trade routes.
   once for the page.
 - The story's despawns as detection finds heroes are the turn's: `step_detection` gives the units in order. A
   detector killed while it looks keeps no marks, which nothing reads again.
+- The story's despawns and stations lost to its wipes are the turn's to tell: `obliterate` and
+  `planet_faction_change` give them in order (`Wiped`), and the handover for politics' listener.
+- The pause is the turn's (`Pause`), as the reference's is the game's; the music, the interface's pause and the pause
+  shell are the client's, told by what `pause` and `user_pause` return.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
 
 ## What waits on others
@@ -1131,3 +1156,23 @@ and fleets and where the living move to, empty fleets dropped, eliminators' styl
 by an ability, the siphon cleared and found, named and generic heroes' rules, the evasion draw, stealth, the siphon's
 holder, planets destroyed, marks first and after, intervals of 0, fleets in jumps, fleets' owners, squadrons' members,
 and whose evasion counts.
+
+`galaxy-obliterate` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticobliterate.js`:
+planets held by factions in any case, with stations owned by themselves or the planet at levels of 0 and above, ground
+bases held apart, structures and garrisons of every owner, some dead, structures left from battles, fleets in orbit,
+in jumps and elsewhere, units of their own owners or none; players, playable or not, rewarded for the planet before or
+not; then up to 6 steps of a faction's forces wiped at a planet, or a planet handed to a faction. 315,108 checks, no
+difference; 53,907 despawns, 12,217 stations lost.
+
+Fifteen faults put in on purpose, each caught by the comparison, fourteen by seed 1's quick run (all but fleets in
+jumps wiped): owners in capitals, the dead dropped, stations told lost and at which levels, a station's owner and level
+cleared, a station's owner given empty, the ground base's holder, fleets' owners and jumps, empty fleets, the garrison,
+a planet held handed over, the station taken on a handover, and the capture bonus.
+
+`galaxy-pause` at seeds 1 to 3, 30,000 random cases each, through the reference's own `galacticpause.js` (its music a
+count of restarts): pauses from every count, paused or not, by the player or not; then up to 12 pauses asked for or
+let go, by the player or not. 1,165,600 checks, no difference.
+
+Six faults put in on purpose, each caught by the comparison and by seed 1's quick run: the first pause stopping time,
+the last restarting the music, letting go with none asked (which the port refuses outright), the player's pause
+while another holds and while already so, and the player's pause kept.

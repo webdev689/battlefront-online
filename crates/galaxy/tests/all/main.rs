@@ -14,6 +14,7 @@ mod hack;
 mod invasion;
 mod leaves;
 mod market;
+mod obliterate;
 mod politics;
 mod production;
 mod respawn;

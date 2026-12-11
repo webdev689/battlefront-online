@@ -167,9 +167,10 @@ story (`ScriptHost`) are left for their own slices.
 - Built: ability slots (`abilityslots.js`'s `SLOTS` and `slotFor`), compared with the reference (`galaxy-slots`).
   Slice 11 is done.
 - Built: detection (`galacticdetect.js`), compared with the reference (`galaxy-detect`).
-- Next: the leaves the turn calls (`galacticobliterate.js`, `galacticpause.js`'s counting, `galacticpending.js`'s
-  rules, `galacticlogdata.js`'s history, `orbitpanes.js`'s visibility, `baselayoutdata.js`), then the turn (slice 12,
-  `galactic.js`).
+- Built: the story's wipes (`galacticobliterate.js`) and pause counting (`galacticpause.js`), compared with the
+  reference (`galaxy-obliterate`, `galaxy-pause`).
+- Next: the leaves the turn calls (`galacticpending.js`'s rules, `galacticlogdata.js`'s history, `orbitpanes.js`'s
+  visibility, `baselayoutdata.js`), then the turn (slice 12, `galactic.js`).
 
 ## Land
 

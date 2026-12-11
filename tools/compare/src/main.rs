@@ -111,6 +111,20 @@ const COMPARISONS: &[Comparison] = &[
         compare: galaxy::market::compare,
     },
     Comparison {
+        name: "galaxy-obliterate",
+        script: "galaxy/obliterate.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::obliterate::compare,
+    },
+    Comparison {
+        name: "galaxy-pause",
+        script: "galaxy/pause.mjs",
+        quick: 300,
+        full: 30_000,
+        compare: galaxy::pause::compare,
+    },
+    Comparison {
         name: "galaxy-politics",
         script: "galaxy/politics.mjs",
         quick: 100,
