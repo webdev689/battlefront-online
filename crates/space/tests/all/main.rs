@@ -18,6 +18,7 @@ mod building;
 mod building_edges;
 mod building_pads;
 mod damage;
+mod fields;
 mod fighter_decide;
 mod fighter_flight;
 mod fighters_firing;

@@ -115,6 +115,8 @@ pub struct World {
     pub force_seq: u32,
     pub paths: paths::Pathfinder,
     pub solid: Vec<usize>,
+    /// The asteroid fields, nebulae and ion storms on its map, in the map's order (`fields`).
+    pub fields: Vec<paths::Field>,
     /// The units fighters steer round, by place, as the step began (`obstacles`), filed by the map cells their reach
     /// touches (`obstacleGrid`); and the fighters that came to their steering decision in their turns this step, by
     /// place, in turn order (`fighterDecisions`).
@@ -214,6 +216,7 @@ impl World {
             force_seq: 0,
             paths: paths::Pathfinder::read(&database.constants()),
             solid: Vec::new(),
+            fields: Vec::new(),
             obstacles: Vec::new(),
             probe_grid: ProbeGrid::new(),
             deciding: Vec::new(),

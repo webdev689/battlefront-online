@@ -1,7 +1,6 @@
 //! A space unit as its type makes it (`sim.js`'s `Unit` constructor and `setup`), without a model: what it is, how it
 //! moves, its hull, shields and energy, its hardpoints and weapons, what it earns, heals, builds and keeps, and the
-//! first numbers it draws from the battle's stream, in the reference's order. Its model's shape, the bonus sources it
-//! offers and the income modifiers it gives come with their slices.
+//! first numbers it draws from the battle's stream, in the reference's order. Its model's shape comes with models.
 
 use game::{Random, RuleMode, UnitNames};
 use tactical::{CombatMods, Mod, starting_weapon};
@@ -148,13 +147,12 @@ pub struct Unit {
     /// The timed changes put on it, in the order put on, and whether a stealth of its own hides it.
     pub statuses: Vec<Status>,
     pub cloaked: bool,
-    /// The unit its scan or an ability of its own set it on (`target`), by number; what it is ordered to do; and the
+    /// The unit its scan or an ability of its own set it on (`target`), by number; what it is ordered to do, and the
+    /// orders to take once that is over (`queue`); the ability it closes on a target to use (`pendingAbility`); and the
     /// enemies its last scan listed, by number, and when it may next pick a target (`pickAt`).
     pub target: Option<u32>,
     pub order: Order,
-    /// The orders to take once this one is over (`queue`).
     pub queue: Vec<Order>,
-    /// The ability it closes on a target to use (`pendingAbility`).
     pub pending_ability: Option<PendingAbility>,
     pub enemies: Vec<u32>,
     pub pick_at: Option<f64>,
@@ -166,10 +164,11 @@ pub struct Unit {
     pub ever_seen_by: i32,
     pub last_seen: Vec<Sighting>,
     pub spotted: Vec<Spotting>,
-    /// When an enemy's sensor jamming last reached it, -1 before any did (`jammedAt`).
+    /// When an enemy's sensor jamming last reached it, -1 before any did (`jammedAt`); until when ions stun it, its
+    /// shields held (`ionUntil`); and where it stands among the fields.
     pub jammed_at: f64,
-    /// Until when ions stun it, its shields held (`ionUntil`).
     pub ion_until: f64,
+    pub fields: crate::fields::InFields,
     /// Its place among the map's objects, where the map placed it.
     pub map_index: Option<usize>,
     /// Seconds until its shields come back after falling, 0 while they are up, and the time gathered towards their
@@ -368,6 +367,7 @@ impl Unit {
             spotted: Vec::new(),
             jammed_at: -1.0,
             ion_until: 0.0,
+            fields: crate::fields::InFields::default(),
             map_index: None,
             shield_down_timer: 0.0,
             shield_tick: 0.0,

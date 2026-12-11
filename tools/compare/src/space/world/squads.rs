@@ -105,6 +105,7 @@ pub fn squads(check: &mut Check<'_>, database: &Database, world: &World, referen
             None => check.text("squad replenish", "null", &reference["replenish"]),
         }
         plan(check, port, &reference["plan"]);
+        super::fields::squad(check, world, port, &reference["fields"]);
     }
 }
 

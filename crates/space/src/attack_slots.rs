@@ -2,7 +2,8 @@
 //! meet the target where it will be when the first of them could come within reach of it (`meetTime`, with
 //! `leadPoint`); those already within reach keep where they stand, and the rest are set out in rings about that
 //! point, the furthest out first (`ring`), each spot within the map, clear of the spots taken (`spotsHeldAgainst`, the
-//! spots of other attacks on the target) and of what would block it (`obstacleAt`, `blocks`, `nearPath`). The
+//! spots of other attacks on the target) and of what would block it (`obstacleAt`, `blocks`, `nearPath`), fields among
+//! them ([`World::field_blocks`]). The
 //! reference files the units that could block by cell to look at fewer (`spotBlockers`); the port looks at each,
 //! which finds the same and works out the courses at the same moment.
 
@@ -73,6 +74,8 @@ pub(crate) struct Mark {
 /// courses once worked out, the room given round structures, and how room is reckoned.
 struct Slotting {
     group: Vec<usize>,
+    /// The fields the group may fly through, as bits.
+    through: u32,
     blockers: Vec<usize>,
     courses: Option<Vec<Track>>,
     bonus: f64,
@@ -286,9 +289,17 @@ impl World {
         distance < room + own
     }
 
-    /// Whether a spot is free for a ship (`free`, `obstacleAt`): within the map, clear of the spots taken, and blocked
-    /// by no unit. Fields come with their slice.
-    fn free(&mut self, slotting: &mut Slotting, taken: &[[f64; 3]], ship: &Attacker, at: [f64; 2], room: f64) -> bool {
+    /// Whether a spot is free for a ship near where its target will be (`free`, `obstacleAt`): within the map, clear
+    /// of the spots taken, and blocked by no unit nor field.
+    fn free(
+        &mut self,
+        slotting: &mut Slotting,
+        taken: &[[f64; 3]],
+        ship: &Attacker,
+        at: [f64; 2],
+        room: f64,
+        target: [f64; 2],
+    ) -> bool {
         let [x, y] = at;
         let within = x >= self.min[0] && x <= self.max[0] && y >= self.min[1] && y <= self.max[1];
         if !within || !taken.iter().all(|&[ox, oy, or]| js::hypot(&[x - ox, y - oy]) >= room + or) {
@@ -299,7 +310,7 @@ impl World {
                 return false;
             }
         }
-        true
+        !self.field_blocks(ship.place, slotting.through, at, room, target)
     }
     /// Sets out ships in a ring about where the target will be (`ring`), `d` in from it (behind it where below 0):
     /// the ring at the least reach of the ships at most and their least attack distance at least, the middle ship
@@ -365,7 +376,7 @@ impl World {
         for step in 0..=45_u32 {
             let side = if step & 1 == 1 { 1.0 } else { -1.0 };
             let turn = side * f64::from(step.div_ceil(2)) * 4.0 * DEGREE;
-            if self.free(slotting, &taken, &ships[order[0]], at(turn), rooms[order[0]]) {
+            if self.free(slotting, &taken, &ships[order[0]], at(turn), rooms[order[0]], [tx, ty]) {
                 centre = turn;
                 break;
             }
@@ -393,7 +404,7 @@ impl World {
         let mut put = |world: &mut Self, rank: usize, turn: f64, taken: &mut Vec<[f64; 3]>| {
             let index = order[rank];
             let spot = at(turn);
-            if !world.free(slotting, taken, &ships[index], spot, rooms[index]) {
+            if !world.free(slotting, taken, &ships[index], spot, rooms[index], [tx, ty]) {
                 return false;
             }
             match places.iter_mut().find(|(ship, _)| ship.place == ships[index].place) {
@@ -455,6 +466,7 @@ impl World {
         database: &Database,
         ships: &[usize],
         target: u32,
+        through: u32,
         longest: Option<f64>,
     ) -> Vec<(usize, Slot)> {
         let mut slots = Vec::new();
@@ -469,7 +481,7 @@ impl World {
         let now = self.time;
         let attackers: Vec<Attacker> = ships.iter().map(|&place| self.attacker(database, occupation, place)).collect();
         let blockers = self.blockers(database, ships);
-        let mut slotting = Slotting { group: ships.to_vec(), blockers, courses: None, bonus, occupation };
+        let mut slotting = Slotting { group: ships.to_vec(), through, blockers, courses: None, bonus, occupation };
         let mark = self.mark(target);
         let eta = |ship: &Attacker| travel_time(&ship.body, [mark.x, mark.y]);
         let longest =

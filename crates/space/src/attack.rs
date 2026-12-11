@@ -60,7 +60,7 @@ impl World {
                 _ => None,
             })
             .collect();
-        let slots = self.attack_slots(database, &ships, target, None);
+        let slots = self.attack_slots(database, &ships, target, through, None);
         let mark = self.mark(target);
         let movers: Vec<Mover> =
             entities.iter().copied().filter(|&mover| matches!(mover, Mover::Squad(_)) || armed(self, mover)).collect();
@@ -268,7 +268,7 @@ impl World {
         }
         let first = &self.units[list[0]];
         let pace = first.max_speed * first.order.pace.unwrap_or(1.0) / 900.0;
-        let slots = self.attack_slots(database, list, force.target, Some(pace));
+        let slots = self.attack_slots(database, list, force.target, force.through, Some(pace));
         let mut moved = 0;
         for &place in list {
             let Some(&(_, slot)) = slots.iter().find(|(at, _)| *at == place) else { continue };

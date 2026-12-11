@@ -341,8 +341,12 @@ impl World {
             }
             return movers.len();
         }
-        // A move clear of harmful fields keeps the formation's spots: the world holds no fields until their slice.
-        let slots = formation_slots(&bodies, at, occupation);
+        let mut slots = formation_slots(&bodies, at, occupation);
+        if options.safe {
+            for (slot, &mover) in slots.iter_mut().zip(&movers) {
+                *slot = self.clear_of_mover(mover, *slot, options.through);
+            }
+        }
         let paces = if options.rush { vec![1.0; movers.len()] } else { formation_speeds(&bodies, at, floor) };
         let wings = if options.rush {
             vec![None; movers.len()]

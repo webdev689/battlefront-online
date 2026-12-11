@@ -1,7 +1,7 @@
 //! Abilities that wait for their target and those used by themselves: `abilities.js`'s `useAbility` closing on a
 //! target out of reach (`approach`), `sim.js`'s `checkPending`, and `abilities.js`'s `aiUseAbilities` with its
-//! `blastUseful`, `hurtAlly` and `supportSwarm`, which the step runs for automatic abilities alone. A nebula's hold on
-//! abilities (`abilityLock`) comes with fields, and the swarms a hurt ally is looked for among with swarms.
+//! `blastUseful`, `hurtAlly` and `supportSwarm`, which the step runs for automatic abilities alone. The swarms a hurt
+//! ally is looked for among come with swarms.
 
 use std::cmp::Ordering;
 
@@ -168,7 +168,8 @@ impl World {
     }
 
     /// A unit or squadron uses its abilities as the AI would (`aiUseAbilities`), only those set to fire by themselves
-    /// where `only_auto`. First, any ready that sets off a blast about its lead, where that would be of use; then, at
+    /// where `only_auto`. First, any ready that sets off a blast about its lead, where that would be of use and no
+    /// nebula holds the lead's abilities; then, at
     /// the unit its lead is set on (a squadron's target, or that squadron's first fighter), one drawn among those ready
     /// with a spec, that may be used on it and reach it, each first passing its activation chance: help swarming to the
     /// most hurt ally in reach, else used at that unit or where it stands.
@@ -179,7 +180,8 @@ impl World {
         for (index, definition) in definitions.iter().enumerate().take(count) {
             let state = self.units[lead].abilities[index];
             let Some(blast) = &definition.blast else { continue };
-            if (only_auto && !state.auto) || state.active || state.cooldown > 0.0 {
+            let locked = self.units[lead].fields.locked(self.time);
+            if (only_auto && !state.auto) || state.active || state.cooldown > 0.0 || locked {
                 continue;
             }
             let kind = &definition.kind;

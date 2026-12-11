@@ -1,14 +1,14 @@
 //! Damage to a space unit (`sim.js`'s `applyDamage` and `destroyHardpoint`): what diminishes or scales a hit, the
 //! mods a projectile's hit puts on, then the shields, a powered unit's energy and the hull or the hardpoint struck,
 //! killing what falls, and the abilities and statuses that go with them. The reference's effects, sounds and voices
-//! are the client's. A unit's cover while it jumps or retreats, the defense a reinforcement lacks as it arrives, an
-//! ion storm's hold on shields, Space Battlefront's hook on hits and the parts a model shows damaged come with their
-//! slices.
+//! are the client's. A unit's cover while it jumps or retreats, the defense a reinforcement lacks as it arrives, Space
+//! Battlefront's hook on hits and the parts a model shows damaged come with their slices.
 
 use tactical::{Struck, normal_damage};
 use xml::Database;
 
 use crate::events::Event;
+use crate::fields::in_ion_storm;
 use crate::numbers::{STEPS_PER_SECOND, truthy};
 use crate::status::{Status, StatusSource};
 use crate::unit::Unit;
@@ -211,12 +211,21 @@ impl World {
         self.events.push(event);
     }
 
-    /// A hit on a unit's shields: what passes them, none where they took it all.
+    /// A hit on a unit's shields: what passes them, none where they took it all. All passes shields an ion storm holds,
+    /// and switches off the unit's defence where it is in play.
     fn strike_shields(&mut self, database: &Database, place: usize, amount: f64, hit: &Hit) -> Option<f64> {
         let constants = database.constants();
         let disable = number_or(&constants, "Depleted_Shield_Disable_Time", 5.0);
         let unit = &mut self.units[place];
         if !hit.shields || unit.max_shield.is_nan() || unit.max_shield <= 0.0 {
+            return Some(amount);
+        }
+        if in_ion_storm(database, self.time, unit) {
+            let id = unit.id;
+            if self.is_active(database, place, "DEFEND") {
+                // The answer goes nowhere, as the reference's does.
+                let _ = self.use_ability(database, id, "DEFEND", false, None);
+            }
             return Some(amount);
         }
         if unit.shield_down_timer > 0.0 {

@@ -75,13 +75,13 @@ impl World {
             keep_body(database, unit);
             self.solid.push(place);
         }
-        let Self { paths, units, solid, time, min, max, .. } = self;
+        let Self { paths, units, solid, time, min, max, fields, .. } = self;
         let solid = SolidUnits { units, places: solid };
-        paths.sync(&Battle { time: *time, min: *min, max: *max, fields: &[], solid: &solid });
+        paths.sync(&Battle { time: *time, min: *min, max: *max, fields, solid: &solid });
     }
 
     /// Where a ship steers next on its way to a goal (`paths.next`), parking where told and arriving on a facing
-    /// where given one. Fields come with their slice.
+    /// where given one, round the fields that harm it but those its order lets it through.
     pub(crate) fn next_waypoint(
         &mut self,
         database: &Database,
@@ -111,26 +111,26 @@ impl World {
             through,
         };
         let order = Some(paths::Order { id: unit.order.id, group: unit.order.group });
-        let Self { paths, units, solid, time, min, max, .. } = self;
+        let Self { paths, units, solid, time, min, max, fields, .. } = self;
         let solid = SolidUnits { units, places: solid };
-        let battle = Battle { time: *time, min: *min, max: *max, fields: &[], solid: &solid };
+        let battle = Battle { time: *time, min: *min, max: *max, fields, solid: &solid };
         paths.next(&battle, &Steered { ship, order }, goal, park, face, chase)
     }
 
     /// A moving unit's course as the path finder works it out (`paths.trackOf`).
     pub(crate) fn course_of(&mut self, place: usize) -> Option<Track> {
         let id = u64::from(self.units[place].id);
-        let Self { paths, units, solid, time, min, max, .. } = self;
+        let Self { paths, units, solid, time, min, max, fields, .. } = self;
         let solid = SolidUnits { units, places: solid };
-        let battle = Battle { time: *time, min: *min, max: *max, fields: &[], solid: &solid };
+        let battle = Battle { time: *time, min: *min, max: *max, fields, solid: &solid };
         paths.track_of(&battle, id).cloned()
     }
 
     /// The moving ships' courses as the path finder works them out (`paths.tracking`).
     pub(crate) fn courses(&mut self) -> Vec<Track> {
-        let Self { paths, units, solid, time, min, max, .. } = self;
+        let Self { paths, units, solid, time, min, max, fields, .. } = self;
         let solid = SolidUnits { units, places: solid };
-        let battle = Battle { time: *time, min: *min, max: *max, fields: &[], solid: &solid };
+        let battle = Battle { time: *time, min: *min, max: *max, fields, solid: &solid };
         paths.tracks(&battle).to_vec()
     }
 

@@ -3,6 +3,7 @@
 // what launched a unit or squadron, and what a unit keeps.
 import { encode } from '../common.mjs';
 import { escortOf, routeWing } from './world-groups.mjs';
+import { squadInFields } from './world-fields.mjs';
 
 const id = entity => (entity ? entity.id : null);
 const encoded = list => list.map(encode);
@@ -45,7 +46,8 @@ export const squadOf = order => s => ({
   numbers: encoded([s.x, s.y, s.heading, s.scanTimer, s.pop, s.size, s.speed]),
   replenish: s.replenish ? { leader: s.replenish.leader.id, numbers: encoded([s.replenish.every, s.replenish.timer]) }
     : null,
-  plan: plan(s, order)
+  plan: plan(s, order),
+  fields: squadInFields(s)
 });
 
 const point = p => (p ? encoded([p.x ?? NaN, p.y ?? NaN]) : null);

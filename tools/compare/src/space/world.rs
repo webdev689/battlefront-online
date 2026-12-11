@@ -9,6 +9,7 @@
 mod arrive;
 mod build;
 mod check;
+mod fields;
 mod fire;
 mod groups;
 mod moves;
@@ -139,6 +140,7 @@ fn setup(database: &Database, value: &Value) -> Setup {
         teams: teams.collect(),
         players: list(&value["players"]).iter().map(player_entry).collect(),
         map_objects: objects.collect(),
+        fields: fields::setup(database, value),
         special_weapon_source: special::source(database, value),
     }
 }
@@ -182,6 +184,7 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
             || step::close(database, world, step, uses)
             || special::take(database, world, step, uses)
             || tsw::take(database, world, step, answers)
+            || fields::take(database, world, step)
         {
         } else if let Some(kill) = given(&step["kill"]) {
             if let Some(unit) = world.units.get_mut(whole(kill)) {
@@ -390,6 +393,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
             moves::unit(&mut check, &world, port, reference);
             fire::unit(&mut check, port, reference);
             squads::unit(&mut check, &database, port, reference);
+            fields::unit(&mut check, &world, port, &reference["fields"]);
         }
         squads::squads(&mut check, &database, &world, &answer["squads"]);
         let players = list(&answer["players"]);
@@ -410,6 +414,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         groups::check(&mut check, &world, &moved, answer);
         special::check(&mut check, &database, &world, answer);
         tsw::check(&mut check, &database, &world, &fired, answer);
+        fields::world(&mut check, &world, &answer["fields"]);
         sight::world(&mut check, &world, answer);
         let income: Vec<f64> = world.income_mod_units.iter().map(|&id| f64::from(id)).collect();
         check.numbers("income modifying units", &income, &answer["incomeModUnits"]);

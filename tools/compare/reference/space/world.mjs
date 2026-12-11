@@ -21,10 +21,12 @@
 // (`updateProjectiles`), sight worked out every quarter second, an overrun checked and the dead dropped
 // (`world-step.mjs`), with group orders' wings joined (`mergeWings`) and the forces sent at a target looked at again
 // (`recheckForces`), special weapons' turns (`superweapon.js`) and tactical superweapons' (`tacticalsuperweapon.js`,
-// in a campaign's battle that has them, `world-tsw.mjs`). Special weapons are placed where the map's objects have them fire from, in a
-// skirmish and now and then outside one, and fired at units and squadrons. A case also has a station's hardpoint worn
-// and repaired, and the two sides a campaign battle weighs for an overrun. Abilities' swarms do nothing, as they come with their slice. The
-// world's effects and sounds go nowhere.
+// in a campaign's battle that has them, `world-tsw.mjs`). Special weapons are placed where the map's objects have them
+// fire from, in a skirmish and now and then outside one, and fired at units and squadrons. The map's asteroid fields,
+// nebulae and ion storms are set down, and more over units in play, one that asteroids harm sent off across its own
+// (`world-fields.mjs`). A case also has a station's hardpoint worn and repaired, and the two sides a campaign battle
+// weighs for an overrun. Abilities' swarms do nothing, as they come with their slice. The world's effects and sounds
+// go nowhere.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, writer } from '../common.mjs';
@@ -32,6 +34,8 @@ import { constantsFile, factionFile, hardpointFile, priorityFile, setupOf, speci
   from './world-files.mjs';
 import { placeSpecials, specialOf, takeSpecials, tallySpecials } from './world-special.mjs';
 import { installTsw, takeTsw, tallyTsw, tswFile, tswOf, useTswRandom } from './world-tsw.mjs';
+import { fieldFile, fieldsOf, inFields, placeFields, takeField, tallyFields, useFieldRandom }
+  from './world-fields.mjs';
 import { ENDLESS, endCrowds, endIdleCells, endSpawnLoops, endWideSweeps, endedBy } from './world-endless.mjs';
 import { keeping, mendAimedHardpoints, squadOf, takeSquads, tallySquadTurns, tallySquads } from './world-squads.mjs';
 import { arrivalsOf, countArrivals, mendArrivalLists, takeArrivals, tallyArrivals } from './world-arrive.mjs';
@@ -44,6 +48,7 @@ const given = options();
 const random = new Random(given.seed);
 useRandom(random);
 useTswRandom(random);
+useFieldRandom(random);
 useLibm(given.libm);
 globalThis.location = { search: '?nowasm', href: 'http://localhost/' };
 // The case's files, by the reference's own key for a path, as windows-1252's bytes; none for any other path.
@@ -140,6 +145,7 @@ async function setUp(m) {
     if (p.upgrades) for (const u of p.upgrades) pl.upgrades.add(u);
   }
   placeSpecials(w, m, db, superweapon);
+  placeFields(w, m, db);
   const byId = id => (id < 0 ? w.neutral : w.players.find(p => p.id === id));
   for (const x of m.mapObjects) {
     const ty = db.type(x.type),
@@ -357,7 +363,7 @@ function take(w, step, byId, uses, looks, deploys, calls, asked, moved) {
   if (takeArrivals(w, step, byId, db, calls)) return [];
   if (takeBuilds(w, step, byId, db, asked)) return [];
   if (takeRepair(w, step, byId, uses) || takeClose(w, step, uses) || takeSpecials(w, step, byId, uses)) return [];
-  if (takeTsw(w, step, byId)) return [];
+  if (takeTsw(w, step, byId) || takeField(w, step, db, orders)) return [];
   if (step.kill !== undefined) {
     if (w.units[step.kill]) w.units[step.kill].dead = true;
   } else if (step.hit !== undefined) {
@@ -513,7 +519,8 @@ const unit = u => ({
   scan: { order: u.order.kind === 'attack' ? id(u.order.target) : null, enemies: u.enemies.map(id),
     pickAt: encode(u.pickAt ?? NaN), held: !!u.noOpportunity },
   moving: moving(u),
-  fire: fire(u)
+  fire: fire(u),
+  fields: inFields(u)
 });
 // A hardpoint of a unit, by the unit's number and its place.
 const hpOf = h => (h ? [h.unit.id, h.unit.hardpoints.indexOf(h)] : null);
@@ -633,13 +640,15 @@ for (let made = 0; made < Number(given.count); made++) {
   const hardpoints = hardpointFile(projectiles);
   const units = unitFile(projectiles, hardpoints.names, played);
   const texts = {
-    'Data/XML/GameObjectFiles.xml': '<Files><File>Units.xml</File><File>Specials.xml</File><File>Tsw.xml</File></Files>',
+    'Data/XML/GameObjectFiles.xml':
+      '<Files><File>Units.xml</File><File>Specials.xml</File><File>Tsw.xml</File><File>Fields.xml</File></Files>',
     'Data/XML/HardPointDataFiles.xml': '<Files><File>HardPoints.xml</File></Files>',
     'Data/XML/GameConstants.xml': constantsFile(),
     'Data/XML/Factions.xml': factionFile(),
     'Data/XML/Units.xml': units.text,
     'Data/XML/Specials.xml': specialFile(projectiles),
     'Data/XML/Tsw.xml': tswFile(),
+    'Data/XML/Fields.xml': `<Units>${fieldFile()}</Units>`,
     'Data/XML/HardPoints.xml': hardpoints.text,
     'Data/XML/TargetingPrioritySetFiles.xml': '<Files><File>Priorities.xml</File></Files>',
     'Data/XML/Priorities.xml': priorityFile(units.ships)
@@ -677,7 +686,7 @@ for (let made = 0; made < Number(given.count); made++) {
       specials: w.specialWeapons.map(specialOf),
       specialSource: w.specialWeaponSource ? encoded([w.specialWeaponSource.x, w.specialWeaponSource.y,
         w.specialWeaponSource.z]) : null,
-      tsw: tswOf(w), wingSeq: w.wingSeq || 0, forces: w.forces.map(f => forceOf(hpOf, f)), forceSeq: w.forceSeq || 0, draws: simRandomDraws(),
+      tsw: tswOf(w), fields: fieldsOf(w), wingSeq: w.wingSeq || 0, forces: w.forces.map(f => forceOf(hpOf, f)), forceSeq: w.forceSeq || 0, draws: simRandomDraws(),
       state: simRandomState() };
     tallySquads(tally, w, deploys);
     tallyArrivals(tally, w, calls);
@@ -686,6 +695,7 @@ for (let made = 0; made < Number(given.count); made++) {
     tallyGroups(tally, w, moved);
     tallySpecials(tally, w, events);
     tallyTsw(tally, w);
+    tallyFields(tally, w, setup, uses);
     tally.events += events.length;
     tally.respawns += respawns.length;
     tally.dead += w.units.filter(u => u.dead).length;
