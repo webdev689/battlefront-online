@@ -421,3 +421,21 @@ player only; hints, tags or names in their case; only spaces as white space; val
 extension read as 0, or one past 5 kept; `_Default` kept; a handed-over player falling back; adjustments needing no
 space before Name; a sleep of 1 where none; the first player of a name winning. One cannot change a result: the
 folder's extra equation files sorted again, which the listing already sorts.
+
+`ai-space-mind` at seeds 1 to 3, 10,000 random cases each, through the reference's own `spacebrain.js` (`SpaceMind`,
+`target`) and `landbrain.js`, on databases read by its `loadGameData` (types of every category, power, base level and
+squadron) and random space worlds written as the reference's world holds them: units of players and of none, dead,
+pads, jumping, first stations and stations, with every field set and not; teams; players with reinforcements, levels,
+population and credits, factions and difficulties; fields, defenders and retreats; maps of every size; then up to 25
+steps of every perception with categories, types, attenuators, factions, difficulties, field kinds and hardpoint kinds
+as parameters, over units, places, regions and none, and equations naming perceptions with random ranges drawn from
+the seeded stream. 388,729 checks, no difference.
+
+Thirty-two faults put in on purpose, each caught by the comparison, nineteen by seed 1's quick run: first stations
+counted, or jumping ones among all; levels of first stations; an area scale of 0 kept; space heroes not heroes; health
+not held to 1; attenuation ignored; normalising at or above; edges not taken from distances; a target nearest itself;
+standing cells rounded up; a least reach of a cell; force not spread, or not scaled; a target counting itself; no half
+cell of reach about a unit; LOCATION kept; nebulas as asteroids; fog ignored; squadron members 0 where unknown; room
+below 0; any retreat answer read as able; difficulties in any case; the enemy's technology from allies; filled pads
+open; buildings not counted; health 1 where unknown; heroes only space heroes; hardpoint kinds untrimmed; start
+distances over half the diagonal; engines without mobility.
