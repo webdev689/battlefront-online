@@ -5,11 +5,12 @@ use game::Random;
 use indexmap::IndexMap;
 
 use crate::stealth::EffectsCache;
+use crate::strategic::StrategicCache;
 
 /// A conquest's galaxy. What the reference keeps module-wide for the page is the galaxy's own here: the relations a
 /// story set (`galacticrelation.js`'s overrides) and whether a story has switched an ability (`abilityoverride.js`'s
-/// `overrideState`), what types' abilities make them (`galacticfog.js`'s cache) and the random stream
-/// (`simrandom.js`), seeded by the room.
+/// `overrideState`), what types' abilities make them (`galacticfog.js`'s cache), types' strategic weights
+/// (`galacticforces.js`'s caches) and the random stream (`simrandom.js`), seeded by the room.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Galaxy {
     pub planets: Vec<Planet>,
@@ -30,6 +31,8 @@ pub struct Galaxy {
     pub ability_overridden: bool,
     /// What each type's abilities and members make it, as worked out so far (`galacticfog.js`'s `typeEffects`).
     pub effects: EffectsCache,
+    /// Types' strategic categories and power, and factions' first owners (`galacticforces.js`'s caches).
+    pub strategic: StrategicCache,
     pub random: Random,
     /// The fiscal cycles, once income has stepped.
     pub fiscal: Option<Fiscal>,
@@ -122,6 +125,7 @@ impl Default for Galaxy {
             diplomacy: IndexMap::new(),
             ability_overridden: false,
             effects: EffectsCache::default(),
+            strategic: StrategicCache::default(),
             random: Random::seeded(0),
             fiscal: None,
             credit_cap_override: 0.0,

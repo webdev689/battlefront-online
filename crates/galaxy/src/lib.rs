@@ -47,6 +47,7 @@ mod spy;
 mod starting;
 mod stats;
 mod stealth;
+mod strategic;
 mod tech;
 mod victory;
 
@@ -158,6 +159,10 @@ pub use spy::{Spied, activate_spy, can_spy, spy_duration};
 pub use starting::{PLANET_RADIUS, starting_galaxy};
 pub use stats::{planet_credit_value, planet_max_ground_slots, planet_max_starbase, planet_politics};
 pub use stealth::{EffectsCache, Spy, TypeEffects, spy_mask, strategic_stealth, type_abilities};
+pub use strategic::{
+    Spawn, StrategicCache, faction_related, orbit_blockaded, starting_spawns, strategic_categories, strategic_power,
+    tactical_power,
+};
 pub use tech::{set_tech_level, tech_advance, unlock_below_tech};
 pub use victory::{
     BattleOutcome, DeadLeader, GALACTIC_VICTORIES, Victory, VictoryRecord, VictorySaved, Winner, campaign_planet,

@@ -20,6 +20,7 @@ The port's notes. Each says how things work now; decisions are kept apart, in th
   - [[Space]]: space battles' rules.
   - [[Galaxy]]: galactic conquest's rules.
   - [[Land]]: land battles' rules.
+  - [[AI]]: the computer players.
   - [[Paths]]: path search and routes.
 - `Research/`: what was looked into before a choice.
   - [[Lua Machine]]: which Lua runs the scripts.

@@ -181,6 +181,16 @@ the ground, surfaces, land paths and zone routes, then the world in the order th
   (`xml-land-tables`).
 - Next: the ground (`terrain.js`'s `heightAt`, `terraindig.js`'s craters).
 
+## AI
+
+A parallel session ports the computer players into `crates/ai` ([[AI]]), a pull request a slice, galactic AI first, in
+the order the note gives (Claude's call).
+
+- Built: the strategic weights (`galacticforces.js`'s `strategicCategories`, `strategicPower`, `tacticalPower`,
+  `startingSpawns`, `factionRelated`, `orbitBlockaded`), into `crates/galaxy` (`strategic`), so auto-resolve may use
+  them, compared with the reference (`ai-forces`).
+- Next: the AI's picture of forces (`GalacticForces`) and `evaluatetypelist.js`, starting `crates/ai`.
+
 ## Open questions
 
 - How much memory a room's Lua may use.
