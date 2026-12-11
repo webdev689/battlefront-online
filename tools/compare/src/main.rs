@@ -173,6 +173,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: galaxy::market::compare,
     },
     Comparison {
+        name: "galaxy-merge",
+        script: "galaxy/merge.mjs",
+        quick: 300,
+        full: 30_000,
+        compare: galaxy::merge::compare,
+    },
+    Comparison {
         name: "galaxy-obliterate",
         script: "galaxy/obliterate.mjs",
         quick: 100,

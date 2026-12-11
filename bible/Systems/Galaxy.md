@@ -831,6 +831,12 @@ and spaces one space).
   there, a company the planet allows, with room in the garrison (Max_Ground_Forces_On_Planet, 10 by default); the
   company at the marker, where there is one, goes up on its transport (it must have one); fleets left empty go.
 
+## The turn
+
+`galactic.js`'s rules the turn runs. So far its tidying of fleets: fleets in orbit, not in a jump, of one owner as
+written in one slot (0 where none) at a planet merge into the first such, its units after the first's
+(`merge_fleets`); empty fleets in orbit go (`sweep_empty_fleets`). Their views are the client's.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -1439,3 +1445,9 @@ Fifty-one faults put in on purpose: forty-nine caught by the comparison, after t
 missed (spawns, a planet's power, land bombers, fleets leaving, stealthed fleets, owners differing in case, escapes,
 and the planets to look at); two cannot change a result: a fleet in a jump at a planet, which a jump never is, and a
 ground base named among those that lived, whose id names none.
+
+`galaxy-merge` at seeds 1 to 3, 30,000 random cases each, through `galactic.js`'s own `mergeFleets` and
+`sweepEmptyFleets`, read from its source as methods of a stand-in game with no views: fleets of owners alike but for
+case, or none, in slots or none, in orbit, in jumps and nowhere, with units or none; then up to 3 merges or sweeps.
+180,225 checks, no difference. Seven faults put in on purpose, each caught by the comparison and by seed 1's quick run:
+jumps, planets, slots, owners, the merged units' order, and what a sweep keeps.

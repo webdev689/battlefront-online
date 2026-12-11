@@ -15,6 +15,7 @@ pub mod invasion;
 pub mod layout;
 pub mod leaves;
 pub mod market;
+pub mod merge;
 pub mod obliterate;
 pub mod orbit;
 pub mod pause;
