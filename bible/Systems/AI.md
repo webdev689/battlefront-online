@@ -293,6 +293,11 @@ place with a reach, or a region, each with the key its equations' values are kep
   depend on the target by name and parameters; they are worked out again: the same answer.
 - What a side perceives is handed to the equations as `Senses`, the reference's subclasses' `see`; a target is kept
   by the key its senses give it.
+- The space skirmish AI (`ai.js`) and the goal system (`landgoals.js`, `spacegoals.js`) wait for the scripts' host.
+  In play the goal system leads the space AI: each think it starts `aiplans.js`'s Lua plans through the host
+  (`scripts.js`), and without one its `tick` gives way and the skirmish AI stands idle. The skirmish AI's own economy,
+  production and military run only under the reference's debugging switches (`oldai`, `noplans`), and are not ported
+  before what leads them. The host itself waits on the AI's plans, so the two come together.
 - The free store, planning and the galactic AI wait for the galaxy's story host; when it comes, `ai` stays below
   `scripts`: the AI reaches the host's Lua through a hook the host fills, as the galaxy reaches the AI's routes, and the
   host reads `ai`'s equations directly. The host is `scripts`'; its shape is not invented here.
