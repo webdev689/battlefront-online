@@ -5,6 +5,8 @@
 // merged or not, some empty; fleets in jumps, some raiding forces, arriving, bound for a slot, sent to raid or land
 // there, by a player's order or not, their units waiting to use an ability there; one machine or a game of humans; a
 // story or none; then up to 4 steps of random lengths, each stamping ids at its end as a network game's step does,
+// or the room's steps (`netStep`), paused, held by the story (before or as it steps) or over or not, a vote open and
+// near its time or not, the pump stepping no paused network game,
 // with what each tells and the game after.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -26,6 +28,7 @@ const auto = await import(url('game/galacticautoresolve.js'));
 const { setDiplomacy } = await import(url('game/galacticrelation.js'));
 const { overrideState } = await import(url('game/abilityoverride.js'));
 const { seedSim, simRandomState } = await import(url('game/simrandom.js'));
+const { pauseGalactic } = await import(url('game/galacticpause.js'));
 const { FACTIONS, PLANETS, unitsFile, enumFile, constantsFile, factionsFile, galaxyOf, live, name, dump } = world(random, db, simRandomState);
 const { methods, make, stampIds, onOrbit, onLanded } = await turnGame(given);
 
@@ -52,7 +55,7 @@ const state = (game, pb) => ({
 const off = [onOrbit((pl, who, units) => calls.push(['orbit', pl.index, who ?? null, units.map(u => name(u.type))])),
   onLanded((_, pl, u) => calls.push(['landed', pl.index, pl.garrison.indexOf(u)]))];
 const cases = [];
-const tally = { steps: 0, queued: 0, arrived: 0, raids: 0, landings: 0, captured: 0, battles: 0, won: 0 };
+const tally = { steps: 0, queued: 0, arrived: 0, raids: 0, landings: 0, captured: 0, battles: 0, won: 0, room: 0, story: 0, votes: 0 };
 for (let made = 0; made < Number(given.count); made++) {
   const units = unitsFile().replace('</Units>', `<SpaceUnit Name="Main">${campaignOf()}</SpaceUnit></Units>`)
     .replace('<Planet Name="Moon">', '<Planet Name="Moon"><Behavior>PLANET</Behavior><Land_Tactical_Map>m.ted</Land_Tactical_Map>')
@@ -96,9 +99,15 @@ for (let made = 0; made < Number(given.count); made++) {
   });
   seedSim(held.seed);
   const contrast = await auto.nativeAutoContrast(held.contrast.map(([n, l]) => [n, { types: new Map(), kinds: new Map(l.kinds) }]));
+  const storyHolds = random.chance(0.15);
+  let game = null;
   const story = held.story ? {
     ...(held.bountyOn === null ? {} : { bountyOn: held.bountyOn }), deaths: fn => fn(), battleContext: () => null, objectCache: null, reasonCache: new Map(),
     scoringCall: n => n === 'Reset_Tactical_Stats' && calls.push(['scoring', n]), signalTech() {}, planet: p => p, type: t => t,
+    update: (dt, click, real) => {
+      calls.push(['story', encode(dt), click, encode(real)]);
+      if (storyHolds) game.scriptPauses = 1;
+    },
     object: (rec, pl, owner) => ({ __object: { rec, pl, owner } }), activate: o => (calls.push(['activate', name(o.rec.type), o.pl.index, o.owner ?? null]), false),
     fleetEntered: (f, pl) => calls.push(['entered', pl.index, f.owner ?? null, f.raid ?? null]),
     fleetBounced: (f, pl) => calls.push(['bounced', pl.index, f.owner ?? null]),
@@ -110,23 +119,40 @@ for (let made = 0; made < Number(given.count); made++) {
   const players = FACTIONS.map(faction => ({ faction, human: held.humans.includes(faction), left: false }));
   const setup = { net: net ? {} : null, players, singlePlayerCampaign: false, options: {} };
   const autoResolveOption = random.chance(0.3);
-  const { game, pb } = make({ g, story, contrast, calls, setup, autoResolveOption });
+  const made = make({ g, story, contrast, calls, setup, autoResolveOption });
+  game = made.game;
+  const pb = made.pb;
   const merged = random.chance(0.7);
   if (merged) game.mergeFleets();
   stampIds(g);
   if (random.chance(0.15)) game.battle = { p: random.whole(0, PLANETS - 1), attacker: random.pick(FACTIONS), defender: random.pick(FACTIONS), mode: 'space' };
-  const start = { net, autoResolveOption, battle: request(game.battle), merged };
+  const netStep = random.chance(0.6), paused = netStep && random.chance(0.2), holds = netStep && random.chance(0.2) ? 1 : 0;
+  const over = netStep && random.chance(0.05);
+  if (paused) pauseGalactic(game, true);
+  const vote = netStep && net && random.chance(0.4) ? [random.whole(0, PLANETS - 1), random.pick(FACTIONS), random.pick(FACTIONS), random.chance(0.5)] : null;
+  const voteLeft = vote ? random.whole(1, 3) : null;
+  if (vote) {
+    pb.begin({ p: vote[0], attacker: vote[1], defender: vote[2], mode: vote[3] ? 'land' : 'space', options: {} });
+    if (pb.request?.voters) pb.request.steps = pb.request.timeout - voteLeft;
+  }
+  Object.assign(game, { scriptPauses: holds, over: over || game.over });
+  const start = { net, autoResolveOption, battle: request(game.battle), merged, netStep, paused, holds, over, vote, voteLeft, storyHolds };
   const steps = [];
   for (let n = random.whole(1, 4); n > 0; n--) {
     calls.length = 0;
     const dt = random.pick([0.05, 0.2, 1]);
-    game.simulate(dt);
-    stampIds(g);
+    if (!netStep) {
+      game.simulate(dt);
+      stampIds(g);
+    } else if (!(game.net && game.paused)) game.netStep(dt);
     await flush();
     steps.push({ dt, calls: calls.filter(c => c[0] !== 'changed'), after: state(game, pb) });
   }
   const all = steps.flatMap(s => s.calls);
   tally.steps += steps.length;
+  tally.room += netStep ? steps.length : 0;
+  tally.story += all.filter(c => c[0] === 'story').length;
+  tally.votes += vote && steps.some(s => !s.after.waiting) ? 1 : 0;
   tally.arrived += all.filter(c => c[0] === 'entered').length;
   tally.queued += held.production.filter(Boolean).length;
   tally.raids += held.arrivals.filter(a => a?.raid).length;

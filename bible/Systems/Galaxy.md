@@ -916,6 +916,13 @@ order; what it tells comes back as `Told`, the AI's step (`ai_update`) and the s
   fleet as it arrived is not blocked (hidden, or with no enemy there) and the fleet it joined has units. A raid then
   lands.
 
+The room's step (`galactic.js`'s `netStep`, `step`): nothing once the campaign is over, nor while paused in a game of
+several humans, whose pump steps nothing then. The story steps (`story_step`: `updateStoryNet`, then
+`storyMoviesDone`), given no game time where the galaxy was paused, busy or held, and a frame of its own time unless
+held and not paused; the galaxy steps (`simulate`) unless paused, busy, held or over, before or after the story's step;
+the battle waiting steps (`tick`); every fleet and unit is given an id; and an outcome auto-resolved is presented. A
+story's linked battle (`startNetLinked`) waits on the story, and the battle rooms' step (`mpBattles.tick`) on them.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -1044,6 +1051,9 @@ its place among the trade routes.
   the reference reloads its page with the result.
 - A fleet with no owner never lands or raids: the reference's would land for an owner of none, which no galaxy holds.
 - A raid's units are found by their ids (`id`), as the reference finds them by record; the room stamps every unit.
+- The room steps a game of one human as `netStep` does, paused or not, where the reference's one machine runs its
+  frame (`frame`), which also steps the galaxy while a battle waits unpaused; a game of several humans is not stepped
+  while paused, as its pump steps nothing then.
 - How a lone human's battles wait (`Setup::lone_human`) is the room's to give, until the owner decides it ([[Hand-off]],
   Open questions); a game of several humans always votes, as the reference's network game does.
 
@@ -1606,3 +1616,14 @@ waiting or fired while busy, ids not given at the end, every human's fog stepped
 stepped. Two cannot change a result: landing on arrival while blocked, and judging that by the fleet joined rather
 than the fleet arriving, as `can_land` refuses wherever the fleet is blocked, unless a story's diplomacy departs from
 the factions' lists.
+
+The room's step (`step`, `netStep`) is in `galaxy-simulate` since: six cases in ten step by it, a fifth paused, a fifth
+held by the story, one in twenty over, the story holding the galaxy as it steps in some, and in a game of humans four
+in ten with a vote open on space or land, a few steps short of its time; the pump not stepping a paused game of
+humans. At seeds 1 and 2, 10,000 cases each: 50,410 and 50,146 checks, no difference, with 14,846 and 14,901 of the
+room's steps, 9,361 and 9,455 of the story's, and 455 and 451 votes settled. Ten faults put in on purpose: nine
+caught (two after the votes and the story's hold were added): a paused game of humans stepped, a game over stepped,
+the story's frame given without regard to the pause, its game time given while held, the galaxy stepped while busy or
+held, held read without the story's holds, the battle waiting not stepped, not presented, and the galaxy stepped where
+the story held it as it stepped. One cannot change a result here: the ids given at the step's end, which only a fleet or unit made while the
+galaxy stands still needs, and no case made one.

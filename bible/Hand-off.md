@@ -198,10 +198,11 @@ story (`ScriptHost`) are left for their own slices.
   `stepFleets`), each row in the reference's order, the AI's step and the story's slots as hooks; an auto-resolved
   outcome now keeps the game busy and paused until presented as the step ends (`presented`), as the reference's does,
   compared with the reference (`galaxy-simulate`).
-- Next: the room's step around it (`galactic.js`'s `netStep`: the story's step, `simulate` unless paused, busy, held
-  or over, the battle waiting's `tick`, ids, then `presented`), and the orders' checks and effects (`galacticnet.js`'s
-  `runCommand`, into `crates/galaxy`; its messages are `protocol`'s); then `applyResult` and `battleSetup` as the
-  battle rooms come. Found while porting `simulate`:
+- Built: the room's step (`galactic.js`'s `netStep`: the story's step as a hook, `simulate` unless paused, busy, held
+  or over, the battle waiting's `tick`, ids, then `presented`), not stepping a paused game of humans, as its pump does
+  not, compared with the reference (`galaxy-simulate`).
+- Next: the orders' checks and effects (`galacticnet.js`'s `runCommand`, into `crates/galaxy`; its messages are
+  `protocol`'s); then `applyResult` and `battleSetup` as the battle rooms come. Found while porting `simulate`:
   - `step_politics_with` finds the fleets in orbit again after a capture's merge; the reference counts a merged
     fleet twice for the planets after (Claude's call, in the note).
   - The AI's production hooks (`productionHooks`) are not asked yet; the AI's session adds them to `TurnHooks`.

@@ -7,6 +7,7 @@ use crate::battles_fight::{Fought, Resolved};
 use crate::corruption_step::CorruptionChanged;
 use crate::economy::Payment;
 use crate::fleets::AiRoutes;
+use crate::game::Game;
 use crate::hero_respawn::Respawned;
 use crate::politics::Capture;
 use crate::queue::Built;
@@ -81,6 +82,9 @@ pub trait TurnHooks {
     fn invasion_bounced(&self, _planet: usize) -> bool {
         false
     }
+
+    /// The story's step (`story.update`, then `storyMoviesDone`): the game time it runs, and its own frame's.
+    fn story_step(&self, _game: &mut Game, _seconds: f64, _real: f64) {}
 
     /// The AI's step (`ai.update`).
     fn ai_update(&self, _galaxy: &mut Galaxy, _seconds: f64) {}

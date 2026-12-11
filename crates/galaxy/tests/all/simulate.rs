@@ -1,5 +1,5 @@
 //! The galaxy's step: a fleet arriving told, and landing on its own planet where it was sent, a raid landing as it arrives, abilities
-//! waiting for an arrival dropped, and an auto-resolved outcome keeping the game busy until presented.
+//! waiting for an arrival dropped, an auto-resolved outcome keeping the game busy until presented, and the room's step.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -132,4 +132,30 @@ fn an_outcome_keeps_the_game_busy_until_presented() {
     assert!(!game.pause.paused);
     game.battle = Some(Engagement::default());
     assert!(game.busy());
+}
+
+#[test]
+fn the_rooms_step_flies_fleets_unless_the_story_holds_the_galaxy() {
+    let (database, campaign, mut game) = setting(|_| {});
+    game.holds = 1;
+    game.step((&database, &campaign), &Heard::default(), 1.0);
+    assert_eq!(game.galaxy.fleets[0].planet, -1);
+    game.holds = 0;
+    game.step((&database, &campaign), &Heard::default(), 1.0);
+    assert_eq!(game.galaxy.fleets[0].planet, 1);
+}
+
+#[test]
+fn the_rooms_step_presents_an_outcome_but_steps_no_paused_game_of_humans() {
+    let (database, campaign, mut game) = setting(|_| {});
+    game.presenting = true;
+    game.pause.pause(true);
+    game.step((&database, &campaign), &Heard::default(), 1.0);
+    assert!(!game.busy() && !game.pause.paused);
+    assert_eq!(game.galaxy.fleets[0].planet, -1);
+    game.setup.net = true;
+    game.presenting = true;
+    game.pause.pause(true);
+    game.step((&database, &campaign), &Heard::default(), 1.0);
+    assert!(game.presenting);
 }
