@@ -474,10 +474,31 @@ impl AiData {
     /// The goal sets a brain is read with (`loadBrain`): the named player's, else the faction's, else the land sets.
     #[must_use]
     pub fn brain_sets(&self, database: &Database, faction: Option<&str>, player_type: Option<&str>) -> Vec<String> {
+        self.sets_or(database, faction, player_type, &GOAL_SETS)
+    }
+
+    /// The goal sets a space brain is read with (`loadSpaceBrain`), the space sets where neither names any.
+    #[must_use]
+    pub fn space_brain_sets(
+        &self,
+        database: &Database,
+        faction: Option<&str>,
+        player_type: Option<&str>,
+    ) -> Vec<String> {
+        self.sets_or(database, faction, player_type, &crate::space_view::SPACE_GOAL_SETS)
+    }
+
+    fn sets_or(
+        &self,
+        database: &Database,
+        faction: Option<&str>,
+        player_type: Option<&str>,
+        otherwise: &[&str],
+    ) -> Vec<String> {
         let named = player_type.filter(|name| !name.is_empty()).and_then(|name| self.player_type(Some(name)));
         let sets = named
             .and_then(|player| player.sets.clone())
             .or_else(|| self.sets(database, faction).map(<[String]>::to_vec));
-        sets.unwrap_or_else(|| GOAL_SETS.iter().map(|set| (*set).to_owned()).collect())
+        sets.unwrap_or_else(|| otherwise.iter().map(|set| (*set).to_owned()).collect())
     }
 }

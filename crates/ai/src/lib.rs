@@ -12,6 +12,9 @@ mod forces;
 mod network;
 mod players;
 mod route;
+mod space_mind;
+mod space_perceive;
+mod space_view;
 mod type_list;
 
 pub use brain::{
@@ -26,4 +29,10 @@ pub use forces::{ForceEntry, ForceObject, ForceUnit, GalacticForces, Side};
 pub use network::{GalacticNetwork, Matrix, Row, Seen};
 pub use players::{Adjustment, AiPlayer, adjustment_key, difficulty_adjustment, extension, level};
 pub use route::{AiRoute, STATUSES, hostile_place, reach_list, status_of};
+pub use space_mind::{Side as SpaceSide, SpaceMind};
+pub use space_perceive::Spread;
+pub use space_view::{
+    SPACE_EQUATION_FILES, SPACE_GOAL_SETS, SpaceField, SpacePlayer, SpaceRetreat, SpaceTarget, SpaceTeam, SpaceUnit,
+    SpaceView,
+};
 pub use type_list::{Listed, types_present};

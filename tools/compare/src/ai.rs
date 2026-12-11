@@ -7,3 +7,4 @@ pub mod forces;
 pub mod network;
 pub mod picture;
 pub mod route;
+pub mod space_mind;

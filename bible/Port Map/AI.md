@@ -18,5 +18,5 @@ The computer players. Columns and values: [[Port Map]].
 | `public/js/game/landbrain.js` | Reads the AI equation and goal set files and evaluates AI perception equations and goal desires for a side. | rules | crates/ai (all but the land perceptions, Mind) | porting |
 | `public/js/game/landgoals.js` | Land AI goal system: weighs each goal of the side's goal sets against targets and starts the best plans. | rules | crates/ai | to port |
 | `public/js/game/landzones.js` | Routes between a land map's AI zones over their links and scores zone threat for AI goals and plans. | rules | crates/paths | ported |
-| `public/js/game/spacebrain.js` | Loads space AI equations and goal sets per faction; SpaceMind computes perception values over units and map regions. | rules | crates/ai | to port |
+| `public/js/game/spacebrain.js` | Loads space AI equations and goal sets per faction; SpaceMind computes perception values over units and map regions. | rules | crates/ai | ported |
 | `public/js/game/spacegoals.js` | Space AI goal system: splits the map into evaluator regions and feeds goal scripts their targets. | rules | crates/ai | to port |

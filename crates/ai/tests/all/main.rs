@@ -9,6 +9,7 @@ mod equations;
 mod forces;
 mod network;
 mod route;
+mod space_mind;
 mod type_list;
 
 use std::collections::BTreeMap;
