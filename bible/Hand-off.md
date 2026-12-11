@@ -169,8 +169,10 @@ story (`ScriptHost`) are left for their own slices.
 - Built: detection (`galacticdetect.js`), compared with the reference (`galaxy-detect`).
 - Built: the story's wipes (`galacticobliterate.js`) and pause counting (`galacticpause.js`), compared with the
   reference (`galaxy-obliterate`, `galaxy-pause`).
-- Next: the leaves the turn calls (`galacticpending.js`'s rules, `galacticlogdata.js`'s history, `orbitpanes.js`'s
-  visibility, `baselayoutdata.js`), then the turn (slice 12, `galactic.js`).
+- Built: a battle waiting for its players (`galacticpending.js`'s rules and vote), compared with the reference
+  (`galaxy-pending`).
+- Next: the leaves the turn calls (`galacticlogdata.js`'s history, `orbitpanes.js`'s visibility, `baselayoutdata.js`),
+  then the turn (slice 12, `galactic.js`).
 
 ## Land
 
