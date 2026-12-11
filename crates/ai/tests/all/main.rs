@@ -4,6 +4,7 @@
 #![cfg(test)]
 
 mod budget;
+mod equations;
 mod forces;
 mod network;
 mod route;
