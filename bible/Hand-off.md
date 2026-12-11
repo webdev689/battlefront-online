@@ -177,8 +177,10 @@ story (`ScriptHost`) are left for their own slices.
   compared with the reference (`galaxy-orbit`).
 - Built: base layouts (`baselayoutdata.js`'s rules; swapping markers and their points are the client's), compared
   with the reference (`galaxy-layout`).
-- Next: auto-resolve (`galacticautoresolve.js`, now that `strategicPower` is in `crates/galaxy`), then the turn
-  (slice 12, `galactic.js`).
+- Built: auto-resolve (`galacticautoresolve.js`, on `strategicPower`), compared with the reference
+  (`galaxy-autoresolve`).
+- Next: `galacticbattles.js`'s fighting (`roster`, `resolve`, `space`, `invade`, `overrun`, `resolveFor`,
+  `testSpace`), then the turn (slice 12, `galactic.js`).
 
 ## Land
 

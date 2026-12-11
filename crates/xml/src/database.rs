@@ -165,6 +165,11 @@ impl Database {
         self.armor.get(&format!("{damage}|{armor}").to_uppercase()).copied().unwrap_or(1.0)
     }
 
+    /// Whether the categories' enumeration was read.
+    pub fn has_categories(&self) -> bool {
+        !self.categories.is_empty()
+    }
+
     /// A category's bits, by name trimmed and in any case; 0 for no category.
     pub fn category_mask(&self, name: &str) -> i128 {
         self.categories.get(&trim(name).to_uppercase()).copied().unwrap_or(0)

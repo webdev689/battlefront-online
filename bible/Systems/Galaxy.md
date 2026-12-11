@@ -446,6 +446,51 @@ The rest of `galacticfog.js`. Factions are compared in capitals, untrimmed.
 - **Saved** (`snapshot`, `restore`): who arrived where, and the battle a player was asked about, its attacker first
   among those that arrived in space.
 
+## Auto-resolve
+
+`galacticautoresolve.js` (`autoresolve`, `autoresolve_fight`). Categories' bits are the database's, from
+Enum/GameObjectCategoryType.xml; without it a type is of a category its strategic categories name. The contrast table
+(`Contrast`) comes from the AI's plans, as the reference's does; this side orders and reads it.
+
+- **The table's order** (`native_auto_contrast`): as the engine's hash table keeps it. Each entry is keyed by its
+  name's categories' bits, and an entry whose bits an earlier one holds is dropped. Its bucket is a Park–Miller step
+  of its low 32 bits xored with 0xdeadbeef, and buckets grow eightfold up to 512, then to the next power of two. An
+  entry goes after the last of its bucket with bits not above its own, else before the first of its bucket, else
+  last.
+- **A type's weight against a list** (`contrast_weight`): as the list weighs the type itself; else the mean of the
+  weights other than 1 of the categories it is of, 1 where those it is of are all weighed 1, else 0.
+- **Combatants** (`auto_combatant`): the type that fights for another is the stronger of it and the unique unit one
+  of its members names for the battle's kind. A transport fights only where it carries a company that fights as
+  itself, and then with no parts or spawns. Otherwise it fights as that type, with what that type spawns at its
+  owner's technology, their power summed at a single's precision. A combatant is a hero where it is a named hero or
+  leads one; a superweapon by its first member's categories or its own; and a killer where a member kills
+  superweapons (`special_combatant`).
+- **Bombers** (`land_bomber`, `orbit_bombing_run`): the bomber a land battle's attacker calls is that of the first unit
+  alive in its fleets in orbit there whose spawned squadrons, at each technology level up to its own (at most 5), or
+  whose own members name a Land_Bomber_Type. A bombing run counts every bomber (Ship_Class Bomber) among those units,
+  their members, and the members of what they spawn; it is a run where the last bomber's Land_Bomber_Type is a type.
+- **Power by category** (`buckets`): each side's whole power, and its power in the first category of the table each
+  of its parts and spawns is of.
+- **Strikes** (`subtract_forces`): each unit strikes the other side's power, those that only attack (the land
+  bomber) first, then each unit by its first spawn or part. Its power is strengthened by the best Unit_Strength_Factor
+  its side's abilities give its categories. It strikes the category it contrasts with best for its power, scored by
+  the contrast weight less the square of their gap. The whole power loses what it struck and what was left of its
+  blow, or all of it where it contrasts with none.
+- **The battle** (`resolve_auto_battle`):
+  - **Who wins:** the side with more power left, unless both have some left and only one is playable, which then
+    wins. Two empty sides in space with no superweapon keep everything, the side with more units winning. A side
+    Overrun_Auto_Resolve_Multiple times stronger than a weak side with no hero overruns it, and the weak side
+    retreats. A superweapon without the enemy's killer wins outright, its enemy retreating.
+  - **The budget:** each side's budget is its power left plus what it lost, less its attrition (the constants'
+    Winner/Loser/RetreatWinner/RetreatLoser attrition), at a single's precision; a loser not playable has none.
+  - **Who lives** (`casualties`): transports, heroes first: all where the side won, else its share where it is
+    playable and has more than one. Then the rest, heroes and ground structures first, else at random from the
+    galaxy's stream, each paying from the budget, by AutoResolveAttritionAllowanceFactor, what it spawns and is. A
+    ground base lives where its side won; a superweapon where its side won, or is playable and the enemy has no
+    killer. A station lives where its side won, as the first type, taking a letter off its name at a time, that the
+    budget pays for. A winner left with none keeps its weakest.
+  - **Superweapons:** the loser's superweapon is destroyed where the winner has a killer.
+
 ## Heroes respawning and panels
 
 `galacticherorespawn.js` and `panelside.js`.
@@ -858,13 +903,16 @@ its place among the trade routes.
 - Drawing the base layout, dragging on it and swapping its markers (`swapLayoutMarkers`, `layoutMarkerPoint`) are
   the client's; a swap reaches the room as the order setting a unit's marker. A landing's listener (`onLanded`) is
   the turn's: `land_layout_company` gives the company's place in the garrison.
+- Categories' bits are read with the database, where the reference reads them as the AI's plans load
+  (`nativeAutoContrast`); a value `BigInt` refuses would stop the reference's load, and the database passes it over.
+  The contrast table is the AI's to build, a category given twice in a list keeping its first place and last weight,
+  as the reference's `Map` does; auto-resolve's caches are not kept, as working a weight out again gives the same.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
 
 ## What waits on others
 
-- **Battles:** auto-resolve (`galacticautoresolve.js`, and with it `galacticbattles.js`'s `space`, `invade`,
-  `roster`, `overrun`, `resolveFor` and `testSpace`) needs `galacticforces.js`'s `strategicPower`, ported into
-  `galaxy` (`strategic_power`, [[AI]]); a battle fought is a room
+- **Battles:** `galacticbattles.js`'s fighting (`space`, `invade`, `roster`, `overrun`, `resolveFor` and
+  `testSpace`) comes next, on auto-resolve and `strategic_power` ([[AI]]); a battle fought is a room
   of its own ([[Architecture]], Rooms), so `startBattle`, `battleSetup` and `applyResult` wait on the battle rooms,
   and linked missions (`linktactical.js`, `linkedmission.js`, `tacticalcampaign.js`) with them.
 - **The AI:** `galacticai.js`, `airoute.js` and `galacticforces.js`'s `GalacticForces` are `ai`'s rows; the galaxy steps it once ported.
@@ -1329,3 +1377,20 @@ not; both mended.
 Thirty-one faults put in on purpose: thirty caught by the comparison, twenty-five by seed 1's quick run, after the
 cases were widened for three first missed (outside markers for types of their own, enemies at a landing, the landed
 company's marker); one cannot change a result: Base_Position trimmed, which the database trims.
+
+`galaxy-autoresolve` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticautoresolve.js`:
+categories' bits at the low bits or spread up to bit 30, some shared, some past 32 bits, written in hex or not, or no
+enumeration; types of categories and powers, squadrons and companies of members (none looping), members naming
+unique units, spawning units at technology levels, named heroes, superweapons and their killers, bombers naming land
+bombers, abilities strengthening categories, stations falling back letter by letter; factions playable or not;
+constants for overruns, attrition and transports' losses; contrast tables of up to 700 entries, of categories and
+types weighed every way; then up to 8 steps of a type's weight against a list, combatants, superweapons, named heroes,
+a fleet's bombers and bombing runs, overruns, and whole battles in space and on land, with bombers or not, besides the
+table's order. 164,742 checks, no difference; 67,668 battles. The first run found the cases building a list's weights
+without a `Map`'s keeping of a category given twice; mended in the cases.
+
+Seventy-seven faults put in on purpose: seventy-three caught by the comparison, sixty-two by seed 1's quick run, after
+the cases were widened for three first missed (the hash's xor and its wrap, which only bits above the twelfth show;
+two bonuses on one striker); four cannot change a result: each bucket's sort on growing (a growing table only splits
+buckets, whose entries are sorted already), a Land_Bomber_Type trimmed (the database trims), a score kept above 0
+(both powers are positive, so it is), and a station's names looping (they only fall).
