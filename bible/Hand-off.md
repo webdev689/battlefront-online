@@ -185,7 +185,8 @@ the ground, surfaces, land paths and zone routes, then the world in the order th
   into a new `crates/land`), compared with the reference (`land-ground`).
 - Built: surfaces (`landsurface.js`'s `surfaceAt` and `surfaceEffect`), compared with the reference
   (`land-surfaces`).
-- Next: land paths (`landpath.js`, into `paths`).
+- Built: land paths (`landpath.js`'s `LandPaths`, into `paths`), compared with the reference (`paths-land`).
+- Next: zone routes (`landzones.js`, into `paths`).
 
 ## AI
 

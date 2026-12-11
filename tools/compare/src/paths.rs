@@ -2,6 +2,7 @@
 //! them.
 
 pub mod geometry;
+pub mod land;
 pub mod pathfinder;
 pub mod reading;
 pub mod scene;

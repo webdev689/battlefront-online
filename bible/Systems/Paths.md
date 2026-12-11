@@ -2,7 +2,8 @@
 
 Path search and routes: `crates/paths`. The space search of `pathcore.js`: the geometry it stands on, the scene it
 looks through, the search itself and its detours; what `pathfind.js` reads of the game's data, and its path finder,
-which files the battle each step and steers each ship along its route.
+which files the battle each step and steers each ship along its route. And the land search of `landpath.js`, over the
+land map's grid of cells.
 
 ## The space search's geometry
 
@@ -267,6 +268,48 @@ Claude's calls, for the owner to change:
   type comes as a `Body`, which the space world builds; its scale and radius are none where 0 or
   not a number, as the reference's `||` reads them.
 
+## Land paths
+
+`LandPaths` is `landpath.js`'s `LandPaths`, the land world's paths ([[Land]]). The world gives its ground as a
+`LandGround`: its cells a side, a count that changes with it (`groundVer`), each cell's kinds of ground and whether it
+is open, and the play area's corners.
+
+- **The grid** (`sync`): filed again only when the ground's count changes, so a change the world does not count is not
+  seen, as in the reference. Each cell is its kinds of ground, an obstacle outside the play area (on its edge too) or
+  where the world has it shut, and clear dropped where it has other kinds. The play area, from its corners rounded to
+  cells, is cut row by row into rectangles of cells alike, each grown from the first cell of none across and down,
+  then on along the side that held while it is less than twice as long as wide (`grow`); two cells in a row are two
+  rectangles. Each rectangle's neighbours are listed right, left, below and above, a run of one listed once.
+- **Zones** (`zones`, `zoneAt`): for a mask of kinds of ground, the rectangles it may stand in joined through
+  neighbours, kept for each mask until the grid is filed again.
+- **The search** (`search`): from the start's rectangle to the goal's, each step crossing to a neighbour at the cell
+  nearest the last on their shared edge, costed by the distance and, where more room than 20 is asked, made dearer
+  where the way leaves less (`stepCost`), and by the danger kept from, the dearer of the step's two cells. Costs are
+  held as 32-bit floats, a heap gives the least cost with the distance left first, and each pair of rectangles is
+  closed once left. It gives up past twice as many states as the grid has cells, or 20,000 pairs, never by time.
+- **The way** (`way`, `request`): the cells crossed at, with the start and goal where they are off their cells'
+  centres. With room asked, the way found without it is walked, and each stretch narrower than asked is searched again
+  with it.
+- **Smooth** (`finish`, `pull`, `cut`): points skipped where a straight, roomy line past them is open, found by
+  halving; then corners cut where a line across them is, each part of a stretch tried in turn where the whole is not.
+- **Lines** (`line`, `seg`, `cells`): within one open rectangle a line is open; else it is halved until a half is under
+  40 long, then walked cell by cell, with a danger no cell dearer than half again the dearer end; where one is shut, it
+  says how far the line got. `wide` asks it of the corners of a cell's square, `roomy` and `across` of the room beside
+  it, every 20 along, by lines out to either side (`side`).
+- **What the world asks:** `route` (from the nearest cells a unit may stand on where it may not stand at its ends, none
+  where they are in different zones, without its first point; the goal alone where nothing is left), `reaches`
+  (stopped at the goal's rectangle), `zone_goal` (the goal itself in the unit's zone, else the nearest cell to the unit
+  that is, in rings round the goal out to 29), `nearest_cell` (in rings out to 39, row by row from the row above), and
+  `line`, `request`, `rect_of`, `zones` and `zone_at`, which the world reads itself.
+
+Claude's calls, for the owner to change:
+
+- The reference keeps what an ask is made with (the mask, the room, the danger) on the object, and the world sets the
+  mask before it reads lines and zones; each ask here is given them. Each of the reference's asks sets what it reads,
+  so what one leaves behind changes no later answer.
+- A play area whose corners cross throws in the reference, making the grid; here it files no rectangles, and no route
+  is found.
+
 ## Checked
 
 400,000 random cases through the reference's own `pathcore.js`, with its sine, cosine, arc tangent and arc cosine
@@ -352,3 +395,16 @@ see, as the world never gives them to the path finder. The crate's tests alone c
 change a result but at its edges: the structures' hash without its added 1, which parts only where two sets of
 structures hash alike; a stop's check not a number, which needs a clock not a number; and the speed `stillGood` times
 its legs at, as it asks only of still ships, which times do not move.
+
+Land paths: 30,000 random grids (seeds 1 to 3, 10,000 each) through the reference's own `LandPaths`: two to 48 cells a
+side, cells of every kind of ground and blocks of them, some shut, with a play area or none; up to 14 asks each, as the
+world makes them, with the masks units walk by: routes with and without room and danger, whether a route reaches, goals
+brought into a unit's zone, nearest cells, lines, ways requested, rectangles and zones; between them the ground
+changed, now and then without its count. 6,860,727 checks, no difference. The comparison found that the reference's
+way keeps a -0 from its start's cell, as it holds the cells it crosses in plain arrays; the port lost it, and keeps it
+now. Of 66 changes to the port, 60 were caught, three only in 10,000 cases (the halving's length, the room's added
+tenth and pairs closed). Four cannot change a result: the two kinds of neighbours' border check and a neighbour listed
+twice, as the cells beside a rectangle always have rectangles and a pair seen again is no cheaper; a rectangle sought
+in the grid's border column, which holds none; and `reaches` without the zones' check, as a mask's search reaches the
+goal's rectangle exactly where they share a zone. Two need an exact tie: a stretch to cut exactly 15 long, and room
+exactly a tenth short of that asked.
