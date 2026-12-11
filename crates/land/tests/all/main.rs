@@ -5,6 +5,7 @@
 mod craters;
 mod rooms;
 mod routes;
+mod sight;
 mod spawn;
 mod surfaces;
 mod types;

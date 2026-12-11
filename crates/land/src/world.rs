@@ -11,6 +11,7 @@ use paths::{LandGround, LandPaths};
 use xml::{Database, LandTables, Object, terrain};
 
 use crate::grid::Kept;
+use crate::sight::{Ping, Reveal};
 use crate::unit::{LandSquad, LandUnit, Members};
 
 /// What a battle starts with (the constructor's options): its factions, the team of each (its place by default),
@@ -127,6 +128,12 @@ pub struct LandWorld {
     pub last_company: u32,
     /// Units waiting to be sent round a change, in the order they began waiting (`toRepath`).
     pub to_repath: Vec<u32>,
+    /// Whether the fog is on (`fowOn`), and when the teams next look about (`sightAt`).
+    pub fog_on: bool,
+    pub sight_at: f64,
+    /// Places abilities and scripts show (`pings`, `reveals`).
+    pub pings: Vec<Ping>,
+    pub reveals: Vec<Reveal>,
 }
 
 /// A faction's unit cap for a battle of `sides` (`popLimits`): its table's pairs of a count of players and a cap,
@@ -234,6 +241,10 @@ impl LandWorld {
             last_squad: 0,
             last_company: 0,
             to_repath: Vec::new(),
+            fog_on: false,
+            sight_at: 0.0,
+            pings: Vec::new(),
+            reveals: Vec::new(),
         }
     }
 

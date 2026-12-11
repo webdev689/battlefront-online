@@ -2,7 +2,7 @@
 
 Land battles' rules: `crates/land`, with the leaves it stands on in `xml`, `maps` and `paths` ([[Architecture]], The
 battle's objects). So far the tables, the ground, surfaces, land paths and zone routes, and of the world what a type gives a unit, the world as it starts, with its squads, the room units have on its
-ground, spawning, the ground as it changes, and routes; this note holds the order the reference's rows come over in, and a section for
+ground, spawning, the ground as it changes, routes, and sight; this note holds the order the reference's rows come over in, and a section for
 each slice ported.
 
 ## What the land rows call
@@ -262,6 +262,44 @@ squads' boxes, which `reroute` and `repath` also send round, and failed moves tr
   and the ground's comparisons wrote the cells found without -0 till then; both were run again keeping it, no
   difference.
 
+## Sight
+
+Slice 9: `sight.rs` and `view.rs`. What a unit's eyes see is not yet changed by the weather or combat modifiers
+(`sightMod`, slice 11), capture points' eyes come with points (slice 10), whether a shot is hidden (`shotHidden`)
+with shots (slice 14), and who fires on whom (`firedOn`'s caller) with firing.
+
+- **Eyes:** a live unit's sees out to its type's `Land_FOW_Reveal_Range` (150 by default), from its aim's height
+  times 1.5 above it, 8 at least; a ping's and a script's reveal see out to their radius from a million up. Eyes are
+  filed by the 256-wide cells their sight overlaps, those reaching past 1,024 kept apart (`gridEyes`), so a unit asks
+  only those of its own cell. An eye sees a unit within its reach that flies, or that is within 60 of it, or where the
+  ground at up to seven points along the line rises no more than 4 above it, the unit looked at from its aim's height
+  (8 where it has none) times 1.2, 8 at least (`sightLine`).
+- **Teams** (`team_sight`, `teamSight`): while the fog is on, every quarter second, each team once: one the battle
+  reveals all to sees every live unit; else each live unit of another team, not cloaked, is seen where its firing
+  showed it to the team or the team's eyes see it, and notes when and in which fog cell (`DesiredLandFOWCellSize`, 15)
+  the team saw it.
+- **Whether a side sees a unit** (`sight_of`, `sightOf`): its own team's, the unplayed's (side below 0), a side's out
+  of the teams, and types without `HIDE_WHEN_FOGGED` or `TEAM` among their behaviours (as words) always; else one its
+  team saw: a structure, or within 0.3 seconds, or while it stays in that fog cell for the regrow time
+  (`LandFOWRegrowTime`, 6).
+- **Firing** (`fired_on`, `firedOn`): a unit firing on another side's unit, not an ally, is shown to that side round
+  its fog cell, out to its model's radius (half its box's widest across, by its scale; 10 for none) in cells, rounded,
+  for the regrow time.
+- **A player's view** (`update_sight`, `updateSight`): Claude's call, for the owner to change: the reference works
+  out one local player's view and keeps its sightings and structures seen on the units; the room keeps a `View` for
+  each player, holding them, so no player's view leaks into another's. Its eyes are its allies' live units, their
+  pings and its team's reveals; reveals ended or whose script lapsed are dropped from the world; a reveal of a million
+  or more, or the battle's revealing all, shows everything. An ally's unit is shown; another, not cloaked, where its
+  firing showed it to an ally, an eye sees it, or it was seen and stays in its fog cell for the regrow time; a
+  structure once seen stays shown.
+- **The fog's cells** (`markViewCells`): over the play area and a cell round it, made anew when those change; each eye
+  marks the cells within its reach in cells and a half as seen now, and units' firing those round them. A place is in
+  the fog (`view_fogged`, `viewFogged`) off the grid, or where its cell was last seen the regrow time ago or more; not
+  before the view is worked out or where it sees everything. A map with no play area has no cells (the reference
+  fails there).
+- Where the reference's loops never end (an eye or a spot at a place so far that adding one no longer changes the
+  count), the port stops counting.
+
 ## Spawning
 
 The rest of slice 6: `spawn.rs`, `member.rs` and `unload.rs`, `spawn` whole but what later slices and models give.
@@ -400,3 +438,16 @@ round. After each, every unit's place and way and those waiting. 2,964,363 check
 the port, 21 were caught. The two missed cannot change a result here: a leg along an axis taken as crossing by
 division, whose infinities give the same answer but for a leg starting exactly on the box's edge; and a lead's
 straight line not looked at first, as each such line's route in the cases was short enough.
+
+Sight: 30,000 random worlds (seeds 1 to 3, 10,000 each) made by the reference's own `LandWorld` constructor on
+databases read by its `loadGameData`: reveal ranges odd, 0, below 0, past 1,024 and not numbers; behaviours hiding the
+type as words and not, in any case; fog cells and regrow times given, odd and not numbers; two to four sides, on teams
+or not, some outside the list; hilly ground of none to twelve cells a side, with a play area or none; up to ten units
+of every side, on and off the ground and not numbers, some dead, flying, cloaked, structures and 200,000 high, with
+models' boxes and scales or none; pings and script reveals of every team, some revealing all, some ended or lapsed,
+and sides revealed all for a while. Up to eight steps each: time passing, units moving and firing on each other, the
+teams looking about, every side's sight of every unit, and one side's view, its eyes, fog cells and ten places asked
+whether in the fog. 32,259,528 checks, no difference. Of 42 changes to the port, 39 were caught, one only once the
+cases were 30,000. The three missed cannot change a result: the size of the cells eyes are filed in and their keys,
+as every eye reaching a unit's cell is filed in it either way; and the height above which an eye looks over all, as no
+ground reaches an eye that high.
