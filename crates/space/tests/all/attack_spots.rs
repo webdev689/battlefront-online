@@ -1,9 +1,10 @@
 //! Where ships sent at a target stand off it, at the edges of `attackSlots`: a target that moves (on its course, or
 //! all but as fast as its attackers), one stood on, ships at the very edge of their reach, what keeps a spot clear (a
 //! dead ship does not, nor a field put down as an object, nor a ship of another layer; a structure does, the room
-//! given round it counted), spots held by other attacks, rings of big ships close in, and the floor on their pace;
-//! and two crowds a search of random layouts found, in which rings go on behind the target and a middle ship's first
-//! spot is blocked. Every value expected is the reference's own: its `orders.js` on the same units and times.
+//! given round it counted, and so does an asteroid field that harms the ship, but where it is sent through), spots
+//! held by other attacks, rings of big ships close in, and the floor on their pace; and two crowds a search of random
+//! layouts found, in which rings go on behind the target and a middle ship's first spot is blocked. Every value
+//! expected is the reference's own: its `orders.js` on the same units and times.
 
 use std::collections::BTreeMap;
 
@@ -42,6 +43,12 @@ pub(super) const UNITS: &str = r#"<Units>
 <SpaceUnit Name="Nebula"><Tactical_Health>100</Tactical_Health><Is_Nebula>Yes</Is_Nebula></SpaceUnit>
 <SpaceUnit Name="Storm"><Tactical_Health>100</Tactical_Health><Is_Ion_Storm>Yes</Is_Ion_Storm></SpaceUnit>
 <SpaceUnit Name="Rock"><Tactical_Health>100</Tactical_Health><Is_Asteroid_Field>Yes</Is_Asteroid_Field></SpaceUnit>
+<SpaceUnit Name="Miner"><Behavior>STARSHIP_LOCOMOTOR, ASTEROID_FIELD_DAMAGE</Behavior>
+<Tactical_Health>100</Tactical_Health><Space_Layer>Frigate</Space_Layer><Max_Speed>4</Max_Speed>
+<Max_Rate_Of_Turn>2</Max_Rate_Of_Turn>
+<HardPoints>HP_Gun</HardPoints><Targeting_Max_Attack_Distance>400</Targeting_Max_Attack_Distance></SpaceUnit>
+<SpaceProp Name="Belt"><Is_Asteroid_Field>Yes</Is_Asteroid_Field><Space_Obstacle_Radius>60</Space_Obstacle_Radius>
+</SpaceProp>
 <SpaceUnit Name="Wing"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Tactical_Health>10</Tactical_Health>
 <Max_Speed>5</Max_Speed><Min_Speed>1</Min_Speed><Targeting_Max_Attack_Distance>300</Targeting_Max_Attack_Distance>
 <Projectile_Types>Bolt</Projectile_Types></SpaceUnit>
@@ -227,6 +234,29 @@ fn a_spot_is_kept_by_a_structure_and_not_by_the_dead_a_field_put_down_or_a_ship_
         }
         let ships = raiders(&mut world, &database, &[[-2000.0, 0.0], [-2000.0, 100.0]]);
         assert_eq!(sent(&mut world, &database, &ships, mark), expected, "{name}");
+    }
+}
+
+#[test]
+fn a_spot_in_an_asteroid_field_is_kept_from_ships_it_harms_but_one_sent_through_it() {
+    let clear = [
+        ring([-377.25220469313786, -23.76497536642503], 0.9988096331972787, 21.5, 0.0),
+        ring([-365.6414361809898, 95.86626177912167], 1.0, 21.5, 0.06666666666666667),
+    ];
+    for (name, through, kept) in [("Raider", 0, false), ("Miner", 4, false), ("Miner", 0, true)] {
+        let database = database("");
+        let mut world = world(&database);
+        world.fields.extend(space::field_of(&database.object_type("Belt").unwrap(), 622.0, -24.0, 1.0));
+        let mark = spawn(&mut world, &database, "Mark", 2, 1000.0, 0.0);
+        let ships: Vec<u32> = [[-2000.0, 0.0], [-2000.0, 100.0]]
+            .iter()
+            .map(|&[x, y]| spawn(&mut world, &database, name, 1, x, y))
+            .collect();
+        world.file_solids(&database);
+        world.order_attack(&database, &ships, mark, None, through);
+        let order = world.unit(ships[0]).unwrap().order;
+        let first = (order.offset, order.pace, order.meet_at, order.start_at);
+        assert_eq!(first != clear[0], kept, "{name} through {through}");
     }
 }
 

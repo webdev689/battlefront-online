@@ -507,8 +507,8 @@ does.
   its rate of roll, and goes no further than the map's edges.
 - **The hunt** (`updateHunt`), once a second while a unit's HUNT ability is on and it idles, guards or hunts: it attacks
   the nearest enemy its team sees, a structure counted twice as far, of equals the first, keeping a live target it
-  hunts; else it searches a point drawn at random on the map, each coordinate times 0.85, and another once it is within
-  400 of it or has come no 100 nearer in 5 seconds.
+  hunts; else it searches a point drawn at random on the map, each coordinate times 0.85, moved clear of the fields
+  that harm it (The world: fields), and another once it is within 400 of it or has come no 100 nearer in 5 seconds.
 - **Facing to fire** (`attackFacing`): at its target, turned where its type's own AI does so (UNIT_AI) to bring its
   strongest broadside to bear: its type's AI combat power, shared among its weapon hardpoints by their projectiles' own,
   counted on each side a standing one's fire cone reaches, where it does hitpoint damage; a quarter turn to the side
@@ -1302,9 +1302,9 @@ asteroid fields, nebulae and ion storms on the map.
   16 nebulae). A unit or squadron stands in harm (`in_hazard`) inside one, its edge left out.
 - **Clear of them.** A point is moved clear of the fields that harm a unit or squadron (`clear_of`): up to six times,
   the first such field, but one of a kind given to pass through, whose radius and half the room the unit keeps (its
-  radius, else 40, and 60; a squadron's radius is 60) reach the point pushes it straight out from the field's middle
-  to its radius and that room, within the map; from the very middle, out away from the map's middle. A safe move's
-  spots are moved so (The world: group orders).
+  radius, else 40, and 60; a squadron's radius is 60) reach the point pushes it straight out from the field's middle to
+  its radius and that room, within the map; from the very middle, out away from the map's middle. A safe move's spots
+  are moved so (The world: group orders), and so is the point a hunt searches (The world: orders and ships' movement).
 - **Attack spots.** A spot near a target is kept from a ship (`obstacleAt`) where it falls within a field's radius and
   the ship's room, each field taken as the first of an asteroid field, an ion storm and a nebula it is: but not one of
   a kind the attack flies through, an asteroid field that does not harm the ship, nor one of a kind the ship or the

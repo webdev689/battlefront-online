@@ -7,6 +7,7 @@ use std::collections::HashSet;
 use xml::Database;
 
 use crate::dogfight::odd;
+use crate::formation::Mover;
 use crate::numbers::{clamp, or_zero, truthy};
 use crate::orders::{Hunt, Order, OrderKind};
 use crate::squad_plan::{About, Chase, RouteKey, SquadRoute};
@@ -63,7 +64,7 @@ impl World {
         }
         squad.plan.hunt_timer = 1.0;
         let (mut order, at, player) = (squad.order, [squad.x, squad.y], squad.player);
-        match self.hunt_next(&mut order, at, player) {
+        match self.hunt_next(&mut order, at, player, Mover::Squad(place)) {
             Hunt::Keep => self.squads[place].order = order,
             Hunt::Attack(attack, _) => self.set_squad_order(place, attack, false),
             Hunt::Search(search) => self.set_squad_order(place, search, false),

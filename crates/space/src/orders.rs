@@ -4,6 +4,7 @@
 
 use xml::Database;
 
+use crate::formation::Mover;
 use crate::numbers::{clamp, or_zero, rand, truthy};
 use crate::status::definitions;
 use crate::unit::Unit;
@@ -230,7 +231,7 @@ impl World {
     /// A unit's hunt (`updateHunt`): while its hunt is on and it idles, guards or hunts, once a second it orders
     /// itself to attack the nearest enemy it sees (a fighter's squadron), keeping a hunt's attack on one still alive;
     /// else, where its hunt is not already searching and getting nearer its point, to search a point drawn within the
-    /// map's middle 85%.
+    /// map's middle 85%, clear of the fields that harm it.
     pub(crate) fn update_hunt(&mut self, database: &Database, place: usize, dt: f64) {
         let unit = &self.units[place];
         let order = unit.order;
@@ -245,7 +246,7 @@ impl World {
         }
         unit.hunt_timer = 1.0;
         let (mut order, at, player) = (unit.order, [unit.x, unit.y], unit.player);
-        match self.hunt_next(&mut order, at, player) {
+        match self.hunt_next(&mut order, at, player, Mover::Unit(place)) {
             Hunt::Keep => self.units[place].order = order,
             Hunt::Attack(attack, prey) => {
                 self.set_order(place, attack, false);
@@ -257,8 +258,9 @@ impl World {
 
     /// What a hunt from a point does once its second is up (`updateHunt`): a hunt's attack on one still alive goes
     /// on; else it attacks the nearest enemy it sees (a fighter's squadron); else, where it is not already searching
-    /// and getting nearer its point, it searches a point drawn within the map's middle 85%.
-    pub(crate) fn hunt_next(&mut self, order: &mut Order, at: [f64; 2], player: i32) -> Hunt {
+    /// and getting nearer its point, it searches a point drawn within the map's middle 85%, moved clear of the fields
+    /// that harm the hunter ([`World::clear_of_mover`]).
+    pub(crate) fn hunt_next(&mut self, order: &mut Order, at: [f64; 2], player: i32, hunter: Mover) -> Hunt {
         let target_lives = order.target.is_some_and(|id| !self.gone(id));
         if order.hunt && order.kind == OrderKind::Attack && target_lives {
             return Hunt::Keep;
@@ -273,6 +275,7 @@ impl World {
         }
         let x = rand(&mut self.random, self.min[0], self.max[0]) * 0.85;
         let y = rand(&mut self.random, self.min[1], self.max[1]) * 0.85;
+        let [x, y] = self.clear_of_mover(hunter, [x, y], 0);
         let check = Some([at[0], at[1], self.time]);
         Hunt::Search(Order { point: Some([x, y]), hunt: true, check, ..Order::of(OrderKind::AttackMove) })
     }
