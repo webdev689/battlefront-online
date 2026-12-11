@@ -142,6 +142,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: galaxy::obliterate::compare,
     },
     Comparison {
+        name: "galaxy-orbit",
+        script: "galaxy/orbit.mjs",
+        quick: 200,
+        full: 20_000,
+        compare: galaxy::orbit::compare,
+    },
+    Comparison {
         name: "galaxy-pause",
         script: "galaxy/pause.mjs",
         quick: 300,

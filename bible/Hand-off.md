@@ -173,7 +173,9 @@ story (`ScriptHost`) are left for their own slices.
   (`galaxy-pending`).
 - Built: each faction's history for the log (`galacticlogdata.js`'s `sampleHistory`, `updateHistory`), compared with
   the reference (`galaxy-history`).
-- Next: the leaves the turn calls (`orbitpanes.js`'s visibility, `baselayoutdata.js`), auto-resolve
+- Built: who a viewer sees in orbit (`orbitpanes.js`'s `fleetStealthed`, `orbitController`, `fleetsVisibleAt`),
+  compared with the reference (`galaxy-orbit`).
+- Next: the leaves the turn calls (`baselayoutdata.js`), auto-resolve
   (`galacticautoresolve.js`, now that `strategicPower` is in `crates/galaxy`), then the turn (slice 12,
   `galactic.js`).
 
