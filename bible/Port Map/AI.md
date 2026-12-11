@@ -12,7 +12,7 @@ The computer players. Columns and values: [[Port Map]].
 | `public/js/game/galacticbudget.js` | Galactic AI budget: splits credits across spending categories by weights. | rules | crates/ai | to port |
 | `public/js/game/galacticforces.js` | Strategic categories and power of types, and the AI's picture of space and ground forces per planet. | rules | crates/galaxy (the weights), crates/ai (GalacticForces) | ported |
 | `public/js/game/galacticfreestore.js` | Galactic AI free store: moves and lands units that no plan holds. | rules | crates/ai | to port |
-| `public/js/game/galacticnetwork.js` | Route distance matrix and paths between planets for the galactic AI, per controller. | rules | crates/ai | to port |
+| `public/js/game/galacticnetwork.js` | Route distance matrix and paths between planets for the galactic AI, per controller. | rules | crates/ai | ported |
 | `public/js/game/galacticplanning.js` | Galactic AI planning: goals, task forces, production, fleet moves and invasions. | rules | crates/ai | to port |
 | `public/js/game/landai.js` | Land AI army commander: picks defend, secure, scout, destroy, garrison and bombing plans and marches free squads to them. | rules | crates/ai | to port |
 | `public/js/game/landbrain.js` | Reads the AI equation and goal set files and evaluates AI perception equations and goal desires for a side. | rules | crates/ai | to port |

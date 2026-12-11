@@ -44,6 +44,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: ai::picture::compare,
     },
     Comparison {
+        name: "ai-network",
+        script: "ai/network.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: ai::network::compare,
+    },
+    Comparison {
         name: "galaxy-battles",
         script: "galaxy/battles.mjs",
         quick: 100,
