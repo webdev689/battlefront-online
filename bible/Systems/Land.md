@@ -73,8 +73,9 @@ How the world is to be compared, found while planning it: `spawn` makes a unit o
 returns without one where `buildModel` gives none), and reads bones and meshes from it; land has no headless battle
 thread as space has. The reference's own land tests (`tools/test-land-*.mjs`) build a world without its constructor
 (`Object.create(LandWorld.prototype)` with the fields a test needs) and make units with `landUnit` directly. The
-comparison does the same, slice by slice, with `land.js` loaded as the other comparisons load their files, its imports
-pointed home; spawning with models waits for models built in memory on both sides.
+comparison does the same, slice by slice. `land.js` loads in Node unchanged once a resolve hook (`node:module`'s
+`register`) sends the bare `three` that eight files of its graph import to the vendored copy, which was tried; spawning
+with models waits for models built in memory on both sides.
 
 ## Tables
 
