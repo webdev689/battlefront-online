@@ -29,7 +29,7 @@ const land = await import(url('game/land.js'));
 const POINTS = ['P0', 'Reinforcement_Point_P1', 'P2', 'xreinforcement_pointx'];
 const UNITS = ['U0', 'U1', 'U2', 'U3', 'U4'];
 const FACTIONS = ['Empire', 'Rebel', 'Underworld', 'Pirates'];
-const TEAMS = [null, [0, 1, 2], [0, 1, 2, 2], [0, 0, 1], [1, 0, 2, 1], [0, 1, 1, 2]];
+const TEAMS = [null, [0, 1, 2], [0, 1, 2, 2], [0, 0, 1], [1, 0, 2, 1], [0, 1, 1, 2], [0, 1, 2], [2, 0, 1, 1]];
 const maybe = (tag, values, chance = 0.6) => (random.chance(chance) ? `<${tag}>${random.pick(values)}</${tag}>` : '');
 const pointsOf = () => POINTS.map(name => `<GroundStructure Name="${name}">` +
   maybe('Behavior', ['REINFORCEMENT_POINT', 'reinforcement_point, CAPTURE_POINT', 'REINFORCEMENT_POINTS', 'CAPTURE_POINT'], 0.5) +
@@ -51,9 +51,9 @@ const unitsOf = () => UNITS.map(name => `<GroundInfantry Name="${name}">` +
 const constantsOf = () => '<GameConstants>' +
   maybe('Land_Capture_Allowed_Countdown_Seconds', ['0', '1', '3', 'x']) + maybe('Max_Ground_Forces_On_Planet', ['10', '4', 'x', '12.5']) +
   maybe('Allow_Reinforcement_Percentage_Normalized', ['0', '0.5', '0.25', 'x', '0.9']) +
-  maybe('Multiplayer_Losing_Team_Bonus_Credit_Percentage', ['0', '0.1', '0.5', 'x', '-1', '2']) + '</GameConstants>';
+  maybe('Multiplayer_Losing_Team_Bonus_Credit_Percentage', ['0', '0.1', '0.5', 'x', '-1', '2', '0.25'], 0.8) + '</GameConstants>';
 const factionsOf = () => '<Factions>' + FACTIONS.map(name => `<Faction Name="${name}">` +
-  maybe('Base_Population_Capacity', ['5', '0', 'x', '2.5', '-0']) + maybe('Is_Playable', ['yes', 'True', 'no', ' yes ', ''], 0.8) +
+  maybe('Base_Population_Capacity', ['5', '0', 'x', '2.5', '-0']) + maybe('Is_Playable', ['yes', 'True', 'no', ' yes ', 'YES', ''], 0.9) +
   maybe('Land_Skirmish_Unit_Cap_By_Player_Count', ['2, 20, 4, 16', '1,8,8,8', '2,3']) + '</Faction>').join('') + '</Factions>';
 
 const MESSAGES = ['Unknown unit', 'Population limit reached - hold more reinforcement points', 'Not near a reinforcement point you hold',
@@ -84,7 +84,8 @@ for (let made = 0; made < Number(given.count); made++) {
   const world = new land.LandWorld({ terrain }, null, setup);
   const sides = factions.length;
   const side = () => random.pick([...Array.from({ length: sides }, (_, at) => at), -1, sides]);
-  const place = () => (random.chance(0.03) ? random.pick([NaN, -500]) : random.number(-20, span + 20));
+  const place = () =>
+    random.chance(0.03) ? random.pick([NaN, -500]) : random.chance(0.5) ? random.whole(-20, span + 20) : random.number(-20, span + 20);
   const campaign = random.chance(0.2) ? random.whole(0, sides - 1) : null;
   if (campaign !== null) Object.assign(world, { campaign: true, campaignAttacker: campaign });
   const playerSides = random.chance(0.3) ? random.whole(1, sides + 1) : null;
@@ -130,9 +131,12 @@ for (let made = 0; made < Number(given.count); made++) {
     types: pick(['U0', 'U3']), excluded: pick(['U1', 'U2']), sfx: random.pick(['', 'Heal_SFX']), fx: random.pick(['', 'Heal_FX']) });
   const units = Array.from({ length: random.whole(0, 14) }, () => {
     const maxHealth = random.pick([100, 50, 1, 0]);
-    const fields = { type: random.pick(UNITS), side: side(), x: place(), y: place(), dead: random.chance(0.1),
+    // now and then exactly at a point's radius or a heal's reach from a point or a unit made before, on whole places
+    const anchors = [...world.points, ...world.units], anchor = anchors.length && random.chance(0.3) ? random.pick(anchors) : null;
+    const [x, y] = anchor ? [anchor.x + random.pick([anchor.radius ?? 50, 50, 200, 100]), anchor.y] : [place(), place()];
+    const fields = { type: random.pick(UNITS), side: side(), x, y, dead: random.chance(0.1),
       inside: random.chance(0.05), captures: random.chance(0.85), structure: random.chance(0.25), maxHealth,
-      health: random.pick([maxHealth, maxHealth / 2, maxHealth / 5, maxHealth * 0.9, 0]), noReinforce: random.pick([undefined, undefined, 0, 60, 300]),
+      health: random.pick([maxHealth, maxHealth / 2, maxHealth / 5, maxHealth * 0.9, 0, maxHealth * 1.5 + 1]), noReinforce: random.pick([undefined, undefined, 0, 60, 300]),
       noForce: random.pick([undefined, undefined, 2, 100]), base: random.chance(0.2), squad: random.whole(-1, squads.length - 1) };
     const income = fields.structure && random.chance(0.7) ? streamOf() : null;
     const heals = fields.structure && random.chance(0.6) ? Array.from({ length: random.whole(1, 2) }, healOf) : [];
