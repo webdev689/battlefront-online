@@ -29,6 +29,11 @@ const UNITS: &str = r#"<Units>
 <Max_Speed>4</Max_Speed><Max_Thrust>1</Max_Thrust><TSW_Start_Distance_From_Target>2000</TSW_Start_Distance_From_Target>
 <TSW_Attack_Distance_From_Target>1000</TSW_Attack_Distance_From_Target>
 <TSW_Start_Pos_Match_Targets_Z>Yes</TSW_Start_Pos_Match_Targets_Z></SpaceUnit>
+<SpaceUnit Name="Quick_Star"><Behavior>TACTICAL_SUPER_WEAPON</Behavior><Tactical_Health>5000</Tactical_Health>
+<TSW_Start_Distance_From_Target>2000</TSW_Start_Distance_From_Target>
+<TSW_Attack_Distance_From_Target>1000</TSW_Attack_Distance_From_Target>
+<TSW_Power_Up_Countdown_Seconds>4.1</TSW_Power_Up_Countdown_Seconds>
+<TSW_Attack_Anim_Duration_Seconds>-0.51</TSW_Attack_Anim_Duration_Seconds></SpaceUnit>
 <SpaceUnit Name="Frigate_Ship"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health></SpaceUnit>
 <SpaceProp Name="Planet_Target"><Behavior>DUMMY_TACTICAL_SUPER_WEAPON_TARGET</Behavior>
 <Death_Explosions>Boom_A, Boom_B</Death_Explosions>
@@ -399,4 +404,110 @@ fn a_fallen_superweapon_neither_closes_nor_fires_where_the_reference_would() {
     let rows = [record(&database, &world, star), record(&database, &world, idle)];
     assert_eq!((asked, rows), ([false; 2], [in_range, (0, false, None, None, 0.0, 0.0, 0.0, 0.0, false)]));
     assert_eq!((manager(&world).disable_depth, told(&database, &mut world)), (0, Vec::<String>::new()));
+}
+
+#[test]
+fn its_steps_are_counted_from_seconds_as_a_single_rounds_them_cut_toward_nothing_and_it_is_not_ready_as_it_fires() {
+    let database = database();
+    let mut world = world(&database);
+    let quick = unit(&mut world, &database, "Quick_Star", 2, [3000.0, 0.0, 0.0]);
+    install(&mut world, &database, Some(("Homeworld", false)), Some(1), &[at("Planet_Target", [0.0; 3])]);
+    update(&mut world, &database);
+    told(&database, &mut world);
+    let kind = Some("Planet_Target");
+    // 4.1 seconds are 123 steps, 30 times it being 122.99999999999999 but 123 as a single; -0.51 are -15.
+    assert_eq!((world.fire_superweapon(&database, 1), manager(&world).ready(1)), (true, false));
+    assert_eq!(record(&database, &world, quick), row(5, Some(0), kind, [0.0, 0.0, 123.0, 0.0], true));
+    assert_eq!(told(&database, &mut world), ["camera 1 0", "music "].map(str::to_owned));
+    update(&mut world, &database);
+    assert_eq!(record(&database, &world, quick), row(5, Some(0), kind, [0.0, 0.0, 122.0, 0.0], true));
+    for _ in 1..123 {
+        update(&mut world, &database);
+    }
+    assert_eq!(record(&database, &world, quick), row(6, Some(0), kind, [0.0; 4], true));
+    for (state, left) in [(7, 0.0), (8, -15.0), (9, 0.0)] {
+        update(&mut world, &database);
+        assert_eq!(record(&database, &world, quick), row(state, Some(0), kind, [0.0, 0.0, left, 0.0], true));
+    }
+}
+
+#[test]
+fn a_battle_without_superweapons_takes_none_and_one_installed_is_taken_once() {
+    let database = database();
+    let mut world = world(&database);
+    unit(&mut world, &database, "Death_Star", 1, [-1000.0, 500.0, 0.0]);
+    assert!(world.tactical_superweapons.is_none());
+    install(&mut world, &database, Some(("Homeworld", false)), None, &[at("Planet_Target", [0.0; 3])]);
+    world.add_tactical_superweapon(&database, 1);
+    let taken: Vec<u32> = manager(&world).records.iter().map(|record| record.unit).collect();
+    assert_eq!(taken, [1]);
+}
+
+#[test]
+fn the_nearest_target_is_nearest_in_all_three_dimensions_the_first_of_any_as_near() {
+    let database = database();
+    let mut world = world(&database);
+    let star = unit(&mut world, &database, "Death_Star", 1, [0.0; 3]);
+    let targets = [at("Planet_Target", [100.0, 0.0, 500.0]), at("Planet_Target", [300.0, 0.0, 0.0])];
+    let targets = [targets[0], targets[1], at("Planet_Target", [0.0, 300.0, 0.0])];
+    install(&mut world, &database, Some(("Homeworld", false)), None, &targets);
+    let closing = (2, false, Some(1), Some("Planet_Target".to_owned()), 0.0, 0.0, 0.0, 0.0, false);
+    assert_eq!((world.approach_superweapon(&database, 1), record(&database, &world, star)), (true, closing));
+}
+
+#[test]
+fn a_player_of_no_faction_name_is_of_the_neutral_side_and_finds_no_target() {
+    let database = database();
+    let mut world = world(&database);
+    let star = unit(&mut world, &database, "Death_Star", 1, [0.0; 3]);
+    world.player_mut(1).unwrap().faction_name = String::new();
+    install(&mut world, &database, Some(("Homeworld", false)), None, &[at("Planet_Target", [300.0, 0.0, 0.0])]);
+    let idle = (0, false, None, None, 0.0, 0.0, 0.0, 0.0, false);
+    assert_eq!((world.approach_superweapon(&database, 1), record(&database, &world, star)), (false, idle));
+}
+
+#[test]
+fn an_order_whose_superweapon_changed_hands_before_the_step_is_dropped() {
+    let database = database();
+    let mut world = world(&database);
+    let star = unit(&mut world, &database, "Death_Star", 2, [3000.0, 0.0, 0.0]);
+    install(&mut world, &database, Some(("Homeworld", false)), Some(1), &[at("Planet_Target", [0.0; 3])]);
+    update(&mut world, &database);
+    told(&database, &mut world);
+    assert_eq!((world.command_superweapon(&database, 1, 2), manager(&world).commands.len()), (true, 1));
+    world.units[star].player = 1;
+    update(&mut world, &database);
+    let in_range = row(4, Some(0), Some("Planet_Target"), [0.0, 0.0, 0.0, 1.249_219_725_039_324_7], false);
+    let after = (record(&database, &world, star), manager(&world).disable_depth, manager(&world).commands.len());
+    assert_eq!((after, told(&database, &mut world)), ((in_range, 0, 0), vec![]));
+}
+
+#[test]
+fn a_superweapon_fallen_and_taken_off_the_map_as_it_fires_lets_the_victory_go() {
+    let database = database();
+    let mut world = world(&database);
+    let star = unit(&mut world, &database, "Death_Star", 2, [3000.0, 0.0, 0.0]);
+    install(&mut world, &database, Some(("Homeworld", false)), Some(1), &[at("Planet_Target", [0.0; 3])]);
+    update(&mut world, &database);
+    told(&database, &mut world);
+    assert_eq!((world.fire_superweapon(&database, 1), manager(&world).disable_depth), (true, 1));
+    told(&database, &mut world);
+    world.units[star].dead = true;
+    world.units.remove(star);
+    update(&mut world, &database);
+    let row = manager(&world).record(1).map(|record| (record.state, record.left, record.holding));
+    let said = ["reset", "music "].map(str::to_owned).to_vec();
+    assert_eq!((row, manager(&world).disable_depth, told(&database, &mut world)), (Some((5, 3.0, false)), 0, said));
+}
+
+#[test]
+fn a_superweapon_standing_at_its_target_stays_there_raised_and_closes_from_there() {
+    let database = database();
+    let mut world = world(&database);
+    let star = unit(&mut world, &database, "Death_Star", 1, [500.0, -200.0, 0.0]);
+    install(&mut world, &database, Some(("Homeworld", false)), None, &[at("Planet_Target", [500.0, -200.0, 0.0])]);
+    update(&mut world, &database);
+    let closing = row(3, Some(0), Some("Planet_Target"), [0.0, 1.0, 0.0, 0.0], false);
+    let placed = (record(&database, &world, star), place(&world, star), told(&database, &mut world));
+    assert_eq!(placed, (closing, [500.0, -200.0, 50.0, 0.0], vec![]));
 }

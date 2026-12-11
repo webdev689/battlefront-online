@@ -29,9 +29,9 @@ pub fn told(event: &Event) -> bool {
 /// defending it where the battle has that team, and the map's targets.
 pub fn install(database: &Database, world: &mut World, setup: &Value) {
     let Some(given_tsw) = given(&setup["tsw"]) else { return };
-    let planet = given(&given_tsw["planet"]).and_then(|name| database.object_type(text(name))).map(|kind| {
-        SuperweaponPlanet { kind: kind.place(), destroyed: flag(&given_tsw["destroyed"]) }
-    });
+    let planet = given(&given_tsw["planet"])
+        .and_then(|name| database.object_type(text(name)))
+        .map(|kind| SuperweaponPlanet { kind: kind.place(), destroyed: flag(&given_tsw["destroyed"]) });
     let defender = given(&given_tsw["defender"]).map(integer).filter(|&team| world.team(team).is_some());
     let mut manager = TacticalSuperweapons::new(planet, defender);
     for target in list(&given_tsw["targets"]) {
