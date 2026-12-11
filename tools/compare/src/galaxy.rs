@@ -2,6 +2,7 @@
 
 pub mod battles;
 pub mod corruption;
+pub mod destruction;
 pub mod economy;
 pub mod fleets;
 pub mod fog;
@@ -16,6 +17,7 @@ pub mod sabotage;
 pub mod sell;
 pub mod settings;
 pub mod slicer;
+pub mod slots;
 pub mod start;
 pub mod stealth;
 pub mod victory;

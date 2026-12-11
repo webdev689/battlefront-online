@@ -5,6 +5,7 @@
 
 mod battles;
 mod corruption;
+mod destruction;
 mod economy;
 mod fleets;
 mod fog;
@@ -19,6 +20,7 @@ mod sabotage;
 mod sell;
 mod settings;
 mod slicer;
+mod slots;
 mod start;
 mod stealth;
 mod victory;

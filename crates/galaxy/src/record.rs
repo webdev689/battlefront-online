@@ -45,6 +45,8 @@ pub struct Galaxy {
     pub next_id: u32,
     /// The population every player may hold, where a campaign sets it; 0 where it does not (`popCapOverride`).
     pub pop_cap_override: f64,
+    /// Whether a story turned sabotage off (`sabotageOff`).
+    pub sabotage_off: bool,
     /// The land and space pop caps its battles are fought with, where set; 0 for the game's own (`landPopCap`,
     /// `spacePopCap`).
     pub land_pop_cap: f64,
@@ -128,6 +130,7 @@ impl Default for Galaxy {
             ai_pathfinders: false,
             next_id: 0,
             pop_cap_override: 0.0,
+            sabotage_off: false,
             land_pop_cap: 0.0,
             space_pop_cap: 0.0,
             ground_auto_resolve: None,
@@ -226,6 +229,11 @@ pub struct Planet {
     pub production: Production,
     /// Structures a land battle left on it.
     pub tactical_structures: Vec<TacticalStructure>,
+    /// Whether a story bars sabotage, or the galactic abilities, there (`sabotageRestricted`, `abilitiesRestricted`).
+    pub sabotage_restricted: bool,
+    pub abilities_restricted: bool,
+    /// Whether a story bars the black market there (`marketRestricted`).
+    pub market_restricted: bool,
     /// Whether a story lets others invade it (`invasionEnabled`); none where none has said.
     pub invasion_enabled: Option<bool>,
     /// The corruption under way, what it will set, and when it began and ends (`corruption*`).
@@ -314,6 +322,8 @@ pub struct GalacticUnit {
     /// Whether it leads its fleet through hyperspace lanes (`pathfinder`), or raids a planet (`raiding`).
     pub pathfinder: bool,
     pub raiding: bool,
+    /// Whether it may destroy a planet with enemies in orbit, where a story said (`checkContestedSpace` false).
+    pub contested_space_ignored: bool,
     /// The faction whose blow killed it, where a battle said (`finalBlowOwner`).
     pub final_blow_owner: Option<String>,
 }

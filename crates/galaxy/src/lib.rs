@@ -38,6 +38,7 @@ mod sabotage;
 mod sell;
 mod settings;
 mod slicer;
+mod slots;
 mod speed;
 mod spy;
 mod starting;
@@ -105,7 +106,10 @@ pub use planet_abilities::{
     Upgrades, battle_upgrades, corruption_upgrade, galaxy_wide_upgrades, give_free_upgrades, planet_bonuses_on,
     step_gambling, tech_factor,
 };
-pub use planet_destruction::destroy_planet;
+pub use planet_destruction::{
+    GroundActivated, GroundContext, GroundOutcome, activate_planet_destruction, activate_political, destroy_planet,
+    ground_activated, has_planet_destruction, planet_destruction_allowed,
+};
 pub use politics::{
     Capture, Claim, Goal, Handover, Presence, add_political_effect, change_controller, faction_political_max,
     political_effects, political_flip, political_goal, political_groups, politically_held, presence_controller,
@@ -142,6 +146,7 @@ pub use slicer::{
     Curve, SliceActivation, SliceOutcome, SliceRow, activate_slicer, can_slice, engine_roll, execute_slice, pool,
     raise_tech, respawn_roll, slice_options, vigilant,
 };
+pub use slots::{SLOTS, Slot, SlotContext, slot_for};
 pub use speed::{STRATEGIC_DEFAULT, STRATEGIC_FRAMES, strategic_index_of, strategic_multiplier};
 pub use spy::{Spied, activate_spy, can_spy, spy_duration};
 pub use starting::{PLANET_RADIUS, starting_galaxy};

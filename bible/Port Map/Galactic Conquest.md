@@ -5,7 +5,7 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 | Reference file | What it does | Authority | Goes to | Status |
 |---|---|---|---|---|
 | `public/js/game/abilityoverride.js` | Keeps per-player story switches that enable or disable a unit type's ability, else its Initially_Enabled value. | rules | crates/galaxy | ported |
-| `public/js/game/abilityslots.js` | Finds which galactic ability slot a unit offers at a planet and activates it through the story host. | rules | crates/galaxy | porting |
+| `public/js/game/abilityslots.js` | Finds which galactic ability slot a unit offers at a planet and activates it through the story host. | rules | crates/galaxy | ported |
 | `public/js/game/baselayout.js` | Planet base-layout panel: draws markers and units, drags to swap, embark or land companies, sending orders. | client | client/src/interface | to port |
 | `public/js/game/baselayoutdata.js` | Assigns structures and companies to a planet's layout markers; swaps, embarks or lands companies on them. | rules | crates/galaxy | to port |
 | `public/js/game/blackmarket.js` | Loads black market items, prices and offers them, locks unbought abilities, buys for players and AI. | rules | crates/galaxy | ported |
@@ -47,7 +47,7 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 | `public/js/game/orbitpanes.js` | Decides which fleets at a planet a viewer can see (stealth, starbase stealth) and groups them into orbit display slots. | split | fleetsVisibleAt, fleetStealthed, orbitController -> crates/galaxy (per-player visibility); orbitPanes slot grouping -> client/src/interface | to port |
 | `public/js/game/panelside.js` | Routes a galactic ability's choice to the AI or a human's panel, recording the offer a pick must match. | rules | crates/galaxy | ported |
 | `public/js/game/planetabilities.js` | Planet abilities: technology price cuts, galaxy-wide and corruption upgrades carried into battles, free upgrades, gambling income rolls. | rules | crates/galaxy | ported |
-| `public/js/game/planetdestruction.js` | Planet destruction and ground-activated hero abilities: checks, wipes the planet, story events, dispatches market, corruption, sabotage, hack, spy. | rules | crates/galaxy | porting |
+| `public/js/game/planetdestruction.js` | Planet destruction and ground-activated hero abilities: checks, wipes the planet, story events, dispatches market, corruption, sabotage, hack, spy. | rules | crates/galaxy | ported |
 | `public/js/game/planetstats.js` | Reads a planet's credit value, political control, maximum starbase level and ground structure slots, honouring campaign overrides. | rules | crates/galaxy | ported |
 | `public/js/game/raid.js` | Decides whether a fleet counts as a raid force and may raid a given planet under the raid limits. | rules | crates/galaxy | ported |
 | `public/js/game/tacticalcampaign.js` | Rebuilds the galaxy inside a campaign battle; handles planet destruction, its victory condition and the galaxy result. | rules | crates/galaxy | to port |
