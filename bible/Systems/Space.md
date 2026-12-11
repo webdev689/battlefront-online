@@ -142,12 +142,12 @@ deals ([[Game]]), where the reference keeps these for the page.
   them, then each object the map places for its owner (one of an unknown type or owner left out), then each team's
   main station by the map object the setup names, whosever it is.
 
-Squadrons and companies are made as The world: squadrons and what units keep says. A unit's model's
-shape (its radius, hit and collision shapes, hardpoints' and muzzles' places) comes with the slice that first reads it;
-until then it is as the reference makes a unit without a model. The bonus sources a type offers and takes came with
-bonuses and the income modifiers' effects with a unit's turn; map markers, fields and saved battles come with their
-slices; units jumping in are in The world: hyperspace and reinforcing, and a campaign's tactical superweapons in The
-world: tactical superweapons.
+Squadrons and companies are made as The world: squadrons and what units keep says. A unit's model's shape (its radius,
+hit and collision shapes, hardpoints' and muzzles' places) comes with the slice that first reads it; until then it is as
+the reference makes a unit without a model. The bonus sources a type offers and takes came with bonuses and the income
+modifiers' effects with a unit's turn; map markers and saved battles come with their slices; the map's fields are in The
+world: fields; units jumping in are in The world: hyperspace and reinforcing, and a campaign's tactical superweapons in
+The world: tactical superweapons.
 
 ## The world: damage and kills
 
@@ -190,11 +190,11 @@ What the reference tells its page (`onEvent`) the world keeps as `Event`s, in or
 level lost, a unit killed and died, a team beaten and the battle won.
 
 A unit's cover while it jumps and the defense a reinforcement lacks as it arrives are in The world: hyperspace and
-reinforcing. A pad's part in a kill is in The world: building. Its cover while it retreats, an ion storm's hold on
-shields and Space Battlefront's hook on hits come with their slices. The hull's share against its hardpoints
-(`pullPools`) and the fading of who hurt a unit (`decayAttackers`) came with a unit's turn. Hits' and kills' effects,
-sounds, alarms and voices, a shield's flash and where it was struck, the radar's mark, the parts a model shows damaged,
-the wreck and the music's sense of battle are the client's.
+reinforcing. A pad's part in a kill is in The world: building, and an ion storm's hold on shields in The world: fields.
+Its cover while it retreats and Space Battlefront's hook on hits come with their slices. The hull's share against its
+hardpoints (`pullPools`) and the fading of who hurt a unit (`decayAttackers`) came with a unit's turn. Hits' and kills'
+effects, sounds, alarms and voices, a shield's flash and where it was struck, the radar's mark, the parts a model shows
+damaged, the wreck and the music's sense of battle are the client's.
 
 Claude's calls, for the owner to change:
 
@@ -327,7 +327,8 @@ it offers its bonus sources as an alias (The world: bonuses), and gives the team
 
 A unit's turn starts with its abilities and statuses (The world: abilities in play); while ions stun it its shields hold
 (The world: shots in flight and blasts). Then a building rising on a pad counts down, and does nothing more, and a
-builder's queues count down (The world: building). Swarms, fields and ion storms come with their slices; so does a unit
+builder's queues count down (The world: building). Its shields note an ion storm as they come due, and after its
+garrison's turn it takes its turn among the fields (The world: fields). Swarms come with their slice; so does a unit
 retreating, which the turn passes over. A unit jumping in takes its jump's turn in its place (The world: hyperspace and
 reinforcing). A capture point looks through the unit grid (The world: sight and the scan). A heal's look and sound, the
 shields' flash and bar, an income's floating text, a capture's and a pad's sounds and a fly-by's sound are the client's.
@@ -338,16 +339,18 @@ shields' flash and bar, an income's floating text, a capture's and a pad's sound
 `tickAbilities` (`tick_abilities`); `add_status` is its `addStatus` and `Unit::refresh_mods` its `refreshMods`.
 
 - **Using one.** It is found by its kind among the unit's ("No such ability"). To start, it may not be held back from
-  the unit's faction by a campaign's black market ("Must be bought on the Black Market") nor switched off by a story
-  for the faction's units of its type ("Not available"). One in play that runs for a time or is switched, used with no
-  new target, is left as it is; an interdiction needs its gravity well ("The gravity well is destroyed"); one
-  recharging waits ("Recharging (8s)", its seconds rounded up as JavaScript writes them). One aimed at a unit needs a
-  live enemy ("Select an enemy target") its spec allows: never a type it excludes; else any where it names no
-  category, `ALL` or the unit's type, or one of a category it names ("Cannot be used on that target"); and in its
-  reach, their hit radii added ("Out of range"). One aimed at a point needs one, a unit standing for its place ("Select
-  a location"), in its reach: a barrage's its owner's longest and 15% more, a reveal's none. Then one in play that runs
-  for a time takes the new target, keeping how long it has run; else it starts, or stops, where not already so ("Not
-  ready").
+  the unit's faction by a campaign's black market ("Must be bought on the Black Market") nor switched off by a story for
+  the faction's units of its type ("Not available"), nor held by a nebula ("Abilities do not work inside a nebula", and
+  once out of it "Abilities are still recovering from the nebula"). One in play that runs for a time or is switched,
+  used with no new target, is left as it is; a defence is refused while an ion storm holds the shields ("Shields do not
+  work inside an ion storm", after an ion stun's refusal); an interdiction needs its gravity well ("The gravity well is
+  destroyed"); one recharging waits ("Recharging (8s)", its seconds rounded up as JavaScript writes them). One aimed at
+  a unit needs a live enemy ("Select an enemy target") its spec allows: never a type it excludes; else any where it
+  names no category, `ALL` or the unit's type, or one of a category it names ("Cannot be used on that target"); and in
+  its reach, their hit radii added ("Out of range"). One aimed at a point needs one, a unit standing for its place
+  ("Select a location"), in its reach: a barrage's its owner's longest and 15% more, a reveal's none. Then one in play
+  that runs for a time takes the new target, keeping how long it has run; else it starts, or stops, where not already so
+  ("Not ready").
 - **Starting.** One that runs for a time or is switched comes into play for its duration; any other recharges at once,
   its Recharge_Seconds by its owner's recharge modifier, none below 0. Interdicting tells the room; one aimed at
   something ends the unit's stealth; a swap turns to the other weapon. A reveal shows its point to the team for 15
@@ -381,12 +384,12 @@ shields' flash and bar, an income's floating text, a capture's and a pad's sound
 
 What abilities fire and set off is in The world: shots in flight and blasts; an energy weapon's and a super laser's fire
 come with models, and buzz droids that swarm from a spec's Object_Type with swarms. A squadron's fighters using one
-together, a lure's pull and deploying are in The world: squadrons and what units keep. Closing on a target out of
-reach (`approach`), checked as each step begins (`checkPending`), clearing the interdictors (`updateBegin`) and the
-abilities units use by themselves (`aiUseAbilities`'s automatic part) are in The world: the step. With fields and ion
-storms comes a nebula's lock and what holds shields down; a unit in a jump, whose abilities wait, is in The world:
-hyperspace and reinforcing; with scripts, telling them an ability ended; and with the AI, the rest of its use of them.
-Beams, flashes, particles and sounds are the client's.
+together, a lure's pull and deploying are in The world: squadrons and what units keep. Closing on a target out of reach
+(`approach`), checked as each step begins (`checkPending`), clearing the interdictors (`updateBegin`) and the abilities
+units use by themselves (`aiUseAbilities`'s automatic part) are in The world: the step. A nebula's hold on abilities and
+an ion storm's on shields are in The world: fields; a unit in a jump, whose abilities wait, is in The world: hyperspace
+and reinforcing; with scripts, telling them an ability ended; and with the AI, the rest of its use of them. Beams,
+flashes, particles and sounds are the client's.
 
 Claude's calls, for the owner to change:
 
@@ -516,11 +519,10 @@ What comes with later slices: a ship a player flies (`pilot`, from `hangar.js`) 
 unit the story suspends, which stands still (`suspended`); orders refused while the Space Battlefront director or the
 overlord holds a unit (`held`) or by the director's gate (`orderGate`); the Space Battlefront director's height and
 turning (`altitude`, `turnWeight`); a retreat's pursuit, 1 until then; the hardpoint a player aims at, with commands;
-squadrons' flight; the fields ships steer round and the points clear of them (`clearOf`), until then fields none and
-every point clear. The moves, guards and stops the player and the AI give are The world: group orders, and their
-attacks The world: attacks and forces. Until models, a hardpoint's
-fire is straight ahead (`fireYaw`, read from the model's bones; 0 headless), so a ship faces its target; and a unit's
-extent for the path finder is taken from its type, without the model's box.
+squadrons' flight. The fields ships steer round and the points clear of them (`clearOf`) are The world: fields. The
+moves, guards and stops the player and the AI give are The world: group orders, and their attacks The world: attacks and
+forces. Until models, a hardpoint's fire is straight ahead (`fireYaw`, read from the model's bones; 0 headless), so a
+ship faces its target; and a unit's extent for the path finder is taken from its type, without the model's box.
 
 Claude's calls, for the owner to change:
 
@@ -926,8 +928,8 @@ Claude's calls, for the owner to change:
 
 What comes with later slices: the AI's own call-ins (`reinforceStep`, whose pool is the AI's); a campaign's and scripts'
 hooks (`buildGate`, `reinforcementsOff`, `onReinforce`); with the step's start, abilities fired by themselves, which
-pass over a unit jumping; with fields, asteroids' damage, which passes over it too; and retreats. A jump's streak, its
-scale and sounds, and a reinforcement's sound are the client's.
+pass over a unit jumping; and retreats. Asteroids' strikes pass over a unit jumping too (The world: fields). A jump's
+streak, its scale and sounds, and a reinforcement's sound are the client's.
 
 Claude's calls, for the owner to change:
 
@@ -1042,10 +1044,9 @@ a target (`approach`), `sim.js`'s `checkPending`, and `abilities.js`'s `aiUseAbi
 
 What comes with later slices: wings are merged (`mergeWings`) with group orders (The world: group orders), forces
 rechecked (`recheckForces`) with attacks (The world: attacks and forces) and special weapons' turns taken with theirs
-(The world: special weapons) and tactical superweapons' with theirs (The world: tactical superweapons); with fields,
-a nebula's hold on abilities
-(`abilityLock`); with swarms, the swarms a hurt ally is looked for among. Beams are the page's, and the path finder
-answers at once, as its lockstep mode does.
+(The world: special weapons) and tactical superweapons' with theirs (The world: tactical superweapons), and a nebula's
+hold on the blasts units set off by themselves (`abilityLock`) with fields (The world: fields); with swarms, the swarms
+a hurt ally is looked for among. Beams are the page's, and the path finder answers at once, as its lockstep mode does.
 
 Claude's calls, for the owner to change:
 
@@ -1105,9 +1106,8 @@ Claude's calls, for the owner to change:
 - **Once there.** A squadron whose move ends with nothing queued guards the ship its order kept, else the one its wing
   escorts or last escorted, where that ship lives on its side; else it idles, alone.
 
-What comes with later slices: with fields, points clear of them for a safe move (`clearOf`) and the fields a move
-passes through, until then a safe move keeps its formation's spots; split squadrons' speeds. Attacks are The world:
-attacks and forces.
+A safe move's spots are each moved clear of the fields that harm its unit or squadron (`clearOf`, The world: fields).
+What comes with later slices: split squadrons' speeds. Attacks are The world: attacks and forces.
 
 Claude's calls, for the owner to change:
 
@@ -1159,8 +1159,8 @@ Claude's calls, for the owner to change:
   stands), nor of the target (or its hardpoint) from where it stands, or stands nearer than its least attack distance,
   has its spots worked out again, at its first ship's pace; the force waits for them to set off and counts it.
 
-What comes with later slices: with fields, the fields a spot keeps clear of but those the attack passes through
-(`through`, carried until then); the attacks the AI and the player's commands give.
+A spot keeps clear of the fields but those the attack passes through (`through`, The world: fields). What comes with
+later slices: the attacks the AI and the player's commands give.
 
 Claude's calls, for the owner to change:
 
@@ -1267,6 +1267,61 @@ Claude's calls, for the owner to change:
 - The targets are the manager's own, by their place in the map's order, with where each stood and how it was turned
   and scaled, where the reference keeps the map's objects; what the reference hands its battle's hooks (`camera`,
   `music`, `voice`, `replace`, `resetHUD`, a target's `remove`, `destroyPlanet`) the world tells as events.
+
+## The world: fields
+
+`fields.rs` is `sim.js`'s `addField`, `fieldsNear`, `ionFieldAt`, `inIonStorm`, `updateFields`, `randomHardpoint`,
+`hazardous`, `inHazard` and `clearOf`, with `orders.js`'s `fieldPassed` and the fields in its `obstacleAt`: the
+asteroid fields, nebulae and ion storms on the map.
+
+- **Made.** The host makes each of the map's fields as the page's `placeMap` does (`field_of`, `addField`): a map
+  object of a type that is an asteroid field, a nebula, an ion storm or more than one at once (`Is_Asteroid_Field`,
+  `Is_Nebula`, `Is_Ion_Storm`), reaching its type's `Space_Obstacle_Radius` by the object's scale; none of another
+  type, or reaching no further than 0. The world keeps them in the map's order.
+- **A unit's turn among them.** While the battle has fields, a player's unit looks at them every quarter second after
+  its garrison's turn, its first look a share of one on by its number (0.03 seconds for each of its number's remainder
+  by 8): which kinds of field its middle is within, the edge counted in. A unit of the neutral side never looks.
+- **Nebulae.** In a nebula a unit's abilities are held until Nebula_Ability_Disable_Time (5) seconds after its last
+  look in one. On entering one, each of its abilities in play is switched off, a fighter's through its squadron, but
+  those a nebula keeps (hunts, lures, lucky shots, deploying troopers, self-destruction, sprints, ion cannon shots,
+  spoiler locks, maximum firepower and stim packs). While held, no ability starts (The world: abilities in play), and
+  the blasts units set off by themselves are passed over (The world: the step).
+- **Ion storms.** Each time a unit's shields come due to recharge, it notes whether it stands in an ion storm. From
+  when they came due in one, until Ion_Storm_Shield_Disable_Time (5) seconds after or until they come due outside one,
+  the storm holds its shields: a hit passes them by to the hull, first switching off its defence where it is in play,
+  and a defence is refused.
+- **Asteroids.** A ship that asteroids harm (`ASTEROID_FIELD_DAMAGE`, on a frigate's, capital ship's or super capital
+  ship's layer), that moves and is out of hyperspace, is struck at each look among asteroid fields: for each one it is
+  in, eight draws (a quarter second's steps), each a strike at Asteroid_Field_Damage_Rate (0.2). Where any strike, each
+  deals Asteroid_Field_Damage (20) as `Damage_Asteroid`, while the ship lives, to a hardpoint drawn (where its hull is
+  held to its hardpoints, the first that can fall and stands, looked for on from one drawn) or else the hull. Where
+  they strike and whether they show (not again for 0.6 to 1.2 seconds, drawn) are drawn as the reference draws them.
+- **Harm.** A field harms a unit or squadron (`hazardous`) where it is an asteroid field and the unit's lead (a
+  squadron's first fighter) takes their damage, or an ion storm and the lead has shields; but not where any of its
+  kinds is one its order (a fighter's, its squadron's) flies through (`fieldPassed`: 4 asteroid fields, 8 ion storms,
+  16 nebulae). A unit or squadron stands in harm (`in_hazard`) inside one, its edge left out.
+- **Clear of them.** A point is moved clear of the fields that harm a unit or squadron (`clear_of`): up to six times,
+  the first such field, but one of a kind given to pass through, whose radius and half the room the unit keeps (its
+  radius, else 40, and 60; a squadron's radius is 60) reach the point pushes it straight out from the field's middle
+  to its radius and that room, within the map; from the very middle, out away from the map's middle. A safe move's
+  spots are moved so (The world: group orders).
+- **Attack spots.** A spot near a target is kept from a ship (`obstacleAt`) where it falls within a field's radius and
+  the ship's room, each field taken as the first of an asteroid field, an ion storm and a nebula it is: but not one of
+  a kind the attack flies through, an asteroid field that does not harm the ship, nor one of a kind the ship or the
+  target stands in already (The world: attacks and forces).
+- **Routes.** The path finder steers ships round the fields that harm them ([[Paths]]).
+
+What comes with later slices: with scripts, telling them an ability was cancelled (`Unit_Ability_Cancelled`). The
+sounds and debris of asteroids striking, and how fields look, are the client's.
+
+Claude's calls, for the owner to change:
+
+- The fields a unit stands in are found by looking through all of them, where the reference files them in cells of
+  1,024 (`fieldsNear`). The two find the same fields, save that the reference never finishes filing one of endless
+  reach.
+- The path finder is given the fields with which are nebulae, as the reference's battle thread reads its own when it
+  finds routes itself (in Node and with `?pathsync`). Its route thread's copy leaves out which are nebulae, so there a
+  ship standing in a field that is a nebula too still steers round others that are nebulae ([[Paths]]).
 
 ## Checked
 
