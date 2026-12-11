@@ -182,8 +182,13 @@ story (`ScriptHost`) are left for their own slices.
   (`galaxy-autoresolve`).
 - Built: the battles fought out (`galacticbattles.js`'s `roster`, `resolve`, `space`, `invade`, `overrun`,
   `resolveFor`, `testSpace`), compared with the reference (`galaxy-fight`).
-- Next: the turn (slice 12, `galactic.js`'s `simulate`, with `mergeFleets`, `land`, `raid` and the arrivals' rules it
-  calls).
+- Built: the turn's tidying of fleets (`galactic.js`'s `mergeFleets`, `sweepEmptyFleets`), compared with the
+  reference (`galaxy-merge`).
+- Next: the turn (slice 12): `galactic.js`'s `simulate`, with `land`, `computerRaid`, `raidLanding`, `checkConflict`
+  and `fireArrival`, stepping what is ported in order and leaving the AI, battles fought and the story as hooks. It
+  needs the room's game object (the galaxy, its battles, the pending battle, the pause, victory, who is human and
+  playing as whom), which the turn's first pull request lays out as Claude's call. Open for the owner: whether a lone
+  human's battle takes the reference's single-player path or its network path (Open questions).
 
 ## Land
 
@@ -234,6 +239,9 @@ the order the note gives (Claude's call).
   ([[AI]], Claude's calls).
 
 ## Open questions
+
+- Galaxy: whether a lone human's battle waits on the reference's single-player prompt (the galaxy paused, no time
+  limit) or its network vote (a vote of one, timed by AutoResolveVoteDefaultTimeOut).
 
 - How much memory a room's Lua may use.
 - Whether a room bounds what a mod's data may ask, or the time a step may take.

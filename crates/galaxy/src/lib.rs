@@ -57,6 +57,7 @@ mod stats;
 mod stealth;
 mod strategic;
 mod tech;
+mod turn_fleets;
 mod victory;
 
 pub use autoresolve::{
@@ -186,6 +187,7 @@ pub use strategic::{
     tactical_power,
 };
 pub use tech::{set_tech_level, tech_advance, unlock_below_tech};
+pub use turn_fleets::{merge_fleets, sweep_empty_fleets};
 pub use victory::{
     BattleOutcome, DeadLeader, GALACTIC_VICTORIES, Victory, VictoryRecord, VictorySaved, Winner, campaign_planet,
     current_owner, target_owner,

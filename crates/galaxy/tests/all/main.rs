@@ -18,6 +18,7 @@ mod invasion;
 mod layout;
 mod leaves;
 mod market;
+mod merge;
 mod obliterate;
 mod orbit;
 mod pending;
