@@ -12,6 +12,7 @@ game = { path = "../game" }
 js = { path = "../js" }
 libm.workspace = true
 maps = { path = "../maps" }
+paths = { path = "../paths" }
 tactical = { path = "../tactical" }
 xml = { path = "../xml" }
 
