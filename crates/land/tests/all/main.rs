@@ -3,3 +3,4 @@
 #![cfg(test)]
 
 mod craters;
+mod surfaces;

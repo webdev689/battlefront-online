@@ -183,7 +183,9 @@ the ground, surfaces, land paths and zone routes, then the world in the order th
   (`xml-land-tables`).
 - Built: the ground (`terrain.js`'s `heightAt` into `maps`, `terraindig.js`'s `craterFor`, `digGrid` and `addCrater`
   into a new `crates/land`), compared with the reference (`land-ground`).
-- Next: surfaces (`landsurface.js`).
+- Built: surfaces (`landsurface.js`'s `surfaceAt` and `surfaceEffect`), compared with the reference
+  (`land-surfaces`).
+- Next: land paths (`landpath.js`, into `paths`).
 
 ## AI
 
