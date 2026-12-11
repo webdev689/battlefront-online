@@ -214,8 +214,10 @@ the ground, surfaces, land paths and zone routes, then the world in the order th
   slices give a member (Land, Spawning).
 - Built: the ground as it changes (`occupy`, `vacate`, `reKind`, `shieldCover`, `groundChanged`, rooms and openness
   kept until it changes, `openness`, `clear`), compared with the reference's constructor (`land-grid`).
-- Next: the rest of slice 7, stamping a unit's footprint (`stamp`, `blockObstacle`, `blockWreck`, `resurface`,
-  `unstamp`); then slice 8 ([[Land]], The order). The surface under each unit each step comes with slice 11.
+- Next: slice 8, routes and moves ([[Land]], The order). Stamping a footprint (`stamp`, `blockObstacle`,
+  `blockWreck`, `unstamp`) comes with its callers, structures (slice 17) and wrecks (slice 13), its shapes with
+  models; the surface under each unit each step with slice 11. `resurface` paves the terrain only where a client
+  paints it (`paveTerrain`), so whether the room paves comes with structures (Land, The ground).
 
 ## AI
 

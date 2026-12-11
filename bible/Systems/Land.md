@@ -220,9 +220,10 @@ once a battle gives them (`tables`, none at first).
 
 ## The ground as it changes
 
-More of slice 7: `grid.rs`. Stamping a unit's footprint (`stamp`, `blockObstacle`, `blockWreck`, `resurface`,
-`unstamp`) comes next; the surface under each unit each step (`tickSurfaces`) comes with combat mods, which it adds,
-and damage, which it deals.
+The rest of slice 7 but stamping: `grid.rs`. Stamping a unit's footprint (`stamp`, `blockObstacle`, `blockWreck`,
+`resurface`, `unstamp`) comes with what calls it, structures (slice 17) and wrecks (slice 13), its shapes with models
+(Claude's call); the surface under each unit each step (`tickSurfaces`) with combat mods, which it adds, and damage,
+which it deals.
 
 - **What occupies a cell** (`occupy`, `vacate`): an owner, by its number, adds kinds of ground to cells; leaving, it
   takes them all back and the ground changes. A cell's kinds are the map's with what occupies it, clear dropped where
