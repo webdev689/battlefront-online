@@ -1,8 +1,8 @@
 # Land
 
 Land battles' rules: `crates/land`, with the leaves it stands on in `xml`, `maps` and `paths` ([[Architecture]], The
-battle's objects). So far the tables, the ground, surfaces, land paths and zone routes, and of the world what a type gives a unit, the world as it starts, with its squads, and the room units have on its
-ground; this note holds the order the reference's rows come over in, and a section for
+battle's objects). So far the tables, the ground, surfaces, land paths and zone routes, and of the world what a type gives a unit, the world as it starts, with its squads, the room units have on its
+ground, and spawning; this note holds the order the reference's rows come over in, and a section for
 each slice ported.
 
 ## What the land rows call
@@ -197,9 +197,8 @@ weather, the map's objects).
   both reset with the world. A squad is dead with no members and none being made. Its totals over its members: health,
   most health (its own at least), the share of it from 0 to 1, shields, its first member's hit radius, its members'
   longest range, its place (its first member's, else where a script put it), and the type its heroes are of.
-- **Units** (`LandUnit`) hold, so far, their number in the order made, type, side, squad, place, heading, health,
-  shields, hit radius and range. What `spawn` gives a unit from its type and model, and the names dealt to units, come
-  with spawning.
+- **Units** (`LandUnit`) hold their number in the order made, type, side, squad, place, heading, health, shields, hit
+  radius and range, and what spawning gives them.
 
 ## The ground's rooms
 
@@ -218,6 +217,56 @@ once a battle gives them (`tables`, none at first).
 - `is_open` (`isOpen`): the cell a place rounds to is on the grid and has room for the need's width.
 - `nearest_open` (`nearestOpen`): the corner of the nearest cell with room and not taken, ring by ring to 39 cells
   out, each ring row by row, the rows between its first and last only at their two ends; none past that.
+
+## Spawning
+
+The rest of slice 6: `spawn.rs`, `member.rs` and `unload.rs`, `spawn` whole but what later slices and models give.
+
+Claude's call, for the owner to change: `spawn` makes a member only where its model is built and reads its model's
+bones and meshes, so the port takes from the room each model's box, by the model's file name (`Making`'s
+`model_box`), none where it builds none; what the bones and meshes give (a turret, a crusher's reach, muzzles, a
+stealth mesh) comes with models. The comparison serves every model empty, which the reference builds with a box of -1
+to 1 (`model.js`'s `buildModel`); no game data is needed on either side.
+
+- **The company** (`spawn`): a type's `Company_Units`, each in the database, else the type alone; a member naming a
+  `Unique_Ground_Unit` in the database is made as that unit, carrying itself as its rider. A saved battle's members
+  instead, those of types in the database, each taking what the save kept of the member at its place in the whole
+  saved list, as the reference indexes it. In a mixed company a member with a script that is not `SELECTABLE` (as a
+  word) has a squad of its own. The rest fill squads of `Max_Squad_Size` (of all of them where it gives none, or in a
+  save), in order. Each squad is numbered, of the company's number, forming while made, and knows how many members it
+  expects.
+- **Places:** soldiers (the first member's movement class holds `infantry`) stand 14 apart in rows of three, squads
+  63 apart; others 55 apart in a row of the squad's size, squads 60 apart; all turned to the heading, with `libm`'s
+  sine and cosine, round the place asked.
+- **A member** (`spawn`'s `landUnit`): a name dealt ([[Game]]); speed and turning a second (a `LOCOMOTOR`'s
+  `Max_Speed`, 1 by default, and `Max_Rate_Of_Turn`, 10 degrees, by the constants' land speed multiplier; turning when
+  stopped where given); health ([[#What a type gives a unit]], 50 by default), shields, armour, aim height (6), range
+  (140) and least range; its kind by category, infantry before air before structure; hit radius (`Custom_Soft_Footprint_Radius`,
+  else 0.3 of `Select_Box_Scale`, 4 at least); whether it takes capture points; its lift and flying by movement class,
+  a locomotor's hover height; crushing and being crushed; its aim's spread by category; a turret's ranks of targets
+  (9999 by default); wear where it names two thresholds and a sound; on foot by class or category, and its body; its
+  need by its movement class, wide where it is not on foot and its model's box, scaled, is wider than a cell.
+- Off open ground, a member not a structure goes to the nearest free cell's corner (`nearestFree`): one no other unit
+  that is not dead and not flying stands within 1 of, as the reference numbers cells (a place off the grid can share a
+  cell's number); else the nearest open; else, for a wide need, a narrow one's.
+- A saved member takes its place, heading and formation place; its health and shields where the save kept a finite
+  health (restoring), else full health and shields no more than its most. Flying members take no capture points. The
+  side's difficulty multiplies most health, and health unless kept; and shields alike where it has any.
+- **After:** each squad with members counts its full health at least its members' most, knows its company's squads
+  (`mates`) and what it was made of (`roster`), and joins the world; one with none does not. A spawn gives back the
+  first squad made, else the first squad, or none for a type not in the database.
+- **Letting out** (`unloadGrid`), unless restored from a save: soldiers of a team (`LAND_TEAM_INFANTRY_LOCOMOTOR`,
+  not flying) as one, each other member alone, each taking room by its reach (`Custom_Hard_XExtent` and `YExtent`,
+  scaled, else its model's box across, else 2) and its `FormationSpacing`. They stand in rows facing the heading,
+  each at the first spot of up to six rings round its own that is open for its need and clear of those placed and of
+  other squads' units near (by their hard reach or hit radius, 10 at least), else the nearest open cell, else its own
+  spot; each unit kept where it stands in its team, or the nearest open cell to that.
+
+Left to their slices: weapons (`arm`), hardpoints and their guns, deflecting and absorbing blasters, garrisons,
+abilities, upgrades owned, combat bonuses and riders' bonuses; scripts' hold on a squad being made (it is made at
+once, so no script can reach it); units walking out of a structure (`walkOut`), squads' boxes and units' paths and
+units inside others. The reference's single-player spreading of a big spawn over frames, and its waiting for files,
+keep the same order, so the port makes the company at once.
 
 ## Checked
 
@@ -274,3 +323,15 @@ Needs found for classes, then for each need its mask, rooms, places open or not 
 far and not numbers) and the nearest open cell, some cells taken. 20,733,212 checks, no difference. Of 20 changes to
 the port, 19 were caught, one only once the cases held wide grounds almost all closed. The one missed cannot change a
 result: a mask found among the world's masks at their first place, which is 0 where a found mask never is.
+
+Spawning: 30,000 random worlds (seeds 1 to 3, 10,000 each) made by the reference's own `LandWorld` constructor, each
+asked for one to four spawns through its own `spawn`, every model served empty: databases of units whose every tag
+`spawn` reads is given, odd or left out, companies of units there and not, mixed or not, with scripts and selectable
+behaviours as words and not, riders, squad sizes whole, fractional, 0 and below; names dealt from lists; grounds of
+none to ten cells a side, some cells closed, movement classes in the tables or none, difficulty multiplying health and
+shields; places on and off the ground and not numbers, any heading and side, some restored from saved members of
+types there and not, with healths and shields kept, odd and not. 4,330,651 checks, no difference. Of 60 changes to the
+port, 56 were caught, two only once the cases held a model scaled to a cell's width exactly and 10,000 of them. The
+four missed cannot change a result: a rider's name trimmed, as the database trims names itself; a soldier's reach read
+across the other axis, and its fallback of 2, as an empty model's box is the same each way and never 0 across; and
+a body's fallback of 10, as a body is never 0. The first two come back with models.

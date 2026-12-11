@@ -72,8 +72,8 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
                 tally.number(index, "open", f64::from(u8::from(open)), f64::from(u8::from(flag(&asked["open"]))));
             }
             for asked in list(&check["nearest"]) {
-                let taken: Option<BTreeSet<usize>> =
-                    (!asked["taken"].is_null()).then(|| list(&asked["taken"]).iter().map(whole).collect());
+                let taken: Option<BTreeSet<i64>> = (!asked["taken"].is_null())
+                    .then(|| list(&asked["taken"]).iter().map(|cell| whole(cell) as i64).collect());
                 let found = world.nearest_open(number(&asked["x"]), number(&asked["y"]), need, taken.as_ref());
                 let reference = (!asked["found"].is_null()).then(|| numbers(&asked["found"]));
                 tally.number(

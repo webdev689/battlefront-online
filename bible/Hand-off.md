@@ -209,8 +209,11 @@ the ground, surfaces, land paths and zone routes, then the world in the order th
   compared with the reference's constructor (`land-world`).
 - Built: the ground's rooms (`rooms`, `maskOf`, `needOf`, `isOpen`, `nearestOpen`), the part of slice 7 that `spawn`
   calls, ported first, compared with the reference's constructor (`land-rooms`).
-- Next: the rest of slice 6, spawning (what `spawn` gives a unit from its type, the names dealt), then the rest of
-  slice 7, the ground's grid ([[Land]], The order); the Land note says how the world is compared.
+- Built: spawning (`spawn`, `nearestFree`, `unloadGrid`), each model's box taken from the room (Claude's call),
+  compared with the reference's own `spawn`, every model served empty (`land-spawn`). Slice 6 is done but what later
+  slices give a member (Land, Spawning).
+- Next: the rest of slice 7, the ground's grid (stamping and blocking, `mendGround`, shields' cover, surfaces each
+  step, and keeping each need's rooms until the ground changes), then slice 8 ([[Land]], The order).
 
 ## AI
 
