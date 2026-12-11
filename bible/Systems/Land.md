@@ -1,9 +1,10 @@
 # Land
 
 Land battles' rules: `crates/land`, with the leaves it stands on in `xml`, `maps` and `paths` ([[Architecture]], The
-battle's objects). So far the tables, the ground, surfaces, land paths and zone routes, and of the world what a type gives a unit, the world as it starts, with its squads, the room units have on its
-ground, spawning, the ground as it changes, routes, sight, and capture points, population and the economy; this note holds the order the reference's rows come over in, and a section for
-each slice ported.
+battle's objects). So far the tables, the ground, surfaces, land paths and zone routes, and of the world what a type
+gives a unit, the world as it starts, with its squads, the room units have on its ground, spawning, the ground as it
+changes, routes, sight, and capture points, population and the economy; this note holds the order the reference's rows
+come over in, and a section for each slice ported.
 
 ## What the land rows call
 
@@ -182,8 +183,8 @@ weather, the map's objects).
 
 - **Sides:** each faction a side, the side after them the wild one (`wild`); each side's team, its place unless given;
   each side's credits, difficulty multipliers (`SideMods`), earnings and reveals. Sides of one team share what they own
-  (`owned`), by type name in the order first owned; `missing_for` (`missingFor`) is what a type's prerequisites name that the side's team does
-  not own.
+  (`owned`), by type name in the order first owned; `missing_for` (`missingFor`) is what a type's prerequisites name
+  that the side's team does not own.
 - **Unit caps** (`popLimits`): each faction's `Land_Skirmish_Unit_Cap_By_Player_Count`, pairs of a count of players and
   a cap, ordered by count; for the battle's count of sides, the cap at that count or between the two round it, whole
   toward 0, and 0 below the first or past the last; 10 for a table of fewer than two pairs. The reference splits the
@@ -286,12 +287,12 @@ Slice 9: `sight.rs` and `view.rs`. What a unit's eyes see is not yet changed by 
 - **Firing** (`fired_on`, `firedOn`): a unit firing on another side's unit, not an ally, is shown to that side round
   its fog cell, out to its model's radius (half its box's widest across, by its scale; 10 for none) in cells, rounded,
   for the regrow time.
-- **A player's view** (`update_sight`, `updateSight`): Claude's call, for the owner to change: the reference works
-  out one local player's view and keeps its sightings and structures seen on the units; the room keeps a `View` for
-  each player, holding them, so no player's view leaks into another's. Its eyes are its allies' live units, their
-  points, their pings and its team's reveals; reveals ended or whose script lapsed are dropped from the world; a reveal of a million
-  or more, or the battle's revealing all, shows everything. An ally's unit is shown; another, not cloaked, where its
-  firing showed it to an ally, an eye sees it, or it was seen and stays in its fog cell for the regrow time; a
+- **A player's view** (`update_sight`, `updateSight`): Claude's call, for the owner to change: the reference works out
+  one local player's view and keeps its sightings and structures seen on the units; the room keeps a `View` for each
+  player, holding them, so no player's view leaks into another's. Its eyes are its allies' live units, their points,
+  their pings and its team's reveals; reveals ended or whose script lapsed are dropped from the world; a reveal of a
+  million or more, or the battle's revealing all, shows everything. An ally's unit is shown; another, not cloaked, where
+  its firing showed it to an ally, an eye sees it, or it was seen and stays in its fog cell for the regrow time; a
   structure once seen stays shown.
 - **The fog's cells** (`markViewCells`): over the play area and a cell round it, made anew when those change; each eye
   marks the cells within its reach in cells and a half as seen now, and units' firing those round them. A place is in
@@ -389,14 +390,14 @@ to 1 (`model.js`'s `buildModel`); no game data is needed on either side.
 - **Places:** soldiers (the first member's movement class holds `infantry`) stand 14 apart in rows of three, squads
   63 apart; others 55 apart in a row of the squad's size, squads 60 apart; all turned to the heading, with `libm`'s
   sine and cosine, round the place asked.
-- **A member** (`spawn`'s `landUnit`): a name dealt ([[Game]]); speed and turning a second (a `LOCOMOTOR`'s
-  `Max_Speed`, 1 by default, and `Max_Rate_Of_Turn`, 10 degrees, by the constants' land speed multiplier; turning when
-  stopped where given); health ([[#What a type gives a unit]], 50 by default), shields, armour, aim height (6), range
-  (140) and least range; its kind by category, infantry before air before structure; hit radius (`Custom_Soft_Footprint_Radius`,
-  else 0.3 of `Select_Box_Scale`, 4 at least); whether it takes capture points; its lift and flying by movement class,
-  a locomotor's hover height; crushing and being crushed; its aim's spread by category; a turret's ranks of targets
-  (9999 by default); wear where it names two thresholds and a sound; on foot by class or category, and its body; its
-  need by its movement class, wide where it is not on foot and its model's box, scaled, is wider than a cell.
+- **A member** (`spawn`'s `landUnit`): a name dealt ([[Game]]); speed and turning a second (a `LOCOMOTOR`'s `Max_Speed`,
+  1 by default, and `Max_Rate_Of_Turn`, 10 degrees, by the constants' land speed multiplier; turning when stopped where
+  given); health ([[#What a type gives a unit]], 50 by default), shields, armour, aim height (6), range (140) and least
+  range; its kind by category, infantry before air before structure; hit radius (`Custom_Soft_Footprint_Radius`, else
+  0.3 of `Select_Box_Scale`, 4 at least); whether it takes capture points; its lift and flying by movement class, a
+  locomotor's hover height; crushing and being crushed; its aim's spread by category; a turret's ranks of targets (9999
+  by default); wear where it names two thresholds and a sound; on foot by class or category, and its body; its need by
+  its movement class, wide where it is not on foot and its model's box, scaled, is wider than a cell.
 - Off open ground, a member not a structure goes to the nearest free cell's corner (`nearestFree`): one no other unit
   that is not dead and not flying stands within 1 of, as the reference numbers cells (a place off the grid can share a
   cell's number); else the nearest open; else, for a wide need, a narrow one's.
@@ -508,15 +509,32 @@ the port, 21 were caught. The two missed cannot change a result here: a leg alon
 division, whose infinities give the same answer but for a leg starting exactly on the box's edge; and a lead's
 straight line not looked at first, as each such line's route in the cases was short enough.
 
-Sight: 30,000 random worlds (seeds 1 to 3, 10,000 each) made by the reference's own `LandWorld` constructor on
-databases read by its `loadGameData`: reveal ranges odd, 0, below 0, past 1,024 and not numbers; behaviours hiding the
-type as words and not, in any case; fog cells and regrow times given, odd and not numbers; two to four sides, on teams
-or not, some outside the list; hilly ground of none to twelve cells a side, with a play area or none; up to ten units
-of every side, on and off the ground and not numbers, some dead, flying, cloaked, structures and 200,000 high, with
-models' boxes and scales or none; pings and script reveals of every team, some revealing all, some ended or lapsed,
-and sides revealed all for a while. Up to eight steps each: time passing, units moving and firing on each other, the
-teams looking about, every side's sight of every unit, and one side's view, its eyes, fog cells and ten places asked
-whether in the fog. 32,259,528 checks, no difference. Of 42 changes to the port, 39 were caught, one only once the
-cases were 30,000. The three missed cannot change a result: the size of the cells eyes are filed in and their keys,
-as every eye reaching a unit's cell is filed in it either way; and the height above which an eye looks over all, as no
-ground reaches an eye that high.
+Sight: 30,000 random worlds (seeds 1 to 3, 10,000 each) made by the reference's own `LandWorld` constructor on databases
+read by its `loadGameData`: reveal ranges odd, 0, below 0, past 1,024 and not numbers; behaviours hiding the type as
+words and not, in any case; fog cells and regrow times given, odd and not numbers; two to four sides, on teams or not,
+some outside the list; hilly ground of none to twelve cells a side, with a play area or none; up to ten units of every
+side, on and off the ground and not numbers, some dead, flying, cloaked, structures and 200,000 high, with models' boxes
+and scales or none; pings and script reveals of every team, some revealing all, some ended or lapsed, and sides revealed
+all for a while; up to three capture points of those types, held by a side or none. Up to eight steps each: time
+passing, units moving and firing on each other, the teams looking about, every side's sight of every unit, and one
+side's view, its eyes, fog cells and ten places asked whether in the fog. Run again with points' eyes: 32,261,302
+checks, no difference. Of 42 changes to the port, 39 were caught, one only once the cases were 30,000. The three missed
+cannot change a result: the size of the cells eyes are filed in and their keys, as every eye reaching a unit's cell is
+filed in it either way; and the height above which an eye looks over all, as no ground reaches an eye that high.
+
+
+Capture points, population and the economy: 30,000 random worlds (seeds 1 to 3, 10,000 each) made by the reference's
+own `LandWorld` constructor on databases read by its `loadGameData`, points added by its `addPoint`: point types
+reinforcing by behaviour or name or not, of odd radii, times, reaches, capacities and sticking; unit types of odd
+populations, companies, capacities, categories and income multipliers; factions of odd base capacities, playable or
+not; the constants odd or missing; two to four sides on teams or not, in a campaign or a skirmish, a cap set or not,
+player counts given or not, difficulty credits and beaten teams; points held or not, locked or hostile; squads of
+structures, the map's own, arriving or of companies not counted; units dead, inside, not taking points, above their
+most health, structures earning by streams shared every way and healing, some exactly at a point's radius or a heal's
+reach. Up to eight steps each: time passing, units moving and dying, the points and the economy updated, then every
+side's cap and use and up to four places asked whether types may be brought in. 7,205,046 checks, no difference. Of 59
+changes to the port (with sight's points' eyes), 55 were caught, three only once the cases held units exactly at a
+radius or reach and above their most health. The four missed cannot change a result: a lead taken where it is below 0
+rather than -1, as no side is below -1; a bonus paid for four teams, which `losing_side_bonus` pays nothing; the
+bonus's leaving out units of no side and campaign-only streams, as it runs only out of a campaign and a side below 0
+has no team to pay; and an unheld point's eye, as a side of -1 has no team.
