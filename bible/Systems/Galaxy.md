@@ -549,6 +549,27 @@ The rest of `galacticcorruption.js`. Factions compare trimmed, in capitals.
   heroes among them to respawn (counted while still there, as the reference counts them); its ground base, structure
   slots, corruption and siphon are gone.
 
+## Victory
+
+`galacticvictory.js`. Names compare in capitals, untrimmed.
+
+- **The conditions** (`Victory::new`): each player not neutral plays to those its campaign's
+  `Human_Victory_Conditions` or `AI_Victory_Conditions` name, read with `Human_Victory_` or `AI_Victory_` and the
+  condition's tag (faction, leader or planet names; a credit target, a share, 1 by default; a cycle limit), and to 0
+  and 6 (and 1, for the AI). A saved game's state replaces it (`VictorySaved`).
+- **Tests** (`test`, `matches`): while held back (`enable`) a test waits; once there is a winner, only its own holds;
+  else a condition met wins (`declare_condition`) with 30 frames before the campaign ends. 0: every planet held by
+  the player's side, the first not neutral; 1: no planet held by an opponent named, two AIs neither playing not counted
+  as opponents (`has_ai`); 2: credits reaching the target; 4: the share of planets turning to the player reaching the
+  target (a single's precision); 5: the primary enemy's home turning to the player and its leader's company killed;
+  8: an enemy's leader killed by the player; 9: the planets named the player's; 10: the cycles past the limit. A planet
+  counts (`campaign_planet`) owned and of a type with the Behavior PLANET.
+- **What it hears**: planets changing hands test 0, 1, 4, 5 and 9 (`ownership_changed`); a hero killed respawns, and a
+  faction leader's death tests its enemies' 5 and 8 (`hero_killed`, `hero_spawned`); a battle's dead (`tactical_deaths`)
+  and superweapons (`superweapon_battle`, 3 and 6, from a `BattleOutcome`); a story's victory, 16
+  (`story_victory`). Each frame (`update`) heroes come back, credits changed test 2, each second tests 8, and the
+  winner's frames run down until the campaign ends.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -616,6 +637,12 @@ its place among the trade routes.
   `execute_hack` say what they did (`Hacked`), `activate_spy` whether the spy landed and left (`Spied`). Destroying a
   planet's story events, the battle, the battles, the AI and the client are the turn's, which tells the story first;
   the reference's `corruptionOwner` of -1 is only saved, and is not kept.
+- Victory's notices, the story's STORY_VICTORY signal (11 to 22) and the campaign's end are the turn's: the winner
+  says which, `update` returns the winner once the campaign ends, and a percentage short of its target, tested while
+  announcing for the game's own faction, is left in `percentage_notice`. The running AI's factions are given as
+  `ai_controllers`; a battle's result comes as a `BattleOutcome`, which the battle rooms fill.
+- A condition with no tag of its own reads its value from `Human_Victory_undefined` (or the AI's), as the reference
+  does; no campaign has one.
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
@@ -915,3 +942,21 @@ crate tests (a fleet in a jump left empty, kept; and a planet whose owner is a b
 counts as no one's); one cannot change a result: an empty superweapon type not refused, which no type's name matches.
 The comparison also found that `clear_siphon` kept a siphon found (`creditSiphonFound`), which the reference clears;
 fixed here.
+
+`galaxy-victory` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticvictory.js` (its
+random stream seeded for each case; the campaign's tags read off an object of the database, as the reference reads a
+campaign's; an owner left out rather than null, and a battle's sides named): campaigns naming conditions for humans
+and the AI every way, with factions, credit targets, shares (one met only at a single's precision), leaders, planets and
+cycle limits; factions allied, enemies, neutral and playable, with primary enemies, home planets, leaders and AIs;
+galaxies of planets counting for victory or not, held, held politically, turning, destroyed and in the background, with
+heroes killed there; fleets in orbit and in jumps of leaders, companies, superweapons and their killers; players human
+and AI, the active one either, with credits whole, fractional and not a number; saved games with a leader dead, a
+winner and a test held; then up to 12 steps of tests, planets changing hands, tests held back and let go, conditions
+declared, a story's victory, heroes killed and come back, battles' dead and superweapons, planets changed and frames
+passing; with the percentage notices, victory's state and the galaxy after each. 534,454 checks, no difference.
+
+Seventy-one faults put in on purpose: sixty-five caught by the comparison, thirty-five by seed 1's quick run, after the
+cases were widened for four first missed (a leader dead before a save, an active faction the AI plays, credits between
+a target and the whole below it, credits not a number); one more by a crate test (a share met only at a single's
+precision); five cannot change a result: a planet of a type there is not, a Basic_AI written empty, a record's frames
+(always 30), a leader company written empty, and time running back or a player joining, which do not happen.

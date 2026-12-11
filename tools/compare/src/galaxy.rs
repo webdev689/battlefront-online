@@ -16,6 +16,7 @@ pub mod sell;
 pub mod slicer;
 pub mod start;
 pub mod stealth;
+pub mod victory;
 
 use serde_json::{Value, json};
 
