@@ -5,7 +5,7 @@ The computer players. Columns and values: [[Port Map]].
 | Reference file | What it does | Authority | Goes to | Status |
 |---|---|---|---|---|
 | `public/js/game/ai.js` | Space skirmish AI: economy, production, attack waves and plans by difficulty, issuing move, attack and ability orders. | rules | crates/ai | to port |
-| `public/js/game/aiplans.js` | Reads AI plan Lua task-force definitions, then staffs, buys, runs and tracks tactical AI plans in space and land. | rules | crates/ai | to port |
+| `public/js/game/aiplans.js` | Reads AI plan Lua task-force definitions, then staffs, buys, runs and tracks tactical AI plans in space and land. | rules | crates/ai (reading plan files: readForce, readPlan, forceLines, hardpointKind, collisionBits); crates/scripts (Plans, which runs them through the host) | to port |
 | `public/js/game/airoute.js` | Filters galactic routes for AI fleets by movement status, threat, ownership and known planets. | rules | crates/ai | ported |
 | `public/js/game/evaluatetypelist.js` | EvaluateTypeList: which types or categories of a weighted list stand at a planet for a player's opponents. | rules | crates/ai | ported |
 | `public/js/game/galacticai.js` | Galactic AI player: reads AI player XML, perceives the galaxy, runs goals, budget, plans and free store. | rules | crates/ai | to port |

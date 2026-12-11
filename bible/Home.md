@@ -14,6 +14,7 @@ The port's notes. Each says how things work now; decisions are kept apart, in th
   - [[Maps]]: its maps.
   - [[Lua]]: the machine that runs its scripts.
   - [[Scripts]]: the script API its Lua calls.
+  - [[Script Host]]: the battle's script host, the AI's plans and goals that run through it.
   - [[Reading as the Reference Does]]: values read as JavaScript reads them.
   - [[Game]]: the random stream and the names dealt to units, which every rule stands on.
   - [[Tactical]]: the rules both kinds of battle share.
