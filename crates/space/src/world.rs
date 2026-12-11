@@ -154,6 +154,10 @@ pub struct World {
     /// The units let go whose hits did not diminish as they went (`mods.diminish`): a shot of theirs still flying
     /// strikes as the one the reference keeps, as it was.
     pub plain_hitters_gone: IndexSet<u32>,
+    /// The special weapons fired from off the map, in the order placed (`specialWeapons`), and where the map has them
+    /// fire from (`specialWeaponSource`), where it marks a place.
+    pub special_weapons: Vec<crate::special_weapon::SpecialWeapon>,
+    pub special_weapon_source: Option<[f64; 3]>,
 }
 
 impl World {
@@ -228,6 +232,8 @@ impl World {
             overrun_sides: Vec::new(),
             gc_timer: 0.0,
             plain_hitters_gone: IndexSet::new(),
+            special_weapons: Vec::new(),
+            special_weapon_source: None,
         })
     }
 

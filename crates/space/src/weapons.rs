@@ -6,7 +6,7 @@ use tactical::{ModeAbility, mode_allows, mode_delay, recharge_delay};
 use xml::Database;
 
 use crate::hardpoint_aim::can_bear;
-use crate::launch::{Firing, Gun, Launched};
+use crate::launch::{Firing, Gun, Launched, Shooter};
 use crate::numbers::{rand, truthy};
 use crate::status::definitions;
 use crate::unit::Unit;
@@ -177,7 +177,7 @@ impl World {
         let forward = kind.bool("Fires_Forward").unwrap_or(false).then_some(unit.heading);
         let firing = Firing { range: weapon.range, forward, damage: weapon.damage, ..Firing::new(Gun::Weapon, from) };
         let cost = weapon.energy;
-        if self.launch(database, &projectile, place, target, firing) == Launched::Made
+        if self.launch(database, &projectile, Shooter::Unit(place), target, firing) == Launched::Made
             && cost > 0.0
             && let Some(energy) = &mut self.units[place].energy
         {

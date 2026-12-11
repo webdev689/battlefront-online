@@ -20,13 +20,17 @@
 // (`updateSquad`), bonuses and projectiles' mods running out, the losing sides paid, the shots in flight stepped
 // (`updateProjectiles`), sight worked out every quarter second, an overrun checked and the dead dropped
 // (`world-step.mjs`), with group orders' wings joined (`mergeWings`) and the forces sent at a target looked at again
-// (`recheckForces`). What comes with later slices (special weapons) is never held here. A case also has a station's hardpoint worn and repaired, and the two
-// sides a campaign battle weighs for an overrun. Abilities' swarms do nothing, as they come with their slice. The
+// (`recheckForces`), and special weapons' turns (`superweapon.js`). What comes with later slices (tactical
+// superweapons) is never held here. Special weapons are placed where the map's objects have them fire from, in a
+// skirmish and now and then outside one, and fired at units and squadrons. A case also has a station's hardpoint worn
+// and repaired, and the two sides a campaign battle weighs for an overrun. Abilities' swarms do nothing, as they come with their slice. The
 // world's effects and sounds go nowhere.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Random, encode, options, useLibm, write } from '../common.mjs';
-import { constantsFile, factionFile, hardpointFile, priorityFile, setupOf, unitFile, useRandom } from './world-files.mjs';
+import { constantsFile, factionFile, hardpointFile, priorityFile, setupOf, specialFile, unitFile, useRandom }
+  from './world-files.mjs';
+import { placeSpecials, specialOf, takeSpecials, tallySpecials } from './world-special.mjs';
 import { ENDLESS, endIdleCells, endSpawnLoops, endWideSweeps, endedBy } from './world-endless.mjs';
 import { keeping, mendAimedHardpoints, squadOf, takeSquads, tallySquadTurns, tallySquads } from './world-squads.mjs';
 import { arrivalsOf, countArrivals, mendArrivalLists, takeArrivals, tallyArrivals } from './world-arrive.mjs';
@@ -54,6 +58,7 @@ const { MOD } = await load('game/combatmods.js');
 const { setBattlePower } = await load('game/battlepowers.js');
 const { ScanAhead } = await load('game/scanjobs.js');
 const orders = await load('game/orders.js');
+const superweapon = await load('game/superweapon.js');
 const { aiUseAbilities } = await load('game/abilities.js');
 const { loadPrioritySets } = await load('game/priorities.js');
 const { pathAt } = await load('game/projflight.js');
@@ -83,7 +88,8 @@ async function setUp(m) {
   w.onEvent = (name, e) => events.push({ name, unit: id(e.unit ?? e.entity ?? e.pad), killer: id(e.killer),
     team: id(e.team), winner: id(e.winner), level: e.level === undefined ? null : encode(e.level),
     player: id(e.player), by: id(e.by), replaced: id(e.replaced), station: id(e.station), old: id(e.old),
-    type: e.type ? e.type.name : 'null', on: e.on ?? null });
+    type: e.type ? e.type.name : 'null', on: e.on ?? null,
+    weapon: e.weapon ? w.specialWeapons.indexOf(e.weapon) : null, target: id(e.target) });
   await w.paths.deterministic();
   w.spawnSwarm = () => {};
   // The number of the world's first shot: the reference counts shots across worlds.
@@ -129,6 +135,7 @@ async function setUp(m) {
     if (p.spawn) pl.spawn = p.spawn;
     if (p.upgrades) for (const u of p.upgrades) pl.upgrades.add(u);
   }
+  placeSpecials(w, m, db, superweapon);
   const byId = id => (id < 0 ? w.neutral : w.players.find(p => p.id === id));
   for (const x of m.mapObjects) {
     const ty = db.type(x.type),
@@ -344,7 +351,7 @@ function take(w, step, byId, uses, looks, deploys, calls, asked, moved) {
   if (takeSquads(w, step, orderMade(w, at), deploys)) return [];
   if (takeArrivals(w, step, byId, db, calls)) return [];
   if (takeBuilds(w, step, byId, db, asked)) return [];
-  if (takeRepair(w, step, byId, uses) || takeClose(w, step, uses)) return [];
+  if (takeRepair(w, step, byId, uses) || takeClose(w, step, uses) || takeSpecials(w, step, byId, uses)) return [];
   if (step.kill !== undefined) {
     if (w.units[step.kill]) w.units[step.kill].dead = true;
   } else if (step.hit !== undefined) {
@@ -608,7 +615,8 @@ const tally = { flown: 0, decidedWhole: 0, tailing: 0, looping: 0, fightersSet: 
   timers: 0, squads: 0, deadSquads: 0, fighters: 0, carried: 0, launchedFromBays: 0, replenishing: 0, replenished: 0,
   stacked: 0, jumps: 0, arrivalFires: 0, groupOrders: 0, wings: 0, wingsLeft: 0, escorting: 0, following: 0,
   escortPlaces: 0, guardingAfter: 0, forces: 0, forcesLeft: 0, replans: 0, attackSlots: 0, aimedOrders: 0,
-  deploys: 0, deployed: 0, kept: 0 };
+  deploys: 0, deployed: 0, kept: 0, specials: 0, sourced: 0, specialFired: 0, specialOnline: 0, specialPulsing: 0,
+  specialRefused: {} };
 const id = entity => (entity ? entity.id : null);
 for (let made = 0; made < Number(given.count); made++) {
   const played = random.chance(0.6);
@@ -617,11 +625,12 @@ for (let made = 0; made < Number(given.count); made++) {
   const hardpoints = hardpointFile(projectiles);
   const units = unitFile(projectiles, hardpoints.names, played);
   const texts = {
-    'Data/XML/GameObjectFiles.xml': '<Files><File>Units.xml</File></Files>',
+    'Data/XML/GameObjectFiles.xml': '<Files><File>Units.xml</File><File>Specials.xml</File></Files>',
     'Data/XML/HardPointDataFiles.xml': '<Files><File>HardPoints.xml</File></Files>',
     'Data/XML/GameConstants.xml': constantsFile(),
     'Data/XML/Factions.xml': factionFile(),
     'Data/XML/Units.xml': units.text,
+    'Data/XML/Specials.xml': specialFile(projectiles),
     'Data/XML/HardPoints.xml': hardpoints.text,
     'Data/XML/TargetingPrioritySetFiles.xml': '<Files><File>Priorities.xml</File></Files>',
     'Data/XML/Priorities.xml': priorityFile(units.ships)
@@ -656,6 +665,9 @@ for (let made = 0; made < Number(given.count); made++) {
       reveals: w.reveals.map(r => ({ team: r.team.id, numbers: encoded([r.x, r.y, r.r, r.until]) })),
       interdictors: w.interdictors.map(i => ({ team: i.team.id, numbers: encoded([i.x, i.y]) })),
       arrivals: arrivalsOf(w, calls), builds: buildsOf(w, asked), step: stepOf(w), moved, wings: w.wings.map(wingOf),
+      specials: w.specialWeapons.map(specialOf),
+      specialSource: w.specialWeaponSource ? encoded([w.specialWeaponSource.x, w.specialWeaponSource.y,
+        w.specialWeaponSource.z]) : null,
       wingSeq: w.wingSeq || 0, forces: w.forces.map(f => forceOf(hpOf, f)), forceSeq: w.forceSeq || 0, draws: simRandomDraws(),
       state: simRandomState() };
     tallySquads(tally, w, deploys);
@@ -663,6 +675,7 @@ for (let made = 0; made < Number(given.count); made++) {
     tallyBuilds(tally, w, asked);
     tallySteps(tally, w, events, uses);
     tallyGroups(tally, w, moved);
+    tallySpecials(tally, w, events);
     tally.events += events.length;
     tally.respawns += respawns.length;
     tally.dead += w.units.filter(u => u.dead).length;

@@ -3,7 +3,9 @@
 //! shots fly and hit is in `shot_flight`; what only draws them (their colour, size and effects) and hiding them under
 //! a viewer's fog are the client's.
 
-use tactical::{Category, Path, Point, Track, aims_off, category_of, inaccuracy, intercept, lead_circle, rocket_path};
+use tactical::{
+    Category, Path, Point, Track, aims_off, category_of, inaccuracy, intercept, lead_circle, priority_set, rocket_path,
+};
 use xml::{Database, Object};
 
 use crate::hardpoint_aim::{Arc, hardpoint_place, nearest_hardpoint, pick_hardpoint, place_on_unit};
@@ -110,6 +112,14 @@ impl Firing {
     }
 }
 
+/// What fires a shot: a unit, by its place among the world's, or a special weapon, by its place among the world's
+/// (`isSpecialWeapon`), which has no abilities, guns that stray, bonuses or unit of its own to name as the shot's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Shooter {
+    Unit(usize),
+    Special(usize),
+}
+
 /// What came of a launch: none where its projectile has no speed (the reference's `undefined`), none where its aim
 /// fell out of the arc it had to be in (`false`), else made.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -159,7 +169,13 @@ fn fixed_scatter(database: &Database, unit: &Unit) -> f64 {
             return fixed;
         }
     }
-    let kind = database.types.at(unit.kind);
+    type_scatter(database, unit.kind)
+}
+
+/// Twice a type's fixed radius of scatter, by its place among the database's types: how far a shooter with no
+/// abilities strays at the least.
+fn type_scatter(database: &Database, kind: usize) -> f64 {
+    let kind = database.types.at(kind);
     or_zero(kind.map_or(0.0, |kind| number_or(&kind, "Targeting_Fire_Inaccuracy_Fixed_Radius", 0.0))) * 2.0
 }
 
@@ -211,7 +227,7 @@ impl World {
         let Some(projectile) = hardpoint.projectile.and_then(|projectile| database.types.at(projectile)) else {
             return false;
         };
-        self.launch(database, &projectile, place, target, firing) != Launched::OutOfArc
+        self.launch(database, &projectile, Shooter::Unit(place), target, firing) != Launched::OutOfArc
     }
 
     /// Launches a shot of a projectile from a unit at another (`launch`). It is aimed at the hardpoint given, else,
@@ -221,12 +237,13 @@ impl World {
     /// scatter say, where its category strays; a bomb sets off along the shooter's heading and one that fires ahead
     /// along that way, straying none. It flies its range, else its projectile's, and the target's size and the height
     /// between them; it carries the shooter's damage bonus and the multiplier given. A unit that shows itself firing
-    /// is shown to the target's team.
+    /// is shown to the target's team. A special weapon fires as a unit with none of these would, heading nowhere, and
+    /// the shot names no unit as the one that fired it.
     pub(crate) fn launch(
         &mut self,
         database: &Database,
         projectile: &Object<'_>,
-        shooter: usize,
+        shooter: Shooter,
         target: usize,
         firing: Firing,
     ) -> Launched {
@@ -235,10 +252,25 @@ impl World {
         if !flies {
             return Launched::NoSpeed;
         }
-        let (unit, other) = (&self.units[shooter], &self.units[target]);
+        let other = &self.units[target];
+        let (kind, player, heading, damage_bonus) = match shooter {
+            Shooter::Unit(place) => {
+                let unit = &self.units[place];
+                (unit.kind, unit.player, or_zero(unit.heading), unit.bonus.damage * unit.mods.damage_dealt)
+            }
+            Shooter::Special(at) => {
+                let weapon = &self.special_weapons[at];
+                (weapon.kind, weapon.player, or_zero(weapon.heading), 1.0)
+            }
+        };
         let from = firing.from;
         let target_hardpoint = firing.target_hardpoint.or_else(|| {
-            let set = self.set_of(database, unit);
+            let set = match shooter {
+                Shooter::Unit(place) => self.set_of(database, &self.units[place]),
+                Shooter::Special(_) => {
+                    database.types.at(kind).and_then(|kind| priority_set(&self.priority_sets, &kind))
+                }
+            };
             pick_hardpoint(other, [from[0], from[1]], set).filter(|_| other.hardpoints_driven)
         });
         let category = category_of(projectile);
@@ -249,37 +281,39 @@ impl World {
             js::hypot(&[lead[0] - at[0], lead[1] - at[1], lead[2] - at[2]]) <= flight + or_zero(other.hit_radius)
         });
         let lead = lead.unwrap_or(at);
-        if let Some(which) = firing.cone
+        let unit = match shooter {
+            Shooter::Unit(place) => Some(&self.units[place]),
+            Shooter::Special(_) => None,
+        };
+        if let (Some(which), Some(unit)) = (firing.cone, unit)
             && !Arc::of(unit, &unit.hardpoints[which]).holds(lead)
         {
             return Launched::OutOfArc;
         }
         let distance = js::hypot(&[lead[0] - from[0], lead[1] - from[1], lead[2] - from[2]]);
         let categories = database.types.at(other.kind).map(|kind| database.categories(&kind)).unwrap_or_default();
-        let spread = spread(unit, firing.gun, &categories);
-        let reach = if firing.gun == Gun::Weapon {
-            let kind = database.types.at(unit.kind);
-            let own = kind.map_or(0.0, |kind| number_or(&kind, "Targeting_Max_Attack_Distance", 0.0));
-            [own, unit.attack_range, firing.range].into_iter().find(|&reach| truthy(reach)).unwrap_or(distance)
-        } else if truthy(firing.range) {
-            firing.range
-        } else {
-            distance
+        let spread = unit.map_or(0.0, |unit| spread(unit, firing.gun, &categories));
+        let reach = match unit {
+            Some(unit) if firing.gun == Gun::Weapon => {
+                let kind = database.types.at(unit.kind);
+                let own = kind.map_or(0.0, |kind| number_or(&kind, "Targeting_Max_Attack_Distance", 0.0));
+                [own, unit.attack_range, firing.range].into_iter().find(|&reach| truthy(reach)).unwrap_or(distance)
+            }
+            _ if truthy(firing.range) => firing.range,
+            _ => distance,
         };
-        let scatter = fixed_scatter(database, unit);
+        let scatter = unit.map_or_else(|| type_scatter(database, kind), |unit| fixed_scatter(database, unit));
         let mut off = inaccuracy(&mut self.random, distance, spread * 2.0, reach, scatter, true);
-        let unit = &self.units[shooter];
         let aim = if aims_off(category) { [0, 1, 2].map(|axis| lead[axis] + off[axis]) } else { lead };
-        if let Some([yaw, pitch]) = firing.fire_cone
+        if let (Some([yaw, pitch]), Shooter::Unit(place)) = (firing.fire_cone, shooter)
             && firing.forward.is_none()
             && category != Category::Bomb
-            && !in_cone_from(unit, from, aim, yaw, pitch, f64::INFINITY)
+            && !in_cone_from(&self.units[place], from, aim, yaw, pitch, f64::INFINITY)
         {
             return Launched::OutOfArc;
         }
         let mut direction = [aim[0] - from[0], aim[1] - from[1], aim[2] - from[2]];
         if category == Category::Bomb {
-            let heading = or_zero(unit.heading);
             direction = [libm::cos(heading), libm::sin(heading), 0.0];
         }
         if let Some(forward) = firing.forward {
@@ -292,18 +326,22 @@ impl World {
         let homing = category == Category::Missile;
         let range = if truthy(firing.range) { firing.range } else { flight };
         let reach = range + or_zero(other.hit_radius) + (at[2] - from[2]).abs();
-        let mult = unit.bonus.damage * unit.mods.damage_dealt * if truthy(firing.mult) { firing.mult } else { 1.0 };
+        let mult = damage_bonus * if truthy(firing.mult) { firing.mult } else { 1.0 };
         let turned = -or_zero(other.heading);
         let (cos, sin) = (libm::cos(turned), libm::sin(turned));
         let offset = if homing { [off[0] * cos - off[1] * sin, off[0] * sin + off[1] * cos, off[2]] } else { [0.0; 3] };
         let rocket = matches!(category, Category::Rocket | Category::MptlRocket);
         let path = rocket.then(|| rocket_path(projectile, from, heading, aim, None, &mut self.random));
-        let (unit, other) = (&self.units[shooter], &self.units[target]);
-        let team = self.team_of(unit).unwrap_or(-1);
-        let own_type = match firing.gun {
-            Gun::Hardpoint(which) => unit.hardpoints[which].damage_type.as_str(),
-            Gun::Weapon => unit.own_weapon().map_or("", |weapon| weapon.damage_type.as_str()),
-            Gun::Ability => "",
+        let other = &self.units[target];
+        let unit = match shooter {
+            Shooter::Unit(place) => Some(&self.units[place]),
+            Shooter::Special(_) => None,
+        };
+        let team = self.player(player).map_or(-1, |player| player.team);
+        let own_type = match (firing.gun, unit) {
+            (Gun::Hardpoint(which), Some(unit)) => unit.hardpoints[which].damage_type.as_str(),
+            (Gun::Weapon, Some(unit)) => unit.own_weapon().map_or("", |weapon| weapon.damage_type.as_str()),
+            _ => "",
         };
         let damage_type = if own_type.is_empty() { projectile.str("Damage_Type") } else { own_type }.to_owned();
         let plain = !homing
@@ -342,8 +380,8 @@ impl World {
             aim,
             fall: 0.0,
             team,
-            owner: unit.player,
-            from: Some(unit.id),
+            owner: player,
+            from: unit.map(|unit| unit.id),
             path,
             damage: shot_damage(projectile, firing.damage) * mult,
             mult,
@@ -361,8 +399,10 @@ impl World {
             },
         };
         self.projectiles.push(shot);
-        if self.units[shooter].reveals_firing {
-            self.fired_on(database, shooter, target);
+        if let Shooter::Unit(place) = shooter
+            && self.units[place].reveals_firing
+        {
+            self.fired_on(database, place, target);
         }
         Launched::Made
     }

@@ -23,15 +23,16 @@ export function useAutomatic(w, dt, aiUseAbilities) {
 }
 
 // What `updateEnd` does after the squadrons' turns, the shots aside: what the port leaves to later slices never
-// happens here (special weapons and tactical superweapons), so the case stops where one is held; bonuses and
-// projectiles' mods run out; and a skirmish pays the losing sides every half second.
+// happens here (tactical superweapons), so the case stops where one is held; bonuses and projectiles' mods run out,
+// special weapons take their turns; and a skirmish pays the losing sides every half second.
 export const UNPORTED = new Error('a part of the step not ported');
 export function endBonuses(w, dt) {
-  if (w.specialWeapons.length || w.tacticalSuperweapons) throw UNPORTED;
+  if (w.tacticalSuperweapons) throw UNPORTED;
   if (w.bonusHolders.length) w.tickBonuses();
   w.projectileMods.tick(w.time, (u, pm) => {
     if (u.cmods && u.cmods.drop(pm)) u.applyBonuses();
   });
+  for (const sw of w.specialWeapons) sw.update();
   if (w.skirmish && (w.bonusTimer = (w.bonusTimer ?? 0.5) - dt) <= 0) {
     w.bonusTimer += 0.5;
     w.losingTeamBonus(0.5);

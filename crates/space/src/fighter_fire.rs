@@ -8,7 +8,7 @@ use xml::Database;
 
 use crate::fighter_flight::wrap_angle;
 use crate::hardpoint_aim::restricted;
-use crate::launch::{Firing, Gun, Launched};
+use crate::launch::{Firing, Gun, Launched, Shooter};
 use crate::numbers::{STEPS_PER_SECOND, or_zero, rand};
 use crate::squad_pick::fire_cone;
 use crate::status::definitions;
@@ -174,7 +174,7 @@ impl World {
             ..Firing::new(Gun::Weapon, from)
         };
         let cost = weapon.energy;
-        if self.launch(database, &projectile, place, target, firing) != Launched::Made {
+        if self.launch(database, &projectile, Shooter::Unit(place), target, firing) != Launched::Made {
             return false;
         }
         if cost > 0.0

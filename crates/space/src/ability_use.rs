@@ -12,7 +12,7 @@ use crate::abilities::{Ability, Target};
 use crate::blast::Delayed;
 use crate::events::{Event, Reveal};
 use crate::hardpoint::Hardpoint;
-use crate::launch::{Firing, Gun};
+use crate::launch::{Firing, Gun, Shooter};
 use crate::numbers::{or_zero, truthy};
 use crate::status::{Status, StatusSource, definitions};
 use crate::unit::Unit;
@@ -482,7 +482,7 @@ impl World {
                 let named = definition.mods.iter().find(|(name, _)| name == "CAUSE_DAMAGE_MULTIPLIER");
                 let mult = if lucky { named.map_or(1.0, |&(_, mult)| mult) } else { 0.0 };
                 let firing = Firing { mult, ..Firing::new(Gun::Ability, [unit.x, unit.y, unit.z]) };
-                self.launch(database, &projectile, place, aimed, firing);
+                self.launch(database, &projectile, Shooter::Unit(place), aimed, firing);
             }
             "SUPER_LASER" | "TRACTOR_BEAM" | "ENERGY_WEAPON" | "LEECH_SHIELDS" if squad.is_none() => {
                 self.units[place].target = aimed;
