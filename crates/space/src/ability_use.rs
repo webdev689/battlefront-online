@@ -1,7 +1,7 @@
 //! Using a space unit's or a squadron's abilities (`abilities.js`'s `useAbility`, `recharge`, `retarget`, `start` and
 //! `stop`): the checks before one starts, and what each kind does as it starts and stops. Moving into reach to use
-//! one, and a nebula's and an ion storm's hold on abilities, come with orders and fields; a spec's swarm with swarms:
-//! until then it starts and does nothing more. Its sounds, animations and effects are the client's.
+//! one is in `ability_auto`; a spec's swarm comes with swarms: until then it starts and does nothing more. Its sounds,
+//! animations and effects are the client's.
 
 use std::f64::consts::TAU;
 
@@ -11,6 +11,7 @@ use xml::Database;
 use crate::abilities::{Ability, Target};
 use crate::blast::Delayed;
 use crate::events::{Event, Reveal};
+use crate::fields::in_ion_storm;
 use crate::hardpoint::Hardpoint;
 use crate::launch::{Firing, Gun, Shooter};
 use crate::numbers::{or_zero, truthy};
@@ -30,8 +31,12 @@ pub enum Refusal {
     /// A story switched it off.
     NotAvailable,
     GravityWellDestroyed,
-    /// A defence, while ions stun the unit.
+    /// A nebula holds the unit's abilities, while it is in one and for a time after.
+    InNebula,
+    LeftNebula,
+    /// A defence, while ions stun the unit or an ion storm holds its shields.
     IonStunned,
+    InIonStorm,
     /// It recharges for so many whole seconds more.
     Recharging(f64),
     SelectEnemy,
@@ -49,7 +54,10 @@ impl Refusal {
             Self::MustBeBought => "Must be bought on the Black Market",
             Self::NotAvailable => "Not available",
             Self::GravityWellDestroyed => "The gravity well is destroyed",
+            Self::InNebula => "Abilities do not work inside a nebula",
+            Self::LeftNebula => "Abilities are still recovering from the nebula",
             Self::IonStunned => "Disabled by an ion stun",
+            Self::InIonStorm => "Shields do not work inside an ion storm",
             Self::Recharging(seconds) => return format!("Recharging ({}s)", seconds_text(seconds)),
             Self::SelectEnemy => "Select an enemy target",
             Self::InvalidTarget => "Cannot be used on that target",
@@ -153,8 +161,9 @@ impl World {
 
     /// Uses the ability of a kind of a unit or of a squadron's fighters, on or off, at a target (`useAbility`). The
     /// unit, or the squadron's first fighter, is checked. To start, it may not be held back by a campaign's black
-    /// market nor switched off by a story; one in play that runs for a time and needs no new target is left as it
-    /// is; an interdiction needs its gravity well, and one recharging waits. Its target is checked as its kind needs
+    /// market, switched off by a story nor held by a nebula; one in play that runs for a time and needs no new target
+    /// is left as it is; a defence works neither while ions stun the unit nor in an ion storm; an interdiction needs
+    /// its gravity well, and one recharging waits. Its target is checked as its kind needs
     /// ([`World::aim`]). Then, for each, one in play takes a new target where the checked one's runs for a time; else
     /// it starts, or stops, where not already so (that one's timed) and not recharging. Not ready where none did.
     pub fn use_ability(
@@ -184,11 +193,18 @@ impl World {
         let mut target = target;
         if on {
             self.allowed(database, lead, squad_kind, definition)?;
+            let fields = self.units[lead].fields;
+            if fields.locked(self.time) {
+                return Err(if fields.nebula { Refusal::InNebula } else { Refusal::LeftNebula });
+            }
             if state.active && timed && (definition.target == Target::None || target.is_none()) {
                 return Ok(());
             }
             if kind == "DEFEND" && self.units[lead].ion_until > self.time {
                 return Err(Refusal::IonStunned);
+            }
+            if kind == "DEFEND" && in_ion_storm(database, self.time, &self.units[lead]) {
+                return Err(Refusal::InIonStorm);
             }
             let fallen = |hardpoint: &Hardpoint| hardpoint.kind == "HARD_POINT_GRAVITY_WELL" && !hardpoint.alive;
             if kind == "INTERDICT" && self.units[lead].hardpoints.iter().any(fallen) {
@@ -556,6 +572,14 @@ impl World {
             self.refresh_mods(database, held);
         }
         self.units[place].refresh_mods(definitions);
+    }
+
+    /// Whether a unit's first ability of a kind is in play (`isActive`).
+    pub(crate) fn is_active(&self, database: &Database, place: usize, kind: &str) -> bool {
+        let unit = &self.units[place];
+        let definitions = definitions(database, unit);
+        let index = definitions.iter().take(unit.abilities.len()).position(|definition| definition.kind == kind);
+        index.is_some_and(|index| unit.abilities[index].active)
     }
 
     /// Turns off those of a unit's abilities of some kinds that are on (`useAbility` with on false), in their order.

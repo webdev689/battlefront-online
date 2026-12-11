@@ -3,6 +3,7 @@
 // from the stream `useRandom` gives.
 let random;
 import { tswSetup, tswStep } from './world-tsw.mjs';
+import { fieldConstants, fieldStep, fieldsSetup } from './world-fields.mjs';
 
 export const useRandom = given => {
   random = given;
@@ -16,7 +17,7 @@ const ODD = ['0', '-0', '1e3', '.5', '5.', '+7', '1e400', '-1e400', '1e306', '-1
 const BEHAVIORS = ['SELECTABLE', 'REVEAL', 'SIMPLE_SPACE_LOCOMOTOR', 'STARSHIP_LOCOMOTOR', 'BUZZ_DROIDS', 'POWERED',
   'ASTEROID_FIELD_DAMAGE', 'TACTICAL_UNDER_CONSTRUCTION', 'CAPTURE_POINT', 'TACTICAL_BUILD_OBJECTS', 'selectable',
   'Starship_Locomotor', 'HUNT', 'AMBIENT_SFX', 'AMBIENT_SFX', 'CAPTURE_POINT', 'UNIT_AI', 'SPACE_OBSTACLE',
-  'STARSHIP_LOCOMOTOR', 'STARSHIP_LOCOMOTOR', 'ION_STUN_EFFECT', 'Ion_Stun_Effect'];
+  'STARSHIP_LOCOMOTOR', 'STARSHIP_LOCOMOTOR', 'ION_STUN_EFFECT', 'Ion_Stun_Effect', 'Asteroid_Field_Damage'];
 const LAYERS = ['Fighter', 'Frigate', 'Capital', 'SuperCapital', 'frigate | capital', 'Other', '', ' ', 'StaticObject',
   'corvette', 'Capital, StaticObject'];
 const CATEGORIES = ['Fighter', 'Bomber', 'Transport', 'Corvette', 'Frigate', 'Capital', 'Super', 'Structure',
@@ -623,6 +624,7 @@ export function constantsFile() {
   inner += some(0.8, 'Minimum_Tactical_Overrun_Time_In_Secs', () => random.pick(['0', '0', '1', '5', 'x']));
   const worth = () => `${cased(random.pick(CATEGORIES))}, ${numberText()}, ${cased(random.pick(CATEGORIES))}, 40`;
   inner += some(0.7, 'Default_Bounty_By_Category_MP', worth) + some(0.7, 'Default_Bounty_By_Category_SP', worth);
+  inner += fieldConstants();
   return `<GameConstants>${inner}</GameConstants>`;
 }
 
@@ -780,7 +782,7 @@ const groupStep = places => {
     attacked = () => (random.chance(0.6) ? { unit: unitAt() } : { squad: random.whole(0, 3) });
   return [random.pick([
     () => ({ groupOrder: 'move', of: group(), ...to(), attackMove: random.chance(0.3), waypoint: random.chance(0.2),
-      safe: random.chance(0.1), through: through(), rush: random.chance(0.15) }),
+      safe: random.chance(0.3), through: through(), rush: random.chance(0.15) }),
     () => ({ groupOrder: 'move', of: group(), ...to(), attackMove: random.chance(0.3), waypoint: false, safe: false,
       through: 0, rush: false }),
     () => ({ groupOrder: 'placed', of: group().map(o => ({ ...o, ...near(places) })),
@@ -788,7 +790,7 @@ const groupStep = places => {
     () => ({ groupOrder: 'attack', of: group(), target: attacked(), hp: maybe(0.4, () => random.whole(0, 3)),
       through: through() }),
     () => ({ groupOrder: 'attack', of: Array.from({ length: random.whole(2, 12) }, () => ({ unit: unitAt() })),
-      target: attacked(), hp: maybe(0.2, () => random.whole(0, 3)), through: 0 }),
+      target: attacked(), hp: maybe(0.2, () => random.whole(0, 3)), through: through() }),
     () => ({ groupOrder: 'guard', of: group(), target: maybe(0.5, () => random.chance(0.6) ? { unit: unitAt() }
       : { squad: random.whole(0, 3) }), ...near(places), through: through() }),
     () => ({ groupOrder: 'stop', of: group() })
@@ -916,6 +918,7 @@ function step(ships, projectiles, owners, upgrades, played, places, flown, tsw) 
   if (random.chance(0.1)) return callIn(ships, owners, flown, places);
   if (random.chance(0.2)) return buildStep(ships, owners, upgrades, flown);
   if (played && random.chance(0.15)) return squadStep(places);
+  if (played && random.chance(0.06)) return fieldStep();
   if (played && random.chance(0.12)) return groupStep(places);
   if (played && random.chance(0.08)) return attackStep(places);
   if (played && random.chance(0.12)) return ordered(places);
@@ -979,6 +982,7 @@ export function setupOf(ships, upgrades, projectiles, played, flown) {
   }));
   // Now and then a campaign's battle with tactical superweapons, which the map places among its objects.
   const tsw = maybe(0.35, () => tswSetup(teams, ids, mapObjects));
+  const fields = fieldsSetup(ships, mapObjects);
   for (const team of teams) if (random.chance(0.5)) team.station = random.whole(0, mapObjects.length);
   // The objects of the map that special weapons may fire from, by type, now and then of no source or none known.
   const sources = maybe(0.6, () => Array.from({ length: random.whole(0, 3) }, () => ({
@@ -1013,6 +1017,7 @@ export function setupOf(ships, upgrades, projectiles, played, flown) {
     mapObjects,
     sources,
     tsw,
+    fields,
     afterwards
   };
 }

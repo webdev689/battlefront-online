@@ -6,6 +6,7 @@
 use xml::{Database, Object};
 
 use crate::damage::shield_generators;
+use crate::fields::ion_field_at;
 use crate::numbers::rand;
 use crate::unit_parts::ModSource;
 use crate::unit_type::number_or;
@@ -59,7 +60,8 @@ impl World {
     /// A unit's own turn (`updateUnit`): its abilities and statuses take their turn ([`World::tick_abilities`]), and
     /// where it lives on, its energy refills and its shields recharge, paying in energy, by its intervals; its hull is
     /// held to its hardpoints; it builds, or rises on a pad and no more; its heals, income and capture point take their
-    /// turns, and what it keeps, but a skirmish's station's ([`World::update_garrison`]); one that flies by draws when
+    /// turns, and what it keeps, but a skirmish's station's ([`World::update_garrison`]), and its turn among the fields
+    /// ([`World::field_turn`]), where it may die; one that flies by draws when
     /// it may next be heard; one of a player that fires or is in a squadron counts down to its next scan, which draws
     /// the scan after, and scans where it is no fighter ([`World::scan`]); a fighter of a player waits to fly
     /// ([`World::move_fighters`]); a ship of a player moves ([`World::update_ship`]); and one of a player, a fighter
@@ -89,6 +91,9 @@ impl World {
         let unit = &self.units[place];
         if !unit.garrison.is_empty() && !(unit.is_station && self.skirmish) {
             self.update_garrison(database, place, dt, false);
+        }
+        if self.field_turn(database, place, dt) && self.units[place].dead {
+            return;
         }
         let Self { units, random, .. } = self;
         let unit = &mut units[place];
@@ -130,11 +135,12 @@ impl World {
 
     /// A unit's energy refills and its shields recharge, each by its interval, its shields only up to a cap while
     /// held down, by their share of shield generators standing, and not at all while ions stun it or where the energy
-    /// they cost is lacking.
+    /// they cost is lacking. As its shields come due, whether it stands in an ion storm is noted.
     fn recharge(&mut self, database: &Database, place: usize, dt: f64) {
         let constants = database.constants();
         let now = self.time;
-        let unit = &mut self.units[place];
+        let Self { units, fields, .. } = self;
+        let unit = &mut units[place];
         let mods = unit.mods;
         if let Some(energy) = &mut unit.energy {
             energy.tick += dt;
@@ -153,6 +159,9 @@ impl World {
         }
         let base = js::max(0.05, number_or(&constants, "ShieldRechargeIntervalInSecs", 3.0));
         let every = js::max(0.05, base * mods.shield_interval);
+        if unit.shield_tick + dt >= every {
+            unit.fields.ion_storm_at = if ion_field_at(fields, unit) { now } else { -1.0 };
+        }
         unit.shield_tick += dt;
         if unit.shield_tick < every {
             return;

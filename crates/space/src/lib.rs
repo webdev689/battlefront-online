@@ -20,6 +20,7 @@ mod damage;
 mod dogfight;
 mod escort;
 mod events;
+mod fields;
 mod fighter_decide;
 mod fighter_fire;
 mod fighter_flight;
@@ -78,6 +79,7 @@ pub use construct::UpgradeObject;
 pub use damage::Hit;
 pub use dogfight::DogCells;
 pub use events::{Event, Interdictor, Respawn, Reveal};
+pub use fields::{InFields, field_of};
 pub use fighter_decide::{
     Decision, Direct, Dogfight, Fighter, Fire, Route, SideErrors, Squadron, SquadronMode, decide_fighter,
     decide_squadron,
