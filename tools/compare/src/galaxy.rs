@@ -17,6 +17,7 @@ pub mod sabotage;
 pub mod sell;
 pub mod settings;
 pub mod slicer;
+pub mod slots;
 pub mod start;
 pub mod stealth;
 pub mod victory;

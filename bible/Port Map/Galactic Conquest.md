@@ -5,7 +5,7 @@ The galaxy: its rules, its screens and its battles. Columns and values: [[Port M
 | Reference file | What it does | Authority | Goes to | Status |
 |---|---|---|---|---|
 | `public/js/game/abilityoverride.js` | Keeps per-player story switches that enable or disable a unit type's ability, else its Initially_Enabled value. | rules | crates/galaxy | ported |
-| `public/js/game/abilityslots.js` | Finds which galactic ability slot a unit offers at a planet and activates it through the story host. | rules | crates/galaxy | porting |
+| `public/js/game/abilityslots.js` | Finds which galactic ability slot a unit offers at a planet and activates it through the story host. | rules | crates/galaxy | ported |
 | `public/js/game/baselayout.js` | Planet base-layout panel: draws markers and units, drags to swap, embark or land companies, sending orders. | client | client/src/interface | to port |
 | `public/js/game/baselayoutdata.js` | Assigns structures and companies to a planet's layout markers; swaps, embarks or lands companies on them. | rules | crates/galaxy | to port |
 | `public/js/game/blackmarket.js` | Loads black market items, prices and offers them, locks unbought abilities, buys for players and AI. | rules | crates/galaxy | ported |

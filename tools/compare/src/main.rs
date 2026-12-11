@@ -160,6 +160,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: galaxy::slicer::compare,
     },
     Comparison {
+        name: "galaxy-slots",
+        script: "galaxy/slots.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::slots::compare,
+    },
+    Comparison {
         name: "galaxy-start",
         script: "galaxy/start.mjs",
         quick: 100,

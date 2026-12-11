@@ -160,7 +160,9 @@ story (`ScriptHost`) are left for their own slices.
 - Built: the black market (`blackmarket.js`), compared with the reference (`galaxy-market`).
 - Built: the rest of planet destruction and the ground-activated abilities (`planetdestruction.js`), compared with
   the reference (`galaxy-destruction`).
-- Next: `abilityslots.js`, then the turn (slice 12, `galactic.js`).
+- Built: ability slots (`abilityslots.js`'s `SLOTS` and `slotFor`), compared with the reference (`galaxy-slots`).
+  Slice 11 is done.
+- Next: the turn (slice 12, `galactic.js`).
 
 ## Open questions
 

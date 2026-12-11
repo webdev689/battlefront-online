@@ -232,6 +232,8 @@ pub struct Planet {
     /// Whether a story bars sabotage, or the galactic abilities, there (`sabotageRestricted`, `abilitiesRestricted`).
     pub sabotage_restricted: bool,
     pub abilities_restricted: bool,
+    /// Whether a story bars the black market there (`marketRestricted`).
+    pub market_restricted: bool,
     /// Whether a story lets others invade it (`invasionEnabled`); none where none has said.
     pub invasion_enabled: Option<bool>,
     /// The corruption under way, what it will set, and when it began and ends (`corruption*`).
