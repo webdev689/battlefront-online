@@ -3,6 +3,7 @@
 
 #![cfg(test)]
 
+mod budget;
 mod forces;
 mod network;
 mod route;

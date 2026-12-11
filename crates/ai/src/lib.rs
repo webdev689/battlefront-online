@@ -1,13 +1,16 @@
 //! The computer players, as the reference's AI files give them ([`GalacticForces`]): so far the galactic AI's picture
 //! of forces, what a weighted type list finds at a planet ([`types_present`]), its network of routes
-//! ([`GalacticNetwork`]) and how its fleets may move ([`AiRoute`], [`reach_list`]). The strategic weights they stand
-//! on are the galaxy's (`galaxy::strategic_power`), as auto-resolve reads them too.
+//! ([`GalacticNetwork`]), how its fleets may move ([`AiRoute`], [`reach_list`]) and its budget
+//! ([`GalacticBudget`]). The strategic weights they stand on are the galaxy's (`galaxy::strategic_power`), as
+//! auto-resolve reads them too.
 
+mod budget;
 mod forces;
 mod network;
 mod route;
 mod type_list;
 
+pub use budget::{BudgetRow, Category, GalacticBudget};
 pub use forces::{ForceEntry, ForceObject, ForceUnit, GalacticForces, Side};
 pub use network::{GalacticNetwork, Matrix, Row, Seen};
 pub use route::{AiRoute, STATUSES, hostile_place, reach_list, status_of};
