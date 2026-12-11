@@ -35,7 +35,7 @@ const cased = t => random.pick([t, t, t.toLowerCase(), t.toUpperCase()]);
 const word = () => random.pick(['Alpha', 'Beta', 'beta', 'Gamma_2', 'X.Y', 'Fire', '', 'Two Words', 'A|B', 'q<r']);
 const number = () => random.pick(['0', '1', '2.5', '-3', '.5', '1e2', 'x', '', ' 7 ', '-', '1.2.3', '99999999999']);
 const comment = () => (random.chance(0.15) ? `<!--${random.pick(['', ' <Hidden>1</Hidden> ', '-', '<!--'])}-->` : '');
-const noise = () => random.pick(['', '', '', 'stray', '<', '</Broken>', comment(), '<Open>']);
+const noise = () => random.pick(['', '', '', 'stray', '<', '</Broken>', comment(), '<Open>', random.chance(0.2) ? '<!-- open' : '']);
 const el = (tag, value, close = true) => `<${tag}>${ws()}${value}${ws()}${close || random.chance(0.9) ? `</${tag}>` : ''}`;
 const casedEl = (tag, value) => el(random.chance(0.8) ? tag : cased(tag), value);
 
@@ -75,7 +75,8 @@ function templatesFile() {
       `${pairs('Budget')}${pairs('Tactical_Budget_Allowance')}</${n}>`;
   }).join('\n');
 }
-const enumFile = () => `<AIGoalCategoryType>${Array.from({ length: random.whole(0, 20) }, () => {
+const bigEnum = () => Array.from({ length: random.whole(500, 700) }, (_, at) => `<C${at}>${random.whole(-2000000, 2000000)}</C${at}>`).join('');
+const enumFile = () => `<AIGoalCategoryType>${random.chance(0.1) ? bigEnum() : ''}${Array.from({ length: random.whole(0, 20) }, () => {
   const n = random.pick(['Land', 'Space', 'Hero', 'Econ', 'Spy', 'Build', 'Army', 'Navy', 'Air', 'Sea']) + random.whole(0, 3);
   return `<${n}>${ws()}${random.pick([String(random.whole(-5, 40)), '-0', '9999999999', 'x', '1.5'])}${ws()}</${n}>`;
 }).join('')}</AIGoalCategoryType>`;

@@ -372,3 +372,21 @@ comparisons not chained; products not skipped; divisions worked out left first; 
 bounds swapped; the most of none read as 0; unknown calls 1; equations named in their case; REALLYBIG always 1000;
 loops read as 1; endless values kept; a goal's desire its first function; brackets ignored; categories untrimmed;
 types in their case; values kept without their target.
+
+`ai-brain` at seeds 1 to 3, 10,000 random cases each, through the reference's own `landbrain.js` (its caches cleared
+for each case), its files read through a stand-in for the reference's overlay that lists and reads as it does:
+perceptual equation files named, found in the folder and in a subfolder; goal-function sets; goals and templates with
+every field written every way; goal categories, a tenth of them over 500 (so the hash table grows past 512 buckets);
+AI players, a later one in an earlier's name; difficulty adjustments with names in any case and spacing; hint sets in
+the folder and a subfolder; comments closed and left open, tags in any case, missing closes and stray text; the port
+handed the files' keys in reverse, so its own sorting orders each folder. 720,000 checks, no difference.
+
+Thirty-one faults put in on purpose: thirty caught by the comparison and by seed 1's quick run, after the cases were
+widened for five first missed (subfolders listed, the listing unsorted, the hash not folded, buckets always growing
+eightfold, an open comment taken to the end): wrappers kept; later equations, goal definitions or templates winning;
+empty equations parsed; no time limit or delay tolerance read as 0; budget values in their case; categories from plans;
+any category value read as a number; a bucket's order run to the list's end; no None player; free stores of the named
+player only; hints, tags or names in their case; only spaces as white space; values or adjustments untrimmed; no
+extension read as 0, or one past 5 kept; `_Default` kept; a handed-over player falling back; adjustments needing no
+space before Name; a sleep of 1 where none; the first player of a name winning. One cannot change a result: the
+folder's extra equation files sorted again, which the listing already sorts.
