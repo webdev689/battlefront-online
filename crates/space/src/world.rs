@@ -174,6 +174,9 @@ pub struct World {
     /// A campaign's retreat under way, from its countdown until its flight ends (`retreatState`): its player and what
     /// goes with them, units and squadrons by number.
     pub retreat_state: Option<tactical::RetreatState<i32, u32>>,
+    /// What left the battle by retreating (`retreated`), by number, with a squadron's type and its count of members:
+    /// kept once the dead are dropped, as the reference's book keeps the entity.
+    pub retreated: IndexMap<u32, Option<(usize, usize)>>,
 }
 
 impl World {
@@ -258,6 +261,7 @@ impl World {
             retreat_direction: None,
             retreat_marker: None,
             retreat_state: None,
+            retreated: IndexMap::new(),
         })
     }
 

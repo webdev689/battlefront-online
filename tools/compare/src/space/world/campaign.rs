@@ -281,11 +281,13 @@ fn retreat(check: &mut Check<'_>, world: &World, play: &CampaignPlay, told: &[Va
     let won = play.victory.winner().map(|win| json!([win.team, win.kind]));
     same(check.tally, check.case, "campaign won", &json!(won), &answer["won"]);
     let units = world.units.iter().map(|unit| {
-        let flags = [unit.retreat_flight, unit.retreated, unit.hold_fire];
+        let flags = [unit.retreat_flight, world.retreated.contains_key(&unit.id), unit.hold_fire];
         json!([unit.id, flags[0], flags[1], flags[2], unit.targetable_unit, unit.retreat_target, unit.dead])
     });
-    let squads =
-        world.squads.iter().map(|squad| json!([squad.id, false, squad.retreated, false, null, null, squad.dead]));
+    let squads = world
+        .squads
+        .iter()
+        .map(|squad| json!([squad.id, false, world.retreated.contains_key(&squad.id), false, null, null, squad.dead]));
     let retreating: Vec<Value> = units.chain(squads).collect();
     same(check.tally, check.case, "campaign retreating", &Value::from(retreating), &answer["retreating"]);
     let state = world.retreat_state.as_ref().map(|state| {

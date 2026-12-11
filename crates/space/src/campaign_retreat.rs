@@ -347,12 +347,20 @@ impl RetreatBattle for Answering<'_> {
     }
 
     fn remove(&mut self, entity: u32, lost: bool) {
-        if let Some(squad) = self.world.squads.iter_mut().find(|squad| squad.id == entity) {
-            squad.dead = true;
-            squad.retreated |= !lost;
-        } else if let Some(place) = self.world.place_of(entity) {
-            self.world.units[place].retreated |= !lost;
-            self.world.units[place].dead = true;
+        let squad = self.world.squads.iter_mut().find(|squad| squad.id == entity);
+        let made = match squad {
+            Some(squad) => {
+                squad.dead = true;
+                Some((squad.kind, squad.members.len()))
+            }
+            None => {
+                let Some(place) = self.world.place_of(entity) else { return };
+                self.world.units[place].dead = true;
+                None
+            }
+        };
+        if !lost {
+            self.world.retreated.entry(entity).or_insert(made);
         }
     }
 

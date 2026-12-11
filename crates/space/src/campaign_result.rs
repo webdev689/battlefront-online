@@ -56,7 +56,18 @@ impl World {
 
     /// Whether a unit or squadron left the battle by retreating.
     fn retreated(&self, id: u32) -> bool {
-        self.unit(id).map_or_else(|| self.squad(id).is_some_and(|squad| squad.retreated), |unit| unit.retreated)
+        self.retreated.contains_key(&id)
+    }
+
+    /// A squadron's type, its count of members and what it has left: all its members where it retreated, else its
+    /// live fighters.
+    fn squad_left(&self, id: u32) -> Option<(usize, usize, usize)> {
+        if let Some(&Some((kind, members))) = self.retreated.get(&id) {
+            return Some((kind, members, members));
+        }
+        let squad = self.squad(id)?;
+        let flying = squad.fighters.iter().filter(|&&fighter| self.unit(fighter).is_some_and(|unit| !unit.dead));
+        Some((squad.kind, squad.members.len(), flying.count()))
     }
 
     /// Whether a squadron lost every fighter of a member that respawns its whole team when killed
@@ -99,15 +110,14 @@ impl World {
         }
         let mut squadrons: indexmap::IndexMap<String, (f64, f64, Vec<String>)> = indexmap::IndexMap::new();
         for (gid, &id) in &book.entity {
-            let Some(squad) = self.squad(id).filter(|squad| !squad.members.is_empty()) else { continue };
-            if !alive.contains(gid) {
+            let Some((kind, members, count)) = self.squad_left(id) else { continue };
+            if members == 0 || !alive.contains(gid) {
                 continue;
             }
-            let name = database.types.at(squad.kind).map_or("", |kind| kind.name());
+            let name = database.types.at(kind).map_or("", |kind| kind.name());
             let key = format!("{}{name}", if attacking(gid) { "a:" } else { "d:" });
-            let group = squadrons.entry(key).or_insert((squad.members.len() as f64, 0.0, Vec::new()));
-            let flying = squad.fighters.iter().filter(|&&fighter| self.unit(fighter).is_some_and(|unit| !unit.dead));
-            group.1 += if squad.retreated { squad.members.len() } else { flying.count() } as f64;
+            let group = squadrons.entry(key).or_insert((members as f64, 0.0, Vec::new()));
+            group.1 += count as f64;
             group.2.push(gid.clone());
         }
         let refill = number_or(&database.constants(), "Squadron_Refill_Threshold", 0.5);

@@ -1455,7 +1455,8 @@ faction carries; and the planet, its owner and its special weapons.
   (`side_beaten`) when nothing of its players is left that is Victory_Relevant or Space_Victory_Relevant, but pads.
 
 A ship or squadron that retreated (`retreated`) lives on in the result: a whole team lost does not count against it,
-and a squadron that retreated counts all its members.
+and a squadron that retreated counts all its members. The world keeps what retreated by number, with a squadron's
+type and its count of members, once the dead are dropped, as the reference's book keeps the entity.
 
 What comes with later slices: the rest of a campaign's battle (`spacecampaign.js`: the treasury, power overrides,
 victory and auto-resolve); giving the attacker its entry markers (`giveEntryMarkersToAttacker`) with the map's
@@ -1520,6 +1521,7 @@ Claude's calls, for the owner to change:
 - A battle whose retreating side has no enemy ends with no winner, where the reference fails; the galaxy never hands
   a battle of one team against itself.
 - Victory offers no retry; the story that asks for one comes with the scripts' host.
+- What retreated is kept by number on the world (`retreated`), where the reference marks the entity.
 
 ## Checked
 

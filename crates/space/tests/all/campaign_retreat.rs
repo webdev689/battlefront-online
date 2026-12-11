@@ -150,10 +150,10 @@ fn the_side_flies_out_west_and_the_enemy_wins() {
     // 150 frames with ships and no station: 29 at 8.125, then let go at 500 a frame until the 89th.
     play.step(&mut world, &database, 5.0);
     let unit = world.unit(jumper).unwrap();
-    assert!(unit.dead && unit.retreated);
+    assert!(unit.dead && world.retreated.contains_key(&jumper));
     assert_eq!(unit.x, -(29.0 * 8.125 + 59.0 * 500.0));
     let left = world.unit(stayer).unwrap();
-    assert!(left.dead && !left.retreated);
+    assert!(left.dead && !world.retreated.contains_key(&stayer));
     assert!(play.retreat.done());
     let win = play.victory.winner().unwrap();
     assert_eq!((win.team, win.kind), (1, 12));
@@ -193,4 +193,25 @@ fn a_cinematic_sends_ships_out_after_its_wait() {
     play.step(&mut world, &database, 2.5);
     assert!(world.unit(jumper).unwrap().dead);
     assert!(play.jumps.is_empty());
+}
+
+#[test]
+fn a_ship_that_retreated_lives_on_in_the_result_once_dropped() {
+    let database = ready();
+    let mut world = world(&database);
+    let mut play = play(&world);
+    let jumper = spawn(&mut world, &database, "Jumper", 1);
+    play.request_retreat(&mut world, &database, 1);
+    play.step(&mut world, &database, 1.0);
+    play.step(&mut world, &database, 5.0);
+    world.units.retain(|unit| !unit.dead);
+    let mut book = space::CampaignBook::default();
+    book.entity.insert("0:0".to_owned(), jumper);
+    let battle = CampaignBattle {
+        attacker: CampaignSide { team: 0, ..CampaignSide::default() },
+        defender: CampaignSide { team: 1, ..CampaignSide::default() },
+        ..CampaignBattle::default()
+    };
+    let result = world.battle_result(&database, &book, &battle, 1);
+    assert_eq!(result.alive, vec!["0:0".to_owned()]);
 }
