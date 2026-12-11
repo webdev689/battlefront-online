@@ -6,4 +6,5 @@
 mod bridge;
 mod engine;
 mod global_values;
+mod host;
 mod tables;

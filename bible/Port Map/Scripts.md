@@ -14,7 +14,7 @@ Lua, the script API, story and tutorials. Columns and values: [[Port Map]].
 | `public/js/game/linkedpresentation.js` | Gives linked battle scripts screen fades and letterbox bars, forwarding them from the battle thread to the page. | split | Fade_Screen_*, Letter_Box_*, End_Cinematic_Mode, Resume_Hyperspace_In script calls -> crates/scripts (as events); fade and letterbox drawing -> client/src/interface | to port |
 | `public/js/game/objectives.js` | Objective list that story rewards add, complete, fail, replace, remove or hide; snapshotted and restored with the story. | rules | crates/scripts | to port |
 | `public/js/game/randomstory.js` | Generates random story plots from constants: triggers, rewards, dialog script; saves and restores generated plots. | rules | crates/scripts | to port |
-| `public/js/game/scripts.js` | Tactical Lua script host: loads scripts, exposes units, players, types and globals to Lua, runs threads and events. | rules | crates/scripts | to port |
+| `public/js/game/scripts.js` | Tactical Lua script host: loads scripts, exposes units, players, types and globals to Lua, runs threads and events. | rules | crates/scripts | porting |
 | `public/js/game/storyart.js` | Scans story plot XML and Lua scripts recursively for object type names, so their models can be preloaded. | data | crates/bake (types each plot and script can spawn), read by client/src/files for model preloading | to port |
 | `public/js/game/storyenums.js` | Numeric parameter constants for story events and rewards: flash targets, slots, ship classes, regions. | rules | crates/scripts | ported |
 | `public/js/game/storyflags.js` | Story flag store keyed by CRC32 of the upper-cased name, with get, set, increment and snapshot. | rules | crates/scripts | ported |

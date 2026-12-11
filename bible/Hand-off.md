@@ -113,6 +113,9 @@ A parallel session ports the script bridge into `crates/scripts` ([[Scripts]]), 
   The campaign's global values (`globalvalues.js`, `scripts-global-values`).
 - The host (`scripts.js`), with the AI's plans, the goal system and the space skirmish AI, is being ported by a
   parallel session in the order [[Script Host]] gives.
+- Built: the host's frame ([[Script Host]], slice 1): the scripts' index, instances, threads, game scoring and the
+  globals that need no world, compared with the reference (`scripts-host`). Next: types and positions (slice 2), with
+  `Battle` filled by the space world.
 - Not ported, as the room does not need them: `luaTrace` (a debugging log), and the reference's waits for models
   while a script spawns (`whenArt`), which only the browser has.
 

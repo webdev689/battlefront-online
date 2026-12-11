@@ -278,6 +278,15 @@ impl<'machine> Scripts<'machine> {
         self.new_index(table, key, value);
     }
 
+    /// `global`: a value set among the machine's globals, which every script's globals fall back to.
+    pub fn global(&mut self, name: &[u8], value: &HostValue) {
+        self.release_dropped();
+        let value = self.push(value);
+        let key = self.machine.string(name);
+        let globals = self.machine.globals();
+        let _ = self.machine.heap.set(globals, key, value);
+    }
+
     /// `read`: a value of a script's globals, or of the machine's where its own have none.
     pub fn read(&mut self, environment: Environment, name: &[u8]) -> HostValue {
         self.release_dropped();

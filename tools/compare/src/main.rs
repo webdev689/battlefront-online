@@ -390,6 +390,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: scripts::global_values::compare,
     },
     Comparison {
+        name: "scripts-host",
+        script: "scripts/host.mjs",
+        quick: 100,
+        full: 5_000,
+        compare: scripts::host::compare,
+    },
+    Comparison {
         name: "scripts-tables",
         script: "scripts/tables.mjs",
         quick: 200,
