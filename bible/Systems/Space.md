@@ -1,12 +1,12 @@
 # Space
 
 Space battles' rules: `crates/space`. So far what the world's projectile step stands on, its fighters' steering
-decisions and flight, units' abilities as their types give them, and the world's first eighteen slices: its sides and
+decisions and flight, units' abilities as their types give them, and the world's first nineteen slices: its sides and
 the units made from their types, then damage and kills, then the bonuses units give each other, then a unit's own turn
 short of moving and firing, then abilities in play, then sight and the scan, then orders and ships' movement, then
 weapons and the shots they launch, then shots in flight and blasts, then squadrons and what units keep, then squadrons'
 turns, then squadrons' flight, then fighters' firing, then hyperspace and reinforcing, then building, then the step,
-then group orders, then attacks and forces ([[Architecture]], The battle's objects).
+then group orders, then attacks and forces, then special weapons ([[Architecture]], The battle's objects).
 
 ## The hit grid
 
@@ -144,8 +144,8 @@ deals ([[Game]]), where the reference keeps these for the page.
 Squadrons and companies are made as The world: squadrons and what units keep says. A unit's model's
 shape (its radius, hit and collision shapes, hardpoints' and muzzles' places) comes with the slice that first reads it;
 until then it is as the reference makes a unit without a model. The bonus sources a type offers and takes came with
-bonuses and the income modifiers' effects with a unit's turn; map markers, fields, superweapons and saved battles come
-with their slices; units jumping in are in The world: hyperspace and reinforcing.
+bonuses and the income modifiers' effects with a unit's turn; map markers, fields, tactical superweapons and saved
+battles come with their slices; units jumping in are in The world: hyperspace and reinforcing.
 
 ## The world: damage and kills
 
@@ -646,9 +646,9 @@ blast are `abilities.js`'s.
 What comes with later slices: with models, the hit boxes, collision meshes and spheres units are struck as, the
 hardpoint a mesh tells was struck, the edge a blast meets on a mesh and a hardpoint's own share of a hull (until then a
 unit is a sphere of its hit radius, and what falls on a hardpoint falls on its hull), beams and an energy weapon's and a
-super laser's fire; a squadron's leader alone
-setting off its blast; with superweapons, theirs. The losing team's bonus, overrun and dropping the dead are in The
-world: the step. What draws, sounds or hides a shot, a blast, a stun or a heal is the client's.
+super laser's fire; a squadron's leader alone setting off its blast; with tactical superweapons, theirs. The losing
+team's bonus, overrun and dropping the dead are in The world: the step. What draws, sounds or hides a shot, a blast, a
+stun or a heal is the client's.
 
 Claude's calls, for the owner to change:
 
@@ -1036,10 +1036,11 @@ a target (`approach`), `sim.js`'s `checkPending`, and `abilities.js`'s `aiUseAbi
   dead's routes; the unit grid is let go until the next step files it. Those whose hits did not diminish are noted:
   the reference keeps a shot's unit, as it went, for as long as the shot flies.
 
-What comes with later slices: wings are merged (`mergeWings`) with group orders (The world: group orders), and forces
-rechecked (`recheckForces`) with attacks (The world: attacks and forces); special weapons and tactical superweapons with
-theirs; with fields, a nebula's hold on abilities (`abilityLock`); with swarms, the swarms a hurt ally is looked for
-among. Beams are the page's, and the path finder answers at once, as its lockstep mode does.
+What comes with later slices: wings are merged (`mergeWings`) with group orders (The world: group orders), forces
+rechecked (`recheckForces`) with attacks (The world: attacks and forces) and special weapons' turns taken with theirs
+(The world: special weapons); tactical superweapons with theirs; with fields, a nebula's hold on abilities
+(`abilityLock`); with swarms, the swarms a hurt ally is looked for among. Beams are the page's, and the path finder
+answers at once, as its lockstep mode does.
 
 Claude's calls, for the owner to change:
 
@@ -1165,6 +1166,43 @@ Claude's calls, for the owner to change:
 - Where a ring's bound is not a number (sizes not numbers), the reference turns round the ring until a spot is free, for
   ever where none is; the port lets the ring fail after 1440 looks, every spot ten times over. Mended as a fault
   ([[Perfect, and Better Than the Source]]).
+
+## The world: special weapons
+
+`special_weapon.rs` is `superweapon.js`'s `SpecialWeapon`, `useUpgrades`, `specialWeaponSource` and
+`placeSpecialWeapons`: an ion cannon or a hypervelocity gun, fired from off the map at what a player picks.
+
+- **Placed.** A skirmish places, for every player of a faction, the special weapons in space
+  (`Is_Special_Weapon_In_Space`) its faction names first and second (`Standalone_Space_Maps_Special_Weapon_A` and
+  `_B`), once the players are set up: at the map's first object of a type that is a special weapon's source
+  (`DUMMY_SPECIAL_WEAPON_SOURCE`, its height 0 where it has none), else the map's middle. Those placed before are let
+  go.
+- **Charge.** A weapon is ready from the start. Fired, it charges from then until its recharge
+  (`Projectile_Fire_Recharge_Seconds`, 30 where none, 0.1 at least) is over.
+- **Firing** at a unit or squadron, it must be charged to 0.99; enabled (outside a skirmish always; in one, while its
+  player's team holds an upgrade of a type that is a skirmish superweapon or enables special weapons); and able to be
+  fired at what is picked: a unit or squadron that lives, no build pad, and of no player of its own team, of a
+  category it may be fired at (`Special_Weapon_Valid_Targets`; any where it names none; a squadron's are its first
+  fighter's, none where it has none). Its type must name a projectile, the first of its `Projectile_Types`. What
+  stops it is answered, in the reference's words. In a skirmish, firing takes the upgrades that let it fire.
+- **Pulses.** It fires its pulses (`Projectile_Fire_Pulse_Count`, 1 at least), the first at once and each
+  `Projectile_Fire_Pulse_Delay_Seconds` after the last, at its target (a squadron's first fighter); once the target is
+  dead, or a squadron with no fighters, the pulses left are dropped. A pulse is launched as a unit's shot is, from
+  where the weapon is, heading 0: with no bonus to its damage, the hardpoint it aims at picked by its type's
+  priorities, no arc to keep to and no spread, and no unit named as the shot's, so it reveals no one.
+- **Its turn.** At the end of each step, once the projectiles' modifiers have run down, each weapon fires the pulses
+  due; one charged again and enabled is ready, and says so (`specialWeaponOnline`).
+
+What comes with later slices: what a player finds to fire with and may fire at (`playerSpecial`, `factionWeaponIndex`,
+`specialTargets`) with the players' commands; placing a campaign's (`placeCampaignSpecialWeapons`) with a campaign's
+battle. The sounds announcing it firing and ready (`announce`) are the client's.
+
+Claude's calls, for the owner to change:
+
+- `spacegunner.js`'s gunner seats come with Space Battlefront (`spaceshooter.js`), the only file that uses them, not
+  with special weapons as the [[Hand-off]] had them.
+- A special weapon fires as a shooter that is no unit, where the reference hands `launch` the weapon itself, made to
+  look enough like a unit; its events name it by its place among the world's and its target by number.
 
 ## Checked
 

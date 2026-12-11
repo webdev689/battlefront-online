@@ -27,7 +27,7 @@
 // world's effects and sounds go nowhere.
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { Random, encode, options, useLibm, write } from '../common.mjs';
+import { Random, encode, options, useLibm, writer } from '../common.mjs';
 import { constantsFile, factionFile, hardpointFile, priorityFile, setupOf, specialFile, unitFile, useRandom }
   from './world-files.mjs';
 import { placeSpecials, specialOf, takeSpecials, tallySpecials } from './world-special.mjs';
@@ -601,7 +601,7 @@ const kept = value =>
       : value && typeof value === 'object' ? Object.fromEntries(present(value).map(([key, v]) => [key, kept(v)]))
         : value;
 
-const cases = [];
+const cases = writer(given);
 const tally = { flown: 0, decidedWhole: 0, tailing: 0, looping: 0, fightersSet: 0, fighterShots: 0,
   fighterHardpointShots: 0, fighterVolleys: 0,
   units: 0, hardpoints: 0, weapons: 0, garrisons: 0, heals: 0, stations: 0, refused: 0, endless: 0,
@@ -769,4 +769,4 @@ for (let made = 0; made < Number(given.count); made++) {
   cases.push({ texts, setup: kept(setup), answer });
 }
 
-write(given, cases, tally);
+cases.end(tally);
