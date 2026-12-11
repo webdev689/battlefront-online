@@ -996,6 +996,10 @@ its place among the trade routes.
 
 - The order of the slices (above).
 - A unit is named by where it is (`UnitPlace`), not held: a fleet found for a unit is the fleet it is in.
+- A battle waiting holds its companies as the reference holds the records, by a mark each unit takes as it is held
+  (`Held`), found again wherever fleets merged, swept or moved it. A unit gone from the galaxy is not found; the
+  reference still counts such a record, which only a living company sold, despawned or wiped while a landing waits
+  would be.
 - What the reference keeps for the page is the galaxy's: its relations set by stories, whether abilities were switched,
   and its types' effects. The reference also caches each relation worked out until a story sets one; working each out
   again gives the same answer.
@@ -1737,3 +1741,11 @@ difference. `galaxy-corruption` and `galaxy-destruction` at seeds 1 and 2, 2,000
 owner not checked; a slice the sender could pay not closing its offer; a dialog read by the wrong seat; a side left
 human; a place not read as `p | 0`; units spent by draws without a story (caught at seed 6, 3,000 cases, not at
 1,000); sabotage not working out the AI's plans again.
+
+A battle waiting holds its companies by mark (`Held`), not by place, since. `galaxy-orders` at seed 12, 1,000 cases
+(17,819 checks), and at seeds 1 to 3, 10,000 each (524,626 checks); `galaxy-battles`, `galaxy-landing`,
+`galaxy-simulate` and `galaxy-waiting` at seed 1, 10,000 each (396,612 checks): no difference. The panic at seed 12
+case 488 no longer comes up on the cases as they stand before the change either; the crate's tests shift the fleets
+under a landing waiting and resolve it. Three faults put in on purpose, two caught: the units held found nowhere, by all
+four; a new mark each time a unit is held, by `galaxy-landing` and `galaxy-battles`. One cannot change a result:
+a fleet's last unit with a mark taken for its first, as no two units carry one mark.

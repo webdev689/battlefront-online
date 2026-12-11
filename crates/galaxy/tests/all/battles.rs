@@ -33,8 +33,9 @@ impl BattleTurn for Turn {
         false
     }
 
-    fn begin(&mut self, _: &mut Galaxy, engagement: Engagement) -> bool {
-        self.calls.push(format!("begin {} {:?} {:?}", engagement.planet, engagement.records, engagement.invasion_ids));
+    fn begin(&mut self, galaxy: &mut Galaxy, engagement: Engagement) -> bool {
+        let records = engagement.records.map(|held| galaxy.held_places(&held));
+        self.calls.push(format!("begin {} {records:?} {:?}", engagement.planet, engagement.invasion_ids));
         true
     }
 
@@ -95,11 +96,30 @@ fn records_are_found_by_whole_places_and_kept_when_given() {
         planet: 1,
         attacker: Some("Empire".to_owned()),
         defender: Some("Rebel".to_owned()),
-        records: Some(vec![UnitPlace::Fleet { fleet: 2, unit: 0 }]),
+        records: Some(galaxy.hold_all(&[UnitPlace::Fleet { fleet: 2, unit: 0 }])),
         invasion_ids: Some(vec!["0:0".to_owned()]),
         ..Engagement::default()
     };
     let state = TurnState { pending: true, ..TurnState::default() };
     assert!(Battles::engage(&mut galaxy, &database, (&mut turn, state), engagement));
     assert_eq!(turn.calls, ["begin 1 Some([Fleet { fleet: 2, unit: 0 }]) Some([\"0:0\"])"]);
+}
+
+#[test]
+fn units_held_are_found_wherever_they_move_until_they_leave() {
+    let (_, mut galaxy) = setting();
+    let held = galaxy.hold_all(&[UnitPlace::Fleet { fleet: 2, unit: 0 }, UnitPlace::Fleet { fleet: 1, unit: 0 }]);
+    assert_eq!(galaxy.hold(UnitPlace::Fleet { fleet: 2, unit: 0 }), held[0]);
+    galaxy.fleets.remove(0);
+    let moved = galaxy.fleets[1].units.remove(0);
+    galaxy.fleets[0].units.insert(0, moved);
+    assert_eq!(
+        galaxy.held_places(&held),
+        [UnitPlace::Fleet { fleet: 0, unit: 0 }, UnitPlace::Fleet { fleet: 0, unit: 1 }]
+    );
+    let landed = galaxy.fleets[0].units.remove(1);
+    galaxy.planets[1].garrison.push(landed);
+    galaxy.fleets[0].units.clear();
+    assert_eq!(galaxy.held(held[0]), None);
+    assert_eq!(galaxy.held(held[1]), Some(UnitPlace::Garrison { planet: 1, unit: 0 }));
 }

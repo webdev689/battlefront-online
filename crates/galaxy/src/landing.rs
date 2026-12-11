@@ -215,7 +215,7 @@ impl Game {
                 defender: former,
                 land: true,
                 raid: true,
-                records: Some(records),
+                records: Some(self.galaxy.hold_all(&records)),
                 ..Engagement::default()
             };
             return !self.busy() && self.engage(data, hooks, engagement);

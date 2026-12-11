@@ -24,14 +24,16 @@ impl Battles {
         if engagement.records.is_none()
             && let Some(ids) = &engagement.invasion_ids
         {
-            engagement.records = Some(land_records(galaxy, ids));
+            let found = land_records(galaxy, ids);
+            engagement.records = Some(galaxy.hold_all(&found));
         }
         if engagement.land
             && engagement.leads.is_none()
             && let Some(leads) = engagement.records.take()
         {
             let attacker = engagement.attacker.as_deref();
-            engagement.records = Some(land_forces(galaxy, database, (engagement.planet, attacker), &leads));
+            let sent = land_forces(galaxy, database, (engagement.planet, attacker), &galaxy.held_places(&leads));
+            engagement.records = Some(galaxy.hold_all(&sent));
             engagement.leads = Some(leads);
             engagement.invasion_ids = None;
         }

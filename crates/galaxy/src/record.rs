@@ -46,6 +46,8 @@ pub struct Galaxy {
     pub ai_pathfinders: bool,
     /// The id the next fleet or unit stamped takes (`nextId`).
     pub next_id: u32,
+    /// The mark the next unit held by a battle waiting takes ([`Held`]).
+    pub next_held: u64,
     /// The population every player may hold, where a campaign sets it; 0 where it does not (`popCapOverride`).
     pub pop_cap_override: f64,
     /// Whether a story turned sabotage off (`sabotageOff`).
@@ -149,6 +151,7 @@ impl Default for Galaxy {
             auto_reveal: None,
             ai_pathfinders: false,
             next_id: 0,
+            next_held: 0,
             pop_cap_override: 0.0,
             sabotage_off: false,
             land_pop_cap: 0.0,
@@ -341,6 +344,8 @@ pub struct GalacticUnit {
     pub stealth: Option<bool>,
     /// The id orders name it by (`nid`).
     pub id: Option<u32>,
+    /// Its mark, once a battle waiting holds it ([`Held`]).
+    pub held: Option<u64>,
     /// Its name, once looked for: none where its type deals none (`unitName`).
     pub unit_name: Option<Option<String>>,
     /// What its hyperspace speed is scaled by, where something slows it (`speedScale`).
