@@ -212,8 +212,10 @@ the ground, surfaces, land paths and zone routes, then the world in the order th
 - Built: spawning (`spawn`, `nearestFree`, `unloadGrid`), each model's box taken from the room (Claude's call),
   compared with the reference's own `spawn`, every model served empty (`land-spawn`). Slice 6 is done but what later
   slices give a member (Land, Spawning).
-- Next: the rest of slice 7, the ground's grid (stamping and blocking, `mendGround`, shields' cover, surfaces each
-  step, and keeping each need's rooms until the ground changes), then slice 8 ([[Land]], The order).
+- Built: the ground as it changes (`occupy`, `vacate`, `reKind`, `shieldCover`, `groundChanged`, rooms and openness
+  kept until it changes, `openness`, `clear`), compared with the reference's constructor (`land-grid`).
+- Next: the rest of slice 7, stamping a unit's footprint (`stamp`, `blockObstacle`, `blockWreck`, `resurface`,
+  `unstamp`); then slice 8 ([[Land]], The order). The surface under each unit each step comes with slice 11.
 
 ## AI
 

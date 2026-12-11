@@ -2,13 +2,15 @@
 //! owns, holds and earns, each side's unit cap, and the ground's grid of kinds of ground; with the counts its squads
 //! and companies are numbered by.
 
-use std::collections::BTreeSet;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 
 use js::{number, sort_by, to_int32};
 use maps::Terrain;
 use paths::{LandGround, LandPaths};
 use xml::{Database, LandTables, Object, terrain};
 
+use crate::grid::Kept;
 use crate::unit::{LandSquad, LandUnit, Members};
 
 /// What a battle starts with (the constructor's options): its factions, the team of each (its place by default),
@@ -63,10 +65,14 @@ pub struct Ground {
     pub wet: Vec<u8>,
     /// The masks of kinds of ground beyond the two every world has, by the number a need holds (`masks`).
     pub masks: Vec<u32>,
+    /// What occupies each cell, by its owner's number, with the kinds of ground it gives it (`occ`).
+    pub occupied: BTreeMap<usize, Vec<(u32, u16)>>,
+    /// The count of its changes (`groundVer`); change the ground through [`Ground::changed`], which counts it.
     pub version: u64,
     pub play_min: Option<[f64; 2]>,
     pub play_max: Option<[f64; 2]>,
     pub paths: LandPaths,
+    pub(crate) kept: RefCell<Kept>,
 }
 
 impl Ground {
@@ -193,10 +199,12 @@ impl LandWorld {
             open: vec![1; size * size],
             wet,
             masks: vec![0],
+            occupied: BTreeMap::new(),
             version: 0,
             play_min: setup.play_min,
             play_max: setup.play_max,
             paths: LandPaths::new(),
+            kept: RefCell::default(),
         };
         Self {
             pop_limits: setup.factions.iter().map(|faction| pop_limit(database, faction, sides)).collect(),

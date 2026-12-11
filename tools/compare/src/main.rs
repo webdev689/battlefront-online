@@ -298,6 +298,7 @@ const COMPARISONS: &[Comparison] = &[
         full: 10_000,
         compare: land::ground::compare,
     },
+    Comparison { name: "land-grid", script: "land/grid.mjs", quick: 100, full: 5_000, compare: land::grid::compare },
     Comparison {
         name: "land-rooms",
         script: "land/rooms.mjs",

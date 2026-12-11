@@ -13,7 +13,7 @@ use xml::terrain;
 use crate::world::LandWorld;
 
 /// The width a need asks for.
-const fn width(need: u32) -> u8 {
+pub(crate) const fn width(need: u32) -> u8 {
     (need & 3) as u8
 }
 
@@ -57,35 +57,15 @@ impl LandWorld {
     }
 
     /// Each cell's room for a need (`rooms`): 0 where it may not stand, else 1 at the edge of where it may, 2 a cell
-    /// in and 3 beyond. Worked out each time; the reference keeps it until the ground changes.
+    /// in and 3 beyond ([`crate::Ground::with_rooms`]).
     #[must_use]
     pub fn rooms(&self, need: u32) -> Vec<u8> {
-        // A mask of none keeps every cell out, as one of 0 does.
-        let mask = self.mask_of(need).unwrap_or(0);
-        let (size, kinds, open) = (self.ground.size, &self.ground.kind, &self.ground.open);
-        let mut room: Vec<u8> = (0..size * size)
-            .map(|cell| {
-                let kind = u32::from(kinds[cell]);
-                if open[cell] != 0 && kind != 0 && kind & !mask == 0 { 3 } else { 0 }
-            })
-            .collect();
-        for level in 1..=2u8 {
-            for y in 0..size {
-                for x in 0..size {
-                    if room[y * size + x] != 3 {
-                        continue;
-                    }
-                    let near = (y.saturating_sub(1)..=(y + 1).min(size - 1)).any(|near_y| {
-                        (x.saturating_sub(1)..=(x + 1).min(size - 1))
-                            .any(|near_x| room[near_y * size + near_x] == level - 1)
-                    });
-                    if near {
-                        room[y * size + x] = level;
-                    }
-                }
-            }
-        }
-        room
+        self.with_rooms(need, <[u8]>::to_vec)
+    }
+
+    /// Reads a need's rooms, a mask of none keeping every cell out, as one of 0 does.
+    pub(crate) fn with_rooms<R>(&self, need: u32, read: impl FnOnce(&[u8]) -> R) -> R {
+        self.ground.with_rooms(self.mask_of(need).unwrap_or(0), read)
     }
 
     /// The cell of a place, where it is on the grid.
@@ -99,17 +79,19 @@ impl LandWorld {
     /// Whether a need has room at a place (`isOpen`).
     #[must_use]
     pub fn is_open(&self, x: f64, y: f64, need: u32) -> bool {
-        self.cell_at(x, y).is_some_and(|cell| self.rooms(need)[cell] >= width(need))
+        self.cell_at(x, y).is_some_and(|cell| self.with_rooms(need, |room| room[cell] >= width(need)))
     }
 
     /// The nearest cell's corner where a need has room and that is not taken (`nearestOpen`): ring by ring out to 39
     /// cells, each ring row by row; none past that.
     #[must_use]
     pub fn nearest_open(&self, x: f64, y: f64, need: u32, taken: Option<&BTreeSet<i64>>) -> Option<[f64; 2]> {
+        self.with_rooms(need, |room| self.nearest_in(room, [x, y], width(need), taken))
+    }
+
+    fn nearest_in(&self, room: &[u8], [x, y]: [f64; 2], wide: u8, taken: Option<&BTreeSet<i64>>) -> Option<[f64; 2]> {
         let (centre_x, centre_y) = (round(x / CELL), round(y / CELL));
         let size = self.ground.size as f64;
-        let room = self.rooms(need);
-        let wide = width(need);
         for ring in 0..40i32 {
             for step_y in -ring..=ring {
                 let edge = step_y == -ring || step_y == ring;

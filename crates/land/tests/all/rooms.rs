@@ -86,3 +86,36 @@ fn a_movement_class_of_its_own_mask_gets_a_need_of_its_own() {
     assert_eq!(world.mask_of(9), None);
     assert_eq!(world.ground.masks, [0, 3]);
 }
+
+#[test]
+fn ground_occupied_changes_its_kinds_and_rooms_until_left() {
+    let mut world = world();
+    world.ground.occupy(7, &[5], 4);
+    world.ground.changed();
+    assert_eq!(world.ground.kind[5], 4);
+    assert!(!world.is_open(20.0, 20.0, 1));
+    world.ground.vacate(7, &[5]);
+    assert_eq!(world.ground.kind[5], 1);
+    assert!(world.is_open(20.0, 20.0, 1));
+}
+
+#[test]
+fn a_dome_covers_the_corners_within_its_radius_while_it_is_up() {
+    let mut world = world();
+    let mut dome = land::Dome { radius: 20.0, cover: None };
+    world.shield_cover(&mut dome, 3, [20.0, 20.0], "Shield", true);
+    let covered = dome.cover.clone().map(|(_, cells)| cells);
+    assert_eq!(covered, Some(vec![1, 4, 5, 6, 9]));
+    assert_eq!(world.ground.kind[5], 64);
+    world.shield_cover(&mut dome, 3, [20.0, 20.0], "Shield", false);
+    assert_eq!((dome.cover, world.ground.kind[5]), (None, 1));
+}
+
+#[test]
+fn openness_counts_cells_to_the_nearest_edge_and_a_line_is_clear_only_through_room() {
+    let world = world();
+    assert_eq!(world.openness(1, 1), [0, 1, 1, 1, 1, 1, 2, 1, 1, 2, 2, 1, 1, 1, 1, 1]);
+    assert!(world.clear([20.0, 20.0], [60.0, 60.0], 1));
+    assert!(!world.clear([0.0, 0.0], [60.0, 60.0], 1));
+    assert!(!world.clear([20.0, 0.0], [0.0, 20.0], 1));
+}
