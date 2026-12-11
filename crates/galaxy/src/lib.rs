@@ -32,6 +32,7 @@ mod hero_respawn;
 mod history;
 mod invasion;
 mod invasion_result;
+mod land_setup;
 mod landing;
 mod market;
 mod movement;
@@ -83,7 +84,7 @@ pub use base_layout::{
     embark_layout_company, land_layout_company, layout_marker_groups, layout_orbit_companies,
 };
 pub use battle_result::{BattleCredits, BattleTally, SpaceResult, battle_tally, take_battle_powers};
-pub use battle_setup::{SetupSide, SetupUnit, SpaceSetup, rides_flagship, space_setup};
+pub use battle_setup::{BattleSetup, SetupSide, SetupUnit, SpaceSetup, rides_flagship, space_setup};
 pub use battles::{
     BattleRequest, BattleTurn, Battles, Engagement, TurnState, battle_hostile, defender_of, land_forces, land_records,
 };
@@ -136,6 +137,7 @@ pub use invasion::{
     tactical_transport_type,
 };
 pub use invasion_result::apply_invasion_result;
+pub use land_setup::{GroundUnit, LandAttacker, LandDefender, LandSetup, LandingForce, land_setup, local_team};
 pub use market::{
     MarketActivation, MarketItem, MarketRow, activate_black_market, ai_choice, black_market_items, buy_item,
     can_black_market, complete_purchase, displayed_tech, galactic_ability_locked, item_for, item_price, market_locked,

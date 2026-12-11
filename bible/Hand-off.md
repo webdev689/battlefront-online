@@ -224,7 +224,11 @@ story (`ScriptHost`) are left for their own slices.
 - Built: a fought space battle's result applied (`galactic.js`'s `applyResult` for space, `applyTacticalCredits`,
   `battleTally`, `battlepowers.js`'s `takeBattlePowers`), compared with the reference (`galaxy-result`). The story's
   parts and a land battle's wait.
-- Next: `landBattleSetup` and a land battle's `applyResult`, the room joining galaxy's battle records to space's;
+- Built: a land battle's record (`galactic.js`'s `landBattleSetup`: the companies sent, held or named, and leading,
+  the defender's garrison, structures, structures left and technology, the owners in orbit, the bombing run, and the
+  sides on the map by `myTeam`); `Game::battle_setup` now gives `BattleSetup::Space` or `BattleSetup::Land`, compared
+  with the reference (`galaxy-land-setup`).
+- Next: a land battle's `applyResult`, the room joining galaxy's battle records to space's and land's;
   `save` and `result` wait on the room's saves and the battle rooms. Found while porting the orders and `simulate`:
   - `step_politics_with` finds the fleets in orbit again after a capture's merge; the reference counts a merged
     fleet twice for the planets after (Claude's call, in the note).

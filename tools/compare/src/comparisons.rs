@@ -252,6 +252,13 @@ pub(crate) const COMPARISONS: &[Comparison] = &[
         compare: galaxy::setup::compare,
     },
     Comparison {
+        name: "galaxy-land-setup",
+        script: "galaxy/land_setup.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::land_setup::compare,
+    },
+    Comparison {
         name: "galaxy-sell",
         script: "galaxy/sell.mjs",
         quick: 200,
