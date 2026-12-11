@@ -49,7 +49,7 @@ fn corrupt_militia_begin_complete_and_leave_in_revolt() {
     let mut galaxy = Galaxy { planets: vec![planet], links: vec![Vec::new()], players, time: 3.0, ..Galaxy::default() };
     let choice = choices_of(&database, &database.object_type("Moon").unwrap())[0].clone();
     assert_eq!((choice.kind, choice.cost), (4, 100.0));
-    let turn = CorruptionTurn { side: PanelSide::Ai, missions: true, tactical_busy: false };
+    let turn = CorruptionTurn { side: PanelSide::Ai, missions: true, tactical_busy: false, story: true };
     let dead = GalacticUnit { dead: true, ..unit("Agent", "Underworld") };
     assert!(execute_corruption(&mut galaxy, &database, (&dead, Some("Underworld"), 0, None), &choice, turn).is_none());
     let agent = unit("Agent", "Underworld");
@@ -106,7 +106,7 @@ fn a_named_hero_spent_leaves_to_respawn_and_its_empty_fleet_goes() {
         ..Galaxy::default()
     };
     let choice = choices_of(&database, &database.object_type("Moon").unwrap())[0].clone();
-    let turn = CorruptionTurn { side: PanelSide::Ai, missions: true, tactical_busy: false };
+    let turn = CorruptionTurn { side: PanelSide::Ai, missions: true, tactical_busy: false, story: true };
     let agent = GalacticUnit { kind: kind("Agent"), owner: Some("Underworld".to_owned()), ..GalacticUnit::default() };
     assert!(execute_corruption(&mut galaxy, &database, (&agent, Some("Underworld"), 0, None), &choice, turn).is_some());
     let fleets: Vec<Vec<usize>> =

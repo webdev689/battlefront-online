@@ -63,6 +63,11 @@ impl<K: core::hash::Hash + Eq, T> PanelOffers<K, T> {
         self.offers.get(record).filter(|offer| offer.kind == kind && offer.planet == planet)
     }
 
+    /// The offers made, in the order first made.
+    pub fn iter(&self) -> impl Iterator<Item = (&K, &PanelOffer<T>)> {
+        self.offers.iter()
+    }
+
     /// Forgets the offer made for a unit (`closeOffer`).
     pub fn close(&mut self, record: &K) {
         self.offers.shift_remove(record);

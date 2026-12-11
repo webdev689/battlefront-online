@@ -57,7 +57,7 @@ fn turn(step: &Value) -> CorruptionTurn {
         "local" => PanelSide::Local,
         _ => PanelSide::Remote,
     };
-    CorruptionTurn { side, missions: flag(&flags["missions"]), tactical_busy: flag(&flags["busy"]) }
+    CorruptionTurn { side, missions: flag(&flags["missions"]), tactical_busy: flag(&flags["busy"]), story: true }
 }
 
 /// What a corruption did, for the comparison: the reference's answer, its despawns (the actor last) and mission.

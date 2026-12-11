@@ -5,9 +5,13 @@
 use game::UnitNames;
 use xml::{CampaignData, Database, Object};
 
+use indexmap::IndexMap;
+
 use crate::battles::{Battles, Engagement};
 use crate::forces::is_human_faction;
 use crate::movement::{MoveHooks, MoveOrder, Moved, order_move};
+use crate::orders_panel::PanelRows;
+use crate::panel::PanelOffers;
 use crate::pause::Pause;
 use crate::pending::{Pending, PendingContext, Seat, playable};
 use crate::record::Galaxy;
@@ -59,6 +63,10 @@ pub struct Game {
     pub setup: Setup,
     /// The host's seat in a game of several humans (`hostPlayer`), whose settings alone count; none where unknown.
     pub host: Option<usize>,
+    /// What human panels offered heroes, by the heroes' ids (`panelOffers`).
+    pub panels: PanelOffers<u32, PanelRows>,
+    /// The story dialogs held for, by id, and the seats still to read each (`holds`).
+    pub dialogs: IndexMap<i64, Vec<usize>>,
 }
 
 impl Game {
@@ -89,6 +97,8 @@ impl Game {
             names,
             setup,
             host: None,
+            panels: PanelOffers::default(),
+            dialogs: IndexMap::new(),
         }
     }
 
@@ -122,7 +132,7 @@ impl Game {
     /// Whether the story holds the galaxy (`held`): its pauses and the dialogs waited on.
     #[must_use]
     pub fn held(&self) -> bool {
-        self.holds > 0
+        self.holds > 0 || !self.dialogs.is_empty()
     }
 
     /// The path a battle waiting for players takes: the vote in a game of several humans, else the setup's.

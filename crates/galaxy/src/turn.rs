@@ -10,6 +10,7 @@ use crate::fleets::AiRoutes;
 use crate::forces::OrbitEntry;
 use crate::game::Game;
 use crate::hero_respawn::Respawned;
+use crate::orders_panel::Picked;
 use crate::politics::Capture;
 use crate::queue::Built;
 use crate::record::{GalacticUnit, Galaxy, UnitPlace};
@@ -73,6 +74,24 @@ pub enum Told {
     },
     /// A unit sold, for the story to mark its object dead.
     Sold(Box<GalacticUnit>),
+    /// A hero's pick from its panel at a planet, and what it did (for the story's despawns and the client's word).
+    Picked {
+        actor: Box<GalacticUnit>,
+        planet: usize,
+        picked: Picked,
+    },
+    /// A planet destroyed, and what died there, for the story to mark its objects dead.
+    Destroyed {
+        planet: usize,
+        dead: Vec<GalacticUnit>,
+    },
+    /// A seat's player left (`takeOver`), for the battle rooms (`mpBattles.left`) and, where the computer took the
+    /// side over, the AI (`ai.reconcile`).
+    Left {
+        seat: usize,
+        faction: String,
+        taken: bool,
+    },
 }
 
 /// What the turn asks of the story, the AI and the client: whether a story runs and its bounties are on
@@ -125,8 +144,23 @@ pub trait TurnHooks {
     /// The AI's step (`ai.update`).
     fn ai_update(&self, _galaxy: &mut Galaxy, _seconds: f64) {}
 
-    /// The story activating a unit's ability slot as its owner (`activateSlot`); whether it did.
-    fn activate_slot(&self, _galaxy: &mut Galaxy, _unit: UnitPlace, _planet: usize, _owner: Option<&str>) -> bool {
+    /// The story activating a unit's ability slot as its owner (`activateSlot`), offering a human's panel through
+    /// [`Game::offer_panel`]; whether it did.
+    fn activate_slot(&self, _game: &mut Game, _unit: UnitPlace, _planet: usize, _owner: Option<&str>) -> bool {
         false
     }
+
+    /// A signal to the story (`story.signal`) with its value; given a seat, as that seat's side where it shares the
+    /// story's (`storyPartner`, `asStorySide`).
+    fn signal(&self, _game: &mut Game, _seat: Option<usize>, _signal: &str, _value: &str) {}
+
+    /// A story's generic event (`story.generic`).
+    fn story_generic(&self, _game: &mut Game, _event: &str) {}
+
+    /// A seat's click on a button of the story's screen (`scriptClick`), native where one of the galaxy screen's own.
+    fn script_click(&self, _game: &mut Game, _seat: usize, _name: &str, _native: bool) {}
+
+    /// A faction's answer to the story's choice of heroes to neutralize (`neutralizeAnswer`): the choice's id and the
+    /// row picked, and the button clicked.
+    fn neutralize_answer(&self, _game: &mut Game, _faction: &str, _choice: (i64, i64), _gui: Option<&str>) {}
 }

@@ -201,7 +201,7 @@ impl Game {
                     return Answer::Nothing;
                 };
                 if owns_record(&self.galaxy, record, faction, None)
-                    && hooks.activate_slot(&mut self.galaxy, record, planet, Some(faction))
+                    && hooks.activate_slot(self, record, planet, Some(faction))
                 {
                     merge_fleets(&mut self.galaxy);
                 }
@@ -267,6 +267,15 @@ impl Game {
                 if let (Some(choice), Ok(id)) = (choice, u32::try_from(id)) {
                     self.answer(data, hooks, (seat, id), choice);
                 }
+                Answer::Nothing
+            }
+            Order::Panel { record, planet, pick } => self.panel((data, hooks), faction, (record, planet), pick),
+            story @ (Order::Select { .. }
+            | Order::Zoom { .. }
+            | Order::Ui { .. }
+            | Order::Dialog { .. }
+            | Order::Choice { .. }) => {
+                self.story_order(hooks, (seat, faction), story);
                 Answer::Nothing
             }
             Order::Left => Answer::Nothing,

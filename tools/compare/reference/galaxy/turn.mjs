@@ -83,7 +83,13 @@ export async function turnGame(given) {
     dropUnits: method('dropUnits(s, t)'),
     queueBuild: method('queueBuild(p, type)'),
     cancelBuild: method('cancelBuild(p, item)'),
-    sellRecord: method('sellRecord(rec, faction = this.me)')
+    sellRecord: method('sellRecord(rec, faction = this.me)'),
+    asStorySide: method('asStorySide(pid, fn)'),
+    storySelect: method('storySelect(pid, i)'),
+    storyZoom: method('storyZoom(pid, i, out)'),
+    holdForDialog: method('holdForDialog(request, owner)'),
+    dialogDone: method('dialogDone(pid, id)'),
+    takeOver: method('takeOver(player, pid)')
   };
 
   // A game of the galaxy given, its story (or none) and its AI's contrast table, recording into `calls`.
@@ -97,7 +103,7 @@ export async function turnGame(given) {
         block: o => o }, invalidate: () => calls.push(['invalidate']), income() {}, update() {} },
       galacticBattleChanged() { calls.push(['changed']); this.mergeFleets(); },
       pauseGalactic(on) { if (!this.setup.net) pauseGalactic(this, on); },
-      get held() { return (this.scriptPauses || 0) > 0; },
+      get held() { return (this.scriptPauses || 0) > 0 || !!this.holds?.size; },
       get busy() { return !!(this.battle || this.pendingBattle?.busy); } };
     for (const [key, fn] of Object.entries(methods)) game[key] = fn;
     game.victory = new GalacticVictory(game);

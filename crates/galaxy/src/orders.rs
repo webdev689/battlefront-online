@@ -58,7 +58,12 @@ pub enum Order {
         path: Option<Vec<i64>>,
     },
     /// Units moved between the sender's fleets in orbit, into a slot or a fleet given.
-    Transfer { fleet: Option<FleetRef>, slot: Option<i64>, records: Option<Vec<RecordRef>>, target: Option<FleetRef> },
+    Transfer {
+        fleet: Option<FleetRef>,
+        slot: Option<i64>,
+        records: Option<Vec<RecordRef>>,
+        target: Option<FleetRef>,
+    },
     /// Companies sent up from a planet into a fleet; fresh, into a new fleet sent on to a planet, landing there where
     /// `land_on`.
     Embark {
@@ -72,29 +77,125 @@ pub enum Order {
         land_on: bool,
     },
     /// A fleet's companies landed on a planet, raiding where it may.
-    Land { fleet: Option<FleetRef>, planet: Option<i64>, records: Option<Vec<RecordRef>>, raid: bool },
+    Land {
+        fleet: Option<FleetRef>,
+        planet: Option<i64>,
+        records: Option<Vec<RecordRef>>,
+        raid: bool,
+    },
     /// Units dragged from one side of a planet's overview to the other (`dropOverviewUnits`).
-    Drop { source: Option<Side>, target: Option<Side> },
+    Drop {
+        source: Option<Side>,
+        target: Option<Side>,
+    },
     /// A type queued at a planet, by its name.
-    Build { planet: Option<i64>, kind: String },
+    Build {
+        planet: Option<i64>,
+        kind: String,
+    },
     /// An item taken from a planet's queue, named by its place and its type's name.
-    Cancel { planet: Option<i64>, queue: Option<QueueKind>, at: Option<i64>, kind: String },
+    Cancel {
+        planet: Option<i64>,
+        queue: Option<QueueKind>,
+        at: Option<i64>,
+        kind: String,
+    },
     /// A hero's ability slot activated at a planet.
-    Slot { record: Option<RecordRef>, planet: Option<i64> },
+    Slot {
+        record: Option<RecordRef>,
+        planet: Option<i64>,
+    },
     /// A unit of the base layout given a marker.
-    Marker { record: Option<RecordRef>, planet: Option<i64>, id: i64 },
+    Marker {
+        record: Option<RecordRef>,
+        planet: Option<i64>,
+        id: i64,
+    },
     /// A company of the base layout sent up to orbit.
-    LayoutEmbark { planet: Option<i64>, record: Option<RecordRef> },
+    LayoutEmbark {
+        planet: Option<i64>,
+        record: Option<RecordRef>,
+    },
     /// A company landed from orbit onto a marker of the base layout, its id and type's name.
-    LayoutLand { planet: Option<i64>, fleet: Option<FleetRef>, unit: Option<RecordRef>, id: i64, marker: String },
+    LayoutLand {
+        planet: Option<i64>,
+        fleet: Option<FleetRef>,
+        unit: Option<RecordRef>,
+        id: i64,
+        marker: String,
+    },
     /// A unit sold.
-    Sell { record: Option<RecordRef> },
+    Sell {
+        record: Option<RecordRef>,
+    },
     /// An answer to the vote on a battle waiting; none where it is neither to fight nor to resolve.
-    Battle { id: i64, choice: Option<Choice> },
+    Battle {
+        id: i64,
+        choice: Option<Choice>,
+    },
+    /// A pick from a hero's ability panel at a planet (`panel`), from the rows the game offered it there.
+    Panel {
+        record: Option<RecordRef>,
+        planet: Option<i64>,
+        pick: PanelPick,
+    },
+    /// A planet selected or zoomed into or out of, for the story (`select`, `zoom`).
+    Select {
+        planet: Option<i64>,
+    },
+    Zoom {
+        planet: Option<i64>,
+        out: bool,
+    },
+    /// A button of the story's screen clicked, by name; native where it is one of the galaxy screen's own (`ui`).
+    Ui {
+        name: String,
+        native: bool,
+    },
+    /// A story dialog the seat has read (`dialog`), by its id where it is a whole number.
+    Dialog {
+        id: Option<i64>,
+    },
+    /// A seat's answer to the story's choice of heroes to neutralize (`choice`): the row, -1 for none, and the button.
+    Choice {
+        id: i64,
+        index: i64,
+        gui: Option<String>,
+    },
     /// A player gone.
     Left,
     /// The GC Settings menu's pop caps, land and space, each where given.
-    PopCaps { land: Option<f64>, space: Option<f64> },
+    PopCaps {
+        land: Option<f64>,
+        space: Option<f64>,
+    },
+}
+
+/// What a panel's pick names by its kind (`kind`): a corruption by its slot, a type sliced by name, a hack, a
+/// structure sabotaged, an item bought by name, or a kind no panel offers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PanelPick {
+    Corruption { slot: Option<i64> },
+    Slice { kind: String },
+    Hack,
+    Sabotage { structure: Option<RecordRef> },
+    Market { item: String },
+    None,
+}
+
+impl PanelPick {
+    /// The kind of panel it is from, as offers name it.
+    #[must_use]
+    pub fn kind(&self) -> Option<&'static str> {
+        Some(match self {
+            Self::Corruption { .. } => "corruption",
+            Self::Slice { .. } => "slice",
+            Self::Hack => "hack",
+            Self::Sabotage { .. } => "sabotage",
+            Self::Market { .. } => "market",
+            Self::None => return None,
+        })
+    }
 }
 
 /// What an order came to, for the sender (`commandResult`): nothing, refused with the reference's text (`why`), done,

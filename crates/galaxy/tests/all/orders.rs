@@ -16,7 +16,7 @@ const FILES: [(&str, &str); 4] = [
     ("Data/XML/GameConstants.xml", "<GameConstants/>"),
     (
         "Data/XML/Factions.xml",
-        "<Factions><Faction Name=\"Empire\"><Enemies>Rebel</Enemies></Faction><Faction Name=\"Rebel\"><Enemies>Empire</Enemies></Faction></Factions>",
+        "<Factions><Faction Name=\"Empire\"><Enemies>Rebel</Enemies></Faction><Faction Name=\"Rebel\"><Enemies>Empire</Enemies><Basic_AI>Rebel_AI</Basic_AI></Faction></Factions>",
     ),
     (
         "Data/XML/Units.xml",
@@ -25,7 +25,7 @@ const FILES: [(&str, &str); 4] = [
 ];
 
 #[derive(Default)]
-struct Heard(RefCell<Vec<Told>>);
+pub(super) struct Heard(pub RefCell<Vec<Told>>);
 
 impl TurnHooks for Heard {
     fn told(&self, told: Told) {
@@ -35,7 +35,7 @@ impl TurnHooks for Heard {
 
 /// Two planets, the Empire's and the Rebels', and at the first two Empire fleets of two cruisers each, in slots 0 and
 /// 1; the Empire seated first, the Rebels second.
-fn setting() -> (Database, CampaignData, Game) {
+pub(super) fn setting() -> (Database, CampaignData, Game) {
     let files: BTreeMap<&str, &str> = FILES.into_iter().collect();
     let read = |path: &str| files.get(path).map(|text| text.as_bytes().to_vec());
     let (database, campaign) = (Database::load(&read).unwrap(), CampaignData::load(&read));

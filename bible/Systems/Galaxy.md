@@ -592,7 +592,8 @@ The rest of `galacticcorruption.js`. Factions compare trimmed, in capitals.
   of the types named (those in jumps only where the type is not spent, Destroy_When_Used_As_Corruption_Prereq).
 - **Corrupting** (`activate_corruption`, `execute_corruption`, `ai_pick`): a human's panel is offered the choices;
   the AI picks one it meets by weight, by a draw. A choice is paid for; a named hero it needs leaves to respawn and
-  goes, other units are despawned by draws; a human's choice with a map and mode fights a tactical mission where
+  goes, other units are despawned by draws, made only where a story runs (the reference draws inside the story's
+  call, skipped without one); a human's choice with a map and mode fights a tactical mission where
   missions may be (`CorruptionMission`, `mission_result`), else corruption begins over 5 seconds and the player
   counts a mission of the kind. The actor leaves to respawn.
 - **The step** (`step_corruption`, `set_corruption_now`): work due completes; the side that gains from corruption
@@ -961,8 +962,26 @@ done, or a type queued or cancelled), for the sender's client.
 - **Sell** (`sellRecord`): sold where it fetched a price, the story told, the battles changed.
 - **Battle**: a seat's answer to the vote (`answer`). **Left**: nothing here; the takeover is the room's.
 - **Pop caps**: set (`set_pop_caps`), in a game of several humans only by the host's seat (`Game::host`).
-- **Left for later**: the panel (`panel`: corruption, slicing, hacking, sabotage, the black market), saving (`save`),
-  a battle room's result (`result`), and the story's orders (`select`, `zoom`, `ui`, `dialog`, `choice`).
+- **Panel** (`panel`): a pick from a hero's ability panel, where the hero is alive and the sender's and its panel was
+  offered it (`Game::offer_panel`, `offerPanel`, kept in `Game::panels` by the hero's id) of the kind at the planet,
+  for the sender: corruption by its slot (`execute_corruption`, missions only outside a game of humans); a type
+  sliced by name, in any case, at the cost and chance rolled (`execute_slice`, done where it unlocked); a hack
+  (`execute_hack`, the story told corruption's removal, then the planet destroyed as `planet_destroyed` follows one);
+  a structure offered, by its id, at the price rolled (`sabotage_structure`, the story's signal, the AI's plans
+  again); an item by name (the story's signal first, then `complete_purchase`). The offer closes where done, or for a
+  slice the sender could pay; what was done merges the fleets and is told (`Told::Picked`).
+- **The story's orders**: a planet selected or zoomed (`STORY_SELECT_PLANET`, `STORY_ZOOM_INTO_PLANET`,
+  `STORY_ZOOM_OUT_PLANET`, given the seat), where there is one at the place read as `p | 0`; a button clicked
+  (`script_click`); a choice of heroes answered (`neutralize_answer`); a dialog read (`dialog_done`). Each goes to
+  the story through `TurnHooks`.
+- **Dialogs** (`holdForDialog`, `dialogDone`): in a game of humans, a story dialog with an id holds the galaxy
+  (`Game::held`) until each human seat of its audience still playing has read it; then the story closes it
+  (`close_story_dialog`).
+- **A player leaving** (`takeOver`, the room's, before the seat's order to leave): the seat is gone and has read its
+  dialogs; where another human plays its side, the battle rooms are told; else the side is no longer human, its
+  faction's Basic_AI plays it, and the battle rooms and the AI are told (`Told::Left`). A seat already gone sends
+  nothing more.
+- **Left for later**: saving (`save`) and a battle room's result (`result`).
 
 ## Campaign data
 
@@ -1017,7 +1036,14 @@ its place among the trade routes.
   the turn's (`BattleTurn`); the battle waiting for a player is saved by the turn, which hands it to `restore`.
 - The turn tells what a hero's return does (`fleetView`, the battles' arrivals, its sound and the tutorial's flash,
   the AI's stores, the story's cache, victory's `heroSpawned`): `step_hero_respawns` gives what came back.
-- The panel's offers are kept by the turn (`PanelOffers`), keyed as it names units; the reference keys them by record.
+- The panel's offers are kept by the game (`Game::panels`), keyed by the hero's id, and a structure offered for
+  sabotage by its id; the reference keys them by record. A hero or structure with no id can't be offered or picked:
+  the room names units by the ids it stamps.
+- A pick's actor is the hero's unit, as the story's object for it would be; the reference asks the story first.
+- The story hears sabotage's signal once the structure is gone, where the reference signals just before; a hack's
+  `decrease_corruption` once the hack is done, where the reference tells it before the units in orbit die.
+- Corruption's missions are refused only in a game of humans; the setup's switch (`noCorruptionMission`) waits for the
+  lobby's options.
 - A force is placed for no faction where the reference's owner is none, as for a hero killed with none.
 - The slicer's sounds and messages, the slice dialog, the story's `despawn` and `signalTech` are the turn's:
   `activate_slicer` and `execute_slice` say what happened (`SliceActivation`, `SliceOutcome`).
@@ -1696,3 +1722,18 @@ by id; a drop while the controls are locked or across planets; a superweapon let
 unit's place or leading mistaken; units dropped keeping their lead; landing as friends on another's planet; a vote's
 answer changed; a fresh embarking taking the units named. One cannot change a result: telling the story of a jump
 only where the fleet is the seat's, which every fleet an order moves is.
+
+The panel, the story's orders, dialogs and the takeover are in `galaxy-orders` since, through `runCommand`'s own
+`panel` with `panelside.js`'s own `offerPanel`, and `galactic.js`'s own `storySelect`, `storyZoom`,
+`holdForDialog`, `dialogDone` and `takeOver`, the story's partner and the battle rooms stood in: the Moon offering
+two corruptions (one paid, one spending Troopers), the Death Star hackable, factions with or without a Basic_AI;
+offers to heroes with ids of every kind at their planet or another, for their holder or another, with rows of types,
+structures and items at prices rolled; picks of every kind by offers made or not, in any case; planets selected and
+zoomed at places none, -1 and 2^32 + 1; dialogs held and read; seats leaving, again. Up to 12 steps a case. At seeds
+1 to 3, 10,000 cases each: 136,062 orders, 30,922 offers, 2,018 picks done (776 at the market, 553 sabotages, 360
+slices, 136 hacks, 193 corruptions), 4,021 takeovers; 524,626 checks, no
+difference. `galaxy-corruption` and `galaxy-destruction` at seeds 1 and 2, 2,000 cases each, `galaxy-simulate` and
+`galaxy-landing` at seed 1, 300 each, after: no difference. Seven faults put in on purpose, all caught: the offer's
+owner not checked; a slice the sender could pay not closing its offer; a dialog read by the wrong seat; a side left
+human; a place not read as `p | 0`; units spent by draws without a story (caught at seed 6, 3,000 cases, not at
+1,000); sabotage not working out the AI's plans again.
