@@ -3,9 +3,20 @@
 version = 4
 
 [[package]]
+name = "ai"
+version = "0.0.0"
+dependencies = [
+ "galaxy",
+ "indexmap",
+ "js",
+ "xml",
+]
+
+[[package]]
 name = "compare"
 version = "0.0.0"
 dependencies = [
+ "ai",
  "galaxy",
  "game",
  "indexmap",
