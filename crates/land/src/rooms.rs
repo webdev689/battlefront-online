@@ -97,7 +97,9 @@ impl LandWorld {
                 let edge = step_y == -ring || step_y == ring;
                 let mut step_x = -ring;
                 while step_x <= ring {
-                    let (column, row) = (centre_x + f64::from(step_x), centre_y + f64::from(step_y));
+                    // The first ring steps by -0, as the reference's does, so a place rounding to -0 keeps it.
+                    let step = |by: i32| if ring == 0 { -0.0 } else { f64::from(by) };
+                    let (column, row) = (centre_x + step(step_x), centre_y + step(step_y));
                     if column >= 0.0 && row >= 0.0 && column < size && row < size {
                         let cell = row as usize * self.ground.size + column as usize;
                         if room[cell] >= wide && !taken.is_some_and(|taken| taken.contains(&(cell as i64))) {

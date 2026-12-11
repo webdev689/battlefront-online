@@ -2,7 +2,7 @@
 
 Land battles' rules: `crates/land`, with the leaves it stands on in `xml`, `maps` and `paths` ([[Architecture]], The
 battle's objects). So far the tables, the ground, surfaces, land paths and zone routes, and of the world what a type gives a unit, the world as it starts, with its squads, the room units have on its
-ground, spawning, and the ground as it changes; this note holds the order the reference's rows come over in, and a section for
+ground, spawning, the ground as it changes, and routes; this note holds the order the reference's rows come over in, and a section for
 each slice ported.
 
 ## What the land rows call
@@ -240,6 +240,28 @@ which it deals.
   kinds of ground its type's `SecondaryOccupationPassability` names (a dome naming none covers nothing); taken down,
   it leaves them. Putting it up or down twice does nothing more.
 
+## Routes
+
+The first part of slice 8: `routes.rs`. The AI's danger to keep routes from (`routeDanger`) comes with the AI;
+squads' boxes, which `reroute` and `repath` also send round, and failed moves tried again (`moveFailed`,
+`retryMoves`, which order the squad again), with formations and orders; a unit holding its team's slot with teams.
+
+- `route`, `reaches` and `move_goal` (`route`, `reaches`, `moveGoal`): the paths' own ([[Paths]], Land paths) for a
+  need's mask, with the room asked beside a route.
+- `same_zone` (`sameZone`): two places' cells, counted from a half cell back, in one zone of the need's mask; the
+  map's edge cells are in none.
+- `move_start` (`moveStart`): where a group's move starts: its centre where the lead is in that zone and walks there
+  straight, or by a way no more than 1.9 times the line; else where the lead stands.
+- `reroute` (`reroute`): after the ground changed round cells (in a box a cell wider, `areaOf`), each unit not dead
+  and not flying, within the box by its hard reach (`inArea`), and without room for its need, goes to the nearest
+  free cell; one whose way crosses the box (`crossesArea`) waits to be sent round it, each once, in the order it
+  began waiting. After a change anywhere every unit is checked and sent round at once.
+- `repath_some` (`repathSome`): four waiting units a step (`REPATH_PER_STEP`); `repath` (`repath`): a unit's way
+  found again to its last point where a soldier has room there, else to the nearest open cell to it, or none.
+- `nearest_open`'s first ring steps by -0, as the reference's does, so a place that rounds to -0 keeps it. The rooms'
+  and the ground's comparisons wrote the cells found without -0 till then; both were run again keeping it, no
+  difference.
+
 ## Spawning
 
 The rest of slice 6: `spawn.rs`, `member.rs` and `unload.rs`, `spawn` whole but what later slices and models give.
@@ -368,3 +390,13 @@ grounds and domes centred on corners. The six missed cannot change a result: the
 less often or without forgetting the cell before, as it only passes cells its openness shows open; a cell held twice
 by an owner left once, as the owner's cells name it twice; a dome's first column found by rounding down, as that
 column lies outside its radius; and the two guards on putting a dome up or down, which come to the same.
+
+Routes: 30,000 random worlds (seeds 1 to 3, 10,000 each) made by the reference's own `LandWorld` constructor:
+grounds of none to 20 cells a side, some cells closed, movement classes or none; up to six units of every need, three
+types of hard reach, on foot or not, flying, dead, with ways of none to three points, on and off the ground. Up to
+eight steps each: routes with room beside them or none, reaches, move goals, zones and move starts between places on
+and off the ground; cells occupied and the units sent round them, or round the whole ground; waiting units sent
+round. After each, every unit's place and way and those waiting. 2,964,363 checks, no difference. Of 23 changes to
+the port, 21 were caught. The two missed cannot change a result here: a leg along an axis taken as crossing by
+division, whose infinities give the same answer but for a leg starting exactly on the box's edge; and a lead's
+straight line not looked at first, as each such line's route in the cases was short enough.

@@ -6,7 +6,7 @@
 import { register } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { Random, encode, options, write } from '../common.mjs';
+import { Random, encode, encodeAll, options, write } from '../common.mjs';
 
 const given = options();
 const random = new Random(given.seed);
@@ -81,7 +81,7 @@ for (let made = 0; made < Number(given.count); made++) {
       const taken = random.chance(0.5) ? Array.from({ length: random.whole(0, 6) }, () => random.whole(0, Math.max(0, world.n * world.n - 1))) : null;
       const found = world.nearestOpen(x, y, need, taken && new Set(taken));
       tally.found += !!found;
-      return { x: encode(x), y: encode(y), taken, found: found && [found.x, found.y] };
+      return { x: encode(x), y: encode(y), taken, found: found && encodeAll([found.x, found.y]) };
     });
     return { need, mask: encode(world.maskOf(need)), rooms: [...world.rooms(need)], places, nearest };
   });

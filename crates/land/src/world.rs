@@ -125,6 +125,8 @@ pub struct LandWorld {
     pub last_unit: u32,
     pub last_squad: u32,
     pub last_company: u32,
+    /// Units waiting to be sent round a change, in the order they began waiting (`toRepath`).
+    pub to_repath: Vec<u32>,
 }
 
 /// A faction's unit cap for a battle of `sides` (`popLimits`): its table's pairs of a count of players and a cap,
@@ -231,6 +233,7 @@ impl LandWorld {
             last_unit: 0,
             last_squad: 0,
             last_company: 0,
+            to_repath: Vec::new(),
         }
     }
 
