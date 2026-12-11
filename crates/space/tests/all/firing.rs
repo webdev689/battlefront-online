@@ -61,6 +61,7 @@ const UNITS: &str = r#"<Units>
 <CategoryMask>Frigate, Capital</CategoryMask></SpaceUnit>
 <SpaceUnit Name="Carrier"><Behavior>STARSHIP_LOCOMOTOR</Behavior><HardPoints>HP_Shield, HP_Engine</HardPoints></SpaceUnit>
 <SpaceUnit Name="Interceptor"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Ship_Class>Fighter</Ship_Class></SpaceUnit>
+<Squadron Name="Wing"><Squadron_Units>Interceptor, Interceptor</Squadron_Units></Squadron>
 <SpaceUnit Name="Corvette"><Behavior>STARSHIP_LOCOMOTOR, POWERED</Behavior><Energy_Capacity>25</Energy_Capacity>
 <Projectile_Types>Charge</Projectile_Types><Projectile_Fire_Recharge_Seconds>1</Projectile_Fire_Recharge_Seconds>
 <Projectile_Fire_Pulse_Count>3</Projectile_Fire_Pulse_Count><Targeting_Max_Attack_Distance>500</Targeting_Max_Attack_Distance></SpaceUnit>
@@ -338,6 +339,27 @@ fn opportunity_fire_is_as_each_hardpoints_rules_say_for_a_player_or_a_slow_hardp
     assert_eq!(volley("Busy", true, Some(true)), []);
     assert_eq!(volley("Busy", true, None), at_will);
     assert_eq!(volley("Busy", true, Some(false)), at_will);
+}
+
+#[test]
+fn an_attack_on_a_squadron_whose_first_fighter_lies_dead_is_none_and_a_slow_hardpoint_does_not_look() {
+    let database = database();
+    // An AI's slow hardpoint kept from firing at will while idle, its unit attacking a squadron out of its reach, the
+    // unit's target that squadron's first fighter: a step can leave one dead and still first, as the reference's can.
+    let volley = |dead: bool| {
+        let (mut world, shooter, _) = facing(&database, false, "Slow", 0.0, "Hulk", [300.0, 0.0, 0.0]);
+        let wing = database.object_type("Wing").unwrap();
+        let squad = world.spawn(&database, &wing, 2, [-2000.0, 0.0, 0.0]).unwrap();
+        let first = world.squad(squad).unwrap().fighters[0];
+        let place = world.place_of(first).unwrap();
+        world.units[place].dead = dead;
+        world.set_order(shooter, attack(squad), false);
+        world.units[shooter].target = Some(first);
+        let fired = run(&mut world, &database, shooter, 100, false);
+        (fired.into_iter().map(|(turn, _)| turn).collect::<Vec<_>>(), world.units[shooter].hardpoints[0].look_at)
+    };
+    assert_eq!(volley(false), (vec![42, 60, 77, 97], Some(4.800_000_000_000_001)));
+    assert_eq!(volley(true), (vec![], None));
 }
 
 #[test]

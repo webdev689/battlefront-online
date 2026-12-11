@@ -247,7 +247,7 @@ impl World {
     }
 
     /// The unit a hardpoint fires at (`hardpointTarget`), by its place. One fired only where a player sets it bears on
-    /// the unit set, while that lives. Otherwise the unit's attack's target, where it is the unit's target and the
+    /// the unit set, while that lives. Otherwise the unit's attack's target, where it is the unit's live target and the
     /// hardpoint bears on it; else, where the unit may open fire and the hardpoint may now (as its rules say, or an
     /// AI's that recharges within the cutoff), the unit it held while that bears on it and ranks first or it is not
     /// yet time to look again; else, once each half second, the best of the enemies the unit lists that it bears on.
@@ -269,7 +269,8 @@ impl World {
         }
         let unit = &self.units[place];
         let ordered = self.ordered_target(place).map(|(ordered, _)| ordered);
-        let ordered = ordered.filter(|&ordered| unit.target == Some(self.units[ordered].id));
+        let ordered =
+            ordered.filter(|&ordered| unit.target == Some(self.units[ordered].id) && !self.units[ordered].dead);
         if let Some(ordered) = ordered.filter(|&ordered| bears(self, ordered)) {
             return Some(ordered);
         }
