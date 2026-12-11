@@ -137,6 +137,9 @@ pub struct Battles {
     pub dirty: IndexSet<usize>,
     pub attackers: IndexMap<usize, Vec<Option<String>>>,
     pub resume: Option<BattleRequest>,
+    /// The last 100 battles auto-resolved, and the last one's sides and result (`history`, `last`).
+    pub history: Vec<crate::battles_fight::BattleRow>,
+    pub last: Option<crate::battles_fight::Resolved>,
 }
 
 impl Battles {

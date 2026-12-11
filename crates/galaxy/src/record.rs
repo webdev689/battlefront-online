@@ -275,6 +275,9 @@ pub struct Planet {
     pub killed_heroes: Vec<KilledHero>,
     /// Its owner's ground and space levels when production last stepped, to drop what a fall in them bars.
     pub production_levels: Option<BaseLevels>,
+    /// When it last saw a battle in space and on land (`lastSpaceConflict`, `lastGroundConflict`).
+    pub last_space_conflict: Option<f64>,
+    pub last_ground_conflict: Option<f64>,
     /// Who holds its ground base, where a land battle set it (`groundBaseOwner`).
     pub ground_base_owner: Option<String>,
     /// Whether a story revealed it, and sight stories granted there.
@@ -470,6 +473,11 @@ pub struct Player {
     pub advisor_hints: [bool; 3],
     pub advisor_hint_index: f64,
     pub advisor_hint_frame: f64,
+    /// When it last defended and attacked, in space and on land (`lastSpaceDefense` and the rest).
+    pub last_space_defense: Option<f64>,
+    pub last_ground_defense: Option<f64>,
+    pub last_space_attack: Option<f64>,
+    pub last_ground_attack: Option<f64>,
     /// Units' abilities a story switched off (true) or on (false), by the type's and ability's names in capitals
     /// joined by `|` (`abilityOverrides`). None until a story switches one.
     pub ability_overrides: Option<IndexMap<String, bool>>,

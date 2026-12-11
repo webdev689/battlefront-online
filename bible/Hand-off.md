@@ -179,8 +179,10 @@ story (`ScriptHost`) are left for their own slices.
   with the reference (`galaxy-layout`).
 - Built: auto-resolve (`galacticautoresolve.js`, on `strategicPower`), compared with the reference
   (`galaxy-autoresolve`).
-- Next: `galacticbattles.js`'s fighting (`roster`, `resolve`, `space`, `invade`, `overrun`, `resolveFor`,
-  `testSpace`), then the turn (slice 12, `galactic.js`).
+- Built: the battles fought out (`galacticbattles.js`'s `roster`, `resolve`, `space`, `invade`, `overrun`,
+  `resolveFor`, `testSpace`), compared with the reference (`galaxy-fight`).
+- Next: the turn (slice 12, `galactic.js`'s `simulate`, with `mergeFleets`, `land`, `raid` and the arrivals' rules it
+  calls).
 
 ## Land
 

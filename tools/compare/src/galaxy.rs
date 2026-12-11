@@ -6,6 +6,7 @@ pub mod corruption;
 pub mod destruction;
 pub mod detect;
 pub mod economy;
+pub mod fight;
 pub mod fleets;
 pub mod fog;
 pub mod hack;
