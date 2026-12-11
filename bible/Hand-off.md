@@ -189,7 +189,9 @@ the order the note gives (Claude's call).
 - Built: the strategic weights (`galacticforces.js`'s `strategicCategories`, `strategicPower`, `tacticalPower`,
   `startingSpawns`, `factionRelated`, `orbitBlockaded`), into `crates/galaxy` (`strategic`), so auto-resolve may use
   them, compared with the reference (`ai-forces`).
-- Next: the AI's picture of forces (`GalacticForces`) and `evaluatetypelist.js`, starting `crates/ai`.
+- Built: `crates/ai`, with the AI's picture of forces (`GalacticForces`) and weighted type lists
+  (`evaluatetypelist.js`), compared with the reference (`ai-picture`).
+- Next: the AI's network of routes (`galacticnetwork.js`), then `airoute.js` behind the galaxy's `AiRoutes`.
 
 ## Open questions
 

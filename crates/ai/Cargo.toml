@@ -1,0 +1,17 @@
+[package]
+name = "ai"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "The computer players: the galactic AI and the AI of battles, as the reference's AI files give them."
+
+[dependencies]
+galaxy = { path = "../galaxy" }
+indexmap.workspace = true
+js = { path = "../js" }
+xml = { path = "../xml" }
+
+[lints]
+workspace = true

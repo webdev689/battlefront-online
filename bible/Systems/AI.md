@@ -1,8 +1,8 @@
 # AI
 
 The computer players: `crates/ai`, which the room runs for each side the AI plays ([[Architecture]], Rules), and the
-strategic weights in `crates/galaxy` that the AI, auto-resolve and the story share. So far the strategic weights; this
-note holds the order the reference's rows come over in, and a section for each slice ported.
+strategic weights in `crates/galaxy` that the AI, auto-resolve and the story share. So far the strategic weights, then
+the AI's picture of forces and weighted type lists; this note holds the order the reference's rows come over in, and a section for each slice ported.
 
 ## What the AI rows call
 
@@ -66,6 +66,42 @@ names any, else its Company_Units, those the database has, each as often as name
 - **Blockades** (`orbit_blockaded`): the first fleet at a planet, not in a jump and with a unit alive, decides: the
   orbit is held where it or the planet has no owner, or the planet's owner's lists do not hold it a friend.
 
+## The picture of forces
+
+`crates/ai`'s `GalacticForces` (`galacticforces.js`'s class), made afresh from the galaxy; the galactic AI makes it again
+when its last is over half a second old. Each planet's lists stand at its place among the planets.
+
+- **Space and ground** (`space`, `ground`): power standing at each planet, each entry its type, owner, power (strategic
+  power times its count) and categories. A station brings what it spawns at its owner's technology level (the station's
+  own owner where given, else the planet's); each live company in the garrison itself; each live structure counts in
+  space where it is a special weapon in space or an orbital structure, by its Space_Or_Garrison_Category, else its
+  Garrison_Category, else Capital (split at runs of spaces, commas and bars, an empty word left where a run starts or
+  ends, as JavaScript splits), and a ground structure brings its spawns to the ground. Each live unit of a fleet in
+  orbit, not in a jump, counts in space as its company where it carries one, of its own owner or else the fleet's, with
+  its spawns. A faction's technology is its player's, found in capitals, the last named; 0 where none or not a number.
+- **Units and objects** (`units`, `objects`): each live unit of the garrisons, then of the fleets (in jumps and nowhere
+  too), with its planet and fleet; the objects add each planet, its station and its live structures.
+- **Sums**, each kept by the words the reference keeps it by:
+  - `maintenance`: what an owner's ships in fleets cost a frame: Build_Cost_Credits over Build_Time_Seconds, made
+    whole, times Production_Speed_Factor (1 where none), over 30, times the type's Maintenance_Cost and the faction's,
+    where the time and the cost are some.
+  - `total`: the power whose owner the asking owner's lists hold a friend (or an enemy), of any category named (in
+    capitals) where some are, at a planet or everywhere.
+  - `aggregate`: each planet's total summed, or the most of them and 0.
+  - `self_total`: what an owner holds itself, by owner in capitals: its units, planets, stations and structures (dead
+    ones too), each counting where of the kind (in space ships, squadrons, orbital structures and special weapons, by
+    their strategic categories, the rest by their garrison categories; on the ground companies), and what each spawns
+    at exactly the owner's technology level (here its first player's, found in capitals), in space or on the ground
+    alike.
+
+## Weighted type lists
+
+`types_present` (`evaluatetypelist.js`'s `typesPresent`, the scripts' `EvaluateTypeList`): for each entry of a weighted
+type list, its types then its categories, whether something of that type, or of a type of that category, stands at a
+planet for a faction's opponents: units of the fleets in orbit, not in a jump, whose owner the faction's lists make an
+enemy, with the companies they carry; the garrison and structures by their own owner, else the planet's; the station
+by the planet's owner. Dead units are passed over. With no planet, none stands.
+
 ## Claude's calls, for the owner to change
 
 - The order of the slices (above).
@@ -76,6 +112,10 @@ names any, else its Company_Units, those the database has, each as often as name
   database it gives what working each out again gives. The faction's first owner, which does change answers, is
   kept, in the galaxy's `strategic`.
 - What types spawn is worked out each time, where the reference keeps it: the same answer.
+- A weighted type list's entries are handed to `types_present` in order (`Listed`); how a script builds the list is the
+  scripts' host's. Its `__order`, which nothing in the reference sets, is not ported.
+- The picture's lists stand at each planet's place among the planets, where the reference uses the planet's `index`:
+  the galaxy keeps the two the same.
 
 ## Checked
 
@@ -93,3 +133,22 @@ stopping at the first level; a count not a number kept; levels up to 6; a level 
 trimmed, not allied, or replaced by a later; others trimmed; allies read as enemies; fleets in jumps or dead deciding;
 the last fleet deciding; power not kept; names compared in their case. One cannot change a result: an empty owner
 looked up as a faction, which the database finds none by.
+
+`ai-picture` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticforces.js`
+(`GalacticForces`, its memo of relations cleared for each case's database) and `evaluatetypelist.js`, on databases read
+by its `loadGameData`: types of every kind of force, special weapons, garrison categories written every way, empty and
+none, costs, build times and maintenance written every way, spawns and members; factions' lists and maintenance; the
+constants' Production_Speed_Factor; galaxies of planets with owners, stations of their own owners, garrisons and
+structures alive and dead; fleets in orbit, in jumps and nowhere, with ships of their own owners and transports
+carrying companies; players' technology in any case, not a number and -0. Each picture compared whole, then up to 12
+steps of maintenance, totals, aggregates, own totals and weighted type lists, in a random order. 225,140 checks, no
+difference.
+
+Twenty-nine faults put in on purpose, each caught by the comparison, twenty-five by seed 1's quick run: a station's
+spawns skipped or of the planet's owner; dead companies counted; orbital structures not in space; the garrison category
+first; empty words kept within a run; ground structures spawning nothing; fleets in jumps in space; a transport not its
+company; ships of the fleet's owner; technology not a number kept; dead structures among objects; garrisons in
+maintenance; build times not made whole; categories in their case; the most summed; sums kept by fewer words; dead
+structures left out of an owner's own; spawns not exact; companies in space; ships by garrison categories; a player
+found in its case; spawns' categories skipped; fleets in jumps found by a list; carried companies not found; structures
+by the planet's owner; the station not found; friends found; the dead found.
