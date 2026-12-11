@@ -872,6 +872,27 @@ asks of the story, the AI and the client goes through `TurnHooks`; what it tells
   it is, unless the prompt held it already; votes never pause it.
 - **Fought by its players** (`fight`, `startBattle`): the planet's last conflict of its kind, and the defender's and
   attacker's, stamped with the time; the AI told of the conflict; the battle under way, for a battle room.
+- **The battles changed** (`galacticBattleChanged`): what fighting tells as changed merges the fleets, after the AI
+  is told.
+
+Landing companies as the game does it (`galactic.js`'s `land`, `computerRaid`, `raidLanding`, and `applyResult` for a
+planet nobody defends). What it tells goes through `Told`, as fighting's does (`Fought`), and the AI's plans to be
+worked out again as `Told::Invalidated`.
+
+- **Landed by the turn's faction** (`land`): not while busy, nor a fleet not the acting faction's, nor one that may not
+  land (`can_land`); of the companies chosen (all where none), those the planet allows, else nothing. On another's
+  planet the story may bounce them (`invasion_bounced`). Nobody defending it (no garrison or ground structures), it
+  is taken at once: the base cleaned up, the result applied with every company landing and living, victory told where
+  it changed hands and the story of the capture, the AI's conflict ended, the battle finished for the attacker, the
+  fleets merged and the AI told. Defended, a land battle begins for its player where the planet's type names a
+  Land_Tactical_Map, else none. On the fleet's own planet they join the garrison (`land_friendly`).
+- **The computer's raid** (`computer_raid`): not once the campaign is over nor where the fleet may not land as a raid.
+  On its own planet the units join the garrison; on one nobody defends it is taken at once (base cleaned up, result
+  applied, the AI told, then the story of the capture, the fleets merged; victory is not told); a human's planet waits
+  for its player, unless busy; any other's is fought out (`invade`).
+- **A raid arriving** (`raid_landing`): the first fleet in orbit there, not in a jump, holding any of its units (by
+  their ids) lands them, a human's as its faction, the computer's as its raid; where none landed, they raid no longer,
+  wherever they are.
 
 ## Campaign data
 
@@ -988,6 +1009,10 @@ its place among the trade routes.
   An outcome auto-resolved is presented at once, so the pause it holds is let go in the same step.
 - A lone human's bounties are a single player's whichever path its battles take (`Setup::net`, several humans), where
   the reference's are a network game's in any network game.
+- A landing on a planet nobody defends is applied at once, as the reference's network game does it; on one machine
+  the reference reloads its page with the result.
+- A fleet with no owner never lands or raids: the reference's would land for an owner of none, which no galaxy holds.
+- A raid's units are found by their ids (`id`), as the reference finds them by record; the room stamps every unit.
 - How a lone human's battles wait (`Setup::lone_human`) is the room's to give, until the owner decides it ([[Hand-off]],
   Open questions); a game of several humans always votes, as the reference's network game does.
 
@@ -1513,3 +1538,18 @@ were added to the cases for two first missed; two cannot change a result: a batt
 still defers it, as it is deferred again, and a vote's decision held, as votes never pause; two are not reached here
 and wait for the turn's comparison: the battles' step fighting at once, and victory's condition 3 for a superweapon,
 whose state this comparison does not read.
+
+`galaxy-landing` at seeds 1 to 3, 3,000 random cases each, through `galactic.js`'s own `land`, `computerRaid`,
+`raidLanding`, `applyResult`, `asFaction` and `mergeFleets`, read from its source (`land` as a network game's), on a
+stand-in game with the real battles, battle waiting and victory, in `world.mjs`'s random galaxies stamped with ids,
+planets counting for victory and campaigns of conquest and percentages: up to 6 steps of fleets landing as the turn's
+faction or not, all their companies or some, raiding or not, planets with land maps or none, the story bouncing
+invasions; raids arriving with units of other fleets; the computer's raids; a battle under way and the campaign over.
+80,683 checks, no difference. The first run found the case's sides for a raid's calls taken from the wrong fleet;
+mended in the cases. `galaxy-waiting`'s stand-in now merges fleets when the battles change, as the game does; the
+port did not, and does now: 64,776 checks at seeds 5 and 6, no difference.
+
+Ten faults put in on purpose, each caught: busy ignored, victory not told, a raid's capture not merged, raids kept,
+the companies chosen ignored, the land map not looked at, the AI told after the capture, the story's bounce ignored,
+the campaign's end ignored, and a human's raid taken as the computer's. Not merging when the battles change was
+caught by `galaxy-waiting`.

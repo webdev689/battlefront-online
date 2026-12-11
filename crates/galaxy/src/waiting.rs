@@ -12,6 +12,7 @@ use crate::pause::Pause;
 use crate::pending::{Choice, Decision, Pending, PendingContext};
 use crate::record::Galaxy;
 use crate::turn::{Told, TurnHooks};
+use crate::turn_fleets::merge_fleets;
 use crate::victory::Victory;
 
 type Data<'a> = (&'a Database, &'a CampaignData);
@@ -186,7 +187,7 @@ impl GameTurn<'_> {
     }
 
     /// Fights with the battles, on what fighting reads of the game.
-    fn fighting<T>(
+    pub(crate) fn fighting<T>(
         &mut self,
         galaxy: &mut Galaxy,
         act: impl FnOnce(&mut Battles, &mut Galaxy, &FightContext) -> T,
@@ -203,13 +204,18 @@ impl GameTurn<'_> {
         act(fighting, galaxy, &context)
     }
 
-    /// Tells what fighting at a planet told, a superweapon destroyed giving its winner victory's condition 3.
-    pub(crate) fn tell(&mut self, planet: usize, events: Vec<Fought>) {
+    /// Tells what fighting at a planet told, a superweapon destroyed giving its winner victory's condition 3, and the
+    /// battles changed merging the fleets (`galacticBattleChanged`).
+    pub(crate) fn tell(&mut self, galaxy: &mut Galaxy, planet: usize, events: Vec<Fought>) {
         for event in events {
             if let Fought::SuperweaponDestroyed { winner } = &event {
                 self.victory.declare_condition(3, winner.as_deref(), 5.0, false);
             }
+            let changed = event == Fought::Changed;
             self.hooks.told(Told::Fought { planet, event });
+            if changed {
+                merge_fleets(galaxy);
+            }
         }
     }
 
@@ -302,7 +308,7 @@ impl GameTurn<'_> {
             }
             return self.fight(galaxy, engagement);
         };
-        self.tell(engagement.planet, events);
+        self.tell(galaxy, engagement.planet, events);
         self.hooks.told(Told::Presented { request, resolved: Box::new(resolved), silent });
         if !voting {
             self.pause.pause(false);
@@ -348,6 +354,6 @@ impl BattleTurn for GameTurn<'_> {
     fn space(&mut self, galaxy: &mut Galaxy, planet: usize, attacker: Option<&str>, defender: Option<&str>) {
         let (_, events) = self
             .fighting(galaxy, |battles, galaxy, context| battles.space(galaxy, context, (planet, attacker, defender)));
-        self.tell(planet, events);
+        self.tell(galaxy, planet, events);
     }
 }

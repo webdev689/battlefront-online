@@ -4,6 +4,7 @@
 // game of several humans; seats human, computer or gone; the player's auto-resolve option, the lobby's, the campaign's
 // and ground battles auto-resolved; battles that may not be queued; planets the story bars; the story deferring;
 // then random steps: battles engaged or begun directly, the prompt answered, votes cast and left, steps counted and the story held.
+// The battles changing merge the fleets, as the game's `galacticBattleChanged` does.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -39,6 +40,7 @@ const method = (head, ...args) => {
 const startBattle = method("startBattle(p, attacker, defender, mode = 'space', options = {})", 'p', 'attacker', 'defender', 'mode', 'options');
 const isHuman = method('isHuman(faction)', 'faction');
 const playable = method('playable(humans)', 'humans');
+const mergeFleets = method('mergeFleets()');
 const LABELS = { fight: ['CHOICE_BUTTON_LEFT', 'ATTACK_BUTTON_SINGLE'], resolve: ['CHOICE_BUTTON_RIGHT'] };
 const constantsFile = () => '<GameConstants>' + (random.chance(0.6) ? `<Overrun_Auto_Resolve_Multiple>${random.pick(['0', '3', '6'])}</Overrun_Auto_Resolve_Multiple>` : '') +
   (random.chance(0.15) ? '<Strategic_Queue_Tactical_Battles>no</Strategic_Queue_Tactical_Battles>' : '') +
@@ -148,7 +150,7 @@ for (let made = 0; made < Number(given.count); made++) {
     setFastForward() {}, select() {}, planetFlash() {},
     ai: { plans: { autoContrast: contrast, conflict: (pl, sides, space, begin) => calls.push(['conflict', pl.index, sides[0] ?? null, sides[1] ?? null, space, begin]),
       block: o => o }, invalidate: () => calls.push(['invalidate']) },
-    victory: { declareCondition: (c, w, n) => calls.push(['victory', c, w ?? null, n]) }, galacticBattleChanged: () => calls.push(['changed']),
+    victory: { declareCondition: (c, w, n) => calls.push(['victory', c, w ?? null, n]) }, galacticBattleChanged() { calls.push(['changed']); mergeFleets.call(this, db, isHumanFaction); }, fleetViews: new Map(), scene: { remove() {} },
     pauseGalactic(on) { if (!this.setup.net) pauseGalactic(this, on); },
     isHuman(faction) { return isHuman.call(this, db, isHumanFaction, faction); },
     playable(humans) { return playable.call(this, db, isHumanFaction, humans); },

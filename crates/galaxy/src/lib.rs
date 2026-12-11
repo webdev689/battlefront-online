@@ -28,6 +28,7 @@ mod hero_respawn;
 mod history;
 mod invasion;
 mod invasion_result;
+mod landing;
 mod market;
 mod movement;
 mod obliterate;
