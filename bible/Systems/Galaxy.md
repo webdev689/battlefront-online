@@ -837,6 +837,23 @@ and spaces one space).
 written in one slot (0 where none) at a planet merge into the first such, its units after the first's
 (`merge_fleets`); empty fleets in orbit go (`sweep_empty_fleets`). Their views are the client's.
 
+The game the turn runs on (`Game`, `galactic.js`'s `GalacticGame` as its rules read it): the galaxy, its battles
+(`Battles`), the battle waiting for players (the vote in `Pending`, or the prompt shown and the one deferred for the
+story), the battle under way, the pause and the story's holds on it, victory and whether the campaign is over, the
+faction the turn acts as (`me`), the deal of units' names, and the setup: the seats, whether the campaign is for one
+player, whether it is a game of several humans (`net`), the lobby's auto-resolve option and the player's own.
+
+- **Who is human** (`is_human`): a faction of the galaxy's humans, else its active faction. **Playable**
+  (`playable`) as Battles waiting says, above.
+- **Busy** (`busy`): a battle under way, a vote, a prompt shown or one deferred. **Held** (`held`): the story's
+  pauses and dialogs waited on.
+- **Acting as a faction** (`as_faction`): the turn acts as it, named alike but for case or not, then as before.
+- **The path a battle waiting takes** (`battle_path`): the vote in a game of several humans; else the setup's
+  (`lone_human`), the open question below.
+- **A fleet moved** (`move_fleet`, `moveFleet`): not while busy; its units' abilities waiting for its arrival
+  (`pending_ability`) and its raid (`raid`) are dropped, and it is ordered on by a human's route where it is the
+  acting faction's. A fleet also keeps the planet it lands on as it arrives (`land_on`).
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -944,6 +961,12 @@ its place among the trade routes.
   The contrast table is the AI's to build, a category given twice in a list keeping its first place and last weight,
   as the reference's `Map` does; auto-resolve's caches are not kept, as working a weight out again gives the same.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
+- The game the turn runs on (`Game`) holds the rules' state of the reference's `GalacticGame` and none of its views;
+  the result of a battle presented (`resolution`) does not keep it busy, as the room presents nothing.
+- The faction the turn acts as (`me`) starts as the galaxy's active faction, as the reference's single player's does;
+  in a game of several humans the reference's is each machine's own, and the room's is the setup's to give.
+- How a lone human's battles wait (`Setup::lone_human`) is the room's to give, until the owner decides it ([[Hand-off]],
+  Open questions); a game of several humans always votes, as the reference's network game does.
 
 ## What waits on others
 

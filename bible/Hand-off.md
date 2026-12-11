@@ -184,11 +184,13 @@ story (`ScriptHost`) are left for their own slices.
   `resolveFor`, `testSpace`), compared with the reference (`galaxy-fight`).
 - Built: the turn's tidying of fleets (`galactic.js`'s `mergeFleets`, `sweepEmptyFleets`), compared with the
   reference (`galaxy-merge`).
-- Next: the turn (slice 12): `galactic.js`'s `simulate`, with `land`, `computerRaid`, `raidLanding`, `checkConflict`
-  and `fireArrival`, stepping what is ported in order and leaving the AI, battles fought and the story as hooks. It
-  needs the room's game object (the galaxy, its battles, the pending battle, the pause, victory, who is human and
-  playing as whom), which the turn's first pull request lays out as Claude's call. Open for the owner: whether a lone
-  human's battle takes the reference's single-player path or its network path (Open questions).
+- Built: the game the turn runs on (`Game`: the galaxy, its battles, the battle waiting and under way, the pause,
+  victory, who is human and acting as whom, and `moveFleet`), laid out as Claude's call; tested offline, compared
+  with the turn.
+- Next: the rest of the turn (slice 12): `galactic.js`'s `simulate`, with `land`, `computerRaid`, `raidLanding`,
+  `checkConflict` and `fireArrival`, stepping what is ported in order and leaving the AI, battles fought and the story
+  as hooks. Open for the owner: whether a lone human's battle takes the reference's single-player path or its network
+  path (Open questions); the setup's `lone_human` holds it.
 
 ## Land
 
