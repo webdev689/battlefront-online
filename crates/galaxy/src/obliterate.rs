@@ -10,7 +10,7 @@ use crate::record::{GalacticUnit, Galaxy, given, key};
 /// (`stationChanged` to none).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Wiped {
-    Despawned(GalacticUnit),
+    Despawned(Box<GalacticUnit>),
     StationLost(usize),
 }
 
@@ -21,7 +21,7 @@ fn kill(units: &mut Vec<GalacticUnit>, owner: Option<&str>, wiped: &mut Vec<Wipe
             return !unit.dead;
         }
         unit.dead = true;
-        wiped.push(Wiped::Despawned(unit.clone()));
+        wiped.push(Wiped::Despawned(Box::new(unit.clone())));
         false
     });
 }
@@ -84,7 +84,7 @@ pub fn planet_faction_change(
         .drain(..)
         .map(|mut unit| {
             unit.dead = true;
-            Wiped::Despawned(unit)
+            Wiped::Despawned(Box::new(unit))
         })
         .collect();
     drop_station(galaxy, planet, &mut wiped);

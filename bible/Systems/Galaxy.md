@@ -734,6 +734,32 @@ witnesses and the client read.
   named, is not the viewer's ally; else where one of them holds a unit alive of the Super category, or carrying a
   company of it.
 
+## Base layouts
+
+`baselayoutdata.js`'s rules: which of a land map's markers (`LayoutMarker`: type, place on the map, id) each of a
+planet's owner's structures and companies stands at. A unit keeps the marker it was given (`marker_id`; -1 for none
+given, as the reference saves it). Types' names compare in capitals, a marker's type normalized (runs of underscores
+and spaces one space).
+
+- **Markers grouped** (`layout_marker_groups`): special structures inside the base, sorted nearest the middle of them
+  first (by V8's sort, the squares summed as the reference sums them), and outside; defenders' positions; and the
+  rest that are for types of their own (Marker_For_Specific_Object_Type).
+- **The layout** (`assign_base_layout`): its slots are the markers inside, for types of their own (fixed), then
+  outside. Of the owner's structures: one placing another type at every marker of its own fills each free one fixed;
+  each names its Tactical_Additional_Structure_Type once; then, last first, each at the first free marker of its own
+  type, fixed and faint (192 of 255); each additional type, last first, at the first free marker of its own; then,
+  last first, at the marker it was given, among the ordinary ones (outside first where its Base_Position is OUT_BASE,
+  else inside first); then, first first, at the first free ordinary one. Companies stand at the defenders' markers
+  they were given, then the first free. Where kept, each structure and company placed but not fixed keeps its marker.
+- **Who may see it** (`can_view_base_layout`): its surface reachable, and the viewer its owner or seeing its ground
+  forces.
+- **Companies in orbit** (`layout_orbit_companies`) are those the owner's fleets there, not in a jump, are or carry.
+- **Embarking** (`embark_layout_company`): a company of the owner's on its planet, with a transport, goes up on its
+  first Company_Transport_Unit, keeping its marker, into the owner's first fleet there not in a jump, or a new one.
+- **Landing** (`land_layout_company`): onto a defenders' marker of the owner's planet, from its fleet that may land
+  there, a company the planet allows, with room in the garrison (Max_Ground_Forces_On_Planet, 10 by default); the
+  company at the marker, where there is one, goes up on its transport (it must have one); fleets left empty go.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -829,6 +855,9 @@ its place among the trade routes.
   messages, rows, legend, chart and tech tree are the client's, and its summary screen with them. Types' combat
   powers are kept by the galaxy, where the reference keeps them for the page.
 - Grouping the fleets in orbit into the panes a viewer sees (`orbitPanes`) is the client's, on what the room sends.
+- Drawing the base layout, dragging on it and swapping its markers (`swapLayoutMarkers`, `layoutMarkerPoint`) are
+  the client's; a swap reaches the room as the order setting a unit's marker. A landing's listener (`onLanded`) is
+  the turn's: `land_layout_company` gives the company's place in the garrison.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
 
 ## What waits on others
@@ -1286,3 +1315,17 @@ Fourteen faults put in on purpose, each caught by the comparison, twelve by seed
 for the fleet's owner, and the relation's order), after the cases were widened for the first (abilities switched for
 players): fleets with no units, the dead, a station's level and owner, fleets with units, stealth, the overlay, the
 starbase's hiding, Super in any case, and dead or carried units.
+
+`galaxy-layout` at seeds 1 to 3, 10,000 random cases each, through the reference's own `baselayoutdata.js`: markers
+inside and outside the base and for defenders, named with underscores and spaces every way, markers for types of their
+own, ids repeated, placed anywhere; structures placing other types at every marker of their own, adding structures,
+standing outside the base or not; companies with transports or not, planets barring them or not, reachable or not,
+with room or not, enemies in orbit or not; then up to 10 steps of the markers grouped, the base laid out (its markers
+kept or not), who may see it, the companies in orbit, and companies embarked and landed. 262,089 checks, no
+difference. The first runs found the port summing the squares as `a - (b)` where the reference sums left to right,
+and the cases giving planets a null owner and their units none, which the reference tells apart and its galaxies do
+not; both mended.
+
+Thirty-one faults put in on purpose: thirty caught by the comparison, twenty-five by seed 1's quick run, after the
+cases were widened for three first missed (outside markers for types of their own, enemies at a landing, the landed
+company's marker); one cannot change a result: Base_Position trimmed, which the database trims.

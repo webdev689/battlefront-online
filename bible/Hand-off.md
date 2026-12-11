@@ -175,9 +175,10 @@ story (`ScriptHost`) are left for their own slices.
   the reference (`galaxy-history`).
 - Built: who a viewer sees in orbit (`orbitpanes.js`'s `fleetStealthed`, `orbitController`, `fleetsVisibleAt`),
   compared with the reference (`galaxy-orbit`).
-- Next: the leaves the turn calls (`baselayoutdata.js`), auto-resolve
-  (`galacticautoresolve.js`, now that `strategicPower` is in `crates/galaxy`), then the turn (slice 12,
-  `galactic.js`).
+- Built: base layouts (`baselayoutdata.js`'s rules; swapping markers and their points are the client's), compared
+  with the reference (`galaxy-layout`).
+- Next: auto-resolve (`galacticautoresolve.js`, now that `strategicPower` is in `crates/galaxy`), then the turn
+  (slice 12, `galactic.js`).
 
 ## Land
 
@@ -190,7 +191,8 @@ the ground, surfaces, land paths and zone routes, then the world in the order th
   into a new `crates/land`), compared with the reference (`land-ground`).
 - Built: surfaces (`landsurface.js`'s `surfaceAt` and `surfaceEffect`), compared with the reference
   (`land-surfaces`).
-- Next: land paths (`landpath.js`, into `paths`).
+- Built: land paths (`landpath.js`'s `LandPaths`, into `paths`), compared with the reference (`paths-land`).
+- Next: zone routes (`landzones.js`, into `paths`).
 
 ## AI
 

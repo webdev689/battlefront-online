@@ -131,6 +131,13 @@ const COMPARISONS: &[Comparison] = &[
         compare: galaxy::invasion::compare,
     },
     Comparison {
+        name: "galaxy-layout",
+        script: "galaxy/layout.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::layout::compare,
+    },
+    Comparison {
         name: "galaxy-leaves",
         script: "galaxy/leaves.mjs",
         quick: 200,
@@ -276,6 +283,13 @@ const COMPARISONS: &[Comparison] = &[
         quick: 40_000,
         full: 400_000,
         compare: paths::geometry::compare,
+    },
+    Comparison {
+        name: "paths-land",
+        script: "paths/land.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: paths::land::compare,
     },
     Comparison {
         name: "paths-pathfinder",
