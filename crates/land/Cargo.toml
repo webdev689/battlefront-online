@@ -8,6 +8,7 @@ publish.workspace = true
 description = "Land battles' rules: the world a land battle's room runs, as the reference's land files give them."
 
 [dependencies]
+game = { path = "../game" }
 js = { path = "../js" }
 libm.workspace = true
 maps = { path = "../maps" }

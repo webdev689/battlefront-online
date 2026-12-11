@@ -4,3 +4,4 @@
 
 mod craters;
 mod surfaces;
+mod types;

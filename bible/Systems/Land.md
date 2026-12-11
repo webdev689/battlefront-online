@@ -1,7 +1,7 @@
 # Land
 
 Land battles' rules: `crates/land`, with the leaves it stands on in `xml`, `maps` and `paths` ([[Architecture]], The
-battle's objects). So far the tables, the ground, surfaces, land paths and zone routes; this note holds the order the reference's rows come over in, and a section for
+battle's objects). So far the tables, the ground, surfaces, land paths and zone routes, and of the world what a type gives a unit; this note holds the order the reference's rows come over in, and a section for
 each slice ported.
 
 ## What the land rows call
@@ -153,6 +153,27 @@ may keep them.
 ([[Paths]], Land paths). Its `LandZonePaths` is `landzones.js`, routes between the map's AI zones, which the AI asks for
 ([[Paths]], Zone routes).
 
+## What a type gives a unit
+
+The first part of slice 6: `land.js`'s helpers on types, in `land`'s `types.rs`.
+
+- `land_health` (`landHealth`): the type's `Tactical_Health`, or the default given, times the constants'
+  `Object_Max_Health_Multiplier_Land`.
+- `builds_for` (`buildsFor`): the types a structure's build list names after the faction's name, in any case, up to the
+  next faction named; the campaign's list in a campaign's battle not played as a skirmish. No faction, or an empty one,
+  builds nothing.
+- `is_hero_company` (`isHeroCompany`): its tag, or one of its units', holds `hero` in any case, or a unit is in the
+  `LANDHERO` category; `is_upgrade` (`isUpgrade`): its tag holds `upgrade`.
+- `cost_of` (`costOf`): on a pad of a faction named, the pad's price; else the battle's ([[Tactical]]).
+- `land_pop` (`landPop`): its land override where it has the tag, else its population; `member_pop_share`
+  (`memberPopShare`): an equal share of the company's for each unit it lists, the whole for a member of the company's
+  own type or where it lists none, nothing where the company has none.
+- `time_of` (`timeOf`): its build time, 10 seconds by default.
+- `pass_bits` (`passBits`): the kinds of ground a wall's text names; `income_split` (`incomeSplit`): what an income
+  ability shares with allies, none where it does not say whether it splits.
+
+`missingFor` reads what a side owns, so it comes with the world's sides.
+
 ## Checked
 
 Land paths and zone routes are checked in [[Paths]], Checked.
@@ -183,3 +204,10 @@ some not there and some twice, on every surface number and some past them. 1,038
 changes to the port, 18 were caught, one only once the cases held water half a unit above the ground. The two missed
 cannot change a result: a terrain of no grid answered as one, as its point has no layer either way; and a surface of
 no name looked up, as those surfaces give no modifiers and do not burn.
+
+What a type gives a unit: 30,000 random databases (seeds 1 to 3, 10,000 each) read by the reference's own
+`loadGameData`, with `land.js` loaded whole: types of every tag, values missing, odd and not numbers, build lists mixing
+factions in any case and types, companies of units there and not, land heroes by category, in every rule mode and for
+factions named in any case, none and not there; and random income abilities. 2,095,812 checks, no difference. Of 17
+changes to the port, 16 were caught, one only once the cases held an upgrade's tag in other letters. The one missed
+cannot change a result: an empty faction compared with each name in a build list, which no name matches.
