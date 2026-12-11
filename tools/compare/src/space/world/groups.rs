@@ -1,9 +1,10 @@
 //! What the space world's comparison takes and compares of orders given to groups (`orders.js`): the steps that move
-//! a group of units and squadrons to a point, to points of their own, set them to guard or stop them; how many each
-//! moved; the wings squadrons moved together travel in; and a squadron's place beside the ship its wing escorts.
+//! a group of units and squadrons to a point, to points of their own, send them at a unit or squadron, set them to
+//! guard or stop them; how many each moved; the wings squadrons moved together travel in; a squadron's place beside
+//! the ship its wing escorts; and the forces sent at a target.
 
 use serde_json::Value;
-use space::{GroupWing, MoveOptions, Squad, World};
+use space::{Force, GroupWing, MoveOptions, Squad, World};
 use xml::Database;
 
 use super::check::{Check, optional};
@@ -49,6 +50,12 @@ pub fn take(database: &Database, world: &mut World, step: &Value, moved: &mut Ve
             let face = given(&step["face"]).map(number);
             moved.push(world.order_placed(database, &placed, face, flag(&step["attackMove"])));
         }
+        "attack" => {
+            // A step whose target names nothing in the world gives no order.
+            let Some(target) = given(&step["target"]).and_then(|target| named(world, target)) else { return true };
+            let hardpoint = given(&step["hp"]).map(whole);
+            moved.push(world.order_attack(database, &of, target, hardpoint, through()));
+        }
         "guard" => {
             let target = given(&step["target"]).and_then(|target| named(world, target));
             moved.push(world.order_guard(database, &of, target, at(), through()));
@@ -58,7 +65,8 @@ pub fn take(database: &Database, world: &mut World, step: &Value, moved: &mut Ve
     true
 }
 
-/// How many each group order moved, the wings, and the number of the last made, against the reference's.
+/// How many each group order moved, the wings and the forces, and the number of the last of each made, against the
+/// reference's.
 pub fn check(check: &mut Check<'_>, world: &World, moved: &[usize], answer: &Value) {
     let moved: Vec<f64> = moved.iter().map(|&count| count as f64).collect();
     check.numbers("group orders moved", &moved, &answer["moved"]);
@@ -68,6 +76,23 @@ pub fn check(check: &mut Check<'_>, world: &World, moved: &[usize], answer: &Val
     for (port, reference) in world.wings.iter().zip(wings) {
         wing(check, port, reference);
     }
+    check.number("forces sent", f64::from(world.force_seq), &answer["forceSeq"]);
+    let forces = list(&answer["forces"]);
+    check.number("forces", world.forces.len() as f64, &Value::from(forces.len()));
+    for (port, reference) in world.forces.iter().zip(forces) {
+        force(check, port, reference);
+    }
+}
+
+fn force(check: &mut Check<'_>, port: &Force, reference: &Value) {
+    check.number("force", f64::from(port.id), &reference["id"]);
+    check.number("force target", f64::from(port.target), &reference["target"]);
+    check.text("force hardpoint", &super::fire::hardpoint_of(port.hardpoint), &reference["hp"]);
+    check.number("force through", f64::from(port.through), &reference["through"]);
+    let ids = |ids: &[u32]| ids.iter().map(|&id| f64::from(id)).collect::<Vec<f64>>();
+    check.numbers("force ships", &ids(&port.ships), &reference["ships"]);
+    check.numbers("force squadrons", &ids(&port.squads), &reference["squads"]);
+    check.numbers("force numbers", &[port.stagger_end, f64::from(port.replans)], &reference["numbers"]);
 }
 
 fn wing(check: &mut Check<'_>, port: &GroupWing, reference: &Value) {

@@ -71,6 +71,13 @@ impl Occupation {
         let radius = if truthy(body.radius) { body.radius } else { 40.0 };
         js::max(0.0, radius * self.radius + turning * self.turning)
     }
+
+    /// A unit's room in a formation (`occupation`).
+    pub(crate) fn of_unit(self, unit: &crate::unit::Unit) -> f64 {
+        let turning = if unit.turn_rate > 0.0 { unit.max_speed / unit.turn_rate } else { 0.0 };
+        let radius = if truthy(unit.radius) { unit.radius } else { 40.0 };
+        js::max(0.0, radius * self.radius + turning * self.turning)
+    }
 }
 
 /// A sum's mean (`centreOf`), over one at least.
@@ -146,7 +153,7 @@ pub(crate) fn formation_slots(bodies: &[Body], [x, y]: [f64; 2], occupation: Occ
 
 /// How long one takes to reach a point (`travelTime`): a squadron at its speed (1 at least); a unit at its top speed
 /// (1 at least), and half the turn to face it at its turn rate (0.01 at least).
-fn travel_time(body: &Body, [x, y]: [f64; 2]) -> f64 {
+pub(crate) fn travel_time(body: &Body, [x, y]: [f64; 2]) -> f64 {
     let distance = js::hypot(&[x - body.x, y - body.y]);
     if body.squad {
         return distance / js::max(1.0, body.speed);

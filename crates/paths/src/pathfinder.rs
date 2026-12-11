@@ -167,6 +167,12 @@ impl Pathfinder {
         self.steering.get(&id).and_then(|steering| steering.parking.slot)
     }
 
+    /// Puts where a ship stops, as an attack writes its place off its target into the same field (`slotAt`): a move
+    /// that parks at the same goal before it next looks again stops there.
+    pub fn set_slot(&mut self, id: u64, slot: [f64; 2]) {
+        self.steering.entry(id).or_default().parking.slot = Some(slot);
+    }
+
     /// Lets a ship's route and parking go, once it has left the battle for good.
     pub fn forget(&mut self, id: u64) {
         self.steering.remove(&id);
@@ -270,8 +276,13 @@ impl Pathfinder {
 
     /// A moving ship's course, the courses worked out again where they are stale (`trackOf`).
     pub fn track_of<S: Solids + ?Sized>(&mut self, battle: &Battle<S>, id: u64) -> Option<&Track> {
+        self.tracks(battle).iter().find(|track| track.id == id)
+    }
+
+    /// The moving ships' courses, worked out again where they are stale (`tracking`).
+    pub fn tracks<S: Solids + ?Sized>(&mut self, battle: &Battle<S>) -> &[Track] {
         self.see(battle);
         self.tracking(battle);
-        self.core.scene.tracks.iter().find(|track| track.id == id)
+        &self.core.scene.tracks
     }
 }

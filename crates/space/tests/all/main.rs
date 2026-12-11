@@ -8,6 +8,7 @@ mod abilities_auto;
 mod abilities_in_play;
 mod ability_shots;
 mod arrivals;
+mod attacks;
 mod blasts;
 mod bonuses;
 mod building;

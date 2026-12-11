@@ -183,16 +183,18 @@ impl World {
             self.set_order(place, Order::of(OrderKind::Idle), false);
             return;
         };
+        let system = self.ordered_hardpoint_place(place, target);
         let (unit, other) = (&self.units[place], &self.units[target]);
         let Some(kind) = database.types.at(unit.kind) else { return };
         let least = number_or(&kind, "Targeting_Min_Attack_Distance", 0.0);
         let edge = or_zero(other.hit_radius);
         let want = if truthy(order.reach) {
-            order.reach + edge
+            order.reach + if system.is_some() { 0.0 } else { edge }
         } else {
             js::max(least + edge, 0.9 * (unit.engage_range + edge))
         };
-        let distance = distance_squared(at(unit), at(other));
+        let aimed = system.unwrap_or(at(other));
+        let distance = distance_squared(at(unit), aimed);
         let in_reach = order.reached
             && distance <= (unit.engage_range + edge) * (unit.engage_range + edge)
             && distance > (least + edge) * (least + edge);
@@ -207,6 +209,7 @@ impl World {
             let course = if self.units[target].is_fighter { None } else { self.course_of(target) };
             let [x, y] = lead_point(&self.units[target], course.as_ref(), now, order.meet_at.unwrap_or(now) - now);
             let slot = [x + offset[0], y + offset[1]];
+            self.paths.set_slot(u64::from(self.units[place].id), slot);
             if order.start_at.is_some_and(|start| start > now) {
                 plan.hold = true;
             } else if distance_squared(at(&self.units[place]), slot) > 40.0 * 40.0 {
@@ -216,7 +219,7 @@ impl World {
                 self.units[place].order.reached = true;
             }
         } else if distance > want * want {
-            let goal = Goal { at: at(&self.units[target]), ordered: false };
+            let goal = Goal { at: aimed, ordered: false };
             (plan.goal, plan.stop_at, plan.chase) = (Some(goal), want, engage_range / 2.0);
         } else {
             plan.face_only = Some(target);
@@ -283,11 +286,24 @@ impl World {
         }
     }
 
-    /// The way a ship faces to fire on a target (`attackFacing`): at it, turned where its type's own AI does so to
-    /// bring its strongest broadside to bear (`facingOffset`). The hardpoint a player aims at comes with weapons.
+    /// Where the hardpoint a unit's attack was ordered at stands (`targetHp`'s `worldPos`), while it lives and is of
+    /// the target given.
+    pub(crate) fn ordered_hardpoint_place(&self, place: usize, target: usize) -> Option<[f64; 2]> {
+        let other = &self.units[target];
+        let (_, which) = self.units[place].target_hp.filter(|&(id, _)| id == other.id)?;
+        let hardpoint = other.hardpoints.get(which).filter(|hardpoint| hardpoint.alive)?;
+        let [x, y, _] = crate::hardpoint_aim::hardpoint_place(other, hardpoint);
+        Some([x, y])
+    }
+
+    /// The way a ship faces to fire on a target (`attackFacing`): at it, or at the hardpoint of it its attack was
+    /// ordered at while that lives, turned where its type's own AI does so to bring its strongest broadside to bear
+    /// (`facingOffset`).
     pub fn attack_facing(&mut self, database: &Database, place: usize, target: usize) -> f64 {
-        let (unit, other) = (&self.units[place], &self.units[target]);
-        let want = libm::atan2(other.y - unit.y, other.x - unit.x);
+        let [x, y] =
+            self.ordered_hardpoint_place(place, target).unwrap_or([self.units[target].x, self.units[target].y]);
+        let unit = &self.units[place];
+        let want = libm::atan2(y - unit.y, x - unit.x);
         if !unit.unit_ai {
             return want;
         }

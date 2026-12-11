@@ -126,6 +126,14 @@ impl World {
         paths.track_of(&battle, id).cloned()
     }
 
+    /// The moving ships' courses as the path finder works them out (`paths.tracking`).
+    pub(crate) fn courses(&mut self) -> Vec<Track> {
+        let Self { paths, units, solid, time, min, max, .. } = self;
+        let solid = SolidUnits { units, places: solid };
+        let battle = Battle { time: *time, min: *min, max: *max, fields: &[], solid: &solid };
+        paths.tracks(&battle).to_vec()
+    }
+
     /// The last point of a ship's route, where the route arrives on this facing and the ship steers for that point.
     pub(crate) fn last_route_point(&self, place: usize, face: f64) -> Option<RoutePoint> {
         let route = self.paths.route(u64::from(self.units[place].id))?;

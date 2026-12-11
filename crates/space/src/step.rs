@@ -1,8 +1,8 @@
 //! A space battle's step (`sim.js`'s `update`, `updateBegin` and `updateEnd`), its parts in the reference's order,
 //! with the losing sides' bonus (`losingTeamBonus`), a campaign battle's overrun (`checkOverrun`) and the dead
-//! dropped, and group orders' wings joined (`mergeWings`). Forces sent at a target (`recheckForces`) come with
-//! attacks, and special weapons and tactical superweapons with theirs; beams are the page's, and the path finder
-//! answers at once.
+//! dropped, group orders' wings joined (`mergeWings`) and the forces sent at a target looked at again
+//! (`recheckForces`). Special weapons and tactical superweapons come with theirs; beams are the page's, and the path
+//! finder answers at once.
 
 use std::collections::{HashMap, HashSet};
 
@@ -99,6 +99,9 @@ impl World {
         self.scan_ahead = ScanAhead::default();
         if !self.wings.is_empty() {
             self.merge_wings(database);
+        }
+        if !self.forces.is_empty() {
+            self.recheck_forces(database);
         }
         let mut place = 0;
         while place < self.squads.len() {

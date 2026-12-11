@@ -85,8 +85,11 @@ impl World {
         let unit = &self.units[ship];
         let order = unit.order;
         let entry = self.wing(wing).expect("the wing lives while it escorts");
+        let slot = self.paths.slot_of(u64::from(unit.id)).filter(|_| order.kind == crate::OrderKind::Attack);
         let base = if !entry.follow {
             entry.at.unwrap_or([f64::NAN; 2])
+        } else if let Some(slot) = slot.filter(|_| order.offset.is_some()) {
+            slot
         } else if order.is_move()
             && let Some(point) = order.point
         {

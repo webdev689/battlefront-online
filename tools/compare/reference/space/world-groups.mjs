@@ -1,6 +1,7 @@
 // What the space world's comparison (`world.mjs`) takes and writes of orders given to groups (`orders.js`): the steps
-// that move a group of units and squadrons to a point, to points of their own, set them to guard or stop them; the
-// wings squadrons moved together travel in; and a squadron's place beside the ship its wing escorts.
+// that move a group of units and squadrons to a point, to points of their own, send them at a unit or squadron, set
+// them to guard or stop them; the wings squadrons moved together travel in; a squadron's place beside the ship its wing
+// escorts; and the forces sent at a target.
 import { encode } from '../common.mjs';
 
 const id = entity => (entity ? entity.id : null);
@@ -18,6 +19,12 @@ export function takeGroups(w, step, orders, moved) {
   else if (step.groupOrder === 'placed') {
     const placed = step.of.map(o => ({ e: named(w, [o])[0], x: o.x, y: o.y })).filter(p => p.e);
     moved.push(orders.orderPlaced(placed, step.face, step.attackMove));
+  } else if (step.groupOrder === 'attack') {
+    // A step whose target names nothing in the world gives no order.
+    const target = named(w, [step.target])[0];
+    if (!target) return true;
+    const hp = step.hp === undefined || !target.hardpoints ? null : target.hardpoints[step.hp] || null;
+    moved.push(orders.orderAttack(of, target, hp, step.through));
   } else if (step.groupOrder === 'guard') {
     const target = step.target === undefined ? null : named(w, [step.target])[0] ?? null;
     moved.push(orders.orderGuard(of, target, step.x, step.y, step.through));
@@ -42,6 +49,14 @@ export const escortOf = s => {
     numbers: p.fixed ? encoded([p.startX, p.startY, p.endX, p.endY, p.goal.x, p.goal.y, p.span]) : null } : null;
 };
 
+// A force sent at a target: its number, the unit or squadron it attacks and the hardpoint of that it aims at, the
+// fields it may pass through, its ships and squadrons, until when its ships set off, and how many times their spots
+// were worked out again.
+export const forceOf = (hpOf, f) => ({
+  id: f.id, target: id(f.target), hp: hpOf(f.hp), through: f.through || 0, ships: f.ships.map(id),
+  squads: f.squads.map(id), numbers: encoded([f.staggerEnd, f.replans || 0])
+});
+
 // The wing a squadron's route was set for, where it was set for one.
 export const routeWing = s => (s.route && s.route.key && Array.isArray(s.route.key.squads) ? s.route.key.id : null);
 
@@ -55,4 +70,9 @@ export function tallyGroups(tally, w, moved) {
   tally.escortPlaces += w.squads.filter(s => s.escortPlace && s.escortPlace.fixed).length;
   tally.guardingAfter += w.squads.filter(s => s.order.kind === 'guard' && s.order.target && !s.order.target.isSquad)
     .length;
+  tally.forces += w.forceSeq || 0;
+  tally.forcesLeft += w.forces.length;
+  tally.replans += w.forces.reduce((sum, f) => sum + (f.replans || 0), 0);
+  tally.attackSlots += w.units.filter(u => !u.dead && u.order.kind === 'attack' && u.order.offset).length;
+  tally.aimedOrders += w.units.filter(u => u.targetHp).length + w.squads.filter(s => s.order.hp).length;
 }

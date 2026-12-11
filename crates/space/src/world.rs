@@ -110,6 +110,9 @@ pub struct World {
     /// The wings squadrons moved together travel in (`wings`), and the number of the last made (`wingSeq`).
     pub wings: Vec<crate::wings::GroupWing>,
     pub wing_seq: u32,
+    /// The forces sent at a target (`forces`), and the number of the last sent (`forceSeq`).
+    pub forces: Vec<crate::attack::Force>,
+    pub force_seq: u32,
     pub paths: paths::Pathfinder,
     pub solid: Vec<usize>,
     /// The units fighters steer round, by place, as the step began (`obstacles`), filed by the map cells their reach
@@ -198,6 +201,8 @@ impl World {
             next_order: 0,
             wings: Vec::new(),
             wing_seq: 0,
+            forces: Vec::new(),
+            force_seq: 0,
             paths: paths::Pathfinder::read(&database.constants()),
             solid: Vec::new(),
             obstacles: Vec::new(),
