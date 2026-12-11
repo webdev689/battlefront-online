@@ -166,7 +166,17 @@ story (`ScriptHost`) are left for their own slices.
   the reference (`galaxy-destruction`).
 - Built: ability slots (`abilityslots.js`'s `SLOTS` and `slotFor`), compared with the reference (`galaxy-slots`).
   Slice 11 is done.
-- Next: the turn (slice 12, `galactic.js`).
+- Built: detection (`galacticdetect.js`), compared with the reference (`galaxy-detect`).
+- Next: the leaves the turn calls (`galacticobliterate.js`, `galacticpause.js`'s counting, `galacticpending.js`'s
+  rules, `galacticlogdata.js`'s history, `orbitpanes.js`'s visibility, `baselayoutdata.js`), then the turn (slice 12,
+  `galactic.js`).
+
+## Land
+
+A parallel session ports land battles into `crates/land` ([[Land]]), a pull request a slice, leaves first: the tables,
+the ground, surfaces, land paths and zone routes, then the world in the order the note gives (Claude's call).
+
+- Next: the tables (`landtables.js`, into `xml`).
 
 ## AI
 

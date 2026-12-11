@@ -330,6 +330,8 @@ pub struct GalacticUnit {
     pub contested_space_ignored: bool,
     /// The faction whose blow killed it, where a battle said (`finalBlowOwner`).
     pub final_blow_owner: Option<String>,
+    /// When each of its detection abilities next looks, by the ability's Name in capitals (`detectNext`).
+    pub detect_next: IndexMap<String, f64>,
 }
 
 /// A hero killed at a planet, due back: its type's name, owner, killer, and the frames it died and is due.

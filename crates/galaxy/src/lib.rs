@@ -11,6 +11,7 @@ mod bribe;
 mod corruption;
 mod corruption_act;
 mod corruption_step;
+mod detect;
 mod economy;
 mod fleet_management;
 mod fleets;
@@ -65,6 +66,7 @@ pub use corruption_act::{
     activate_removal, activate_siphon, ai_pick, can_remove, execute_corruption, mission_result, requirements,
 };
 pub use corruption_step::{CorruptionChanged, Revolt, set_corruption_now, step_corruption};
+pub use detect::{anti_stealth, step_detection};
 pub use economy::{
     Payment, Term, adjust_credits, credit_cap, cycle_number, fiscal_cycle_seconds, income_breakdown, net_income,
     orbit_fleets, planet_breakdown, planet_income, player_income, step_income,

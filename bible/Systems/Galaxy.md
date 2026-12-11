@@ -631,6 +631,31 @@ client's. Faction names compare trimmed, in capitals.
   answer; siphoning a planet of another of the Rebels, Empire and Underworld, not an ally's, not destroyed, not
   siphoned.
 
+## Detection
+
+`galacticdetect.js`. Factions compare in capitals, none matching none; an ally is one the first counts among its
+Allies.
+
+- **A unit's abilities** (`abilities`): those of its type, or the company's it carries, and its members' (the
+  Company_Units and Squadron_Units that are types); of a tag, those enabled at first (Initially_Enabled, yes by
+  default). Its hero is the first of those types that is a named or generic hero.
+- **Seeing through stealth** (`anti_stealth`): of the living units on a planet and in orbit there, not in a jump, those
+  the caller calls hostile to the viewer each miss with one less their best Detection_Chance, kept between 0 and 1;
+  the chance is one less the chance all miss. The AI asks it.
+- **The step** (`step_detection`): at each planet not in the background nor destroyed where a living unit has a
+  detection ability, each living unit there, in the garrison's order then the fleets' in orbit, looks with each of
+  its detection abilities whose Detect_Interval_In_Seconds is above 0: the first time it marks the time the interval
+  ends, keyed by the ability's Name in capitals (`detect_next`), and looks once the time reaches the mark, marking
+  the next. It looks at every other unit there alive, not its ally, a hero, stealthed as for its own owner: a named
+  hero is not found by a generic one's; a generic hero finds a named one surely; else a draw below its
+  Detection_Chance finds it unless a second draw falls below the hero's best Evade_Detection_Chance among all its
+  abilities. A hero found is killed by the detector's first eliminating ability styled Hero_Detected, if any: sent to
+  respawn there (as by an ability, at the default time), and the detector too, where the ability Causes_Despawn,
+  after the ability's respawn time, by a draw; the dead then leave the planet's garrison and every fleet, and fleets
+  left empty go. Then, where the ability detects siphons, the planet is siphoned and held by the detector's ally, a
+  draw below its chance finds the siphon, which the first eliminating ability clears, despawning the detector where
+  it says. What the story is to despawn is given, in order.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -713,6 +738,8 @@ its place among the trade routes.
   slot's label is the client's text.
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
+- The story's despawns as detection finds heroes are the turn's: `step_detection` gives the units in order. A
+  detector killed while it looks keeps no marks, which nothing reads again.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
 
 ## What waits on others
@@ -1089,3 +1116,19 @@ Thirty-six faults put in on purpose: thirty-three caught by the comparison, twen
 cases were widened for two first missed (a hack's price, abilities switched by a story); three cannot change a result:
 a siphon's owner written empty, which none is; and the black market's bar, tested twice, once by the slot and once by
 its test, either alone enough.
+
+`galaxy-detect` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticdetect.js`: heroes
+named, generic and neither, stealthed by an ability, a stealth company or as set on the unit, evading by their
+abilities' chances; detectors alone and in companies and squadrons, with detection abilities named alike or not,
+enabled or not, at intervals of every sign, detecting siphons or not, and eliminating abilities styled every way,
+despawning their user or not; factions allied; planets held, held politically, siphoned, in the background or
+destroyed, with garrisons and fleets in orbit and in jumps, some units dead; then up to 10 steps of time passing and
+detection stepped, or the chance units hostile to a viewer see through stealth. 290,212 checks, no difference; 2,314
+heroes killed, 4,503 despawns, 1,302 siphons found.
+
+Twenty-six faults put in on purpose, each caught by the comparison and by seed 1's quick run: allies none matching
+none, abilities enabled by default, generic heroes, the chance kept between 0 and 1, the dead dropped from garrisons
+and fleets and where the living move to, empty fleets dropped, eliminators' style, despawning, its draw, respawning as
+by an ability, the siphon cleared and found, named and generic heroes' rules, the evasion draw, stealth, the siphon's
+holder, planets destroyed, marks first and after, intervals of 0, fleets in jumps, fleets' owners, squadrons' members,
+and whose evasion counts.
