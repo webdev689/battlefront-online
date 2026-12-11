@@ -35,6 +35,7 @@ struct Comparison {
 }
 
 const COMPARISONS: &[Comparison] = &[
+    Comparison { name: "ai-brain", script: "ai/brain.mjs", quick: 100, full: 10_000, compare: ai::brain::compare },
     Comparison {
         name: "ai-equations",
         script: "ai/equations.mjs",

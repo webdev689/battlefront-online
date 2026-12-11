@@ -2,7 +2,7 @@
 
 The computer players: `crates/ai`, which the room runs for each side the AI plays ([[Architecture]], Rules), and the
 strategic weights in `crates/galaxy` that the AI, auto-resolve and the story share. So far the strategic weights, then
-the AI's picture of forces and weighted type lists, then its network of routes, then its fleets' routes, then its budget, then the equations every AI reads; this note holds the order the reference's rows come over in, and a section for each slice ported.
+the AI's picture of forces and weighted type lists, then its network of routes, then its fleets' routes, then its budget, then the equations every AI reads and the AI's files; this note holds the order the reference's rows come over in, and a section for each slice ported.
 
 ## What the AI rows call
 
@@ -207,6 +207,38 @@ the rows plans reserve. Sums are kept at a single's precision where the referenc
   brackets where there is one, split at bars, trimmed, in capitals; its types (`type_parameter`) its Parameter_Type
   values in capitals; names are matched in any case of their plain letters, as JavaScript's patterns match them.
 
+## The AI's files
+
+`brain` and `players` (`landbrain.js`'s `readBrain`, `readGoalFunctions`, `hashOrder`, `aiSets`, `aiPlayer`,
+`aiPlayerType`, `extension`, `adjustmentKey`, `difficultyAdjustment`, `aiFreeStore`, `loadHintSets`, and `loadBrain`'s
+choice of goal sets). The reference reads these files by regular expressions, not as XML; `brain_text` matches each as
+JavaScript's would: its white space, plain letters folded where a pattern is case blind, matches not overlapping.
+Comments are taken out first; one left open stays.
+
+- **Files** (`AiFiles`): the game's file keys (paths in capitals with backslashes) and a reader by path. A folder's
+  files are the keys directly in a folder ending `XML\AI\<folder>` and ending `.XML`, sorted as JavaScript sorts
+  text, as the reference's file listing gives them.
+- **A brain** (`read_brain`): the equation files named, then those of the PerceptualEquations folder not named,
+  sorted; in each, `<Equations>` taken out, every `<Name>` up to its first `</Name>` is an equation unless already
+  read or holding only `<` and white space. The goal sets' GoalFunctions files give each goal (in capitals) its
+  functions, every `<Goal>` and `<Function>` pair of one word each. Each file of the Goals folder gives every
+  element opening with its AIGoalApplicationFlags (split at bars, trimmed, in capitals; their bits); the first
+  definition of a name is kept: its GameMode, Category, Reachability, Is_Like and Global_Exclusions (split at runs
+  of spaces, commas and bars), failure adjustments and tracking durations (0 where not numbers), Time_Limit (-1
+  where none) and Build_Time_Delay_Tolerance (2 where none). Each file of the Templates folder gives every element
+  opening with its Priority, the first of a name kept: its trigger, untrigger, what Turn_On and Turn_Off name
+  (goals' categories and goal types; plans' names, goal types and categories), its Budget's pairs and its
+  Tactical_Budget_Allowance's numbers. AIGoalCategoryType's whole numbers order the goal categories as the engine's
+  hash table holds them (`hash_order`).
+- **Players** (`AiData`): each file of the Players folder by its Name in capitals, a later file in an earlier's
+  place: its goal sets, free store scripts, templates, goal set extension (2 where none, at most 5 as its whole
+  number is read as unsigned) and difficulty adjustments' names. A faction's player is its Basic_AI's, else the
+  None player's; its goal sets that player's.
+- **Difficulty** (`difficulty_adjustment`, `adjustment_key`): DifficultyAdjustments.xml's adjustments by name,
+  each multiplier 1 and each sleep 0 where not a number. A side takes its player's adjustment for the level (easy,
+  normal for medium, hard), else the level's `_Default`; a player a story hands a side to that has none gives none.
+- **Hint sets:** each file of the HintSets folder read as XML, every set by tag in capitals, its hints' numbers.
+
 ## Claude's calls, for the owner to change
 
 - The order of the slices (above).
@@ -226,6 +258,8 @@ the rows plans reserve. Sums are kept at a single's precision where the referenc
 - A budget's rows are held by their place and kept after they are released; the plans name them by it. The budget's
   saved form (`snapshot`, `restore`) is not ported: the room saves its state whole. Its report for the debugging panel
   (`report`) is not ported.
+- The reference keeps the players, adjustments, hint sets and brains read for the page; `AiData` is read once by
+  the room, and a brain is read where asked: the same answer, as the files do not change.
 - What a side perceives is handed to the equations as `Senses`, the reference's subclasses' `see`; a target is kept
   by the key its senses give it.
 - The free store, planning and the galactic AI wait for the galaxy's story host; when it comes, `ai` stays below
