@@ -74,10 +74,15 @@ impl Game {
     }
 
     /// What follows a planet destroyed (`destroyPlanet`'s calls out): the story told what died there (as
-    /// [`planet_records`] gave them before), a battle there ends, its battles are looked at again, the AI works out its
-    /// plans again, and the battles changed merge the fleets.
-    pub fn planet_destroyed(&mut self, hooks: &dyn TurnHooks, planet: usize, dead: Vec<GalacticUnit>) {
-        hooks.told(Told::Destroyed { planet, dead });
+    /// [`planet_records`] gave them before), its events fired where `notify`, a battle there ends, its battles are
+    /// looked at again, the AI works out its plans again, and the battles changed merge the fleets.
+    pub fn planet_destroyed(
+        &mut self,
+        hooks: &dyn TurnHooks,
+        planet: usize,
+        (dead, notify): (Vec<GalacticUnit>, bool),
+    ) {
+        hooks.told(Told::Destroyed { planet, dead, notify });
         if self.battle.as_ref().is_some_and(|battle| battle.planet == planet) {
             self.battle = None;
         }
@@ -169,7 +174,7 @@ impl Game {
                 if removal {
                     hooks.story_generic(self, "decrease_corruption");
                 }
-                self.planet_destroyed(hooks, planet, dead);
+                self.planet_destroyed(hooks, planet, (dead, true));
                 (Some(Picked::Hacked(hacked)), true, false)
             }
             (PanelPick::Sabotage { structure }, PanelRows::Sabotage(rows)) => {

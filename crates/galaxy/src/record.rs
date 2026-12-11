@@ -255,6 +255,8 @@ pub struct Planet {
     pub production: Production,
     /// Structures a land battle left on it.
     pub tactical_structures: Vec<TacticalStructure>,
+    /// The upgrades its battles built, by type name and owner (`upgrades`).
+    pub upgrades: Vec<(String, Option<String>)>,
     /// Whether a story bars sabotage, or the galactic abilities, there (`sabotageRestricted`, `abilitiesRestricted`).
     pub sabotage_restricted: bool,
     pub abilities_restricted: bool,

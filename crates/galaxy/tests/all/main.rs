@@ -29,6 +29,7 @@ mod pending;
 mod politics;
 mod production;
 mod respawn;
+mod result;
 mod sabotage;
 mod sell;
 mod settings;

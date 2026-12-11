@@ -25,6 +25,7 @@ pub mod pending;
 pub mod politics;
 pub mod production;
 pub mod respawn;
+pub mod result;
 pub mod sabotage;
 pub mod sell;
 pub mod settings;
