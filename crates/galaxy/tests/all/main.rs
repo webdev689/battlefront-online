@@ -8,6 +8,7 @@ mod corruption;
 mod economy;
 mod fleets;
 mod fog;
+mod hack;
 mod invasion;
 mod leaves;
 mod politics;

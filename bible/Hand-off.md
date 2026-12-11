@@ -154,8 +154,10 @@ story (`ScriptHost`) are left for their own slices.
   reference (`galaxy-slicer`).
 - Built: sabotage (`galacticsabotage.js`), compared with the reference (`galaxy-sabotage`).
 - Built: the rest of corruption (`galacticcorruption.js`), compared with the reference (`galaxy-corruption`).
-- Next: the rest of the galactic abilities (slice 10): hack and spy;
-  those that call victory (`galactichack.js`, `galacticspy.js`, `planetdestruction.js`) wait for or come with it.
+- Built: hacking (`galactichack.js`), spying (`galacticspy.js`), destroying planets (`planetdestruction.js`'s
+  `destroyPlanet`) and victory's `allied`, compared with the reference (`galaxy-hack`).
+- Next: the rest of `planetdestruction.js` and `abilityslots.js` with victory (slice 11: `galacticvictory.js`,
+  `campaignsettings.js`), then the black market, then the turn (slice 12, `galactic.js`).
 
 ## Open questions
 
