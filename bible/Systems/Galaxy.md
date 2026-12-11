@@ -44,7 +44,7 @@ What each row imports, by file (leaves first):
   `abilityslots.js`, `galacticsell.js`, `galacticbounty.js`, `galacticobliterate.js`): the economy, politics,
   production, fog and one another.
 - `galacticbattles.js` and `galacticautoresolve.js`: invasion, fleets, retreat, bounty, and `galacticforces.js`'s
-  `strategicPower` (mapped to `ai`).
+  `strategicPower` (in `galaxy`, [[AI]]).
 - `galacticvictory.js`: `galaxy.js`, `galacticherorespawn.js`.
 
 ## The order
@@ -718,10 +718,11 @@ its place among the trade routes.
 ## What waits on others
 
 - **Battles:** auto-resolve (`galacticautoresolve.js`, and with it `galacticbattles.js`'s `space`, `invade`,
-  `roster`, `overrun`, `resolveFor` and `testSpace`) needs `galacticforces.js`'s `strategicPower` (mapped to `ai`); a battle fought is a room
+  `roster`, `overrun`, `resolveFor` and `testSpace`) needs `galacticforces.js`'s `strategicPower`, ported into
+  `galaxy` (`strategic_power`, [[AI]]); a battle fought is a room
   of its own ([[Architecture]], Rooms), so `startBattle`, `battleSetup` and `applyResult` wait on the battle rooms,
   and linked missions (`linktactical.js`, `linkedmission.js`, `tacticalcampaign.js`) with them.
-- **The AI:** `galacticai.js`, `airoute.js` and `galacticforces.js` are `ai`'s rows; the galaxy steps it once ported.
+- **The AI:** `galacticai.js`, `airoute.js` and `galacticforces.js`'s `GalacticForces` are `ai`'s rows; the galaxy steps it once ported.
 - **The story:** `galacticstory.js` and `galacticbattleevents.js` are `scripts`' rows, on `ScriptHost`, which waits
   ([[Hand-off]], Scripts). The galaxy's hooks into the story (`storyCreditChange`, `victoryCycle` and the like) are
   left as calls the story slice fills.

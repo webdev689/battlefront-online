@@ -23,6 +23,7 @@ mod slicer;
 mod slots;
 mod start;
 mod stealth;
+mod strategic;
 mod victory;
 
 use std::collections::BTreeMap;

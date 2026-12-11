@@ -3,6 +3,7 @@
 //! numbers to the bit. Run by `cargo xtask compare`, and a few cases of each by `cargo xtask check`.
 #![allow(clippy::print_stdout, reason = "a command-line tool reports to the terminal")]
 
+mod ai;
 mod cases;
 mod galaxy;
 mod javascript;
@@ -33,6 +34,7 @@ struct Comparison {
 }
 
 const COMPARISONS: &[Comparison] = &[
+    Comparison { name: "ai-forces", script: "ai/forces.mjs", quick: 200, full: 20_000, compare: ai::forces::compare },
     Comparison {
         name: "galaxy-battles",
         script: "galaxy/battles.mjs",

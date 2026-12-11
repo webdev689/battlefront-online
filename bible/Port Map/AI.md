@@ -10,7 +10,7 @@ The computer players. Columns and values: [[Port Map]].
 | `public/js/game/evaluatetypelist.js` | EvaluateTypeList: which types or categories of a weighted list stand at a planet for a player's opponents. | rules | crates/ai | to port |
 | `public/js/game/galacticai.js` | Galactic AI player: reads AI player XML, perceives the galaxy, runs goals, budget, plans and free store. | rules | crates/ai | to port |
 | `public/js/game/galacticbudget.js` | Galactic AI budget: splits credits across spending categories by weights. | rules | crates/ai | to port |
-| `public/js/game/galacticforces.js` | Strategic categories and power of types, and the AI's picture of space and ground forces per planet. | rules | crates/ai (strategicPower also used by crates/galaxy auto-resolve) | to port |
+| `public/js/game/galacticforces.js` | Strategic categories and power of types, and the AI's picture of space and ground forces per planet. | rules | crates/galaxy (the weights), crates/ai (GalacticForces) | porting |
 | `public/js/game/galacticfreestore.js` | Galactic AI free store: moves and lands units that no plan holds. | rules | crates/ai | to port |
 | `public/js/game/galacticnetwork.js` | Route distance matrix and paths between planets for the galactic AI, per controller. | rules | crates/ai | to port |
 | `public/js/game/galacticplanning.js` | Galactic AI planning: goals, task forces, production, fleet moves and invasions. | rules | crates/ai | to port |
