@@ -7,11 +7,12 @@ use std::rc::Rc;
 
 use galaxy::StrategicCache;
 use game::RuleMode;
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use xml::Database;
 
 use crate::host_globals::define_globals;
 use crate::host_instance::{Instance, InstanceRef, ThreadRef, start};
+use crate::host_players::{CampaignPlayer, PlayerKey, PlayerState, define_player_globals};
 use crate::host_types::define_type_globals;
 use crate::machine::{ScriptMachine, Scripts};
 use crate::value::{HostValue, Record};
@@ -36,6 +37,69 @@ pub trait Battle: 'static {
     fn rules(&self) -> RuleMode {
         RuleMode::default()
     }
+
+    /// Its players' numbers, in the order added (`players`), the neutral side not among them.
+    fn player_ids(&self) -> Vec<i32> {
+        Vec::new()
+    }
+
+    /// The number of the side that owns what nobody does (`neutral`), and of the enemy of all, where the battle has
+    /// one (`hostile`).
+    fn neutral_id(&self) -> Option<i32> {
+        None
+    }
+
+    fn hostile_id(&self) -> Option<i32> {
+        None
+    }
+
+    /// A player as scripts read them.
+    fn player(&self, id: i32) -> Option<PlayerInfo> {
+        let _ = id;
+        None
+    }
+
+    /// Sets a player's credits.
+    fn set_credits(&mut self, id: i32, credits: f64) {
+        let _ = (id, credits);
+    }
+
+    /// The types scripts lock a player out of building (`lockedTech`), by their places.
+    fn locked_tech(&self, id: i32) -> Option<&IndexSet<usize>> {
+        let _ = id;
+        None
+    }
+
+    fn locked_tech_mut(&mut self, id: i32) -> Option<&mut IndexSet<usize>> {
+        let _ = id;
+        None
+    }
+
+    /// A player moved to another's team (`joinTeam`), or to a team of their own, added (`leaveTeam`).
+    fn join_team(&mut self, id: i32, other: i32) {
+        let _ = (id, other);
+    }
+
+    fn leave_team(&mut self, id: i32) {
+        let _ = id;
+    }
+}
+
+/// A player of the battle as scripts read them.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlayerInfo {
+    pub id: i32,
+    pub team: i32,
+    pub faction_name: String,
+    /// Whether their faction says it is neutral (`Is_Neutral`).
+    pub neutral_faction: bool,
+    pub name: String,
+    pub human: bool,
+    pub credits: f64,
+    pub difficulty: String,
+    pub tech_level: f64,
+    /// What their credits given are multiplied by, where the setup adjusts them (`adjust.credit`).
+    pub credit_adjust: Option<f64>,
 }
 
 /// A file of the game's scripts: its path in the game's files, as `DATA\SCRIPTS\...\NAME.LUA`, and its text.
@@ -50,6 +114,11 @@ pub struct ScriptFile {
 pub struct HostSetup {
     /// The map's file (`setup.mapFile`).
     pub map_file: String,
+    /// Whether it is a campaign's battle (`setup.campaign`) and a game over the network (`setup.net`).
+    pub campaign: bool,
+    pub net: bool,
+    /// The player at this screen (`game.human`), whom `LOCAL` finds where the game is not over the network.
+    pub human: Option<i32>,
     /// The campaign's global values (`setup.campaign.globalValues`).
     pub global_values: Record,
 }
@@ -107,6 +176,12 @@ pub(crate) struct HostState {
     pub types: IndexMap<usize, HostValue>,
     /// What types' power is worked out from, kept for the battle (`galacticforces.js`'s caches).
     pub strategic: StrategicCache,
+    pub setup: HostSetup,
+    /// The object made for each player scripts were handed, the same each time, and what the host keeps of each.
+    pub players: IndexMap<PlayerKey, HostValue>,
+    pub player_states: IndexMap<PlayerKey, PlayerState>,
+    /// The factions of a campaign that have no player in the battle, in the order first found (`campaignPlayers`).
+    pub campaign_players: Vec<CampaignPlayer>,
 }
 
 /// The host as its functions for scripts hold it.
@@ -161,17 +236,24 @@ impl<W: Battle> ScriptHost<W> {
             sids: 0,
             types: IndexMap::new(),
             strategic: StrategicCache::default(),
+            setup: HostSetup::default(),
+            players: IndexMap::new(),
+            player_states: IndexMap::new(),
+            campaign_players: Vec::new(),
         };
+        let map = setup.map_file.clone();
+        let mut state = state;
+        state.setup = setup;
         let shared = Rc::new(Shared { world, library, state: RefCell::new(state) });
         let mut host = Self { machine, shared };
         define_globals(&mut host.machine.scripts(), &host.shared);
         define_type_globals(&mut host.machine.scripts(), &host.shared);
+        define_player_globals(&mut host.machine.scripts(), &host.shared);
         if host.shared.library.has(SCORING) {
             let scoring = Instance::global(b"GameScoring", SCORING);
             add(&host.shared, &scoring);
             host.shared.state.borrow_mut().scoring = Some(scoring);
             let land = host.shared.world.borrow().land();
-            let map = setup.map_file;
             let map = if map.len() >= 4 && map[map.len() - 4..].eq_ignore_ascii_case(".TED") {
                 &map[..map.len() - 4]
             } else {

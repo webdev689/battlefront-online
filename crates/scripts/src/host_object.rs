@@ -9,8 +9,8 @@ use crate::engine::{EngineFunction, EngineObject, EngineRef, Member, Returned, e
 use crate::machine::Scripts;
 use crate::value::HostValue;
 
-/// What the host knows an object it made to be, as the reference reads an object's `__type` and `__pos` when scripts
-/// hand it back.
+/// What the host knows an object it made to be, as the reference reads an object's `__type`, `__pos` and `__player`
+/// when scripts hand it back.
 #[derive(Clone, Default)]
 pub(crate) enum Mark {
     #[default]
@@ -18,6 +18,7 @@ pub(crate) enum Mark {
     /// A type, by its place in the database's types.
     Type(usize),
     Position([f64; 3]),
+    Player(crate::host_players::PlayerKey),
 }
 
 /// An object the host made.

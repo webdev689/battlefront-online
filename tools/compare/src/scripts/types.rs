@@ -27,7 +27,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         let battle = Rc::new(RefCell::new(SpaceBattle { world, database }));
         let path = "DATA\\SCRIPTS\\MISCELLANEOUS\\GAMESCORING.LUA".to_owned();
         let files = vec![ScriptFile { path, text: text(&case["script"]).as_bytes().to_vec() }];
-        let setup = HostSetup { map_file: "Space".to_owned(), global_values: Record::new() };
+        let setup = HostSetup { map_file: "Space".to_owned(), global_values: Record::new(), ..HostSetup::default() };
         let mut host = ScriptHost::new(Rc::clone(&battle), files, setup);
         host.prime();
         for _ in 0..3 {

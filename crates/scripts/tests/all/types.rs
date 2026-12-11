@@ -40,7 +40,7 @@ fn written(main: &str, rules: RuleMode) -> Vec<String> {
     let script = format!("function log(value) _CustomScriptMessage('log', value) end\nfunction main()\n{main}\nend");
     let path = "DATA\\SCRIPTS\\MISCELLANEOUS\\GAMESCORING.LUA".to_owned();
     let files = vec![ScriptFile { path, text: script.into_bytes() }];
-    let setup = HostSetup { map_file: String::new(), global_values: Record::new() };
+    let setup = HostSetup { map_file: String::new(), global_values: Record::new(), ..HostSetup::default() };
     let mut host = ScriptHost::new(Rc::clone(&battle), files, setup);
     host.prime();
     battle.borrow_mut().world.time += 1.0;

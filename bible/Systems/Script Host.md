@@ -167,3 +167,68 @@ height; a weight not a number kept; text's pairs taken one by one; a list's name
 from 0, or at a fraction; a type without `absent`; the last weight of a type found. A projectile category not
 trimmed cannot change a result, as the database trims every value it reads; nor kinds not trimmed until
 `EvaluateTypeList` reads them.
+
+## Players
+
+`Battle` gives the host the battle's players by number (`players`, the neutral side apart), each as scripts read
+them (faction, team, name, credits, difficulty, technology level, the adjustment to credits given), and lets it set
+their credits, lock types to them and move them between teams. `HostSetup` says whether the battle is a campaign's
+and played over the network, and who plays at this screen.
+
+- **A player** (`playerWrap`) is one object for each, the same each time, named by their faction. It answers
+  `Get_Faction_Name` in capitals; `Get_Name`, their name or else their faction's; `Get_ID`; `Is_Human`; `Is_Neutral`
+  for the neutral side, a number below 0 or a faction that says it is neutral; `Is_Enemy`, neither neutral and on
+  other teams; `Is_Ally`, on one team; `Get_Credits`; `Get_Tech_Level`; `Get_Difficulty` (`Easy`, `Hard`, else
+  `Normal`); `Get_Enemy`, the first of the battle's players on another team where neither is neutral. `Give_Money`
+  gives `+amount`, or 0, a gift multiplied by the setup's adjustment. `Retreat` gives no, and `Select_Object`,
+  `Release_Credits_For_Tactical` and the switches the land battle and the galaxy read do nothing, as in a space battle.
+  `Get_Space_Station` comes with units.
+- **Finding a player** (`Find_Player`), by name in capitals: `LOCAL`, over the network the first human player or else
+  the one at this screen, else the one at this screen; `NEUTRAL`; `HOSTILE`, where the battle has an enemy of all;
+  else the battle's player of the faction, else, in a campaign's battle, a faction the database has, else the neutral
+  side for `HOSTILE`.
+- **A campaign's faction with no player** (`campaignPlayer`) is the host's own, numbered from 1000 in the order found,
+  the same each time: no credits, level 0, a team of its own, difficulty `Normal`.
+- **Allies and enemies** (`relate`): each relation is kept. Between two of the battle's players (numbers 0 and up),
+  a player made an ally by one they made an ally is moved to that one's team; an enemy on the player's team is moved
+  to a new team of their faction, numbered by its place.
+- **Types locked** (`Lock_Tech`, `Unlock_Tech`) are the world's own for its players (what building reads) and the
+  host's for a campaign's faction; types unlocked are the host's. A type is locked to a player where it is locked to
+  them, or locked at first and not unlocked for them; it is affiliated with a player whose faction its Affiliation
+  names, in any case.
+- **A type to slice** (`Give_Random_Sliceable_Tech`): of the types locked at first, open to the slicer, of the
+  player's faction, not unlocked for them and of their level or below, each weighed by one over its slicing cost at a
+  single's precision, one is drawn from the room's stream as the reference draws it. Where there are two or more it is
+  unlocked; where one, the player's level is raised by one, to 5 at most; where none at level 0, the level is raised
+  to 1 and the draw made again. Raising the level of the battle's own player raises the reference's error, as its
+  players' level is worked out, not set; a campaign faction's is set, and the types of a lower level unlocked. A type
+  given is a new object, not the one `Find_Object_Type` gives.
+
+### Claude's calls, for the owner to change
+
+- Whether a room's battle is played over the network (`net`), and who plays at its screen (`human`), are the room's
+  to give the host; `LOCAL` follows the reference's rule for each.
+- What the host keeps of players (relations, types unlocked, a campaign faction's locked types and level) is kept by
+  the host, not the world, as nothing in a space battle but scripts reads it.
+
+### Checked
+
+Compared with the reference's `ScriptHost` over its space world (`scripts-players`), on random teams and players
+(humans, credits, names, difficulties, adjustments, campaign levels), factions neutral or not and types to slice
+written every way, in campaigns and skirmishes, over the network and not: game scoring's script finds players by role
+and faction in any case, padded and missing, asks every question, gives money of every kind, makes allies and enemies,
+locks and unlocks types and asks types of players, and draws types to slice; each player's team, credits and locked
+types, and the teams, are compared at the end. Seeds 2, 3 and 4 at 2,000 cases and seed 5 at 5,000: no difference.
+The reference's host loads each player's space brain without waiting, and the comparison lets it finish before the
+next case's database is read, as a brain found then leaves the reference remembering a faction missing.
+
+Faults, each put in and taken out alone (`scripts-players`, seed 1 at 100 cases and seed 5 at 5,000): of 26, 23 are
+found at 5,000 and 19 at 100. Found: a faction's name not in capitals, a faction's neutrality ignored, enemies among
+neutrals, money not adjusted, money taken adjusted, money not a number kept, `Hard` read as `Normal`, `LOCAL` not the
+first human over the network, `HOSTILE` not the neutral side, a campaign's faction found outside a campaign, campaign
+factions and players made again each time, allies joined one way, enemies never moved, relations not kept, a type
+unlocked still locked, a team left for the neutral one, slicing past the player's level, the wrong error for a battle
+player's level, one type to slice unlocked and not raised, unlocked types sliced again, any faction affiliated and a
+type unlocked still read as locked. Not found: a player as their own enemy, which no result can show (a player is on
+their own team); and slicing weights at a double's precision and a draw divided by 32,768, which change a pick only
+on a draw's boundary.
