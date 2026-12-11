@@ -208,8 +208,10 @@ the ground, surfaces, land paths and zone routes, then the world in the order th
   reference with `land.js` loaded whole (`land-types`).
 - Built: the world as it starts (sides, teams, unit caps, the ground's grid), squads and their totals, units so far,
   compared with the reference's constructor (`land-world`).
-- Next: the rest of slice 6, spawning (what `spawn` gives a unit from its type, the names dealt), then slice 7, the
-  ground's grid ([[Land]], The order); the Land note says how the world is compared.
+- Built: the ground's rooms (`rooms`, `maskOf`, `needOf`, `isOpen`, `nearestOpen`), the part of slice 7 that `spawn`
+  calls, ported first, compared with the reference's constructor (`land-rooms`).
+- Next: the rest of slice 6, spawning (what `spawn` gives a unit from its type, the names dealt), then the rest of
+  slice 7, the ground's grid ([[Land]], The order); the Land note says how the world is compared.
 
 ## AI
 

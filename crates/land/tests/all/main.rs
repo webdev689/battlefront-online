@@ -3,6 +3,7 @@
 #![cfg(test)]
 
 mod craters;
+mod rooms;
 mod surfaces;
 mod types;
 mod world;

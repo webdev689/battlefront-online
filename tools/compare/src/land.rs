@@ -2,6 +2,7 @@
 //! (`reference/land/`).
 
 pub mod ground;
+pub mod rooms;
 pub mod surfaces;
 pub mod types;
 pub mod world;

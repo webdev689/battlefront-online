@@ -4,6 +4,7 @@
 //! squads and units ([`LandSquad`], [`LandUnit`]).
 
 mod craters;
+mod rooms;
 mod surfaces;
 mod types;
 mod unit;
