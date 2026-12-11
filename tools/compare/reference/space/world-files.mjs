@@ -724,15 +724,17 @@ const squadStep = places => random.pick([
 // An order given to a group (`orders.js`): its units and squadrons, each by its place among the world's, moved to a
 // point (often one of a few, so that wings go the same way), attacking on the way or not, added after moves under way,
 // clear of fields, through fields or each at its top speed; moved each to a point of its own, facing a way or none;
+// sent at a unit (now and then at a hardpoint of it, which it may lack) or a squadron, now and then many ships at once;
 // set to guard a unit, a squadron or a point; or stopped. With turns after, often, for wings to fly, escort, join and
-// arrive.
+// arrive, and forces to be looked at again.
 const group = () => Array.from({ length: random.whole(1, 6) },
   () => (random.chance(0.5) ? { squad: random.whole(0, 3) } : { unit: unitAt() }));
 const groupStep = places => {
   const to = () => (random.chance(0.4) ? random.pick([{ x: 600, y: 600 }, { x: -900, y: 200 }]) : near(places)),
     through = () => random.pick([0, 0, 0, 4, 12, 28]);
   const after = () => (random.chance(0.8) ? [{ turn: random.pick([1 / 30, 0.1, 0.5]), times: random.whole(5, 80) }]
-    : []);
+    : []),
+    attacked = () => (random.chance(0.6) ? { unit: unitAt() } : { squad: random.whole(0, 3) });
   return [random.pick([
     () => ({ groupOrder: 'move', of: group(), ...to(), attackMove: random.chance(0.3), waypoint: random.chance(0.2),
       safe: random.chance(0.1), through: through(), rush: random.chance(0.15) }),
@@ -740,10 +742,27 @@ const groupStep = places => {
       through: 0, rush: false }),
     () => ({ groupOrder: 'placed', of: group().map(o => ({ ...o, ...near(places) })),
       face: maybe(0.5, () => random.number(-4, 4)), attackMove: random.chance(0.3) }),
+    () => ({ groupOrder: 'attack', of: group(), target: attacked(), hp: maybe(0.4, () => random.whole(0, 3)),
+      through: through() }),
+    () => ({ groupOrder: 'attack', of: Array.from({ length: random.whole(2, 12) }, () => ({ unit: unitAt() })),
+      target: attacked(), hp: maybe(0.2, () => random.whole(0, 3)), through: 0 }),
     () => ({ groupOrder: 'guard', of: group(), target: maybe(0.5, () => random.chance(0.6) ? { unit: unitAt() }
       : { squad: random.whole(0, 3) }), ...near(places), through: through() }),
     () => ({ groupOrder: 'stop', of: group() })
   ])(), ...after()];
+};
+
+// A group sent at a target, mostly ships and many at once, for their spots off it to be set out in rings; the target
+// moved away now and then, for the forces' spots to be worked out again; with long runs of turns after, for the ships
+// to close and the forces to be looked at again.
+const attackStep = places => {
+  const target = random.chance(0.75) ? { unit: unitAt() } : { squad: random.whole(0, 3) };
+  return [{ groupOrder: 'attack', target, hp: maybe(0.3, () => random.whole(0, 3)), through: random.pick([0, 0, 4]),
+    of: Array.from({ length: random.whole(1, 12) }, () => (random.chance(0.8) ? { unit: unitAt() }
+      : { squad: random.whole(0, 3) })) },
+  ...(target.unit !== undefined && random.chance(0.4) ? [{ order: target.unit, kind: 'move', keep: false, point:
+    random.chance(0.3) ? { x: random.number(-3000, 3000), y: random.number(-3000, 3000) } : near(places) }] : []),
+  { turn: random.pick([1 / 30, 1 / 30, 0.1]), times: random.whole(20, 150) }];
 };
 
 // A reinforcement waited on and called in, now and then for another player or of another type, near the map's
@@ -834,6 +853,7 @@ function step(ships, projectiles, owners, upgrades, played, places, flown) {
   if (random.chance(0.2)) return buildStep(ships, owners, upgrades, flown);
   if (played && random.chance(0.15)) return squadStep(places);
   if (played && random.chance(0.12)) return groupStep(places);
+  if (played && random.chance(0.08)) return attackStep(places);
   if (played && random.chance(0.12)) return ordered(places);
   if (played && random.chance(0.3)) return turn();
   if (played && random.chance(0.35)) return sight(places);

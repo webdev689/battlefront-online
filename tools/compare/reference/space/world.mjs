@@ -19,8 +19,8 @@
 // turns (`updateSome`), the fighters' decisions, flight and firing (`moveFighters`), each live squadron's turn
 // (`updateSquad`), bonuses and projectiles' mods running out, the losing sides paid, the shots in flight stepped
 // (`updateProjectiles`), sight worked out every quarter second, an overrun checked and the dead dropped
-// (`world-step.mjs`), with group orders' wings joined (`mergeWings`). What comes with later slices (forces sent at a
-// target, special weapons) is never held here. A case also has a station's hardpoint worn and repaired, and the two
+// (`world-step.mjs`), with group orders' wings joined (`mergeWings`) and the forces sent at a target looked at again
+// (`recheckForces`). What comes with later slices (special weapons) is never held here. A case also has a station's hardpoint worn and repaired, and the two
 // sides a campaign battle weighs for an overrun. Abilities' swarms do nothing, as they come with their slice. The
 // world's effects and sounds go nowhere.
 import { join } from 'node:path';
@@ -31,7 +31,7 @@ import { ENDLESS, endIdleCells, endSpawnLoops, endWideSweeps, endedBy } from './
 import { keeping, mendAimedHardpoints, squadOf, takeSquads, tallySquadTurns, tallySquads } from './world-squads.mjs';
 import { arrivalsOf, countArrivals, mendArrivalLists, takeArrivals, tallyArrivals } from './world-arrive.mjs';
 import { PAD_FAILS, RAISE_FAILS, buildsOf, countBuilds, takeBuilds, tallyBuilds } from './world-build.mjs';
-import { takeGroups, tallyGroups, wingOf } from './world-groups.mjs';
+import { forceOf, takeGroups, tallyGroups, wingOf } from './world-groups.mjs';
 import { KEPT_DEAD, UNPORTED, countSteps, endBonuses, endDead, mendMixedSight, stepOf, takeClose, takeRepair,
   tallySteps, useAutomatic } from './world-step.mjs';
 
@@ -295,6 +295,7 @@ function turn(w, dt) {
   }
   w.ahead.clear();
   if (w.wings.length) orders.mergeWings(w);
+  if (w.forces.length) orders.recheckForces(w);
   const before = w.squads.map(s => s.fighters.length);
   for (const s of w.squads) if (!s.dead) w.updateSquad(s, dt);
   tally.replenished += before.reduce((sum, count, index) => sum + w.squads[index].fighters.length - count, 0);
@@ -508,7 +509,7 @@ const hpOf = h => (h ? [h.unit.id, h.unit.hardpoints.indexOf(h)] : null);
 // target and the unit a player set it on, and where it sits.
 const fire = u => ({
   history: u.l1x === undefined ? null : encoded([u.l1x, u.l1y, u.l1z, u.l2x ?? NaN, u.l2y ?? NaN, u.l2z ?? NaN]),
-  aim: encode(u.aim ?? NaN), holdFire: !!u.holdFire, orderHp: hpOf(u.orderHp),
+  aim: encode(u.aim ?? NaN), holdFire: !!u.holdFire, orderHp: hpOf(u.orderHp), targetHp: hpOf(u.targetHp),
   hardpoints: u.hardpoints.map(h => ({ target: id(h.target), targetHp: hpOf(h.targetHp),
     rules: h.rules ? [h.rules.manual, h.rules.idle, h.rules.busy] : null, lookAt: encode(h.lookAt ?? NaN),
     manual: id(h.manual), local: encoded([h.local.x, h.local.y, h.local.z]) }))
@@ -546,18 +547,20 @@ const flying = w => p => {
 // A unit's sight and scan after a turn or a look about.
 const scanned = u => [u.id, u.seenBy, id(u.target), u.enemies.map(id), encode(u.pickAt ?? NaN),
   encoded([u.x, u.y, u.heading, u.speed])];
-// An order as the port reads it: its kind, point, target, numbers unset as not numbers, offset, and whether it has
-// come within reach, the hunt gave it, a dogfight gave it and its squadron stood as one that has arrived then.
+// An order as the port reads it: its kind, point, target, wing, guard, force and hardpoint, numbers unset as not
+// numbers, offset, and whether it has come within reach, the hunt gave it, a dogfight gave it and its squadron stood
+// as one that has arrived then.
 const order = o => ({ kind: o.kind, point: o.x === undefined ? null : encoded([o.x, o.y]), target: id(o.target),
-  wing: o.wing ? o.wing.id : null, guard: id(o.guard),
+  wing: o.wing ? o.wing.id : null, guard: id(o.guard), force: o.force ? o.force.id : null, hp: hpOf(o.hp),
   numbers: encoded([o.face ?? NaN, o.startAt ?? NaN, o.pace ?? NaN, o.reach ?? 0, o.meetAt ?? NaN, o.checkX ?? NaN,
     o.checkY ?? NaN, o.checkAt ?? NaN, o.through ?? 0, o.group ?? 0]),
   offset: o.offset ? encoded([o.offset.x, o.offset.y]) : null,
   flags: [!!o.reached, !!o.hunt, !!o.auto, !!o.wasAlone] });
 // How a unit moves: its order and those queued, its home, its turn where it stands, the speed it may go at, its
-// guard, hunt and broadsides, and its route: the goal, how many points (-1 for none), the one steered for, and
-// whether it was found under the order it is under.
+// guard, hunt and broadsides, where it stops (`slotAt`), and its route: the goal, how many points (-1 for none), the
+// one steered for, and whether it was found under the order it is under.
 const moving = u => ({ order: order(u.order), queue: (u.queue || []).map(order),
+  slotAt: u.slotAt ? encoded([u.slotAt.x, u.slotAt.y]) : null,
   home: u.homeOf === undefined ? null : encoded([u.home.x, u.home.y]), homeIsOrder: u.homeOf === u.order,
   numbers: encoded([u.tip ?? NaN, u.cruise ?? NaN, u.huntTimer ?? 0]), going: !!u.going,
   guard: [id(u.guardFollow), u.guardAt ? encoded([u.guardAt.x, u.guardAt.y]) : null, id(u.guardOf)],
@@ -604,7 +607,7 @@ const tally = { flown: 0, decidedWhole: 0, tailing: 0, looping: 0, fightersSet: 
   aimedAtHardpoints: 0, aiming: 0, pulsing: 0, launched: 0, struck: 0, ended: 0, blasts: 0, atPoints: 0, stunned: 0,
   timers: 0, squads: 0, deadSquads: 0, fighters: 0, carried: 0, launchedFromBays: 0, replenishing: 0, replenished: 0,
   stacked: 0, jumps: 0, arrivalFires: 0, groupOrders: 0, wings: 0, wingsLeft: 0, escorting: 0, following: 0,
-  escortPlaces: 0, guardingAfter: 0,
+  escortPlaces: 0, guardingAfter: 0, forces: 0, forcesLeft: 0, replans: 0, attackSlots: 0, aimedOrders: 0,
   deploys: 0, deployed: 0, kept: 0 };
 const id = entity => (entity ? entity.id : null);
 for (let made = 0; made < Number(given.count); made++) {
@@ -653,7 +656,7 @@ for (let made = 0; made < Number(given.count); made++) {
       reveals: w.reveals.map(r => ({ team: r.team.id, numbers: encoded([r.x, r.y, r.r, r.until]) })),
       interdictors: w.interdictors.map(i => ({ team: i.team.id, numbers: encoded([i.x, i.y]) })),
       arrivals: arrivalsOf(w, calls), builds: buildsOf(w, asked), step: stepOf(w), moved, wings: w.wings.map(wingOf),
-      wingSeq: w.wingSeq || 0, draws: simRandomDraws(),
+      wingSeq: w.wingSeq || 0, forces: w.forces.map(f => forceOf(hpOf, f)), forceSeq: w.forceSeq || 0, draws: simRandomDraws(),
       state: simRandomState() };
     tallySquads(tally, w, deploys);
     tallyArrivals(tally, w, calls);

@@ -1,8 +1,9 @@
 //! A wing's pace and its escort of a ship, on the orders tests' database: the pace worked out once a time from the
 //! squadrons still in the wing; the ship let go as it stops short, jumps, dies, goes elsewhere or comes within reach on
 //! an attack; the squadron that leads the wing's look at the ship; places beside the ship, fixed or lined up; when the
-//! wing follows the ship, and at what pace. Every value expected is the reference's own: its `sim.js` (`updateSquad`,
-//! `escortGoal`, `escortOffset`, `escortSpeed`) and `orders.js` (`wingSpeed`, `mergeWings`) on the same units.
+//! wing follows the ship, and at what pace, from the spot its attack has where it has one. Every value expected is the
+//! reference's own: its `sim.js` (`updateSquad`, `escortGoal`, `escortOffset`, `escortSpeed`) and `orders.js`
+//! (`wingSpeed`, `mergeWings`) on the same units.
 
 use std::f64::consts::{FRAC_PI_2, PI};
 
@@ -287,4 +288,26 @@ fn escorting_on_an_attack_move_a_squadron_whose_target_is_gone_takes_no_enemy_fr
     (kept.0, kept.7) = (OrderKind::AttackMove, Some([40.0, -140.0]));
     let squad = &world.squads[ours];
     assert_eq!((plan(&world, squadron), squad.target, squad.plan.fire_target), (kept, None, None));
+}
+
+#[test]
+fn a_ship_on_an_attack_is_escorted_from_the_spot_it_was_told_to_stop_at_only_where_its_attack_has_one() {
+    let database = database();
+    for (offset, expected) in [(None, [-15.0, 2000.0]), (Some([0.0, -300.0]), [485.0, 2500.0])] {
+        let mut world = world(&database);
+        let enemy = spawn(&mut world, &database, "Frigate", 2, 0.0, 9000.0);
+        let ship = spawn(&mut world, &database, "Frigate", 1, 0.0, 2000.0);
+        let squadron = spawn(&mut world, &database, "Wing_Squadron", 1, 0.0, 1800.0);
+        world.order_move(&database, &[ship, squadron], [3000.0, 2000.0], MoveOptions::default());
+        let at = world.place_of(ship).unwrap();
+        world.set_order(at, Order { target: Some(enemy), offset, ..Order::of(OrderKind::Attack) }, false);
+        world.paths.set_slot(u64::from(ship), [500.0, 2500.0]);
+        (world.units[at].going, world.units[at].speed, world.units[at].cruise) = (true, 3.0, 50.0);
+        put(&mut world, squadron, &[[-15.0, 2000.0, 0.0], [-35.0, 2020.0, 0.0]]);
+        world.time = 2.0;
+        turn(&mut world, &database, squadron);
+        assert_eq!(plan(&world, squadron), going(Moving, Some(expected), 50.0, false, None), "{offset:?}");
+        let place = world.squad_place(squadron).unwrap();
+        assert_eq!(world.squads[place].plan.escort_at, expected, "{offset:?}");
+    }
 }

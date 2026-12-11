@@ -89,12 +89,13 @@ pub fn fires(check: &mut Check<'_>, port: &[Fired], reference: &Value) {
     }
 }
 
-fn hardpoint_of(port: Option<(u32, usize)>) -> String {
+pub(super) fn hardpoint_of(port: Option<(u32, usize)>) -> String {
     port.map_or_else(|| "null".to_owned(), |(unit, which)| format!("[{unit},{which}]"))
 }
 
 /// How a unit aims: where it stood as the last two steps began, its own weapon's aim, whether it holds its fire, the
-/// hardpoint its attack aims at, and each hardpoint's target, the hardpoint of it, rules, next look and place.
+/// hardpoint its attack aims at as picked and as ordered, and each hardpoint's target, the hardpoint of it, rules,
+/// next look and place.
 pub fn unit(check: &mut Check<'_>, port: &Unit, reference: &Value) {
     let fire = &reference["fire"];
     match port.history {
@@ -107,6 +108,7 @@ pub fn unit(check: &mut Check<'_>, port: &Unit, reference: &Value) {
     check.number("aim", port.aim.unwrap_or(f64::NAN), &fire["aim"]);
     check.text("hold fire", &port.hold_fire.to_string(), &fire["holdFire"]);
     check.text("order hardpoint", &hardpoint_of(port.order_hardpoint), &fire["orderHp"]);
+    check.text("ordered hardpoint", &hardpoint_of(port.target_hp), &fire["targetHp"]);
     let hardpoints = list(&fire["hardpoints"]);
     check.number("aiming hardpoints", port.hardpoints.len() as f64, &Value::from(hardpoints.len()));
     for (port, reference) in port.hardpoints.iter().zip(hardpoints) {

@@ -321,8 +321,15 @@ impl World {
             return (first.map_or([other.x, other.y, f64::NAN], |first| [first.x, first.y, first.z]), None);
         }
         let Some(aimed) = self.place_of(target) else { return ([f64::NAN; 3], None) };
-        let mut hardpoint = None;
-        if self.units[aimed].hardpoints_driven {
+        let order = self.squads[place].order;
+        let mut hardpoint = order
+            .hardpoint
+            .filter(|_| order.kind == OrderKind::Attack && order.target == Some(target))
+            .filter(|&(id, which)| {
+                id == target && self.units[aimed].hardpoints.get(which).is_some_and(|hardpoint| hardpoint.alive)
+            })
+            .map(|(_, which)| which);
+        if hardpoint.is_none() && self.units[aimed].hardpoints_driven {
             let other = &self.units[aimed];
             let alive = |which: usize| other.hardpoints.get(which).is_some_and(|hardpoint| hardpoint.alive);
             let kept = self.squads[place].plan.pick.filter(|&(of, picked)| of == target && picked.is_some_and(alive));

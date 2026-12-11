@@ -84,6 +84,8 @@ pub(super) fn order(check: &mut Check<'_>, what: &str, port: &Order, reference: 
     check.text(&format!("{what} target"), &optional(port.target), &reference["target"]);
     check.text(&format!("{what} wing"), &optional(port.wing), &reference["wing"]);
     check.text(&format!("{what} guard"), &optional(port.guard), &reference["guard"]);
+    check.text(&format!("{what} force"), &optional(port.force), &reference["force"]);
+    check.text(&format!("{what} hardpoint"), &super::fire::hardpoint_of(port.hardpoint), &reference["hp"]);
     let [check_x, check_y, check_at] = port.check.unwrap_or([f64::NAN; 3]);
     let numbers = [
         port.face.unwrap_or(f64::NAN),
@@ -107,6 +109,7 @@ pub(super) fn order(check: &mut Check<'_>, what: &str, port: &Order, reference: 
 pub fn unit(check: &mut Check<'_>, world: &World, port: &Unit, reference: &Value) {
     let moving = &reference["moving"];
     order(check, "order", &port.order, &moving["order"]);
+    pair_or_null(check, "stops at", world.paths.slot_of(u64::from(port.id)), &moving["slotAt"]);
     let queue = list(&moving["queue"]);
     check.number("queued", port.queue.len() as f64, &Value::from(queue.len()));
     for (port, reference) in port.queue.iter().zip(queue) {

@@ -216,15 +216,20 @@ impl World {
         picked
     }
 
-    /// Sets a unit's hardpoint on a target (`aimHardpoint`), and on the hardpoint of it its attack aims at where it
-    /// is the attack's target and has hardpoints that carry its health, while that is within the hardpoint's reach
-    /// and 40 more on the plane. A hardpoint a player picks comes with commands.
+    /// Sets a unit's hardpoint on a target (`aimHardpoint`), and on a hardpoint of it, while that is within the
+    /// hardpoint's reach and 40 more on the plane: the one the unit's attack was ordered at while that lives and is of
+    /// the target; else, where the target is the attack's and has hardpoints that carry its health, the one the
+    /// attack aims at.
     pub(crate) fn aim_hardpoint(&mut self, database: &Database, place: usize, which: usize, target: usize) {
         let ordered = self.ordered_target(place).is_some_and(|(ordered, _)| ordered == target);
-        let picked = if ordered && self.units[target].hardpoints_driven {
-            self.order_hardpoint(database, place, target)
-        } else {
-            None
+        let other = &self.units[target];
+        let kept = self.units[place].target_hp.filter(|&(id, picked)| {
+            id == other.id && other.hardpoints.get(picked).is_some_and(|hardpoint| hardpoint.alive)
+        });
+        let picked = match kept {
+            Some((_, picked)) => Some(picked),
+            None if ordered && self.units[target].hardpoints_driven => self.order_hardpoint(database, place, target),
+            None => None,
         };
         let (unit, other) = (&self.units[place], &self.units[target]);
         let hardpoint = &unit.hardpoints[which];

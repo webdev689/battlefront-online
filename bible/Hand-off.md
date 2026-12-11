@@ -28,12 +28,13 @@ and damaged input; each note's Checked section gives the runs.
 - `paths`: all of `pathcore.js` and `pathfind.js` but the WebAssembly search and the route threads, which a room does
   not need ([[Paths]]).
 - `space`: what its world calls (the hit grid, the shots' store, fighters' decisions and flight, abilities as types give
-  them), and the world in seventeen slices, each compared with the reference's headless battle thread (`space-world`):
+  them), and the world in eighteen slices, each compared with the reference's headless battle thread (`space-world`):
   sides and units; damage and kills; bonuses; a unit's own turn; abilities in play; sight and the scan; orders and
   ships' movement; weapons and the shots they launch; shots' flight and blasts; squadrons and what units keep;
   squadrons' turns; squadrons' flight; fighters' firing; hyperspace and reinforcing; building; the step (repairs,
   abilities that wait or are used by themselves, the losing sides' bonus, an overrun and the dead dropped); group
-  orders (formations, moves, guards and stops, wings, their joining each step, and escorts) ([[Space]]).
+  orders (formations, moves, guards and stops, wings, their joining each step, and escorts); attacks and forces (spots
+  off the target in rings, the hardpoint aimed at, forces looked at again each step) ([[Space]]).
 - `reference/`: our fork, pinned at `d708a3a`, its `lua50.js` mended to run compiled scripts as 5.0 does
   ([[The Reference's Lua Translation Is Mended]]).
 - The [[Port Map]]: all 685 code files of the reference, each with where its port goes, and the 48 [[Gaps]].
@@ -67,9 +68,7 @@ What it found that only the room can settle, as the reference has it too:
 
 ## Next
 
-1. Space, the next slices ([[Space]], The world), each compared with the reference's battle thread: attacks
-   (`orders.js`'s `orderAttack`, attack slots and their blockers, `meetTime`, with an escort's `slotAt` and an attack
-   order's hardpoint) and forces (`recheckForces`, `recheckLayer`, which the step runs); special weapons and
+1. Space, the next slices ([[Space]], The world), each compared with the reference's battle thread: special weapons and
    tactical superweapons (`spacegunner.js`, `superweapon.js`, `tacticalsuperweapon.js`), with what the step runs of
    them; fields' hold on abilities (`abilityLock`) and swarms. The AI's call-ins (`reinforceStep`) and its pool of what
    is built come with the AI; `buildGate` with a campaign's battle; `lockedTech` and `handOverStation` with scripts.
@@ -78,7 +77,7 @@ What it found that only the room can settle, as the reference has it too:
    strike, with models. `tacticalobjects.js` comes with the slice that makes what it acts on.
 2. Then the rest of `tactical`'s rows, which wait on the battle's objects (`retreat.js`, `tacticalautoresolve.js`,
    `tacticalbattle.js`, `tacticalobjects.js`; [[Architecture]], The battle's objects).
-3. The scripts' host (`scripts.js`), once `orders.js` and the AI are ported, and the room's
+3. The scripts' host (`scripts.js`), once the AI is ported (`orders.js` is, but for fields), and the room's
    memory limit for Lua (Scripts, below).
 4. Galactic conquest, into `crates/galaxy`: a parallel session ports it, leaves first, beside the space world; it
    writes where it stands in a section of its own here.

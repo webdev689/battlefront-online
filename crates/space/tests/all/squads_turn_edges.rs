@@ -1,4 +1,5 @@
-//! A squadron's turn at its edges, on the database of `squads_turn`: the hardpoint it aims at and keeps, squadrons
+//! A squadron's turn at its edges, on the database of `squads_turn`: the hardpoint it aims at and keeps (and the one
+//! its attack was ordered at while that lives), squadrons
 //! in one dogfight cell, an idle cell found afresh, the dogfight and idle grids at the map's edges and on ties, its
 //! routes' ends and ways, a chase's route started afresh, and a home moved. Every value expected is the reference's
 //! own: its `World`'s `updateSquad`, `dogChoose` and `dogJoin` on the same units.
@@ -43,6 +44,13 @@ fn a_squadron_aims_at_the_nearest_live_hardpoint_of_a_unit_whose_hardpoints_carr
     move_unit(&mut world, 2, 0.0, 0.0);
     world.units[first].hardpoints[1].alive = true;
     world.set_squad_order(wing, attack(world.units[second].id), false);
+    turn(&mut world, &database, wing, 0.1);
+    assert_eq!(aimed(&world), (Some((6, 1)), Some((6, Some(1))), Some([-190.0, -40.0, 0.0])));
+    // Its attack ordered at a hardpoint, it aims at that one while it lives, and at the one it picked once it falls.
+    world.set_squad_order(wing, Order { hardpoint: Some((6, 0)), ..attack(6) }, false);
+    turn(&mut world, &database, wing, 0.1);
+    assert_eq!(aimed(&world), (Some((6, 0)), Some((6, Some(1))), Some([-310.0, 40.0, 0.0])));
+    world.units[second].hardpoints[0].alive = false;
     turn(&mut world, &database, wing, 0.1);
     assert_eq!(aimed(&world), (Some((6, 1)), Some((6, Some(1))), Some([-190.0, -40.0, 0.0])));
 }

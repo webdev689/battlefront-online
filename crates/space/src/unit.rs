@@ -233,9 +233,10 @@ pub struct Unit {
     /// first turn (`l1`, `l2`).
     pub history: Option<[[f64; 3]; 2]>,
     /// Whether its player holds its fire (`holdFire`); the hardpoint its attack aims at, by its unit's number and its
-    /// place (`orderHp`); and the way its own weapon last aimed (`aim`).
+    /// place, as picked (`orderHp`) and as ordered (`targetHp`); and the way its own weapon last aimed (`aim`).
     pub hold_fire: bool,
     pub order_hardpoint: Option<(u32, usize)>,
+    pub target_hp: Option<(u32, usize)>,
     pub aim: Option<f64>,
     /// A fighter's place in its squadron, and the unit that launched it, by number.
     pub wing: Option<Wing>,
@@ -404,6 +405,7 @@ impl Unit {
             history: None,
             hold_fire: false,
             order_hardpoint: None,
+            target_hp: None,
             aim: None,
             wing: None,
             carrier: None,

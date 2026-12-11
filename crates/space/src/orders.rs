@@ -67,6 +67,10 @@ pub struct Order {
     /// guarded goes back to guarding once there (`guard`).
     pub wing: Option<u32>,
     pub guard: Option<u32>,
+    /// The force an attack was sent in, by its number (`force`), and the hardpoint a squadron's attack aims at, by its
+    /// unit's number and its place on it (`hp`).
+    pub force: Option<u32>,
+    pub hardpoint: Option<(u32, usize)>,
 }
 
 impl Order {
@@ -94,15 +98,21 @@ pub(crate) fn lead_point(target: &Unit, course: Option<&paths::Track>, now: f64,
     if let Some(track) = course {
         return point_along(&track.points, now + seconds);
     }
-    let going = (target.is_mobile || target.is_fighter) && target.speed > 1.0;
-    let top = if truthy(target.max_speed) { target.max_speed } else { target.speed };
-    let pace = target.order.pace.filter(|&pace| truthy(pace)).unwrap_or(1.0);
-    let speed = if going { top * pace } else { 0.0 };
+    let speed = going_at(target);
     if speed > 0.0 {
         [target.x + libm::cos(target.heading) * speed * seconds, target.y + libm::sin(target.heading) * speed * seconds]
     } else {
         [target.x, target.y]
     }
+}
+
+/// The speed a target goes at (`goingAt`): its top speed (else its speed) times its order's pace, where it is mobile
+/// and going over 1; else 0.
+pub(crate) fn going_at(target: &Unit) -> f64 {
+    let going = (target.is_mobile || target.is_fighter) && target.speed > 1.0;
+    let top = if truthy(target.max_speed) { target.max_speed } else { target.speed };
+    let pace = target.order.pace.filter(|&pace| truthy(pace)).unwrap_or(1.0);
+    if going { top * pace } else { 0.0 }
 }
 
 /// Where a course is at a time (`along`): its first point before it starts, its last after it ends.
@@ -124,13 +134,17 @@ fn point_along(points: &[paths::TrackPoint], time: f64) -> [f64; 2] {
 impl World {
     /// Gives a unit an order (`setOrder`): a move's point held 100 within the map's edges, the orders queued after
     /// it dropped unless kept. The world numbers it. Flown craft, units held by a script and the Space Battlefront
-    /// director's say over orders come with their slices; so does the hardpoint an attack aims at.
+    /// director's say over orders come with their slices. An order other than an attack lets go of the hardpoint the
+    /// unit's attack aimed at.
     pub fn set_order(&mut self, place: usize, order: Order, keep_queue: bool) {
         let order = self.numbered(order);
         let unit = &mut self.units[place];
         unit.order = order;
         if !keep_queue {
             unit.queue.clear();
+        }
+        if order.kind != OrderKind::Attack {
+            unit.target_hp = None;
         }
     }
 

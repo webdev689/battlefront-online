@@ -384,6 +384,22 @@ fn a_shot_at_a_unit_whose_targetable_hardpoints_have_fallen_aims_at_the_one_pick
 }
 
 #[test]
+fn an_attack_ordered_at_a_hardpoint_since_fallen_aims_at_the_one_picked_for_it() {
+    let database = database();
+    let (mut world, burst, carrier) = facing(&database, false, "Burst", 0.0, "Carrier", [300.0, 0.0, 0.0]);
+    let id = world.units[carrier].id;
+    world.set_order(burst, attack(id), false);
+    (world.units[burst].target, world.units[burst].target_hp) = (Some(id), Some((id, 1)));
+    world.units[carrier].hardpoints[1].alive = false;
+    run(&mut world, &database, burst, 20, false);
+    let aimed: Vec<Option<usize>> = world.projectiles.iter().map(|shot| shot.target_hardpoint).collect();
+    let unit = &world.units[burst];
+    let which = |aimed: Option<(u32, usize)>| aimed.map(|(_, which)| which);
+    let held = [which(unit.hardpoints[0].target_hardpoint), which(unit.order_hardpoint), which(unit.target_hp)];
+    assert_eq!((aimed, held), (vec![Some(0); 2], [Some(0), Some(0), Some(1)]));
+}
+
+#[test]
 fn an_own_weapon_fires_its_pulses_while_its_energy_lasts() {
     let database = database();
     let (mut world, corvette, hulk) = facing(&database, false, "Corvette", 0.0, "Hulk", [200.0, 100.0, 0.0]);
