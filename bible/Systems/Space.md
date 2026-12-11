@@ -548,14 +548,15 @@ shots of `abilities.js` launch through `launch`.
   half its height up, from the unit's pose, its pitch then its bank undone.
 - **Targets.** A hardpoint fired only where a player sets it (Requires_Manual_Target_Assignment) fires at the unit set
   while that lives and it bears on it. Otherwise it fires at its unit's attack's target, where that is the unit's target
-  and it bears on it; else, where the unit may open fire and the hardpoint may now, the unit it held while it still
-  bears on it and ranks first or it is not yet time to look again; else, once each half second, the enemy its unit
-  lists of the best rank, the nearest among them, within its reach to the enemy's edge, that it bears on. Whether it may
-  now is as its rules say, while idle and while attacking (Allow_Opportunity_Fire_When_Idle, _When_Targeting), for a
-  player's hardpoint and one that recharges beyond Hardpoint_Recharge_Cutoff_For_Opportunity_Fire (3 seconds); an
-  AI's quicker one may whatever they say. An attack on a unit whose hardpoints carry its health aims at the hardpoint of
-  it its priority set picks, of those that may fall: of the kinds it names first by its order, else the nearest on the
-  plane; let go of past the hardpoint's reach and 40. Shots at such a unit otherwise aim at its nearest targetable one.
+  and lives (a squadron attacked can hold a dead fighter first) and it bears on it; else, where the unit may open fire
+  and the hardpoint may now, the unit it held while it still bears on it and ranks first or it is not yet time to look
+  again; else, once each half second, the enemy its unit lists of the best rank, the nearest among them, within its
+  reach to the enemy's edge, that it bears on. Whether it may now is as its rules say, while idle and while attacking
+  (Allow_Opportunity_Fire_When_Idle, _When_Targeting), for a player's hardpoint and one that recharges beyond
+  Hardpoint_Recharge_Cutoff_For_Opportunity_Fire (3 seconds); an AI's quicker one may whatever they say. An attack on a
+  unit whose hardpoints carry its health aims at the hardpoint of it its priority set picks, of those that may fall: of
+  the kinds it names first by its order, else the nearest on the plane; let go of past the hardpoint's reach and 40.
+  Shots at such a unit otherwise aim at its nearest targetable one.
 - **Volleys.** Between volleys a hardpoint recharges, between its least and most recharge, by its unit's weapon delay
   and its abilities' recharge delays, over its fire rate; finding no target, it looks again in a quarter to half a
   second. Its pulses fire a delay apart, by its abilities' delays: each at its target while that lives and it bears on
