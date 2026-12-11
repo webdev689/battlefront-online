@@ -11,6 +11,7 @@ mod economy;
 mod fleets;
 mod fog;
 mod hack;
+mod history;
 mod invasion;
 mod leaves;
 mod market;

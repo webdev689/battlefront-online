@@ -67,6 +67,22 @@ pub struct Galaxy {
     pub observer: bool,
     /// The frame the next hero is due back, where one is (`heroRespawnNext`).
     pub hero_respawn_next: Option<f64>,
+    /// Each faction's history, by its name as written, and the frame last sampled (`log.history`, `historyFrame`).
+    pub history: IndexMap<String, Vec<HistoryRow>>,
+    pub history_frame: Option<f64>,
+    /// Each type's combat power, as worked out so far (`galacticlogdata.js`'s `powers`).
+    pub combat_powers: IndexMap<usize, f64>,
+}
+
+/// A faction's state at a frame, for the galactic log's chart: its credits and military to a single's precision, the
+/// planets it holds and its technology.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct HistoryRow {
+    pub frame: f64,
+    pub economy: f64,
+    pub planets: f64,
+    pub tech: f64,
+    pub military: f64,
 }
 
 /// What a viewer knows of the planets (`visibility`): each by its place, none for a planet not yet looked at; the
@@ -144,6 +160,9 @@ impl Default for Galaxy {
             visibility_by_faction: None,
             observer: false,
             hero_respawn_next: None,
+            history: IndexMap::new(),
+            history_frame: None,
+            combat_powers: IndexMap::new(),
         }
     }
 }

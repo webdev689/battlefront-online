@@ -703,6 +703,23 @@ humans. Factions compare in capitals.
   chose to fight; else auto-resolved. A seat leaving drops out, its side too where it left the game (`left`); where
   no human side is playable then, it is auto-resolved.
 
+## History
+
+`galacticlogdata.js`'s `sampleHistory` and `updateHistory`: each faction's history, for the galactic log's chart
+(`history`, by the faction's name as written).
+
+- **Combat power** (`combatPower`): a type's company's or squadron's members' together, else its AI_Combat_Power; a
+  type met again within its own members counts nothing. Each type's is kept once worked out (`combat_powers`), so
+  what a loop of members gives depends on where it was first met, as in the reference.
+- **A sample** (`sample_history`), once a frame: for each player, its credits and military to a single's precision,
+  the planets it holds not in the background (named exactly), and its technology. A faction's military counts twice
+  the power of each planet it holds not in the background, of its station (the station's owner, else the planet's),
+  of its units on planets, a transport and its company once each; and its fleets' units, by type and carried
+  company, and again as on a planet. A history of 100 rows or more, even, is first halved, each two rows averaged,
+  the frame, planets and technology to whole numbers.
+- **Brought up to date** (`update_history`): frames 0, 1 and 2, then 30 and each 30th, from the one after the last
+  sampled, up to the galaxy's frame.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -794,6 +811,9 @@ its place among the trade routes.
 - A battle waiting in a game of humans is the turn's to begin, show and settle: `net_begin`, `tick`, `answer` and
   `left` give the `Decision`, which the turn fights or auto-resolves; the vote's dialog, sounds and music, and
   `begin`'s path for one machine (the prompt, deferring for the story's movies), are the client's and the turn's.
+- The history is the galaxy's (`history`, `history_frame`), as the reference keeps it in the galaxy's log; the log's
+  messages, rows, legend, chart and tech tree are the client's, and its summary screen with them. Types' combat
+  powers are kept by the galaxy, where the reference keeps them for the page.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
 
 ## What waits on others
@@ -1224,3 +1244,17 @@ tutorial, linked battles, ground battles settling, the game's option, seats left
 steps, locked answers, the vote's number, a choice to fight or a ban counted, the galaxy held, sides gone, a seat
 leaving counted, planets barred once, and the tutorial's player. A side of no faction counted human, which the
 reference's `isHuman` never says, cannot change a result.
+
+`galaxy-history` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticlogdata.js`: types of
+combat powers written every way, companies and squadrons of members, some missing, some looping back on themselves;
+planets held or not and in the background, stations owned by themselves or the planet, structures and garrisons,
+transports carrying companies, fleets of every owner; players of factions alike in name but for case, with credits
+and technology; then up to 8 steps of time passing and the history brought up to date, frames sampled, and credits,
+technology and owners changed between. 101,957 checks, no difference; 2,671,271 rows, halved many times over.
+The first run found the port working out a carried company's power before its transport's, which changes what the
+kept powers give in a loop; it now follows the reference's order.
+
+Twenty-three faults put in on purpose: nineteen caught by the comparison, eighteen by seed 1's quick run (all but
+the order above); four cannot change a result: adding a power of 0 (powers are finite), a history of 100 rows or
+more but odd (it grows a row at a time and halves at 100), and the frame after one past 2 never under 30, nor one
+under 30 then.
