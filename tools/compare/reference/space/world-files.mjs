@@ -165,10 +165,15 @@ export function hardpointFile(projectiles) {
     inner += some(0.8, 'Fire_Projectile_Type', () => cased(random.pick([...projectiles, 'Missing', ''])));
     inner += some(0.4, 'Fighter_Bay_Flyout_Distance', usual(['0', '100', '400']));
     inner += some(0.3, 'Special_Ability_Name', () => random.pick(SPECIALS));
-    for (const tag of HARDPOINT_FLAGS) inner += some(0.3, tag, () => random.pick(WORDS));
+    // The first more often fired only where a player sets it, for players' commands to set it.
+    for (const tag of HARDPOINT_FLAGS) {
+      const manual = name === 'HP0' && tag === 'Requires_Manual_Target_Assignment';
+      inner += manual ? some(0.6, tag, () => random.pick(['Yes', 'yes', ...WORDS])) : some(0.3, tag, () => random.pick(WORDS));
+    }
     inner += some(0.4, 'Damage_Type', () => random.pick(DAMAGE));
     inner += some(0.3, 'Fire_Inaccuracy_Distance', () => `${cased(random.pick(CATEGORIES))}, ${numberText()}`);
     inner += some(0.3, 'Fire_Category_Restrictions', () => list(CATEGORIES, 0, 3));
+    inner += some(0.4, 'Manual_Hardpoint_Firing_Cooldown_Secs', () => random.pick(['0', '1', '2.5', '0.01', 'x']));
     for (const tag of ['Repair_Cost_Per_Frame', 'Repair_Amount_Per_Frame'])
       inner += some(0.5, tag, () => random.pick(['1', '0', '5', '40', 'x', numberText()]));
     text += `<HardPoint Name="${name}">${inner}</HardPoint>`;
@@ -363,6 +368,7 @@ const tier = (prefix, names) => {
 // behaviour.
 export const SPECIAL_WEAPONS = ['Special0', 'Special1'];
 export const WEAPON_SOURCES = ['Source0', 'Source1'];
+const BEACONS = ['Beacon0', 'Beacon1'];
 export function specialFile(projectileNames) {
   let text = '';
   for (const name of SPECIAL_WEAPONS) {
@@ -385,6 +391,11 @@ export function specialFile(projectileNames) {
     const behaviors = random.chance(0.8) ? `${list(BEHAVIORS, 0, 1)}, ${cased('DUMMY_SPECIAL_WEAPON_SOURCE')}`
       : list(BEHAVIORS, 0, 2);
     text += `<SpaceProp Name="${name}"><Behavior>${behaviors}</Behavior></SpaceProp>`;
+  }
+  // The types factions' beacons are, each lasting its own time or the default.
+  for (const name of BEACONS) {
+    const lifetime = some(0.7, 'Beacon_Lifetime_In_Secs', () => random.pick(['2', '10', '0.5', '0', '-3', 'x']));
+    text += `<SpaceProp Name="${name}">${lifetime}</SpaceProp>`;
   }
   return `<Units>${text}</Units>`;
 }
@@ -465,6 +476,8 @@ export function unitFile(projectileNames, hardpoints, played) {
     inner += some(0.6, 'Collidable_By_Projectile_Living', () => random.pick(['Yes', 'Yes', 'No', ...WORDS]));
     inner += death(ships) + abilities(ships, projectileNames, played) + unitAbilities(ships, projectileNames, played);
     const tag = random.pick(TAGS);
+    // A station now and then lists first the hardpoint more often fired by hand, for players' commands to set.
+    if (tag.toLowerCase() === 'starbase' && random.chance(0.5)) inner = `<HardPoints>HP0</HardPoints>${inner}`;
     text += `<${tag} Name="${ship}">${inner}</${tag}>`;
   }
   text += '<SpaceUnit Name="Wreck"><Tactical_Health>40</Tactical_Health>' +
@@ -595,7 +608,10 @@ export function factionFile() {
     text += `<Faction Name="${cased(name)}">${some(0.5, 'Space_Tactical_Unit_Cap', numberText)}` +
       `${some(0.9, 'Is_Playable', () => random.pick(['Yes', 'yes', 'true', ' YES ', 'no', '1']))}` +
       `${some(0.6, 'Standalone_Space_Maps_Special_Weapon_A', weapon)}` +
-      `${some(0.3, 'Standalone_Space_Maps_Special_Weapon_B', weapon)}</Faction>`;
+      `${some(0.3, 'Standalone_Space_Maps_Special_Weapon_B', weapon)}` +
+      `${some(0.5, 'Benefits_From_Corruption', () => random.pick(WORDS))}` +
+      `${some(0.8, 'Multiplayer_Beacon_Type', () => random.pick([...BEACONS, ` ${BEACONS[0]} `, 'Missing', '']))}` +
+      '</Faction>';
   return `<Factions>${text}</Factions>`;
 }
 
@@ -609,6 +625,7 @@ export function constantsFile() {
   const pair = () => `${random.pick(['0', '0.5', '1', '2', '5', 'x'])}, ${random.pick(['1', '0.5', '0.25', '0', '2'])}`;
   inner += some(0.5, 'Diminishing_Firepower', () => Array.from({ length: random.whole(1, 4) }, pair).join(', '));
   inner += some(0.3, 'Depleted_Shield_Disable_Time', numberText);
+  inner += some(0.4, 'BeaconPlaceDelay', () => random.pick(['0', '1000', '5000', '-50', 'x']));
   const share = () => random.pick(['0.25', '0', '0.5', '1', '0.05', 'x', '-0.2']);
   for (const tag of ['Depleted_Shield_Regen_Cap', 'Hull_Vs_Hard_Points_Health_Constraint', 'AI_SpaceThreatDecayStep'])
     inner += some(0.3, tag, share);
@@ -920,8 +937,66 @@ const specialStep = (ships, owners, upgrades) => {
   ];
 };
 
+// A command a player sends (`commands.js`), by a player the world may lack: units and squadrons by their places among
+// the world's, now and then by numbers naming nothing; points near the map's objects, often, now and then not finite
+// or off the map; types by name, in any case; and numbers now and then not whole, out of range or not finite. Where
+// units take turns, often with turns after, for what was ordered to play out.
+const named = () => random.pick([() => ({ unit: unitAt() }), () => ({ own: random.whole(0, 9) }),
+  () => ({ own: random.whole(0, 9) }), () => ({ ownSquad: random.whole(0, 3) }), () => ({ enemy: random.whole(0, 9) }),
+  () => ({ squad: random.whole(0, 3) }), () => ({ id: random.pick([0, 99999]) })])();
+const commandStep = (ships, owners, upgrades, played, places, flown) => {
+  const units = () => Array.from({ length: random.whole(0, 6) },
+      () => (random.chance(0.6) ? { own: random.whole(0, 9) } : named())),
+    aimed = () => random.pick([() => ({ enemy: random.whole(0, 9) }), () => ({ closest: random.whole(0, 3) }), named])(),
+    odd = () => random.pick([NaN, Infinity, -Infinity, 1e9, -9000]),
+    at = () => (random.chance(0.1) ? { x: odd(), y: random.chance() ? odd() : 0 } : near(places)),
+    on = () => random.chance(0.7),
+    kind = () => (random.chance(0.6) ? { held: random.whole(0, 20) } : random.pick([...PLAYED_KINDS, 'HUNT', 'NOPE'])),
+    type = () => cased(random.pick([...ships, ...flown, ...upgrades, 'Missing', ''])),
+    picked = key => () => (random.chance(0.6) ? { [key]: random.whole(0, 20) } : type()),
+    whole = values => () => random.pick([...values, -1, 1.5, NaN, undefined]),
+    builder = () => random.pick([() => ({ unit: unitAt() }), () => ({ own: random.whole(0, 9) }),
+      () => ({ ownBuilder: random.whole(0, 9) }), () => ({ ownBuilder: random.whole(0, 9) }),
+      () => ({ id: random.pick([0, 99999]) })])(),
+    player = random.pick(owners);
+  const cmd = random.pick([
+    () => ({ c: 'move', u: units(), ...at(), attack: on(), waypoint: random.chance(0.2), fast: random.chance(0.3) }),
+    () => ({ c: 'face', u: units(), h: random.chance(0.9) ? random.number(-10, 10) : odd() }),
+    () => ({ c: 'formmove', p: Array.from({ length: random.whole(0, 5) }, () => [named(), ...Object.values(at())]),
+      h: random.number(-4, 4), attack: random.chance(0.3) }),
+    () => ({ c: 'attack', u: units(), t: aimed(),
+      hp: whole([0, 0, 1, 2, 3, undefined, undefined])() }),
+    () => ({ c: 'guard', u: units(), t: maybe(0.5, named), ...at() }),
+    () => ({ c: 'stop', u: units() }),
+    () => ({ c: 'repair', t: random.chance(0.6) ? { station: random.whole(0, 2) } : named(),
+      hp: whole([0, 0, 1, 2])() }),
+    // Abilities are used only where units play them, as some start only with a spec.
+    () => (played ? { c: 'ability', u: units(), kind: kind(), on: on(), t: maybe(0.4, aimed),
+      ...(random.chance(0.6) ? at() : {}) } : { c: 'stop', u: units() }),
+    () => ({ c: 'auto', u: units(), kind: kind(), on: on() }),
+    () => ({ c: 'beacon', ...at(), z: random.pick([0, 0, 30, NaN]) }),
+    () => ({ c: 'autofire', on: on() }),
+    () => ({ c: 'build', b: builder(), type: picked('offered')(), n: random.pick([undefined, 1, 1, 3, 7, 0, -2, 2.7, 1e10,
+      4294967298, NaN]) }),
+    () => ({ c: 'cancel', b: builder(), q: random.chance(0.6) ? { queue: random.whole(0, 3) }
+      : random.pick([`${player}:Tactical_Units`, `${player}:Q2`, `${random.pick(owners)}:Tactical_Units`, 'none']),
+    i: whole([0, 0, 1, 2])(), type: picked('queued')() }),
+    () => ({ c: 'reinforce', type: picked('waiting')(), ...at(), h: random.chance(0.8) ? random.number(-4, 4) : odd() }),
+    () => ({ c: 'special', t: aimed() }),
+    () => ({ c: 'special', t: { closest: random.whole(0, 2) } }),
+    () => ({ c: random.pick(['retreat', 'left', 'nothing']) })
+  ])();
+  // A cancel now and then follows a build at the same builder, so that its queue holds something.
+  const built = cmd.c === 'cancel' && random.chance(0.5)
+    ? [{ command: player, cmd: { c: 'build', b: cmd.b, type: { offered: random.whole(0, 20) }, n: random.whole(1, 3) } }]
+    : [];
+  const wear = cmd.c === 'repair' && random.chance(0.6) ? random.pick([10, 200, 5000]) : undefined;
+  return [...built, { command: player, cmd, wear }, ...(played && random.chance(0.6) ? [turn()] : [])];
+};
+
 // A step taken once the world is set up, its units and squadrons by their places among the world's.
 function step(ships, projectiles, owners, upgrades, played, places, flown, tsw) {
+  if (random.chance(0.12)) return commandStep(ships, owners, upgrades, played, places, flown);
   if (tsw && random.chance(0.3)) return tswStep(owners);
   if (random.chance(0.1)) return specialStep(ships, owners, upgrades);
   if (random.chance(0.05)) return repair(owners);

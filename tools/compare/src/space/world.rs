@@ -2,13 +2,14 @@
 //! steps taken after (units, squadrons and companies hit, killed and made, time passing, the map's objects coming back,
 //! bounties bought, bonus sources offered, the step's turn for bonuses, story powers switched, upgrades taking effect,
 //! projectiles' mods running out, units told to launch what they keep, units and squadrons ordered alone and in groups,
-//! the units' own turns and their abilities and squadrons' used), the units with statuses compared after each step, and
-//! every unit, squadron, player and team compared with the world's events, what abilities answered and left on it, the
-//! holders of bonuses, the wings, the random stream's draws and its state.
+//! the units' own turns and their abilities and squadrons' used, players' commands), the units with statuses compared
+//! after each step, and every unit, squadron, player and team compared with the world's events, what abilities and
+//! commands answered and left on it, the holders of bonuses, the wings, the random stream's draws and its state.
 
 mod arrive;
 mod build;
 mod check;
+mod commands;
 mod fields;
 mod fire;
 mod groups;
@@ -163,18 +164,21 @@ struct After {
     moved: Vec<usize>,
     /// What a tactical superweapon's fire or close answered.
     answers: Vec<bool>,
+    /// What players' commands answered.
+    commands: Vec<commands::Answered>,
 }
 
 /// The steps taken once the world is set up, as the reference took them.
 fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
     let mut after = After::default();
-    let After { made, deploys, uses, held, looks, scans, fires, calls, asked, moved, answers } = &mut after;
+    let After { made, deploys, uses, held, looks, scans, fires, calls, asked, moved, answers, commands } = &mut after;
     for (index, step) in list(steps).iter().enumerate() {
         let at =
             |world: &World, key: &str| given(&step[key]).and_then(|at| world.units.get(whole(at))).map(|unit| unit.id);
         // A player the world has: the reference finds none by another number.
         let player = |world: &World, key: &str| given(&step[key]).map(integer).filter(|&id| world.player(id).is_some());
         if groups::take(database, world, step, moved)
+            || commands::take(database, world, step, commands)
             || squads::take(database, world, step, deploys)
             || moves::take(world, step)
             || sight::take(database, world, step, looks)
@@ -368,7 +372,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         world.fog_lifted = integer(&case["setup"]["fogLifted"]);
         step::sides(&mut world, &case["setup"]);
         tsw::install(&database, &mut world, &case["setup"]);
-        let After { made, deploys, uses, held, looks, scans, fires, calls, asked, moved, answers: fired } =
+        let After { made, deploys, uses, held, looks, scans, fires, calls, asked, moved, answers: fired, commands } =
             afterwards(&database, &mut world, &case["setup"]["afterwards"]);
         check.text("refused", "false", &answer["refused"]);
         if answer["refused"] == true {
@@ -416,6 +420,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         step::check(&mut check, &world, &answer["step"]);
         groups::check(&mut check, &world, &moved, answer);
         special::check(&mut check, &database, &world, answer);
+        commands::check(&mut check, &database, &world, &commands, answer);
         tsw::check(&mut check, &database, &world, &fired, answer);
         fields::world(&mut check, &world, &answer["fields"]);
         sight::world(&mut check, &world, answer);

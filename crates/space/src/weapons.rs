@@ -1,6 +1,6 @@
 //! A unit's firing in its turn (`sim.js`'s `updateWeapons` and `updateTurret`): its hardpoints' volleys at the targets
-//! they pick, and its own weapon's. Turrets that turn come with models, and a player's hold on a hardpoint's next
-//! volley with commands.
+//! they pick, and its own weapon's, and the wait a hardpoint a player set leaves them once it has fired. Turrets that
+//! turn come with models.
 
 use tactical::{ModeAbility, mode_allows, mode_delay, recharge_delay};
 use xml::Database;
@@ -11,6 +11,7 @@ use crate::numbers::{rand, truthy};
 use crate::status::definitions;
 use crate::unit::Unit;
 use crate::unit_parts::Weapon;
+use crate::unit_type::number_or;
 use crate::world::World;
 
 /// Whether a unit has the energy its weapon's shot costs (`canShoot`).
@@ -92,8 +93,15 @@ impl World {
                 let recharge = rand(&mut self.random, hardpoint.recharge_min, hardpoint.recharge_max);
                 let delay = recharge_delay(hardpoint.delays.as_ref(), &modes);
                 hardpoint.cooldown = recharge * mods.weapon_delay * delay / bonus.fire_rate;
-                if hardpoint.manual_by.take().is_some() {
+                if let Some(by) = hardpoint.manual_by.take() {
                     hardpoint.manual = None;
+                    let definition = database.hardpoints.at(hardpoint.definition);
+                    let wait =
+                        definition.map_or(0.0, |it| number_or(&it, "Manual_Hardpoint_Firing_Cooldown_Secs", 0.0));
+                    let time = self.time;
+                    if let Some(owner) = self.player_mut(by) {
+                        (owner.manual_start, owner.manual_span) = (time, js::round(wait * 30.0) / 30.0);
+                    }
                 }
             }
         }

@@ -369,6 +369,9 @@ fn event(port: &Event) -> (&'static str, [Option<f64>; 12], Option<bool>, Option
         | Event::SuperweaponTargetGone { .. }
         | Event::SuperweaponReset
         | Event::PlanetDestroyed { .. } => ("superweapon", named(&[])),
+        Event::Beacon { player: by, kind, .. } => {
+            return ("beacon", named(&[("player", player(by))]), None, Some(kind));
+        }
     };
     (name, numbers, None, None)
 }
@@ -489,6 +492,8 @@ pub fn player(
         port.credit_cap,
     ];
     check.numbers("player numbers", &numbers, &reference["numbers"]);
+    check.numbers("player manual", &[port.manual_start, port.manual_span], &reference["manual"]);
+    check.text("player left", &port.left.to_string(), &reference["left"]);
 }
 
 pub fn team(check: &mut Check<'_>, port: &Team, reference: &Value) {

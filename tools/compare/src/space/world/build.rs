@@ -11,6 +11,17 @@ use super::check::{Check, type_name};
 use super::{given, integer, text};
 use crate::cases::{flag, list, number, whole};
 
+/// Why a type cannot be built, as the reference words it: what is still needed is named by its key, which the
+/// reference words with no text table as `db.t` does.
+pub fn worded(why: &Unbuildable) -> String {
+    match why {
+        Unbuildable::Requires(key) => {
+            format!("Requires {}", key.strip_prefix("TEXT_").unwrap_or(key).replace('_', " "))
+        }
+        other => other.words(),
+    }
+}
+
 /// A step about building: whether the step was one. Units are by their places among the world's, the type by its name,
 /// and a player the world lacks is none, for the builder's own. What a step asks is kept with its answer.
 pub fn take(database: &Database, world: &mut World, step: &Value, answers: &mut Vec<(&'static str, Value)>) -> bool {
@@ -30,15 +41,7 @@ pub fn take(database: &Database, world: &mut World, step: &Value, answers: &mut 
     };
     let kind = given(&step["type"])
         .map(|name| database.object_type(text(name)).unwrap_or_else(|| panic!("no type: {step}")).place());
-    // What is still needed is named by its key, which the reference words with no text table as `db.t` does.
-    let words = |why: Option<Unbuildable>| {
-        why.map_or(Value::Null, |why| match why {
-            Unbuildable::Requires(key) => {
-                Value::from(format!("Requires {}", key.strip_prefix("TEXT_").unwrap_or(&key).replace('_', " ")))
-            }
-            other => Value::from(other.words()),
-        })
-    };
+    let words = |why: Option<Unbuildable>| why.map_or(Value::Null, |why| Value::from(worded(&why)));
     // The type named, or the one at its place among what the builder offers the player it builds for, counted round.
     let kind_at = |world: &World, builder: usize, player: Option<i32>| match given(&step["pick"]) {
         None => kind,

@@ -123,6 +123,13 @@ pub enum Event {
     PlanetDestroyed {
         by: u32,
     },
+    /// A player placed a beacon (`beacon`): of a type, by its place among the database's types, where, and until when.
+    Beacon {
+        player: i32,
+        kind: usize,
+        at: [f64; 3],
+        until: f64,
+    },
 }
 
 /// A place an ability shows a team for a while (`reveals`' rows), out to a reach.
