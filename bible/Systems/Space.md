@@ -1730,3 +1730,26 @@ The eleven changes the group orders' run left for this slice, which come with at
 caught by the comparison, and 3 by tests written for them (wings sent at targets standing at one point join only where
 the target is the same; an escort on an attack keeps what it fires on in passing, and lets go a target of its own
 come over to its side).
+
+25,000 random databases and setups through the reference's own `World` and its `superweapon.js`, made as the attacks'
+are, with special weapons besides: placed for a skirmish's players at a source on the map or none, fired now and then
+at any unit or squadron of the world's or at a live enemy, with and without the upgrades that let them, and turns after
+for their pulses and charge: 87,938,698 checks, no difference. 13,645 special weapons were placed, and 6,613 cases had
+a source on the map; they fired 726 times and were ready again 393 times, and 10 were still pulsing at the ends of the cases. Firing was refused
+5,032 times for want of an upgrade, 2,588 for a target not valid, 897 for a missing projectile and 323 for want of
+charge. Left out, as before, are the cases where the reference fails (51 raising a station to a squadron, 1 a pad
+raising a type that makes nothing, 29 reading a dead fighter dropped but kept in its squadron) and seven that never
+end: six fighters searching for an idle cell, and one world that grows without end, units whose destruction leaves
+thousands of survivors of their own kind, now left out once it passes 3,000 units (the most in a case kept was 1,675).
+The comparison writes each case as it is made, as holding 5,000 of them ran out of memory. Two more sets, half their
+steps firing a special weapon: 300 cases gave 1,831,446 checks and 1,500 cases 8,187,491, no difference. The comparison
+found one place the port had not followed: a ship late for its attack's meeting worked its target's course out afresh,
+where `leadPoint` asks for it only while the meeting is still to come (mended in its own change). Of 86 changes to the
+port, 78 were caught: 60 by the crate's first tests, 14 more by the comparison, and 4 by tests written once both had
+run: placing again starts afresh and passes over a player numbered below 0; a squadron of two types is judged by its
+first fighter; and a shot aims at the hardpoint the weapon's own priority set picks. The eight missed cannot change a
+result: the charge's divisor is held at a tenth of a second, which every recharge already is at least; the charge is
+held at 0, and the clock never goes back; a faction's weapon is trimmed, and the type lookup trims it again; a
+neutral's player is numbered below 0, so never shares a weapon's team; launching tells of nothing, so the order of its
+telling is the same; a dead squadron keeps no fighters; the kind of gun is read only for units; and a weapon with no
+pulses left returns before it looks.

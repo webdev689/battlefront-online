@@ -1,15 +1,15 @@
-//! Special weapons fired from off the map (`superweapon.js`): placed in a skirmish for each player whose faction names
-//! them, at the map's first source or the middle; fired only charged, enabled (in a skirmish, by the upgrades the
-//! team holds, which firing takes) and at a valid target (a live enemy or neutral, no pad, of the categories named);
-//! their pulses, each a shot launched from the weapon with no unit behind it, following the delay and stopping once
-//! the target is dead or a squadron has no fighters; their charge, and their readiness again; and the least pulses
-//! and recharge, a bomb's heading and a projectile missing. Every value expected is the reference's own: its
-//! `superweapon.js` on the same units and times.
+//! Special weapons fired from off the map (`superweapon.js`): placed in a skirmish for each player numbered 0 or more
+//! whose faction names them, at the map's first source or the middle, afresh each time; fired only charged, enabled
+//! (in a skirmish, by the upgrades the team holds, which firing takes) and at a valid target (a live enemy or neutral,
+//! no pad, of the categories named, a squadron's by its first fighter); their pulses, each a shot launched from the
+//! weapon with no unit behind it at the hardpoint its own priority set picks, following the delay and stopping once
+//! the target is dead or a squadron has no fighters; their charge and readiness again; the least pulses and recharge,
+//! a bomb's heading and a projectile missing. Every value expected is the reference's own, on the same units.
 
 use std::collections::BTreeMap;
 
 use space::{Event, PlayerEntry, Setup, SpecialWeapon, TeamSetup, World, special_weapon_source};
-use xml::Database;
+use xml::{Database, PrioritySets};
 
 use crate::moving::unit;
 
@@ -28,6 +28,8 @@ const UNITS: &str = r#"<Units>
 <Projectile_Types>Ion_Blast</Projectile_Types></SpecialStructure>
 <SpecialStructure Name="Dud_Gun"><Is_Special_Weapon_In_Space>Yes</Is_Special_Weapon_In_Space>
 <Projectile_Types>Missing, Ion_Blast</Projectile_Types></SpecialStructure>
+<SpecialStructure Name="Picky_Gun"><Is_Special_Weapon_In_Space>Yes</Is_Special_Weapon_In_Space>
+<Projectile_Types>Ion_Blast</Projectile_Types><Targeting_Priority_Set>Spare</Targeting_Priority_Set></SpecialStructure>
 <SpecialStructure Name="Not_Space"><Projectile_Types>Ion_Blast</Projectile_Types></SpecialStructure>
 <SpaceProp Name="Source"><Behavior>DUMMY_SPECIAL_WEAPON_SOURCE</Behavior></SpaceProp>
 <SpaceProp Name="Rock"><Behavior>SELECTABLE</Behavior></SpaceProp>
@@ -35,9 +37,15 @@ const UNITS: &str = r#"<Units>
 <CategoryMask>Frigate</CategoryMask><Max_Speed>2</Max_Speed></SpaceUnit>
 <SpaceUnit Name="Corvette_Ship"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
 <CategoryMask>Corvette</CategoryMask><Max_Speed>2</Max_Speed></SpaceUnit>
+<SpaceUnit Name="Carrier_Ship"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
+<CategoryMask>Frigate</CategoryMask><HardPoints>HP_Shield, HP_Engine</HardPoints></SpaceUnit>
+<SpaceUnit Name="Bomber_Wing"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Tactical_Health>10</Tactical_Health>
+<CategoryMask>Bomber</CategoryMask><Max_Speed>5</Max_Speed></SpaceUnit>
 <SpaceUnit Name="Wing"><Behavior>FIGHTER_LOCOMOTOR</Behavior><Tactical_Health>10</Tactical_Health>
 <CategoryMask>Fighter</CategoryMask><Max_Speed>5</Max_Speed></SpaceUnit>
 <Squadron Name="Wing_Squadron"><Squadron_Units>Wing, Wing</Squadron_Units><Squadron_Offsets>0, 0</Squadron_Offsets>
+<Squadron_Offsets>-20, 20</Squadron_Offsets></Squadron>
+<Squadron Name="Mixed_Squadron"><Squadron_Units>Bomber_Wing, Wing</Squadron_Units><Squadron_Offsets>0, 0</Squadron_Offsets>
 <Squadron_Offsets>-20, 20</Squadron_Offsets></Squadron>
 <UpgradeObject Name="Plain"/>
 <UpgradeObject Name="Enabler"><Enable_Special_Weapons>Yes</Enable_Special_Weapons></UpgradeObject>
@@ -57,17 +65,30 @@ const FACTIONS: &str = r#"<Factions><Faction Name="Empire">
 <Faction Name="Neutral"/></Factions>
 "#;
 
-fn database() -> Database {
-    let files: BTreeMap<String, Vec<u8>> = [
+const HARDPOINTS: &str = r#"<HardPoints><HardPoint Name="HP_Shield"><Type>HARD_POINT_SHIELD_GENERATOR</Type></HardPoint>
+<HardPoint Name="HP_Engine"><Type>HARD_POINT_ENGINE</Type></HardPoint></HardPoints>"#;
+
+const PRIORITIES: &str = r#"<Priority_Sets><Priority_Set Name="Spare">
+<Hard_Point_Exclusions>SHIELD_GENERATOR</Hard_Point_Exclusions></Priority_Set></Priority_Sets>"#;
+
+fn files() -> BTreeMap<String, Vec<u8>> {
+    [
         ("GameConstants.xml", "<GameConstants/>"),
         ("Factions.xml", FACTIONS),
         ("GameObjectFiles.xml", "<Files><File>Units.xml</File></Files>"),
-        ("HardPointDataFiles.xml", "<Files/>"),
+        ("HardPointDataFiles.xml", "<Files><File>HardPoints.xml</File></Files>"),
         ("Units.xml", UNITS),
+        ("HardPoints.xml", HARDPOINTS),
+        ("TargetingPrioritySetFiles.xml", "<Files><File>Priorities.xml</File></Files>"),
+        ("Priorities.xml", PRIORITIES),
     ]
     .into_iter()
     .map(|(path, text)| (format!("Data/XML/{path}"), text.as_bytes().to_vec()))
-    .collect();
+    .collect()
+}
+
+fn database() -> Database {
+    let files = files();
     Database::load(&|path| files.get(path).cloned()).unwrap()
 }
 
@@ -79,7 +100,12 @@ fn source(database: &Database, objects: &[(&str, [f64; 3])]) -> Option<[f64; 3]>
 
 /// Players 1 and 3 of the Empire, 2 of the Rebels, in a skirmish or not, special weapons firing from a source given.
 fn world(database: &Database, skirmish: bool, source: Option<[f64; 3]>) -> World {
-    let player = |id, team| PlayerEntry { id, team, ..PlayerEntry::default() };
+    world_of(database, skirmish, source, &[(1, 0), (2, 1), (3, 0)])
+}
+
+/// Players by their number and team, the Empire's 0 and the Rebels' 1, the fog off and the priority sets read.
+fn world_of(database: &Database, skirmish: bool, source: Option<[f64; 3]>, players: &[(i32, i32)]) -> World {
+    let player = |&(id, team)| PlayerEntry { id, team, ..PlayerEntry::default() };
     let setup = Setup {
         seed: 7,
         min: [-20_000.0; 2],
@@ -89,12 +115,14 @@ fn world(database: &Database, skirmish: bool, source: Option<[f64; 3]>) -> World
             TeamSetup { faction: "Empire".to_owned(), ..TeamSetup::default() },
             TeamSetup { faction: "Rebel".to_owned(), ..TeamSetup::default() },
         ],
-        players: vec![player(1, 0), player(2, 1), player(3, 0)],
+        players: players.iter().map(player).collect(),
         special_weapon_source: source,
         ..Setup::default()
     };
     let mut world = World::set_up(database, &setup).unwrap();
     world.fog = false;
+    let files = files();
+    world.priority_sets = PrioritySets::load(&|path| files.get(path).cloned());
     world
 }
 
@@ -149,6 +177,16 @@ fn a_skirmish_places_each_players_special_weapons_in_space_at_the_maps_first_sou
     assert_eq!(placed(&database, &world(&database, true, None)), all([0.0; 3]));
     let outside = world(&database, false, at);
     assert_eq!((outside.special_weapons.len(), outside.special_weapon_source), (0, at));
+}
+
+#[test]
+fn placing_again_starts_afresh_and_passes_over_a_player_numbered_below_0() {
+    let database = database();
+    let at = source(&database, &[("Source", [100.0, 200.0, 0.0])]);
+    let mut again = world_of(&database, true, at, &[(1, 0), (2, 1), (3, 0), (-2, 0)]);
+    again.place_special_weapons(&database);
+    let first = placed(&database, &world(&database, true, at));
+    assert_eq!((first.len(), placed(&database, &again)), (5, first));
 }
 
 /// A ship of a type for a player at a place, by number.
@@ -282,4 +320,35 @@ fn a_neutral_is_a_valid_target_and_pulses_and_recharge_have_their_least_and_a_bo
         ([10.0, 20.0, 30.0], speed, Some(2), 2, None, 1, 50.0),
     ];
     assert_eq!(shots(&world), flying);
+}
+
+#[test]
+fn a_squadron_of_two_types_is_judged_by_its_first_fighter() {
+    let database = database();
+    let mut world = world(&database, false, None);
+    let kind = database.object_type("Mixed_Squadron").unwrap();
+    let squad = world.spawn(&database, &kind, 2, [1500.0, 0.0, 0.0]).unwrap();
+    put(&mut world, &database, "Ion_Cannon", 1, [0.0; 3]);
+    let place = world.squad_place(squad).unwrap();
+    let fighters: Vec<(u32, String)> = world.squads[place]
+        .fighters
+        .iter()
+        .map(|&id| (id, database.types.at(world.unit(id).unwrap().kind).unwrap().name().to_owned()))
+        .collect();
+    assert_eq!((squad, fighters), (1, vec![(2, "Bomber_Wing".to_owned()), (3, "Wing".to_owned())]));
+    assert_eq!(world.fire_special(&database, 0, squad), Some("Not a valid target"));
+}
+
+#[test]
+fn a_shot_at_a_ship_aims_at_the_hardpoint_the_weapons_own_priority_set_picks() {
+    let database = database();
+    let mut world = world(&database, false, None);
+    let carrier = ship(&mut world, &database, "Carrier_Ship", 2, [800.0, 0.0]);
+    put(&mut world, &database, "Picky_Gun", 1, [0.0; 3]);
+    put(&mut world, &database, "Plain_Gun", 1, [0.0; 3]);
+    assert_eq!([0, 1].map(|weapon| world.fire_special(&database, weapon, carrier)), [None; 2]);
+    let aimed: Vec<Option<usize>> = world.projectiles.iter().map(|shot| shot.target_hardpoint).collect();
+    assert_eq!(aimed, [Some(1), Some(0)]);
+    let shot = ([0.0; 3], [600.0, 0.0, 0.0], Some(carrier), 1, None, 0, 50.0);
+    assert_eq!((carrier, shots(&world)), (1, vec![shot; 2]));
 }
