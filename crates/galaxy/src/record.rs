@@ -349,6 +349,8 @@ pub struct GalacticUnit {
     pub contested_space_ignored: bool,
     /// The faction whose blow killed it, where a battle said (`finalBlowOwner`).
     pub final_blow_owner: Option<String>,
+    /// The marker of its planet's land map it stands at, where one was given (`markerId`; -1 for none given).
+    pub marker_id: Option<i64>,
     /// When each of its detection abilities next looks, by the ability's Name in capitals (`detectNext`).
     pub detect_next: IndexMap<String, f64>,
 }

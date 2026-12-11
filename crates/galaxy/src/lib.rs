@@ -4,6 +4,7 @@
 //! ([`prerequisite`], [`queue_unit`], [`step_production`]); bribes, routes and fleets ([`order_move`], [`step_fleets`]);
 //! and the fog ([`step_visibility`], [`unit_visible`]).
 
+mod base_layout;
 mod battles;
 mod battles_turn;
 mod bounty;
@@ -54,6 +55,10 @@ mod strategic;
 mod tech;
 mod victory;
 
+pub use base_layout::{
+    BaseLayout, BuildingSlot, LayoutMarker, MarkerGroups, UnitSlot, assign_base_layout, can_view_base_layout,
+    embark_layout_company, land_layout_company, layout_marker_groups, layout_orbit_companies,
+};
 pub use battles::{
     BattleRequest, BattleTurn, Battles, Engagement, TurnState, battle_hostile, defender_of, land_forces, land_records,
 };
