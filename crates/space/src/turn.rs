@@ -57,15 +57,14 @@ impl World {
         }
     }
 
-    /// A unit's own turn (`updateUnit`): its abilities and statuses take their turn ([`World::tick_abilities`]), and
-    /// where it lives on, its energy refills and its shields recharge, paying in energy, by its intervals; its hull is
-    /// held to its hardpoints; it builds, or rises on a pad and no more; its heals, income and capture point take their
-    /// turns, and what it keeps, but a skirmish's station's ([`World::update_garrison`]), and its turn among the fields
-    /// ([`World::field_turn`]), where it may die; one that flies by draws when
-    /// it may next be heard; one of a player that fires or is in a squadron counts down to its next scan, which draws
-    /// the scan after, and scans where it is no fighter ([`World::scan`]); a fighter of a player waits to fly
-    /// ([`World::move_fighters`]); a ship of a player moves ([`World::update_ship`]); and one of a player, a fighter
-    /// aside, fires ([`World::update_weapons`], [`World::update_turret`]).
+    /// A unit's turn (`updateUnit`): its abilities and statuses tick ([`World::tick_abilities`]); then, while it lives,
+    /// its energy refills and its shields recharge, paying in energy, by their intervals; its hull is held to its
+    /// hardpoints; it builds, or rises on a pad and no more; its heals, income, capture point and what it keeps take
+    /// their turns ([`World::update_garrison`]); it takes its turn among the fields ([`World::field_turn`]), where it
+    /// may die; one that flies by draws when it may next be heard; one of a player that fires or is in a squadron
+    /// counts down to its scan ([`World::scan`]); and a player's fighter waits to fly ([`World::move_fighters`]), ship
+    /// moves ([`World::update_ship`]) and unit, a fighter aside, fires ([`World::update_weapons`],
+    /// [`World::update_turret`]).
     pub fn update_unit(&mut self, database: &Database, place: usize, dt: f64) {
         let unit = &self.units[place];
         if !unit.abilities.is_empty() || !unit.statuses.is_empty() || !unit.passives.is_empty() {

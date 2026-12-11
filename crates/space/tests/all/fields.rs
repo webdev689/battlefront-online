@@ -493,7 +493,7 @@ fn a_hunt_searches_a_point_clear_of_the_fields_that_harm_the_hunter() {
     let order = unit(&world, hunter).order;
     assert_eq!((order.kind, order.hunt), (OrderKind::AttackMove, true));
     let point = order.point.unwrap();
-    assert!(point[0].hypot(point[1]) > 3000.0, "{point:?}");
+    assert!(point[0] * point[0] + point[1] * point[1] > 3000.0 * 3000.0, "{point:?}");
     assert_eq!(world.clear_of(hunter, point, 0), point);
 }
 
