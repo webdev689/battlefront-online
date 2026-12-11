@@ -9,6 +9,7 @@ description = "The game's TED map files read as the reference reads them: header
 
 [dependencies]
 indexmap.workspace = true
+js = { path = "../js" }
 libm.workspace = true
 models = { path = "../models" }
 xml = { path = "../xml" }

@@ -1,0 +1,22 @@
+[package]
+name = "land"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Land battles' rules: the world a land battle's room runs, as the reference's land files give them."
+
+[dependencies]
+game = { path = "../game" }
+js = { path = "../js" }
+libm.workspace = true
+maps = { path = "../maps" }
+tactical = { path = "../tactical" }
+xml = { path = "../xml" }
+
+[dev-dependencies]
+indexmap.workspace = true
+
+[lints]
+workspace = true

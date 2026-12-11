@@ -6,13 +6,19 @@
 mod battles;
 mod corruption;
 mod destruction;
+mod detect;
 mod economy;
 mod fleets;
 mod fog;
 mod hack;
+mod history;
 mod invasion;
+mod layout;
 mod leaves;
 mod market;
+mod obliterate;
+mod orbit;
+mod pending;
 mod politics;
 mod production;
 mod respawn;
@@ -23,6 +29,7 @@ mod slicer;
 mod slots;
 mod start;
 mod stealth;
+mod strategic;
 mod victory;
 
 use std::collections::BTreeMap;

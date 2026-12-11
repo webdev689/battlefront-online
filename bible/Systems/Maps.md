@@ -56,6 +56,8 @@ starts in the first.
 A value running past the end of the file refuses the map, where the reference throws; within the file, a value runs
 on past its chunk into the next, as the reference reads it.
 
+The ground's height a land unit stands at, `height_at`, is `terrain.js`'s `heightAt` ([[Land]], The ground).
+
 Claude's calls, for the owner to change:
 
 - Chunks are walked however deeply they nest. The reference recurses, and its stack gives out some thousands of levels

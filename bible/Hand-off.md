@@ -167,7 +167,61 @@ story (`ScriptHost`) are left for their own slices.
   the reference (`galaxy-destruction`).
 - Built: ability slots (`abilityslots.js`'s `SLOTS` and `slotFor`), compared with the reference (`galaxy-slots`).
   Slice 11 is done.
-- Next: the turn (slice 12, `galactic.js`).
+- Built: detection (`galacticdetect.js`), compared with the reference (`galaxy-detect`).
+- Built: the story's wipes (`galacticobliterate.js`) and pause counting (`galacticpause.js`), compared with the
+  reference (`galaxy-obliterate`, `galaxy-pause`).
+- Built: a battle waiting for its players (`galacticpending.js`'s rules and vote), compared with the reference
+  (`galaxy-pending`).
+- Built: each faction's history for the log (`galacticlogdata.js`'s `sampleHistory`, `updateHistory`), compared with
+  the reference (`galaxy-history`).
+- Built: who a viewer sees in orbit (`orbitpanes.js`'s `fleetStealthed`, `orbitController`, `fleetsVisibleAt`),
+  compared with the reference (`galaxy-orbit`).
+- Built: base layouts (`baselayoutdata.js`'s rules; swapping markers and their points are the client's), compared
+  with the reference (`galaxy-layout`).
+- Next: auto-resolve (`galacticautoresolve.js`, now that `strategicPower` is in `crates/galaxy`), then the turn
+  (slice 12, `galactic.js`).
+
+## Land
+
+A parallel session ports land battles into `crates/land` ([[Land]]), a pull request a slice, leaves first: the tables,
+the ground, surfaces, land paths and zone routes, then the world in the order the note gives (Claude's call).
+
+- Built: the tables (`landtables.js`'s `loadLandTables`, `xml`'s `LandTables`), compared with the reference
+  (`xml-land-tables`).
+- Built: the ground (`terrain.js`'s `heightAt` into `maps`, `terraindig.js`'s `craterFor`, `digGrid` and `addCrater`
+  into a new `crates/land`), compared with the reference (`land-ground`).
+- Built: surfaces (`landsurface.js`'s `surfaceAt` and `surfaceEffect`), compared with the reference
+  (`land-surfaces`).
+- Built: land paths (`landpath.js`'s `LandPaths`, into `paths`), compared with the reference (`paths-land`).
+- Built: zone routes (`landzones.js`'s `LandZonePaths`, into `paths`), compared with the reference (`paths-zones`).
+  The AI's threat (`zoneThreat`) comes with the AI.
+- The leaves are done. Built of the world: what a type gives a unit (`land.js`'s helpers on types), compared with the
+  reference with `land.js` loaded whole (`land-types`).
+- Next: the rest of slice 6, `LandUnit` and `LandSquad`, sides and ids ([[Land]], The order); the Land note says how the
+  world is compared.
+
+## AI
+
+A parallel session ports the computer players into `crates/ai` ([[AI]]), a pull request a slice, galactic AI first, in
+the order the note gives (Claude's call).
+
+- Built: the strategic weights (`galacticforces.js`'s `strategicCategories`, `strategicPower`, `tacticalPower`,
+  `startingSpawns`, `factionRelated`, `orbitBlockaded`), into `crates/galaxy` (`strategic`), so auto-resolve may use
+  them, compared with the reference (`ai-forces`).
+- Built: `crates/ai`, with the AI's picture of forces (`GalacticForces`) and weighted type lists
+  (`evaluatetypelist.js`), compared with the reference (`ai-picture`).
+- Built: the AI's network of routes (`galacticnetwork.js`), compared with the reference (`ai-network`).
+- Built: the AI's routes (`airoute.js`): `AiRoute` fills the galaxy's `AiRoutes` hook, and `reach_list`, compared with
+  the reference (`ai-route`).
+- Built: the budget (`galacticbudget.js`), compared with the reference (`ai-budget`).
+- Built: the equations every AI reads (`landbrain.js`'s parser and `Reason`), compared with the reference
+  (`ai-equations`).
+- Built: `landbrain.js`'s files (the brain, players, difficulty adjustments, hint sets), compared with the reference
+  (`ai-brain`).
+- Next: the space AI's brain (`spacebrain.js`), then the space skirmish AI (`ai.js`) on the space world.
+- Waits: the free store, planning and the galactic AI (`galacticfreestore.js`, `galacticplanning.js`,
+  `galacticai.js`) run the AI's Lua through the galaxy's story host (`galacticstory.js`), `scripts`' and not ported
+  ([[AI]], Claude's calls).
 
 ## Open questions
 

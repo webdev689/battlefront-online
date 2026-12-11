@@ -5,11 +5,12 @@ use game::Random;
 use indexmap::IndexMap;
 
 use crate::stealth::EffectsCache;
+use crate::strategic::StrategicCache;
 
 /// A conquest's galaxy. What the reference keeps module-wide for the page is the galaxy's own here: the relations a
 /// story set (`galacticrelation.js`'s overrides) and whether a story has switched an ability (`abilityoverride.js`'s
-/// `overrideState`), what types' abilities make them (`galacticfog.js`'s cache) and the random stream
-/// (`simrandom.js`), seeded by the room.
+/// `overrideState`), what types' abilities make them (`galacticfog.js`'s cache), types' strategic weights
+/// (`galacticforces.js`'s caches) and the random stream (`simrandom.js`), seeded by the room.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Galaxy {
     pub planets: Vec<Planet>,
@@ -30,6 +31,8 @@ pub struct Galaxy {
     pub ability_overridden: bool,
     /// What each type's abilities and members make it, as worked out so far (`galacticfog.js`'s `typeEffects`).
     pub effects: EffectsCache,
+    /// Types' strategic categories and power, and factions' first owners (`galacticforces.js`'s caches).
+    pub strategic: StrategicCache,
     pub random: Random,
     /// The fiscal cycles, once income has stepped.
     pub fiscal: Option<Fiscal>,
@@ -64,6 +67,22 @@ pub struct Galaxy {
     pub observer: bool,
     /// The frame the next hero is due back, where one is (`heroRespawnNext`).
     pub hero_respawn_next: Option<f64>,
+    /// Each faction's history, by its name as written, and the frame last sampled (`log.history`, `historyFrame`).
+    pub history: IndexMap<String, Vec<HistoryRow>>,
+    pub history_frame: Option<f64>,
+    /// Each type's combat power, as worked out so far (`galacticlogdata.js`'s `powers`).
+    pub combat_powers: IndexMap<usize, f64>,
+}
+
+/// A faction's state at a frame, for the galactic log's chart: its credits and military to a single's precision, the
+/// planets it holds and its technology.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct HistoryRow {
+    pub frame: f64,
+    pub economy: f64,
+    pub planets: f64,
+    pub tech: f64,
+    pub military: f64,
 }
 
 /// What a viewer knows of the planets (`visibility`): each by its place, none for a planet not yet looked at; the
@@ -122,6 +141,7 @@ impl Default for Galaxy {
             diplomacy: IndexMap::new(),
             ability_overridden: false,
             effects: EffectsCache::default(),
+            strategic: StrategicCache::default(),
             random: Random::seeded(0),
             fiscal: None,
             credit_cap_override: 0.0,
@@ -140,6 +160,9 @@ impl Default for Galaxy {
             visibility_by_faction: None,
             observer: false,
             hero_respawn_next: None,
+            history: IndexMap::new(),
+            history_frame: None,
+            combat_powers: IndexMap::new(),
         }
     }
 }
@@ -326,6 +349,10 @@ pub struct GalacticUnit {
     pub contested_space_ignored: bool,
     /// The faction whose blow killed it, where a battle said (`finalBlowOwner`).
     pub final_blow_owner: Option<String>,
+    /// The marker of its planet's land map it stands at, where one was given (`markerId`; -1 for none given).
+    pub marker_id: Option<i64>,
+    /// When each of its detection abilities next looks, by the ability's Name in capitals (`detectNext`).
+    pub detect_next: IndexMap<String, f64>,
 }
 
 /// A hero killed at a planet, due back: its type's name, owner, killer, and the frames it died and is due.

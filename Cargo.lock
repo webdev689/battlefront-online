@@ -3,13 +3,26 @@
 version = 4
 
 [[package]]
+name = "ai"
+version = "0.0.0"
+dependencies = [
+ "galaxy",
+ "indexmap",
+ "js",
+ "xml",
+]
+
+[[package]]
 name = "compare"
 version = "0.0.0"
 dependencies = [
+ "ai",
  "galaxy",
  "game",
  "indexmap",
  "js",
+ "land",
+ "maps",
  "paths",
  "scripts",
  "serde_json",
@@ -79,6 +92,19 @@ name = "js"
 version = "0.0.0"
 
 [[package]]
+name = "land"
+version = "0.0.0"
+dependencies = [
+ "game",
+ "indexmap",
+ "js",
+ "libm",
+ "maps",
+ "tactical",
+ "xml",
+]
+
+[[package]]
 name = "libm"
 version = "0.2.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -104,6 +130,7 @@ name = "maps"
 version = "0.0.0"
 dependencies = [
  "indexmap",
+ "js",
  "libm",
  "models",
  "xml",
@@ -132,8 +159,10 @@ dependencies = [
 name = "paths"
 version = "0.0.0"
 dependencies = [
+ "indexmap",
  "js",
  "libm",
+ "maps",
  "xml",
 ]
 

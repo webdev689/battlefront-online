@@ -87,6 +87,11 @@ split at bars too, in capitals, hardpoints without their `HARD_POINT_`. A missin
 `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns, trade routes and route lines, read apart from the
 database, as the galaxy reads them ([[Galaxy]], Campaign data).
 
+## Land tables
+
+`LandTables` is `landtables.js`'s `loadLandTables`: surfaces, weather, decals, difficulty, movement classes and the
+rest, read apart from the database ([[Land]], Tables).
+
 ## Not here
 
 - The MasterTextFile strings: `crates/text` ([[Text]]). The language switch: the client.

@@ -3,9 +3,11 @@
 //! numbers to the bit. Run by `cargo xtask compare`, and a few cases of each by `cargo xtask check`.
 #![allow(clippy::print_stdout, reason = "a command-line tool reports to the terminal")]
 
+mod ai;
 mod cases;
 mod galaxy;
 mod javascript;
+mod land;
 mod paths;
 mod scripts;
 mod space;
@@ -33,6 +35,31 @@ struct Comparison {
 }
 
 const COMPARISONS: &[Comparison] = &[
+    Comparison { name: "ai-brain", script: "ai/brain.mjs", quick: 100, full: 10_000, compare: ai::brain::compare },
+    Comparison {
+        name: "ai-equations",
+        script: "ai/equations.mjs",
+        quick: 300,
+        full: 30_000,
+        compare: ai::equations::compare,
+    },
+    Comparison { name: "ai-budget", script: "ai/budget.mjs", quick: 200, full: 20_000, compare: ai::budget::compare },
+    Comparison { name: "ai-forces", script: "ai/forces.mjs", quick: 200, full: 20_000, compare: ai::forces::compare },
+    Comparison {
+        name: "ai-picture",
+        script: "ai/picture.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: ai::picture::compare,
+    },
+    Comparison {
+        name: "ai-network",
+        script: "ai/network.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: ai::network::compare,
+    },
+    Comparison { name: "ai-route", script: "ai/route.mjs", quick: 200, full: 20_000, compare: ai::route::compare },
     Comparison {
         name: "galaxy-battles",
         script: "galaxy/battles.mjs",
@@ -53,6 +80,13 @@ const COMPARISONS: &[Comparison] = &[
         quick: 100,
         full: 10_000,
         compare: galaxy::destruction::compare,
+    },
+    Comparison {
+        name: "galaxy-detect",
+        script: "galaxy/detect.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::detect::compare,
     },
     Comparison {
         name: "galaxy-economy",
@@ -83,11 +117,25 @@ const COMPARISONS: &[Comparison] = &[
         compare: galaxy::hack::compare,
     },
     Comparison {
+        name: "galaxy-history",
+        script: "galaxy/history.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::history::compare,
+    },
+    Comparison {
         name: "galaxy-invasion",
         script: "galaxy/invasion.mjs",
         quick: 100,
         full: 10_000,
         compare: galaxy::invasion::compare,
+    },
+    Comparison {
+        name: "galaxy-layout",
+        script: "galaxy/layout.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::layout::compare,
     },
     Comparison {
         name: "galaxy-leaves",
@@ -102,6 +150,34 @@ const COMPARISONS: &[Comparison] = &[
         quick: 100,
         full: 10_000,
         compare: galaxy::market::compare,
+    },
+    Comparison {
+        name: "galaxy-obliterate",
+        script: "galaxy/obliterate.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::obliterate::compare,
+    },
+    Comparison {
+        name: "galaxy-orbit",
+        script: "galaxy/orbit.mjs",
+        quick: 200,
+        full: 20_000,
+        compare: galaxy::orbit::compare,
+    },
+    Comparison {
+        name: "galaxy-pause",
+        script: "galaxy/pause.mjs",
+        quick: 300,
+        full: 30_000,
+        compare: galaxy::pause::compare,
+    },
+    Comparison {
+        name: "galaxy-pending",
+        script: "galaxy/pending.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: galaxy::pending::compare,
     },
     Comparison {
         name: "galaxy-politics",
@@ -188,11 +264,39 @@ const COMPARISONS: &[Comparison] = &[
         compare: javascript::number::compare,
     },
     Comparison {
+        name: "land-ground",
+        script: "land/ground.mjs",
+        quick: 200,
+        full: 10_000,
+        compare: land::ground::compare,
+    },
+    Comparison {
+        name: "land-surfaces",
+        script: "land/surfaces.mjs",
+        quick: 200,
+        full: 20_000,
+        compare: land::surfaces::compare,
+    },
+    Comparison {
+        name: "land-types",
+        script: "land/types.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: land::types::compare,
+    },
+    Comparison {
         name: "paths-geometry",
         script: "paths/geometry.mjs",
         quick: 40_000,
         full: 400_000,
         compare: paths::geometry::compare,
+    },
+    Comparison {
+        name: "paths-land",
+        script: "paths/land.mjs",
+        quick: 100,
+        full: 10_000,
+        compare: paths::land::compare,
     },
     Comparison {
         name: "paths-pathfinder",
@@ -221,6 +325,13 @@ const COMPARISONS: &[Comparison] = &[
         quick: 100,
         full: 1_000,
         compare: paths::search::compare,
+    },
+    Comparison {
+        name: "paths-zones",
+        script: "paths/zones.mjs",
+        quick: 200,
+        full: 20_000,
+        compare: paths::zones::compare,
     },
     Comparison {
         name: "scripts-bridge",
@@ -263,6 +374,13 @@ const COMPARISONS: &[Comparison] = &[
         quick: 100,
         full: 5_000,
         compare: space::world::compare,
+    },
+    Comparison {
+        name: "xml-land-tables",
+        script: "xml/land-tables.mjs",
+        quick: 200,
+        full: 20_000,
+        compare: xml::land_tables::compare,
     },
     Comparison {
         name: "xml-parse",

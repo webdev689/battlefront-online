@@ -44,7 +44,7 @@ What each row imports, by file (leaves first):
   `abilityslots.js`, `galacticsell.js`, `galacticbounty.js`, `galacticobliterate.js`): the economy, politics,
   production, fog and one another.
 - `galacticbattles.js` and `galacticautoresolve.js`: invasion, fleets, retreat, bounty, and `galacticforces.js`'s
-  `strategicPower` (mapped to `ai`).
+  `strategicPower` (in `galaxy`, [[AI]]).
 - `galacticvictory.js`: `galaxy.js`, `galacticherorespawn.js`.
 
 ## The order
@@ -631,6 +631,135 @@ client's. Faction names compare trimmed, in capitals.
   answer; siphoning a planet of another of the Rebels, Empire and Underworld, not an ally's, not destroyed, not
   siphoned.
 
+## Detection
+
+`galacticdetect.js`. Factions compare in capitals, none matching none; an ally is one the first counts among its
+Allies.
+
+- **A unit's abilities** (`abilities`): those of its type, or the company's it carries, and its members' (the
+  Company_Units and Squadron_Units that are types); of a tag, those enabled at first (Initially_Enabled, yes by
+  default). Its hero is the first of those types that is a named or generic hero.
+- **Seeing through stealth** (`anti_stealth`): of the living units on a planet and in orbit there, not in a jump, those
+  the caller calls hostile to the viewer each miss with one less their best Detection_Chance, kept between 0 and 1;
+  the chance is one less the chance all miss. The AI asks it.
+- **The step** (`step_detection`): at each planet not in the background nor destroyed where a living unit has a
+  detection ability, each living unit there, in the garrison's order then the fleets' in orbit, looks with each of
+  its detection abilities whose Detect_Interval_In_Seconds is above 0: the first time it marks the time the interval
+  ends, keyed by the ability's Name in capitals (`detect_next`), and looks once the time reaches the mark, marking
+  the next. It looks at every other unit there alive, not its ally, a hero, stealthed as for its own owner: a named
+  hero is not found by a generic one's; a generic hero finds a named one surely; else a draw below its
+  Detection_Chance finds it unless a second draw falls below the hero's best Evade_Detection_Chance among all its
+  abilities. A hero found is killed by the detector's first eliminating ability styled Hero_Detected, if any: sent to
+  respawn there (as by an ability, at the default time), and the detector too, where the ability Causes_Despawn,
+  after the ability's respawn time, by a draw; the dead then leave the planet's garrison and every fleet, and fleets
+  left empty go. Then, where the ability detects siphons, the planet is siphoned and held by the detector's ally, a
+  draw below its chance finds the siphon, which the first eliminating ability clears, despawning the detector where
+  it says. What the story is to despawn is given, in order.
+
+## Wipes
+
+`galacticobliterate.js`, which the story calls. Factions compare in capitals.
+
+- **Wiping a faction at a planet** (`obliterate`): its station and orbital structures where the station is the
+  faction's (its owner's, else the planet's), its ground structures where its ground base is the faction's (its
+  holder's, else the planet's), its fleets' units in orbit there, not in a jump, and its garrison. In each list
+  touched the units whose own owner is the faction are despawned and the dead dropped; a unit in a fleet is taken by
+  its own owner, as the reference does, so one with none stays. Fleets left empty go; a station that stood at a level
+  above 0 is told lost.
+- **Handing a planet over** (`planet_faction_change`): unless the faction holds it, its ground structures are
+  despawned, its station taken away (told lost where its level was above 0) and it changes hands as
+  `change_controller` says, paying the capture bonus.
+
+## Pauses
+
+`galacticpause.js`'s counting (`Pause`): each pause asked for counts; the first stops time and letting the last go
+starts it, where the client restarts the music; letting go with none asked does nothing. The player's pause is one
+of them, taken only where it changes and, pausing, while no other pause holds; the interface's pause and shell follow
+it on the client. The game's own wrappers (no pausing in a network game, fast-forward stopped) are the turn's.
+
+## Battles waiting
+
+`galacticpending.js`'s rules (`Pending`): whether a battle may be auto-resolved, and the vote on it in a game of
+humans. Factions compare in capitals.
+
+- **Barred** (`forbidden`): where the galaxy's campaign does not allow auto-resolve (Is_Autoresolve_Allowed, yes by
+  default); in a story campaign, at a planet and kind of battle (Land or Space) its Autoresolve_Exclusion_Locations
+  name as a pair, read two at a time, or in space where a unit of either side there bars it (`story_locked`): one
+  alive in their fleets in orbit, not in a jump, of a type or carrying a company with
+  Prevents_Story_Campaign_Autoresolve; an orbital structure of theirs alive of such a type; or the planet's station,
+  where the planet is theirs. A story can bar a planet itself (`disable`); a battle may be auto-resolved where
+  neither bars it (`allowed`). It may only be fought (`single`) where the constants always bypass auto-resolve, it
+  may not be auto-resolved, the viewing player plays the tutorial, or a story's linked battle waits. A land battle
+  settles by itself where the galaxy auto-resolves ground battles and it need not be fought (`ground_auto`).
+- **Playable** (`playable`, `galactic.js`'s): two human sides always; one where the campaign is for one player or a
+  human seat still in the game plays it; none never.
+- **The vote** (`net_begin`): auto-resolved at once where the human sides are not playable, the game's option is
+  never to ask (0; 2 by default), or it settles by itself; else a vote numbered from 1, of the human seats still in
+  the game playing either side, locked to fighting where it may not be auto-resolved, waiting
+  AutoResolveVoteDefaultTimeOut seconds (10 by default, at least 1) of 30 steps, a silent seat choosing to fight where
+  locked or AutoResolveVoteDefaultToTactical says, else to auto-resolve. Each step not held for the story counts
+  (`tick`); at its time the silent seats take the fallback. A seat answers once, of the vote's number, only to fight
+  where locked (`answer`). Once all have answered (`tally`) it is fought where locked, no longer allowed, or any seat
+  chose to fight; else auto-resolved. A seat leaving drops out, its side too where it left the game (`left`); where
+  no human side is playable then, it is auto-resolved.
+
+## History
+
+`galacticlogdata.js`'s `sampleHistory` and `updateHistory`: each faction's history, for the galactic log's chart
+(`history`, by the faction's name as written).
+
+- **Combat power** (`combatPower`): a type's company's or squadron's members' together, else its AI_Combat_Power; a
+  type met again within its own members counts nothing. Each type's is kept once worked out (`combat_powers`), so
+  what a loop of members gives depends on where it was first met, as in the reference.
+- **A sample** (`sample_history`), once a frame: for each player, its credits and military to a single's precision,
+  the planets it holds not in the background (named exactly), and its technology. A faction's military counts twice
+  the power of each planet it holds not in the background, of its station (the station's owner, else the planet's),
+  of its units on planets, a transport and its company once each; and its fleets' units, by type and carried
+  company, and again as on a planet. A history of 100 rows or more, even, is first halved, each two rows averaged,
+  the frame, planets and technology to whole numbers.
+- **Brought up to date** (`update_history`): frames 0, 1 and 2, then 30 and each 30th, from the one after the last
+  sampled, up to the galaxy's frame.
+
+## Orbits
+
+`orbitpanes.js`'s `fleetStealthed`, `orbitController` and `fleetsVisibleAt`, which the pending battle, the story's
+witnesses and the client read.
+
+- **A fleet stealthed** (`fleet_stealthed`): one with units, each dead or stealthed for the fleet's owner.
+- **Who holds an orbit** among fleets given (`orbit_controller`): the holder of a station standing at a level above 0
+  (its own owner, else the planet's); else the owner of the first fleet with units not stealthed, else of the first
+  with units.
+- **Whether a viewer sees the fleets given** (`fleets_visible_at`): where it sees the fleets' overlay at the planet;
+  else not where the planet's starbase hides fleets (Planet_Starbase_Stealth) and its standing station's holder,
+  named, is not the viewer's ally; else where one of them holds a unit alive of the Super category, or carrying a
+  company of it.
+
+## Base layouts
+
+`baselayoutdata.js`'s rules: which of a land map's markers (`LayoutMarker`: type, place on the map, id) each of a
+planet's owner's structures and companies stands at. A unit keeps the marker it was given (`marker_id`; -1 for none
+given, as the reference saves it). Types' names compare in capitals, a marker's type normalized (runs of underscores
+and spaces one space).
+
+- **Markers grouped** (`layout_marker_groups`): special structures inside the base, sorted nearest the middle of them
+  first (by V8's sort, the squares summed as the reference sums them), and outside; defenders' positions; and the
+  rest that are for types of their own (Marker_For_Specific_Object_Type).
+- **The layout** (`assign_base_layout`): its slots are the markers inside, for types of their own (fixed), then
+  outside. Of the owner's structures: one placing another type at every marker of its own fills each free one fixed;
+  each names its Tactical_Additional_Structure_Type once; then, last first, each at the first free marker of its own
+  type, fixed and faint (192 of 255); each additional type, last first, at the first free marker of its own; then,
+  last first, at the marker it was given, among the ordinary ones (outside first where its Base_Position is OUT_BASE,
+  else inside first); then, first first, at the first free ordinary one. Companies stand at the defenders' markers
+  they were given, then the first free. Where kept, each structure and company placed but not fixed keeps its marker.
+- **Who may see it** (`can_view_base_layout`): its surface reachable, and the viewer its owner or seeing its ground
+  forces.
+- **Companies in orbit** (`layout_orbit_companies`) are those the owner's fleets there, not in a jump, are or carry.
+- **Embarking** (`embark_layout_company`): a company of the owner's on its planet, with a transport, goes up on its
+  first Company_Transport_Unit, keeping its marker, into the owner's first fleet there not in a jump, or a new one.
+- **Landing** (`land_layout_company`): onto a defenders' marker of the owner's planet, from its fleet that may land
+  there, a company the planet allows, with room in the garrison (Max_Ground_Forces_On_Planet, 10 by default); the
+  company at the marker, where there is one, goes up on its transport (it must have one); fleets left empty go.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -713,15 +842,32 @@ its place among the trade routes.
   slot's label is the client's text.
 - The trade routes' types are read once, with the database, as the room reads its data; the reference reads them
   once for the page.
+- The story's despawns as detection finds heroes are the turn's: `step_detection` gives the units in order. A
+  detector killed while it looks keeps no marks, which nothing reads again.
+- The story's despawns and stations lost to its wipes are the turn's to tell: `obliterate` and
+  `planet_faction_change` give them in order (`Wiped`), and the handover for politics' listener.
+- The pause is the turn's (`Pause`), as the reference's is the game's; the music, the interface's pause and the pause
+  shell are the client's, told by what `pause` and `user_pause` return.
+- A battle waiting in a game of humans is the turn's to begin, show and settle: `net_begin`, `tick`, `answer` and
+  `left` give the `Decision`, which the turn fights or auto-resolves; the vote's dialog, sounds and music, and
+  `begin`'s path for one machine (the prompt, deferring for the story's movies), are the client's and the turn's.
+- The history is the galaxy's (`history`, `history_frame`), as the reference keeps it in the galaxy's log; the log's
+  messages, rows, legend, chart and tech tree are the client's, and its summary screen with them. Types' combat
+  powers are kept by the galaxy, where the reference keeps them for the page.
+- Grouping the fleets in orbit into the panes a viewer sees (`orbitPanes`) is the client's, on what the room sends.
+- Drawing the base layout, dragging on it and swapping its markers (`swapLayoutMarkers`, `layoutMarkerPoint`) are
+  the client's; a swap reaches the room as the order setting a unit's marker. A landing's listener (`onLanded`) is
+  the turn's: `land_layout_company` gives the company's place in the garrison.
 - The AI's plans, which the reference refreshes when a unit changes owner (`game.ai.invalidate`), come with the AI.
 
 ## What waits on others
 
 - **Battles:** auto-resolve (`galacticautoresolve.js`, and with it `galacticbattles.js`'s `space`, `invade`,
-  `roster`, `overrun`, `resolveFor` and `testSpace`) needs `galacticforces.js`'s `strategicPower` (mapped to `ai`); a battle fought is a room
+  `roster`, `overrun`, `resolveFor` and `testSpace`) needs `galacticforces.js`'s `strategicPower`, ported into
+  `galaxy` (`strategic_power`, [[AI]]); a battle fought is a room
   of its own ([[Architecture]], Rooms), so `startBattle`, `battleSetup` and `applyResult` wait on the battle rooms,
   and linked missions (`linktactical.js`, `linkedmission.js`, `tacticalcampaign.js`) with them.
-- **The AI:** `galacticai.js`, `airoute.js` and `galacticforces.js` are `ai`'s rows; the galaxy steps it once ported.
+- **The AI:** `galacticai.js`, `airoute.js` and `galacticforces.js`'s `GalacticForces` are `ai`'s rows; the galaxy steps it once ported.
 - **The story:** `galacticstory.js` and `galacticbattleevents.js` are `scripts`' rows, on `ScriptHost`, which waits
   ([[Hand-off]], Scripts). The galaxy's hooks into the story (`storyCreditChange`, `victoryCycle` and the like) are
   left as calls the story slice fills.
@@ -1088,3 +1234,98 @@ Thirty-six faults put in on purpose: thirty-three caught by the comparison, twen
 cases were widened for two first missed (a hack's price, abilities switched by a story); three cannot change a result:
 a siphon's owner written empty, which none is; and the black market's bar, tested twice, once by the slot and once by
 its test, either alone enough.
+
+`galaxy-detect` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticdetect.js`: heroes
+named, generic and neither, stealthed by an ability, a stealth company or as set on the unit, evading by their
+abilities' chances; detectors alone and in companies and squadrons, with detection abilities named alike or not,
+enabled or not, at intervals of every sign, detecting siphons or not, and eliminating abilities styled every way,
+despawning their user or not; factions allied; planets held, held politically, siphoned, in the background or
+destroyed, with garrisons and fleets in orbit and in jumps, some units dead; then up to 10 steps of time passing and
+detection stepped, or the chance units hostile to a viewer see through stealth. 290,212 checks, no difference; 2,314
+heroes killed, 4,503 despawns, 1,302 siphons found.
+
+Twenty-six faults put in on purpose, each caught by the comparison and by seed 1's quick run: allies none matching
+none, abilities enabled by default, generic heroes, the chance kept between 0 and 1, the dead dropped from garrisons
+and fleets and where the living move to, empty fleets dropped, eliminators' style, despawning, its draw, respawning as
+by an ability, the siphon cleared and found, named and generic heroes' rules, the evasion draw, stealth, the siphon's
+holder, planets destroyed, marks first and after, intervals of 0, fleets in jumps, fleets' owners, squadrons' members,
+and whose evasion counts.
+
+`galaxy-obliterate` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticobliterate.js`:
+planets held by factions in any case, with stations owned by themselves or the planet at levels of 0 and above, ground
+bases held apart, structures and garrisons of every owner, some dead, structures left from battles, fleets in orbit,
+in jumps and elsewhere, units of their own owners or none; players, playable or not, rewarded for the planet before or
+not; then up to 6 steps of a faction's forces wiped at a planet, or a planet handed to a faction. 315,108 checks, no
+difference; 53,907 despawns, 12,217 stations lost.
+
+Fifteen faults put in on purpose, each caught by the comparison, fourteen by seed 1's quick run (all but fleets in
+jumps wiped): owners in capitals, the dead dropped, stations told lost and at which levels, a station's owner and level
+cleared, a station's owner given empty, the ground base's holder, fleets' owners and jumps, empty fleets, the garrison,
+a planet held handed over, the station taken on a handover, and the capture bonus.
+
+`galaxy-pause` at seeds 1 to 3, 30,000 random cases each, through the reference's own `galacticpause.js` (its music a
+count of restarts): pauses from every count, paused or not, by the player or not; then up to 12 pauses asked for or
+let go, by the player or not. 1,165,600 checks, no difference.
+
+Six faults put in on purpose, each caught by the comparison and by seed 1's quick run: the first pause stopping time,
+the last restarting the music, letting go with none asked (which the port refuses outright), the player's pause
+while another holds and while already so, and the player's pause kept.
+
+`galaxy-pending` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticpending.js` (its
+fighting and auto-resolving recorded) and `galactic.js`'s `playable`, read from its source: constants bypassing
+auto-resolve or not and votes timed every way; campaigns allowing auto-resolve or not, telling stories or not,
+excluding planets' battles of either kind; galaxies with or without a campaign, ground battles auto-resolved or not,
+tutorial players, planets with stations, orbital structures and fleets in orbit and in jumps whose types bar a
+story's auto-resolve; seats human or not, left or not; then up to 14 steps of battles begun, votes counted on,
+answered, held and left, auto-resolving barred at planets, and what bars a battle's auto-resolve. 717,353 checks, no
+difference; 16,355 votes, 2,934 fought, 31,774 auto-resolved.
+
+Twenty-seven faults put in on purpose, each caught by the comparison, twenty-five by seed 1's quick run (all but a
+seat that left still playing one side, and a vote no longer allowed when counted), after the cases were widened for
+one first missed (exclusions read two at a time): one human side playable, the campaign's allowing and telling a
+story, space battles locked by stories, carried companies, sides' fleets and stations, the constants' bypass, the
+tutorial, linked battles, ground battles settling, the game's option, seats left, the vote's time and fallback, held
+steps, locked answers, the vote's number, a choice to fight or a ban counted, the galaxy held, sides gone, a seat
+leaving counted, planets barred once, and the tutorial's player. A side of no faction counted human, which the
+reference's `isHuman` never says, cannot change a result.
+
+`galaxy-history` at seeds 1 to 3, 10,000 random cases each, through the reference's own `galacticlogdata.js`: types of
+combat powers written every way, companies and squadrons of members, some missing, some looping back on themselves;
+planets held or not and in the background, stations owned by themselves or the planet, structures and garrisons,
+transports carrying companies, fleets of every owner; players of factions alike in name but for case, with credits
+and technology; then up to 8 steps of time passing and the history brought up to date, frames sampled, and credits,
+technology and owners changed between. 101,957 checks, no difference; 2,671,271 rows, halved many times over.
+The first run found the port working out a carried company's power before its transport's, which changes what the
+kept powers give in a loop; it now follows the reference's order.
+
+Twenty-three faults put in on purpose: nineteen caught by the comparison, eighteen by seed 1's quick run (all but
+the order above); four cannot change a result: adding a power of 0 (powers are finite), a history of 100 rows or
+more but odd (it grows a row at a time and halves at 100), and the frame after one past 2 never under 30, nor one
+under 30 then.
+
+`galaxy-orbit` at seeds 1 to 3, 20,000 random cases each, through the reference's own `orbitpanes.js`: types
+stealthed by an ability or a stealth company or not, of the Super category written every way or not, carried or
+carrying; planets whose starbase hides fleets or not, with stations at levels of 0 and above owned by themselves or the
+planet; factions allied, enemies and neutral, relations set by a story, abilities switched for players; fleets of
+every owner, units dead or stealthed as set; viewers who see the fleets' overlay or not; then up to 8 questions of
+whether a fleet is stealthed, who holds an orbit among fleets given, and whether a viewer may see them. 270,224
+checks, no difference.
+
+Fourteen faults put in on purpose, each caught by the comparison, twelve by seed 1's quick run (all but stealth read
+for the fleet's owner, and the relation's order), after the cases were widened for the first (abilities switched for
+players): fleets with no units, the dead, a station's level and owner, fleets with units, stealth, the overlay, the
+starbase's hiding, Super in any case, and dead or carried units.
+
+`galaxy-layout` at seeds 1 to 3, 10,000 random cases each, through the reference's own `baselayoutdata.js`: markers
+inside and outside the base and for defenders, named with underscores and spaces every way, markers for types of their
+own, ids repeated, placed anywhere; structures placing other types at every marker of their own, adding structures,
+standing outside the base or not; companies with transports or not, planets barring them or not, reachable or not,
+with room or not, enemies in orbit or not; then up to 10 steps of the markers grouped, the base laid out (its markers
+kept or not), who may see it, the companies in orbit, and companies embarked and landed. 262,089 checks, no
+difference. The first runs found the port summing the squares as `a - (b)` where the reference sums left to right,
+and the cases giving planets a null owner and their units none, which the reference tells apart and its galaxies do
+not; both mended.
+
+Thirty-one faults put in on purpose: thirty caught by the comparison, twenty-five by seed 1's quick run, after the
+cases were widened for three first missed (outside markers for types of their own, enemies at a landing, the landed
+company's marker); one cannot change a result: Base_Position trimmed, which the database trims.

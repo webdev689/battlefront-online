@@ -1,0 +1,7 @@
+//! Each rule through its public functions, on grounds built here; the expected values are the reference's own.
+
+#![cfg(test)]
+
+mod craters;
+mod surfaces;
+mod types;

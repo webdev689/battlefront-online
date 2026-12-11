@@ -4,6 +4,7 @@
 //! ([`prerequisite`], [`queue_unit`], [`step_production`]); bribes, routes and fleets ([`order_move`], [`step_fleets`]);
 //! and the fog ([`step_visibility`], [`unit_visible`]).
 
+mod base_layout;
 mod battles;
 mod battles_turn;
 mod bounty;
@@ -11,6 +12,7 @@ mod bribe;
 mod corruption;
 mod corruption_act;
 mod corruption_step;
+mod detect;
 mod economy;
 mod fleet_management;
 mod fleets;
@@ -18,13 +20,18 @@ mod fog;
 mod forces;
 mod hack;
 mod hero_respawn;
+mod history;
 mod invasion;
 mod invasion_result;
 mod market;
 mod movement;
+mod obliterate;
+mod orbit;
 mod overrides;
 mod owner;
 mod panel;
+mod pause;
+mod pending;
 mod planet_abilities;
 mod planet_destruction;
 mod politics;
@@ -44,9 +51,14 @@ mod spy;
 mod starting;
 mod stats;
 mod stealth;
+mod strategic;
 mod tech;
 mod victory;
 
+pub use base_layout::{
+    BaseLayout, BuildingSlot, LayoutMarker, MarkerGroups, UnitSlot, assign_base_layout, can_view_base_layout,
+    embark_layout_company, land_layout_company, layout_marker_groups, layout_orbit_companies,
+};
 pub use battles::{
     BattleRequest, BattleTurn, Battles, Engagement, TurnState, battle_hostile, defender_of, land_forces, land_records,
 };
@@ -64,6 +76,7 @@ pub use corruption_act::{
     activate_removal, activate_siphon, ai_pick, can_remove, execute_corruption, mission_result, requirements,
 };
 pub use corruption_step::{CorruptionChanged, Revolt, set_corruption_now, step_corruption};
+pub use detect::{anti_stealth, step_detection};
 pub use economy::{
     Payment, Term, adjust_credits, credit_cap, cycle_number, fiscal_cycle_seconds, income_breakdown, net_income,
     orbit_fleets, planet_breakdown, planet_income, player_income, step_income,
@@ -87,6 +100,7 @@ pub use hack::{Hacked, activate_hack, can_hack, execute_hack, hack_cost};
 pub use hero_respawn::{
     Respawned, ability_respawn_time, force_hero_respawn, schedule_hero_respawn, step_hero_respawns,
 };
+pub use history::{sample_history, update_history};
 pub use invasion::{
     Embark, Invaded, InvadingForce, InvasionResult, StructureLeft, can_land, carried_company, company_space_form,
     company_transport, embark_ground, invasion_forces, land_friendly, raise_ground, space_battle_type,
@@ -99,9 +113,13 @@ pub use market::{
     offers, roll_respawn,
 };
 pub use movement::{MoveHooks, MoveOrder, Moved, Stepped, order_move, retreat_fleet, step_fleets};
+pub use obliterate::{Wiped, obliterate, planet_faction_change};
+pub use orbit::{fleet_stealthed, fleets_visible_at, orbit_controller};
 pub use overrides::{ability_enabled, set_ability_override, yes_unless_no};
 pub use owner::{change_galactic_owner, fleet_of, ship_owner};
 pub use panel::{PanelOffer, PanelOffers, PanelSide, panel_side};
+pub use pause::Pause;
+pub use pending::{Choice, Decision, Pending, PendingContext, Seat, Vote, forbidden, playable, story_locked, tutorial};
 pub use planet_abilities::{
     Upgrades, battle_upgrades, corruption_upgrade, galaxy_wide_upgrades, give_free_upgrades, planet_bonuses_on,
     step_gambling, tech_factor,
@@ -128,8 +146,8 @@ pub use production::{
 pub use queue::{Built, Completed, ProductionAi, cancel_production, queue_ai_production, queue_unit, step_production};
 pub use raid::{is_raid_force, raid_capable};
 pub use record::{
-    BaseLevels, CorruptionWork, Fiscal, Fleet, GalacticUnit, Galaxy, Gambling, Intel, KilledHero, Leg, Link, Planet,
-    Player, PoliticalEffect, Production, ProductionItem, Route, TacticalStructure, UnitPlace, Visibility,
+    BaseLevels, CorruptionWork, Fiscal, Fleet, GalacticUnit, Galaxy, Gambling, HistoryRow, Intel, KilledHero, Leg,
+    Link, Planet, Player, PoliticalEffect, Production, ProductionItem, Route, TacticalStructure, UnitPlace, Visibility,
     VisibilityModifier, given, key, text_or,
 };
 pub use relation::{ALLIED, ENEMIES, NEUTRAL, conflict_at, diplomacy, enemy, hidden, relation, set_relation};
@@ -152,6 +170,10 @@ pub use spy::{Spied, activate_spy, can_spy, spy_duration};
 pub use starting::{PLANET_RADIUS, starting_galaxy};
 pub use stats::{planet_credit_value, planet_max_ground_slots, planet_max_starbase, planet_politics};
 pub use stealth::{EffectsCache, Spy, TypeEffects, spy_mask, strategic_stealth, type_abilities};
+pub use strategic::{
+    Spawn, StrategicCache, faction_related, orbit_blockaded, starting_spawns, strategic_categories, strategic_power,
+    tactical_power,
+};
 pub use tech::{set_tech_level, tech_advance, unlock_below_tech};
 pub use victory::{
     BattleOutcome, DeadLeader, GALACTIC_VICTORIES, Victory, VictoryRecord, VictorySaved, Winner, campaign_planet,
