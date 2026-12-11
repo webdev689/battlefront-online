@@ -322,3 +322,19 @@ length for a row's rate; an income below 0 borne; released rows allotted; spendi
 payments not to the whole credit; waits over the whole time; the least to hold not raised; paying from what is held
 before what is saved; income by the weight now; no least saving; the spare not pooled; totals not split again; rows'
 time not spent; credit changes not by weight; a release keeping its savings.
+
+`ai-equations` at seeds 1 to 3, 30,000 random cases each, through the reference's own `landbrain.js` (its `tokens` and
+`parse` made public): up to seven equations each written well and badly (numbers, strings, names with bracketed parts,
+every operator, signs, random ranges, calls known and not with any number of arguments, perceptions with parameters
+whose names and values are names, strings, numbers and operators, other equations by name in loops, white space of
+every kind and stray characters), each parsed tree compared whole with its categories and types; then up to 10 steps
+of equations and goals' desires worked out over four targets, perceptions answered alike on both sides and random
+ranges drawn from the seeded stream, and the kept values after. 675,634 checks, no difference.
+
+Twenty-seven faults put in on purpose, each caught by the comparison and by seed 1's quick run: only spaces skipped; no
+fraction after a point; no number from a point; strings run to the end; names without points; no bracketed part;
+operator pairs read singly; no `!=`; random ranges chained; call names in their case; parameters without values kept;
+comparisons not chained; products not skipped; divisions worked out left first; ranges drawn from the top; clamp's
+bounds swapped; the most of none read as 0; unknown calls 1; equations named in their case; REALLYBIG always 1000;
+loops read as 1; endless values kept; a goal's desire its first function; brackets ignored; categories untrimmed;
+types in their case; values kept without their target.
