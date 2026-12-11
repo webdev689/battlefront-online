@@ -3,6 +3,7 @@
 #![cfg(test)]
 
 mod craters;
+mod economy;
 mod rooms;
 mod routes;
 mod sight;

@@ -57,16 +57,18 @@ fn slot(at: f64, length: usize) -> Option<usize> {
 }
 
 impl LandWorld {
-    /// Works out a player's view (`updateSight`): its eyes are its allies' live units, their pings and the reveals
-    /// made to its team, a reveal of a million or more, or the battle's revealing all, showing everything; reveals
-    /// that ended or whose script lapsed are dropped. An ally's unit is shown; another, not cloaked, where its firing
-    /// showed it to an ally or an eye sees it, or where it was seen and stays in its fog cell for the fog's regrow
-    /// time; a structure once seen stays shown. Then the fog's cells are marked.
+    /// Works out a player's view (`updateSight`): its eyes are its allies' live units, their points, their pings and
+    /// the reveals made to its team, a reveal of a million or more, or the battle's revealing all, showing everything;
+    /// reveals that ended or whose script lapsed are dropped. An ally's unit is shown; another, not cloaked, where its
+    /// firing showed it to an ally or an eye sees it, or where it was seen and stays in its fog cell for the fog's
+    /// regrow time; a structure once seen stays shown. Then the fog's cells are marked.
     pub fn update_sight(&mut self, database: &Database, terrain: &Terrain, raised: &Ground, view: &mut View) {
         self.note_sight(database);
         let (side, now) = (view.side, self.time);
         let mut eyes: Vec<Eye> =
             self.units.iter().filter(|unit| !unit.dead && self.ally(unit.side, side)).map(Self::eye_of).collect();
+        let points = self.points.iter().filter(|point| point.side >= 0 && self.ally(point.side, side));
+        eyes.extend(points.map(Self::point_eye));
         eyes.extend(self.pings.iter().filter(|ping| self.ally(ping.side, side)).map(|ping| Eye {
             x: ping.x,
             y: ping.y,

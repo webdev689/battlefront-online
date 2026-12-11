@@ -2,8 +2,7 @@
 //! `firedOn`): every quarter second each team's eyes (its units, its pings and the places revealed to it) are looked
 //! through, and each unit of another team they see notes when and in which fog cell that team saw it last.
 //!
-//! What a unit's eyes see is not yet changed by the weather or combat modifiers (`sightMod`, slice 11), and capture
-//! points' eyes come with points (slice 10).
+//! What a unit's eyes see is not yet changed by the weather or combat modifiers (`sightMod`, slice 11).
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
@@ -12,6 +11,7 @@ use js::{hypot, max, min};
 use maps::{Ground, Terrain, height_at};
 use xml::Database;
 
+use crate::points::CapturePoint;
 use crate::spawn::{behaviour, holds_word};
 use crate::unit::LandUnit;
 use crate::world::LandWorld;
@@ -184,6 +184,18 @@ impl LandWorld {
                 unit.sight = Some(kind.and_then(|kind| kind.num("Land_FOW_Reveal_Range")).unwrap_or(150.0));
             }
         }
+        for point in &mut self.points {
+            if point.sight.is_none() {
+                let kind = database.types.at(point.object_type);
+                point.sight = Some(kind.and_then(|kind| kind.num("Land_FOW_Reveal_Range")).unwrap_or(250.0));
+            }
+        }
+    }
+
+    /// A held point's eye: its reveal range (250 by default), from 30 above it.
+    pub(crate) fn point_eye(point: &CapturePoint) -> Eye {
+        let reach = point.sight.unwrap_or(250.0);
+        Eye { x: point.x, y: point.y, reach_squared: reach * reach, height: point.z + 30.0 }
     }
 
     /// A unit's eye: its reveal range (a structure's unchanged), from its aim's height times 1.5, 8 at least.
@@ -209,9 +221,9 @@ impl LandWorld {
             && glimpse.cell == fog_cell_of(unit.x, unit.y, Self::fog_cell(database))
     }
 
-    /// Each team's look about, every quarter second while the fog is on (`teamSight`): a team the battle reveals all
-    /// to sees every live unit; else its eyes are its live units, its pings and the reveals made to it, and each live
-    /// unit of another team, not cloaked, is seen where its firing showed it to the team or an eye sees it.
+    /// Each team's look about, every quarter second while the fog is on (`teamSight`): a team the battle reveals all to
+    /// sees every live unit; else its eyes are its live units, its points, its pings and the reveals made to it, and
+    /// each live unit of another team, not cloaked, is seen where its firing showed it to the team or an eye sees it.
     pub fn team_sight(&mut self, database: &Database, terrain: &Terrain, raised: &Ground) {
         let next = if self.sight_at.is_nan() { 0.0 } else { self.sight_at };
         if !self.fog_on || self.time < next {
@@ -258,10 +270,11 @@ impl LandWorld {
         }
     }
 
-    /// A team's eyes: its live units', its pings' and those of the reveals made to it that last.
+    /// A team's eyes: its live units', its points', its pings' and those of the reveals made to it that last.
     fn team_eyes(&self, team: i32) -> Vec<Eye> {
         let ours = |side: i32| self.team_of(side) == Some(team);
         let units = self.units.iter().filter(|unit| !unit.dead && ours(unit.side)).map(Self::eye_of);
+        let points = self.points.iter().filter(|point| point.side >= 0 && ours(point.side)).map(Self::point_eye);
         let pings = self.pings.iter().filter(|ping| ours(ping.side)).map(|ping| Eye {
             x: ping.x,
             y: ping.y,
@@ -275,7 +288,7 @@ impl LandWorld {
                 reach_squared: reveal.radius * reveal.radius,
                 height: ABOVE_ALL,
             });
-        units.chain(pings).chain(reveals).collect()
+        units.chain(points).chain(pings).chain(reveals).collect()
     }
 
     /// Shows a unit that fired to the side it fired on, where that side is not its ally (`firedOn`): round the fog

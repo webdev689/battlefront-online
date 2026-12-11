@@ -1,10 +1,10 @@
-// What each team and the local player see, by the reference's own `LandWorld` (`land.js`): random databases of
-// reveal ranges and behaviours the fog hides or not, random fog cells and regrow times, sides on teams, hilly ground
-// with a play area or none, and units of every side placed on and off it, some dead, flying, cloaked or structures,
-// with pings and script reveals. Then, in turn, time passes, units move and fire on each other (`firedOn`), the teams
-// look about (`teamSight`), every side's sight of every unit is asked (`sightOf`), and one side's view is worked out
-// (`updateSight`, `markViewCells`, `viewFogged`). After each, what each unit holds of sight, the view and the fog's
-// cells are compared.
+// What each team and the local player see, by the reference's own `LandWorld` (`land.js`): random databases of reveal
+// ranges and behaviours the fog hides or not, random fog cells and regrow times, sides on teams, hilly ground with a
+// play area or none, and units of every side placed on and off it, some dead, flying, cloaked or structures, with
+// points held or not, pings and script reveals. Then, in turn, time passes, units move and fire on each other
+// (`firedOn`), the teams look about (`teamSight`), every side's sight of every unit is asked (`sightOf`), and one
+// side's view is worked out (`updateSight`, `markViewCells`, `viewFogged`). After each, what each unit holds of sight,
+// the view and the fog's cells are compared.
 import { register } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -83,6 +83,13 @@ for (let made = 0; made < Number(given.count); made++) {
     world.units.push(unit);
     return { type: unit.type.name, ...fields, x: encode(fields.x), y: encode(fields.y), box, scale };
   });
+  const points = [];
+  for (let count = random.pick([0, 0, 1, 3]); count > 0; count--) {
+    const side = random.pick([-1, ...Array.from({ length: sides }, (_, at) => at)]);
+    const point = { type: random.pick(TYPES), pos: [place(), place(), random.number(0, 60)], side };
+    await world.addPoint({ type: db.type(point.type), pos: point.pos }, point.side);
+    points.push({ ...point, pos: encodeAll(point.pos) });
+  }
   const pings = Array.from({ length: random.pick([0, 0, 1, 2]) }, () => ({ x: place(), y: place(),
     r: random.pick([50, 200, 600]), side: random.whole(-1, sides), until: random.number(0, 10) }));
   world.pings = pings.map(ping => ({ ...ping }));
@@ -147,7 +154,7 @@ for (let made = 0; made < Number(given.count); made++) {
     steps.push(step);
   }
   tally.worlds++;
-  cases.push({ files: texts, factions, teams, size, heights: [...heights], area, fog: world.fowOn, units, pings, reveals,
+  cases.push({ files: texts, factions, teams, size, heights: [...heights], area, fog: world.fowOn, units, points, pings, reveals,
     revealUntil: revealUntil.map(encode), viewer, steps });
 }
 

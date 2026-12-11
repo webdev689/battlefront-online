@@ -52,6 +52,11 @@ fn world(database: &Database, terrain: &Terrain, case: &Value) -> LandWorld {
             (unit.model_box, unit.scale) = (Some([corner(0), corner(1)]), number(&given["scale"]));
         }
     }
+    for point in list(&case["points"]) {
+        let place = database.object_type(text(&point["type"])).expect("a type of the case").place();
+        let at = numbers(&point["pos"]).try_into().expect("a place");
+        world.add_point(database, place, at, number(&point["side"]) as i32);
+    }
     world.pings = list(&case["pings"])
         .iter()
         .map(|ping| Ping {

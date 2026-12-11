@@ -11,6 +11,8 @@ use paths::{LandGround, LandPaths};
 use xml::{Database, LandTables, Object, terrain};
 
 use crate::grid::Kept;
+use crate::points::CapturePoint;
+use crate::population::CapMemo;
 use crate::sight::{Ping, Reveal};
 use crate::unit::{LandSquad, LandUnit, Members};
 
@@ -96,8 +98,9 @@ pub struct LandWorld {
     pub factions: Vec<String>,
     /// Each side's team.
     pub team: Vec<i32>,
-    /// What each team owns, by type name, and the set each side shares with its team (`owned`).
-    pub owned: Vec<BTreeSet<String>>,
+    /// What each team owns, by type name in the order first owned, and the set each side shares with its team
+    /// (`owned`).
+    pub owned: Vec<Vec<String>>,
     pub owned_by_side: Vec<usize>,
     pub beaten: BTreeSet<i32>,
     pub mods: Vec<SideMods>,
@@ -134,6 +137,16 @@ pub struct LandWorld {
     /// Places abilities and scripts show (`pings`, `reveals`).
     pub pings: Vec<Ping>,
     pub reveals: Vec<Reveal>,
+    /// Its capture points, in the order added (`points`).
+    pub points: Vec<CapturePoint>,
+    /// Companies a structure let out, which count for no population (`uncountedCompanies`).
+    pub uncounted_companies: BTreeSet<u32>,
+    /// The skirmish's population caps worked out this moment (`capMemo`).
+    pub cap_memo: RefCell<CapMemo>,
+    /// The time to the losing teams' next bonus (`bonusTimer`), and how many sides are players (`playerSides`), all
+    /// where none is given.
+    pub bonus_timer: Option<f64>,
+    pub player_sides: Option<usize>,
 }
 
 /// A faction's unit cap for a battle of `sides` (`popLimits`): its table's pairs of a count of players and a cap,
@@ -218,7 +231,7 @@ impl LandWorld {
         Self {
             pop_limits: setup.factions.iter().map(|faction| pop_limit(database, faction, sides)).collect(),
             factions: setup.factions.clone(),
-            owned: vec![BTreeSet::new(); teams_seen.len()],
+            owned: vec![Vec::new(); teams_seen.len()],
             owned_by_side,
             team,
             beaten: BTreeSet::new(),
@@ -245,19 +258,26 @@ impl LandWorld {
             sight_at: 0.0,
             pings: Vec::new(),
             reveals: Vec::new(),
+            points: Vec::new(),
+            uncounted_companies: BTreeSet::new(),
+            cap_memo: RefCell::default(),
+            bonus_timer: None,
+            player_sides: None,
         }
     }
 
     /// What a side's team owns, by type name.
     #[must_use]
-    pub fn owned_by(&self, side: usize) -> Option<&BTreeSet<String>> {
-        self.owned_by_side.get(side).map(|&set| &self.owned[set])
+    pub fn owned_by(&self, side: usize) -> Option<&[String]> {
+        self.owned_by_side.get(side).map(|&set| self.owned[set].as_slice())
     }
 
     /// A type now owned by a side's team.
     pub fn own(&mut self, side: usize, name: &str) {
-        if let Some(&set) = self.owned_by_side.get(side) {
-            self.owned[set].insert(name.to_owned());
+        if let Some(&set) = self.owned_by_side.get(side)
+            && !self.owned[set].iter().any(|owned| owned == name)
+        {
+            self.owned[set].push(name.to_owned());
         }
     }
 
@@ -274,7 +294,7 @@ impl LandWorld {
             .list("Tactical_Build_Prerequisites")
             .iter()
             .filter_map(|name| database.object_type(name))
-            .filter(|prerequisite| !owned.is_some_and(|owned| owned.contains(prerequisite.name())))
+            .filter(|prerequisite| !owned.is_some_and(|owned| owned.iter().any(|name| name == prerequisite.name())))
             .collect()
     }
 

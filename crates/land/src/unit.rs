@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use js::{max, min};
 
+use crate::economy::{Heal, Income};
 use crate::sight::{Glimpse, Spot};
 
 /// What a unit is for targeting (`kind`), by its categories.
@@ -106,6 +107,17 @@ pub struct LandUnit {
     /// When each team last saw it, by team (`vis`), and the sides its firing showed it to (`spotted`).
     pub vis: BTreeMap<i32, Glimpse>,
     pub spotted: Vec<Spot>,
+    /// Whether it is inside another, a transport or a garrison (`inside`).
+    pub inside: bool,
+    /// How near an enemy may not bring reinforcements in round it, a structure (`noReinforce`).
+    pub no_reinforce: Option<f64>,
+    /// Until when its force abilities are kept off (`noForce`).
+    pub no_force: Option<f64>,
+    /// A structure's income stream and healing (`income`, `heals`), and whether it stands on a base's build site
+    /// (`site.base`), which build sites give.
+    pub income: Option<Income>,
+    pub heals: Vec<Heal>,
+    pub base_site: bool,
 }
 
 impl LandUnit {
@@ -163,6 +175,12 @@ impl LandUnit {
             sight: None,
             vis: BTreeMap::new(),
             spotted: Vec::new(),
+            inside: false,
+            no_reinforce: None,
+            no_force: None,
+            income: None,
+            heals: Vec::new(),
+            base_site: false,
         }
     }
 
@@ -197,6 +215,11 @@ pub struct LandSquad {
     pub mates: Vec<u32>,
     /// What it was made of, to be made again from a saved battle (`roster`).
     pub roster: Vec<RosterEntry>,
+    /// Whether it is a structure's (`structure`), the map's own (`native`), or a company still arriving, counted
+    /// whole (`arriving`).
+    pub structure: bool,
+    pub native: bool,
+    pub arriving: bool,
 }
 
 /// A member a squad was made with: its type, its rider and its place in the formation.
@@ -243,6 +266,9 @@ impl LandSquad {
             expected: 0,
             mates: Vec::new(),
             roster: Vec::new(),
+            structure: false,
+            native: false,
+            arriving: false,
         }
     }
 

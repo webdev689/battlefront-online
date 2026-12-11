@@ -251,8 +251,13 @@ the ground, surfaces, land paths and zone routes, then the world in the order th
   first part of slice 8, compared with the reference's constructor (`land-routes`).
 - Built: sight (`teamSight`, `sightOf`, `sightLine`, `firedOn`, `updateSight`, `markViewCells`, `viewFogged`), slice 9,
   a view kept for each player (Claude's call), compared with the reference's constructor (`land-sight`).
-- Next: slice 10, economy, population and points ([[Land]], The order); points' eyes join sight with it. The rest of
-  slice 8 needs squads' boxes and orders (formations, slice 16), so it comes with them. Stamping a footprint comes with structures (slice 17) and wrecks (slice 13), its
+- Built: capture points (`addPoint`, `updatePoints`, `pointLead`), population (`popCap`, `popUsed`,
+  `cantReinforce`) and the economy (`incomeMod`, `incomeShares`, `losingTeamBonus`, `updateEconomy`'s streams and
+  heals), slice 10, with points' eyes in sight, compared with the reference's constructor (`land-economy`,
+  `land-sight`). Structures' streams and heals as read when built, the queues and sites `updateEconomy` counts down,
+  `popPlanned` and points' pads and capturable structures come with build sites (slice 17).
+- Next: slice 11, weather, energy, combat mods and bonuses, and the surface under each unit each step ([[Land]], The
+  order). The rest of slice 8 needs squads' boxes and orders (formations, slice 16), so it comes with them. Stamping a footprint comes with structures (slice 17) and wrecks (slice 13), its
   shapes with models; the surface under each unit each step with slice 11; whether the room paves the terrain
   (`resurface`, client paint) with structures.
 
