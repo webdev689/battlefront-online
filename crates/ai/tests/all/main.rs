@@ -3,6 +3,7 @@
 
 #![cfg(test)]
 
+mod brain;
 mod budget;
 mod equations;
 mod forces;

@@ -2,7 +2,7 @@
 
 The computer players: `crates/ai`, which the room runs for each side the AI plays ([[Architecture]], Rules), and the
 strategic weights in `crates/galaxy` that the AI, auto-resolve and the story share. So far the strategic weights, then
-the AI's picture of forces and weighted type lists, then its network of routes, then its fleets' routes, then its budget, then the equations every AI reads; this note holds the order the reference's rows come over in, and a section for each slice ported.
+the AI's picture of forces and weighted type lists, then its network of routes, then its fleets' routes, then its budget, then the equations every AI reads and the AI's files; this note holds the order the reference's rows come over in, and a section for each slice ported.
 
 ## What the AI rows call
 
@@ -207,6 +207,38 @@ the rows plans reserve. Sums are kept at a single's precision where the referenc
   brackets where there is one, split at bars, trimmed, in capitals; its types (`type_parameter`) its Parameter_Type
   values in capitals; names are matched in any case of their plain letters, as JavaScript's patterns match them.
 
+## The AI's files
+
+`brain` and `players` (`landbrain.js`'s `readBrain`, `readGoalFunctions`, `hashOrder`, `aiSets`, `aiPlayer`,
+`aiPlayerType`, `extension`, `adjustmentKey`, `difficultyAdjustment`, `aiFreeStore`, `loadHintSets`, and `loadBrain`'s
+choice of goal sets). The reference reads these files by regular expressions, not as XML; `brain_text` matches each as
+JavaScript's would: its white space, plain letters folded where a pattern is case blind, matches not overlapping.
+Comments are taken out first; one left open stays.
+
+- **Files** (`AiFiles`): the game's file keys (paths in capitals with backslashes) and a reader by path. A folder's
+  files are the keys directly in a folder ending `XML\AI\<folder>` and ending `.XML`, sorted as JavaScript sorts
+  text, as the reference's file listing gives them.
+- **A brain** (`read_brain`): the equation files named, then those of the PerceptualEquations folder not named,
+  sorted; in each, `<Equations>` taken out, every `<Name>` up to its first `</Name>` is an equation unless already
+  read or holding only `<` and white space. The goal sets' GoalFunctions files give each goal (in capitals) its
+  functions, every `<Goal>` and `<Function>` pair of one word each. Each file of the Goals folder gives every
+  element opening with its AIGoalApplicationFlags (split at bars, trimmed, in capitals; their bits); the first
+  definition of a name is kept: its GameMode, Category, Reachability, Is_Like and Global_Exclusions (split at runs
+  of spaces, commas and bars), failure adjustments and tracking durations (0 where not numbers), Time_Limit (-1
+  where none) and Build_Time_Delay_Tolerance (2 where none). Each file of the Templates folder gives every element
+  opening with its Priority, the first of a name kept: its trigger, untrigger, what Turn_On and Turn_Off name
+  (goals' categories and goal types; plans' names, goal types and categories), its Budget's pairs and its
+  Tactical_Budget_Allowance's numbers. AIGoalCategoryType's whole numbers order the goal categories as the engine's
+  hash table holds them (`hash_order`).
+- **Players** (`AiData`): each file of the Players folder by its Name in capitals, a later file in an earlier's
+  place: its goal sets, free store scripts, templates, goal set extension (2 where none, at most 5 as its whole
+  number is read as unsigned) and difficulty adjustments' names. A faction's player is its Basic_AI's, else the
+  None player's; its goal sets that player's.
+- **Difficulty** (`difficulty_adjustment`, `adjustment_key`): DifficultyAdjustments.xml's adjustments by name,
+  each multiplier 1 and each sleep 0 where not a number. A side takes its player's adjustment for the level (easy,
+  normal for medium, hard), else the level's `_Default`; a player a story hands a side to that has none gives none.
+- **Hint sets:** each file of the HintSets folder read as XML, every set by tag in capitals, its hints' numbers.
+
 ## Claude's calls, for the owner to change
 
 - The order of the slices (above).
@@ -226,6 +258,8 @@ the rows plans reserve. Sums are kept at a single's precision where the referenc
 - A budget's rows are held by their place and kept after they are released; the plans name them by it. The budget's
   saved form (`snapshot`, `restore`) is not ported: the room saves its state whole. Its report for the debugging panel
   (`report`) is not ported.
+- The reference keeps the players, adjustments, hint sets and brains read for the page; `AiData` is read once by
+  the room, and a brain is read where asked: the same answer, as the files do not change.
 - What a side perceives is handed to the equations as `Senses`, the reference's subclasses' `see`; a target is kept
   by the key its senses give it.
 - The free store, planning and the galactic AI wait for the galaxy's story host; when it comes, `ai` stays below
@@ -338,3 +372,21 @@ comparisons not chained; products not skipped; divisions worked out left first; 
 bounds swapped; the most of none read as 0; unknown calls 1; equations named in their case; REALLYBIG always 1000;
 loops read as 1; endless values kept; a goal's desire its first function; brackets ignored; categories untrimmed;
 types in their case; values kept without their target.
+
+`ai-brain` at seeds 1 to 3, 10,000 random cases each, through the reference's own `landbrain.js` (its caches cleared
+for each case), its files read through a stand-in for the reference's overlay that lists and reads as it does:
+perceptual equation files named, found in the folder and in a subfolder; goal-function sets; goals and templates with
+every field written every way; goal categories, a tenth of them over 500 (so the hash table grows past 512 buckets);
+AI players, a later one in an earlier's name; difficulty adjustments with names in any case and spacing; hint sets in
+the folder and a subfolder; comments closed and left open, tags in any case, missing closes and stray text; the port
+handed the files' keys in reverse, so its own sorting orders each folder. 720,000 checks, no difference.
+
+Thirty-one faults put in on purpose: thirty caught by the comparison and by seed 1's quick run, after the cases were
+widened for five first missed (subfolders listed, the listing unsorted, the hash not folded, buckets always growing
+eightfold, an open comment taken to the end): wrappers kept; later equations, goal definitions or templates winning;
+empty equations parsed; no time limit or delay tolerance read as 0; budget values in their case; categories from plans;
+any category value read as a number; a bucket's order run to the list's end; no None player; free stores of the named
+player only; hints, tags or names in their case; only spaces as white space; values or adjustments untrimmed; no
+extension read as 0, or one past 5 kept; `_Default` kept; a handed-over player falling back; adjustments needing no
+space before Name; a sleep of 1 where none; the first player of a name winning. One cannot change a result: the
+folder's extra equation files sorted again, which the listing already sorts.
