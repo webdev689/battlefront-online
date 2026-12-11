@@ -12,7 +12,7 @@ use xml::{CampaignData, Database};
 use super::{database, encoded, name, owned, same, text};
 use crate::cases::{Tally, list, number, whole};
 
-fn given(value: &Value) -> bool {
+pub(super) fn given(value: &Value) -> bool {
     value.as_bool().unwrap_or(false)
 }
 
@@ -20,7 +20,7 @@ fn kind(database: &Database, name: &str) -> usize {
     database.object_type(name).unwrap_or_else(|| panic!("no type {name}")).place()
 }
 
-fn galaxy(database: &Database, held: &Value) -> Galaxy {
+pub(super) fn galaxy(database: &Database, held: &Value) -> Galaxy {
     let planets = list(&held["planets"]).iter().map(|planet| {
         let index = whole(&planet["index"]);
         let owner = owned(&planet["owner"]);
@@ -124,7 +124,7 @@ fn galaxy(database: &Database, held: &Value) -> Galaxy {
     }
 }
 
-fn type_name(database: &Database, kind: Option<usize>) -> Value {
+pub(super) fn type_name(database: &Database, kind: Option<usize>) -> Value {
     kind.and_then(|kind| database.types.at(kind)).map_or(Value::Null, |object| json!(object.name()))
 }
 
@@ -138,7 +138,7 @@ fn unit(database: &Database, unit: &GalacticUnit) -> Value {
     ])
 }
 
-fn dump(database: &Database, galaxy: &Galaxy, battles: &Battles) -> Value {
+pub(super) fn dump(database: &Database, galaxy: &Galaxy, battles: &Battles) -> Value {
     let units = |units: &[GalacticUnit]| units.iter().map(|each| unit(database, each)).collect::<Vec<_>>();
     let planets: Vec<Value> = galaxy
         .planets
@@ -229,7 +229,7 @@ fn places(ids: &Value) -> Vec<UnitPlace> {
         .collect()
 }
 
-fn calls(
+pub(super) fn calls(
     database: &Database,
     (planet, sides, story): (usize, [Option<&str>; 2], bool),
     events: &[Fought],
@@ -273,7 +273,7 @@ fn calls(
 }
 
 /// Marks the calls a land battle makes as of land, where the reference names the battle's kind.
-fn on_land(mut calls: Vec<Value>) -> Vec<Value> {
+pub(super) fn on_land(mut calls: Vec<Value>) -> Vec<Value> {
     for call in &mut calls {
         match call[0].as_str() {
             Some("conflict") => call[4] = json!(false),
