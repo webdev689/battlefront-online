@@ -196,8 +196,10 @@ the ground, surfaces, land paths and zone routes, then the world in the order th
   The AI's threat (`zoneThreat`) comes with the AI.
 - The leaves are done. Built of the world: what a type gives a unit (`land.js`'s helpers on types), compared with the
   reference with `land.js` loaded whole (`land-types`).
-- Next: the rest of slice 6, `LandUnit` and `LandSquad`, sides and ids ([[Land]], The order); the Land note says how the
-  world is compared.
+- Built: the world as it starts (sides, teams, unit caps, the ground's grid), squads and their totals, units so far,
+  compared with the reference's constructor (`land-world`).
+- Next: the rest of slice 6, spawning (what `spawn` gives a unit from its type, the names dealt), then slice 7, the
+  ground's grid ([[Land]], The order); the Land note says how the world is compared.
 
 ## AI
 

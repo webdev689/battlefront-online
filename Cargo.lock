@@ -100,6 +100,7 @@ dependencies = [
  "js",
  "libm",
  "maps",
+ "paths",
  "tactical",
  "xml",
 ]

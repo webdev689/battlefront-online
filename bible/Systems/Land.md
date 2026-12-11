@@ -1,7 +1,7 @@
 # Land
 
 Land battles' rules: `crates/land`, with the leaves it stands on in `xml`, `maps` and `paths` ([[Architecture]], The
-battle's objects). So far the tables, the ground, surfaces, land paths and zone routes, and of the world what a type gives a unit; this note holds the order the reference's rows come over in, and a section for
+battle's objects). So far the tables, the ground, surfaces, land paths and zone routes, and of the world what a type gives a unit and the world as it starts, with its squads; this note holds the order the reference's rows come over in, and a section for
 each slice ported.
 
 ## What the land rows call
@@ -174,6 +174,32 @@ The first part of slice 6: `land.js`'s helpers on types, in `land`'s `types.rs`.
 
 `missingFor` reads what a side owns, so it comes with the world's sides.
 
+## The world as it starts
+
+The rest of slice 6 so far: `LandWorld::new` is the constructor, short of what later slices fill in (queues, sites,
+weather, the map's objects).
+
+- **Sides:** each faction a side, the side after them the wild one (`wild`); each side's team, its place unless given;
+  each side's credits, difficulty multipliers (`SideMods`), earnings and reveals. Sides of one team share what they own
+  (`owned`), by type name; `missing_for` (`missingFor`) is what a type's prerequisites name that the side's team does
+  not own.
+- **Unit caps** (`popLimits`): each faction's `Land_Skirmish_Unit_Cap_By_Player_Count`, pairs of a count of players and
+  a cap, ordered by count; for the battle's count of sides, the cap at that count or between the two round it, whole
+  toward 0, and 0 below the first or past the last; 10 for a table of fewer than two pairs. The reference splits the
+  table at commas and at the letter `s` (its pattern lacks a backslash), so a table written with spaces alone has no
+  pairs; the port does the same.
+- **The ground:** each cell's kinds of ground from the map's passability (clear where it gives none, impassable where
+  its layer has no texture), clear dropped where it has others, held in 16 bits as the reference's array holds them;
+  every cell open; wet where its kinds hold water or it is below water that is drawn. The kinds as the map gives them
+  are kept (`baseKind`), and the paths over the ground ([[Paths]]).
+- **Squads** (`LandSquad`) are numbered by the world's count (`SQUAD_ID`), and companies by another (`COMPANY_ID`),
+  both reset with the world. A squad is dead with no members and none being made. Its totals over its members: health,
+  most health (its own at least), the share of it from 0 to 1, shields, its first member's hit radius, its members'
+  longest range, its place (its first member's, else where a script put it), and the type its heroes are of.
+- **Units** (`LandUnit`) hold, so far, their number in the order made, type, side, squad, place, heading, health,
+  shields, hit radius and range. What `spawn` gives a unit from its type and model, and the names dealt to units, come
+  with spawning.
+
 ## Checked
 
 Land paths and zone routes are checked in [[Paths]], Checked.
@@ -211,3 +237,13 @@ factions in any case and types, companies of units there and not, land heroes by
 factions named in any case, none and not there; and random income abilities. 2,095,812 checks, no difference. Of 17
 changes to the port, 16 were caught, one only once the cases held an upgrade's tag in other letters. The one missed
 cannot change a result: an empty faction compared with each name in a build list, which no name matches.
+
+The world as it starts: 30,000 random worlds (seeds 1 to 3, 10,000 each) made by the reference's own `LandWorld`
+constructor on databases read by its `loadGameData`: two to five factions in any case, some not in the database, unit
+cap tables written every way, teams given or not; terrains of no cells to seven a side, layers textured or not, with
+passability or not, of every kind of ground (past 16 bits and 31 among them), water drawn or not; teams taking types,
+and every type's missing prerequisites for every side; squads made, some forming, some placed by a script, given up to
+four members of odd healths, ranges and radii (-0, not a number, none). 4,565,848 checks, no difference. Of 24 changes
+to the port, 22 were caught. The two missed cannot change a result: the cap at the table's first count taken only where
+its count is the battle's, as that is the only way to reach it; and a range of -0 kept, as the longest range of it and
+0 is 0.
