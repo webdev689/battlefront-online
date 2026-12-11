@@ -10,6 +10,8 @@ dependencies = [
  "game",
  "indexmap",
  "js",
+ "land",
+ "maps",
  "paths",
  "scripts",
  "serde_json",
@@ -79,6 +81,15 @@ name = "js"
 version = "0.0.0"
 
 [[package]]
+name = "land"
+version = "0.0.0"
+dependencies = [
+ "js",
+ "libm",
+ "maps",
+]
+
+[[package]]
 name = "libm"
 version = "0.2.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -104,6 +115,7 @@ name = "maps"
 version = "0.0.0"
 dependencies = [
  "indexmap",
+ "js",
  "libm",
  "models",
  "xml",

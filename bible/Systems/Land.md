@@ -1,7 +1,7 @@
 # Land
 
 Land battles' rules: `crates/land`, with the leaves it stands on in `xml`, `maps` and `paths` ([[Architecture]], The
-battle's objects). So far the tables; this note holds the order the reference's rows come over in, and a section for
+battle's objects). So far the tables and the ground; this note holds the order the reference's rows come over in, and a section for
 each slice ported.
 
 ## What the land rows call
@@ -99,6 +99,29 @@ reference's default; where the reference writes `x || default`, 0 takes it too.
 The rules read surfaces, weather, scenarios, difficulty, movement classes, terrain effectiveness and lightning's names;
 the rest only the client draws and plays, read here so both read the files one way ([[Architecture]], The client).
 
+## The ground
+
+`maps`'s `height_at` is `heightAt` (`terrain.js`): the terrain's height between the four points of its grid round a
+place, 20 apart (`CELL`), the place kept just inside the grid; a grid of fewer than two points a side, or a place not a
+number, has none. To it are added the craters' changes, found the same way on their own finer grid (`Dig`), and it is
+raised to a pad's top and then a rock's (`Tops`) where one is above it. A top's cell is found as the reference finds
+it, as a 32-bit whole number, so a place far off can wrap onto the grid. What lies on the terrain is a `Ground`, none
+of it in a land battle.
+
+`land`'s craters are `terraindig.js`'s:
+
+- `crater_for` (`craterFor`): a blast's crater is 0.42 of its radius, kept from 5 to 48, and a quarter of that deep; a
+  laser's is 0.7 as wide and half as deep for its size. One less than 1 deep, or of a blast of no radius, is none.
+- `dig_grid` (`digGrid`): five points to a cell of the terrain's, made flat the first time it is asked for.
+- `add_crater` (`addCrater`): each point of the grid within 1.4 radii of the centre is lowered in a bowl to the
+  crater's depth at its centre and raised in a rim near its radius, then kept from 26 below to 5 above, held as the
+  reference holds it, a 32-bit float. It gives the box of the grid it touched.
+
+Found in the reference, for the slices that call them: Battlefront digs a crater only where the ground is drawn
+(`shooter.js`'s `applyCrater` needs the game's ground mesh), and `paveTerrain` changes a cell's layer only where the
+terrain is painted, so the surface under a unit can hang on drawing. The room does both without drawing; whether that
+parts from the reference headless is settled with the slices that call them.
+
 ## Checked
 
 Tables: 60,000 random sets of files (seeds 1 to 3, 20,000 each) through the reference's own `loadLandTables`, made to
@@ -107,3 +130,14 @@ numbers odd and not numbers, `none`, empty values, the first top element empty, 
 events in any spacing, and the radar's comments, sets and colours whole, cut or misspelt. 14,360,589 checks, no
 difference. Each of 34 changes to the port was caught; one, a weather change sorted by a tag holding `Speed` anywhere,
 only once the cases held such a tag.
+
+The ground: 30,000 random terrains (seeds 1 to 3, 10,000 each) through the reference's own `heightAt`, `craterFor`,
+`digGrid` and `addCrater`, with its cosine and exponential taken from `libm`: grids of none to twelve points a side,
+heights odd now and then; pad and rock tops on their own grids; heights asked for inside, on the edges, off the grid,
+far enough off to wrap and at places not numbers, before and after up to five craters of every size and depth; each
+crater's box and every point of the dig grid it changed; and the craters of random blasts. 4,686,798 checks, no
+difference. Of 28 changes to the port, 26 were caught, two only once the cases held a crater whose rim reaches a point
+of the grid exactly and the blast whose crater is exactly 1 deep. The two missed cannot change a result, or only
+within the last bit: the point before a place found by rounding down rather than toward 0, which differs only on a
+grid of fewer than two points, where there is no height either way; and a crater's distances found without
+`Math.hypot`'s care, whose last bit the grid's 32-bit floats lose.
