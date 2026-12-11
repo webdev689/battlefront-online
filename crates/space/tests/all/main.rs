@@ -36,6 +36,7 @@ mod scan;
 mod shot_ends;
 mod shots;
 mod sight;
+mod special_weapons;
 mod squads;
 mod squads_edges;
 mod squads_flight;

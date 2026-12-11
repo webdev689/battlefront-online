@@ -74,6 +74,15 @@ pub enum Event {
         station: u32,
         old: u32,
     },
+    /// A special weapon, by its place among the world's, fired at a unit or squadron (`specialWeaponFired`), or is
+    /// charged again (`specialWeaponOnline`).
+    SpecialWeaponFired {
+        weapon: usize,
+        target: u32,
+    },
+    SpecialWeaponOnline {
+        weapon: usize,
+    },
     /// A unit's interdiction was switched on or off (`interdict`).
     Interdict {
         unit: u32,

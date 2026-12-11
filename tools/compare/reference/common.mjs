@@ -1,6 +1,6 @@
 // What every comparison's reference side shares: the platform's maths swapped for libm's, the reference's files
 // loaded with the changes a comparison needs, a seeded random stream, and numbers written so JSON keeps them.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -90,4 +90,23 @@ export const encodeAll = values => values.map(encode);
 export function write(given, cases, tally) {
   writeFileSync(given.out, JSON.stringify(cases));
   console.log(JSON.stringify(tally));
+}
+
+// Cases written as they are made, for a comparison whose cases together are too large to hold: the same file
+// `write` makes, each case pushed, and at the end the tally.
+export function writer(given) {
+  const file = openSync(given.out, 'w');
+  let first = true;
+  writeSync(file, '[');
+  return {
+    push(made) {
+      writeSync(file, (first ? '' : ',') + JSON.stringify(made));
+      first = false;
+    },
+    end(tally) {
+      writeSync(file, ']');
+      closeSync(file);
+      console.log(JSON.stringify(tally));
+    }
+  };
 }

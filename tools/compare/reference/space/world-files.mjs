@@ -342,6 +342,39 @@ const tier = (prefix, names) => {
 // Where units play abilities, every ability is of a kind the port plays. The wreck is unarmed, so that the shots of
 // what shots leave cannot leave more without end; and what a ship keeps keeps nothing, nor is made of what does, nor is
 // a variant of what does, so that the units a ship sets down cannot set down more without end.
+// Special weapons fired from off the map, and objects of a map that they fire from: a type that fires in space now and
+// then not, its index and its announcements' place now and then odd, its projectiles now and then missing or none, its
+// pulses, the seconds between them and its recharge in every way the reference reads them, the categories it may be
+// fired at now and then none, and a priority set and a scatter for its shots; a source now and then of another
+// behaviour.
+export const SPECIAL_WEAPONS = ['Special0', 'Special1'];
+export const WEAPON_SOURCES = ['Source0', 'Source1'];
+export function specialFile(projectileNames) {
+  let text = '';
+  for (const name of SPECIAL_WEAPONS) {
+    let inner = some(0.9, 'Is_Special_Weapon_In_Space', () => random.pick(['Yes', 'Yes', 'Yes', ...WORDS]));
+    inner += some(0.7, 'Special_Weapon_Index', () => random.pick(['0', '1', '2', '-1', 'x']));
+    inner += some(0.5, 'Special_Weapon_Target_Action_Index', () => random.pick(['0', '1', '3', 'x']));
+    inner += some(0.9, 'Projectile_Types', () => list([...projectileNames, ...projectileNames, 'Missing'], 1, 2));
+    inner += some(0.7, 'Projectile_Fire_Pulse_Count', () => random.pick(['1', '3', '5', '0', '-2', 'x', '2.5']));
+    inner += some(0.6, 'Projectile_Fire_Pulse_Delay_Seconds', () => random.pick(['0', '0.1', '0.4', '1', '-1', 'x']));
+    inner += some(0.8, 'Projectile_Fire_Recharge_Seconds',
+      () => random.pick(['0.5', '2', '5', '0', '0.05', 'x', '60']));
+    inner += some(0.4, 'Special_Weapon_Valid_Targets', () => Array.from({ length: random.whole(0, 3) },
+      () => cased(random.pick([...CATEGORIES, '']))).join(random.pick(['|', ' | ', ' |'])));
+    inner += some(0.4, 'Targeting_Priority_Set', () => cased(random.pick([...SETS, 'Missing'])));
+    inner += some(0.4, 'Targeting_Fire_Inaccuracy_Fixed_Radius', () => random.pick(['0', '10', '50', 'x', '-5']));
+    const tag = random.pick(TAGS);
+    text += `<${tag} Name="${name}">${inner}</${tag}>`;
+  }
+  for (const name of WEAPON_SOURCES) {
+    const behaviors = random.chance(0.8) ? `${list(BEHAVIORS, 0, 1)}, ${cased('DUMMY_SPECIAL_WEAPON_SOURCE')}`
+      : list(BEHAVIORS, 0, 2);
+    text += `<SpaceProp Name="${name}"><Behavior>${behaviors}</Behavior></SpaceProp>`;
+  }
+  return `<Units>${text}</Units>`;
+}
+
 export function unitFile(projectileNames, hardpoints, played) {
   const ship = index => (random.chance(0.15) ? `Ship${index}_Pad` : `Ship${index}`);
   const ships = Array.from({ length: random.whole(2, 6) }, (_, index) => ship(index));
@@ -458,6 +491,9 @@ export function unitFile(projectileNames, hardpoints, played) {
   for (const name of upgrades) {
     let inner = some(0.7, 'Tactical_Build_Increments_Tech_Level', () => random.pick(WORDS));
     inner += some(0.5, 'CategoryMask', () => list([...CATEGORIES, 'All'], 1, 2));
+    // Often one that lets special weapons fire in a skirmish, the first more often.
+    inner += some(name === upgrades[0] ? 0.8 : 0.3, random.pick(['Enable_Special_Weapons', 'Is_Skirmish_Tactical_Super_Weapon']),
+      () => random.pick(['Yes', 'Yes', 'Yes', ...WORDS]));
     inner += buildFields([...ships, ...upgrades]) + some(0.3, 'Lua_Script', () => random.pick(['Script', ' ', '']));
     let offered = bonuses(ships) + incomeMods(ships, 0.5);
     for (let count = random.pick([0, 0, 1, 2]); count > 0; count--)
@@ -538,9 +574,14 @@ export function priorityFile(ships) {
 export function factionFile() {
   let text = '';
   const named = random.chance(0.04) ? FACTIONS : [...FACTIONS, 'Neutral'];
+  // The special weapons a skirmish places for its players, by name, now and then padded, missing or of no weapon.
+  const weapon = () => random.pick([...SPECIAL_WEAPONS, ...SPECIAL_WEAPONS, ` ${cased(SPECIAL_WEAPONS[0])} `, 'Missing',
+    WEAPON_SOURCES[0], '']);
   for (const name of named)
     text += `<Faction Name="${cased(name)}">${some(0.5, 'Space_Tactical_Unit_Cap', numberText)}` +
-      `${some(0.9, 'Is_Playable', () => random.pick(['Yes', 'yes', 'true', ' YES ', 'no', '1']))}</Faction>`;
+      `${some(0.9, 'Is_Playable', () => random.pick(['Yes', 'yes', 'true', ' YES ', 'no', '1']))}` +
+      `${some(0.6, 'Standalone_Space_Maps_Special_Weapon_A', weapon)}` +
+      `${some(0.3, 'Standalone_Space_Maps_Special_Weapon_B', weapon)}</Faction>`;
   return `<Factions>${text}</Factions>`;
 }
 
@@ -845,8 +886,28 @@ const repair = owners => [{ repair: random.whole(0, 5), hardpoint: random.whole(
 const close = () => [{ close: random.whole(0, 5), squad: random.chance(0.3), enemy: random.whole(0, 3) },
   ...(random.chance(0.8) ? [{ turn: random.pick([0.1, 0.5]), times: random.whole(5, 60) }] : [])];
 
+// A special weapon fired, by its place among the world's counted round, at a unit or squadron by its place among the
+// world's or at a live unit of another team, no pad, by its place among them counted round, now and then again at
+// once; first, often, a ship made for one of the battle's players, so that there is something to fire at, and a team
+// given an upgrade that may let it fire in a skirmish; with turns after, often, for its pulses and its charge, and now
+// and then a fire after them.
+const specialStep = (ships, owners, upgrades) => {
+  const fire = () => ({ special: random.whole(0, 3), ...random.pick([() => ({ squad: random.whole(0, 3) }),
+    () => ({ target: unitAt() }), () => ({ enemy: random.whole(0, 5) }), () => ({ enemy: random.whole(0, 5) })])() });
+  const after = () => (random.chance(0.8) ? [{ turn: random.pick([0.1, 0.5, 1]), times: random.whole(1, 30) }] : []);
+  const players = owners.filter(id => id >= 0 && id !== 42);
+  return [
+    ...(random.chance(0.6) ? [{ player: random.pick(players), type: random.pick(ships), ...point(),
+      heading: random.number(-4, 4) }] : []),
+    ...(random.chance(0.7) ? [{ grant: random.pick(players), upgrade: random.pick([...upgrades, upgrades[0], 'Missing']) }]
+      : []),
+    fire(), ...(random.chance(0.25) ? [fire()] : []), ...after(), ...(random.chance(0.4) ? [fire(), ...after()] : [])
+  ];
+};
+
 // A step taken once the world is set up, its units and squadrons by their places among the world's.
 function step(ships, projectiles, owners, upgrades, played, places, flown) {
+  if (random.chance(0.1)) return specialStep(ships, owners, upgrades);
   if (random.chance(0.05)) return repair(owners);
   if (played && random.chance(0.06)) return close();
   if (random.chance(0.1)) return callIn(ships, owners, flown, places);
@@ -914,6 +975,13 @@ export function setupOf(ships, upgrades, projectiles, played, flown) {
     mapIndex
   }));
   for (const team of teams) if (random.chance(0.5)) team.station = random.whole(0, mapObjects.length);
+  // The objects of the map that special weapons may fire from, by type, now and then of no source or none known.
+  const sources = maybe(0.6, () => Array.from({ length: random.whole(0, 3) }, () => ({
+    type: cased(random.pick([...WEAPON_SOURCES, WEAPON_SOURCES[0], ships[0], 'Missing'])),
+    x: random.number(-2000, 2000),
+    y: random.number(-2000, 2000),
+    z: maybe(0.8, () => random.pick([0, 40, -25]))
+  })));
   // Bounties bought first, for some of the cases, so that kills after them pay.
   const bought = [];
   if (random.chance(0.4)) {
@@ -932,11 +1000,13 @@ export function setupOf(ships, upgrades, projectiles, played, flown) {
     autofire: maybe(0.5, () => random.chance()),
     skirmish: random.chance(),
     campaign: random.chance(0.3),
+    placeSpecials: random.chance(0.5),
     overrunSides: maybe(0.7, () => Array.from({ length: random.pick([0, 1, 2, 2, 2, 3]) }, () => random.whole(0, 3))),
     rules: maybe(0.3, () => ({ campaign: random.chance(), skirmish: random.chance(), corrupted: random.chance() })),
     teams,
     players,
     mapObjects,
+    sources,
     afterwards
   };
 }

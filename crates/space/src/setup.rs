@@ -1,7 +1,7 @@
 //! A space battle set up from what its host sends (`spacebattleworker.js`'s `setUp`), so far its sides and the units
-//! the map places: the teams and their players, then each placed object made for its owner, then each team's main
-//! station where the setup names one. Map markers, fields, superweapons, a saved battle and units already jumping in
-//! come with their slices. A player's colour is the client's.
+//! the map places: the teams and their players, a skirmish's special weapons, then each placed object made for its
+//! owner, then each team's main station where the setup names one. Map markers, fields, tactical superweapons, a saved
+//! battle and units already jumping in come with their slices. A player's colour is the client's.
 
 use game::RuleMode;
 use xml::Database;
@@ -25,6 +25,9 @@ pub struct Setup {
     pub teams: Vec<TeamSetup>,
     pub players: Vec<PlayerEntry>,
     pub map_objects: Vec<MapObject>,
+    /// Where the map has special weapons fire from, where it marks a place (`specialWeaponSource` of its objects,
+    /// which the host finds with [`crate::special_weapon_source`]).
+    pub special_weapon_source: Option<[f64; 3]>,
 }
 
 /// A team as the setup gives it, numbered by its place.
@@ -103,6 +106,10 @@ impl World {
             if let Some(team) = world.team_mut(entry.team) {
                 team.upgrades.extend(entry.upgrades.iter().cloned());
             }
+        }
+        world.special_weapon_source = setup.special_weapon_source;
+        if world.skirmish {
+            world.place_special_weapons(database);
         }
         for object in &setup.map_objects {
             let Some(kind) = database.object_type(&object.kind) else { continue };

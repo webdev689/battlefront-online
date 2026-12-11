@@ -28,13 +28,14 @@ and damaged input; each note's Checked section gives the runs.
 - `paths`: all of `pathcore.js` and `pathfind.js` but the WebAssembly search and the route threads, which a room does
   not need ([[Paths]]).
 - `space`: what its world calls (the hit grid, the shots' store, fighters' decisions and flight, abilities as types give
-  them), and the world in eighteen slices, each compared with the reference's headless battle thread (`space-world`):
+  them), and the world in nineteen slices, each compared with the reference's headless battle thread (`space-world`):
   sides and units; damage and kills; bonuses; a unit's own turn; abilities in play; sight and the scan; orders and
   ships' movement; weapons and the shots they launch; shots' flight and blasts; squadrons and what units keep;
   squadrons' turns; squadrons' flight; fighters' firing; hyperspace and reinforcing; building; the step (repairs,
   abilities that wait or are used by themselves, the losing sides' bonus, an overrun and the dead dropped); group
   orders (formations, moves, guards and stops, wings, their joining each step, and escorts); attacks and forces (spots
-  off the target in rings, the hardpoint aimed at, forces looked at again each step) ([[Space]]).
+  off the target in rings, the hardpoint aimed at, forces looked at again each step); special weapons (placed in a
+  skirmish, fired in pulses, charged again) ([[Space]]).
 - `reference/`: our fork, pinned at `d708a3a`, its `lua50.js` mended to run compiled scripts as 5.0 does
   ([[The Reference's Lua Translation Is Mended]]).
 - The [[Port Map]]: all 685 code files of the reference, each with where its port goes, and the 48 [[Gaps]].
@@ -68,9 +69,11 @@ What it found that only the room can settle, as the reference has it too:
 
 ## Next
 
-1. Space, the next slices ([[Space]], The world), each compared with the reference's battle thread: special weapons and
-   tactical superweapons (`spacegunner.js`, `superweapon.js`, `tacticalsuperweapon.js`), with what the step runs of
-   them; fields' hold on abilities (`abilityLock`) and swarms. The AI's call-ins (`reinforceStep`) and its pool of what
+1. Space, the next slices ([[Space]], The world), each compared with the reference's battle thread: tactical
+   superweapons (`tacticalsuperweapon.js`), with what the step runs of them; fields' hold on abilities (`abilityLock`)
+   and swarms. What a player fires a special weapon with (`playerSpecial`, `specialTargets`) comes with the room's
+   commands, a campaign's special weapons with a campaign's battle, and gunner seats (`spacegunner.js`) with Space
+   Battlefront. The AI's call-ins (`reinforceStep`) and its pool of what
    is built come with the AI; `buildGate` with a campaign's battle; `lockedTech` and `handOverStation` with scripts.
    `splitSquad` comes with whatever first calls it; fighters steering round obstacles in the world, with models. A
    hardpoint a player sets or aims at with the room's commands; where hardpoints sit and fire from, and the shapes shots

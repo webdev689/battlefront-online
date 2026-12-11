@@ -14,6 +14,7 @@ mod groups;
 mod moves;
 mod play;
 mod sight;
+mod special;
 mod squads;
 mod step;
 
@@ -96,7 +97,7 @@ fn player_entry(value: &Value) -> PlayerEntry {
     }
 }
 
-fn setup(value: &Value) -> Setup {
+fn setup(database: &Database, value: &Value) -> Setup {
     let rules = given(&value["rules"]).map(|rules| RuleMode {
         campaign: flag(&rules["campaign"]),
         skirmish: flag(&rules["skirmish"]),
@@ -137,6 +138,7 @@ fn setup(value: &Value) -> Setup {
         teams: teams.collect(),
         players: list(&value["players"]).iter().map(player_entry).collect(),
         map_objects: objects.collect(),
+        special_weapon_source: special::source(database, value),
     }
 }
 
@@ -175,6 +177,7 @@ fn afterwards(database: &Database, world: &mut World, steps: &Value) -> After {
             || build::take(database, world, step, asked)
             || step::take(world, step, uses)
             || step::close(database, world, step, uses)
+            || special::take(database, world, step, uses)
         {
         } else if let Some(kill) = given(&step["kill"]) {
             if let Some(unit) = world.units.get_mut(whole(kill)) {
@@ -344,7 +347,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         let (database, priority_sets) = database(&case["texts"]);
         let answer = &case["answer"];
         let mut check = Check { case: index, tally };
-        let mut world = match World::set_up(&database, &setup(&case["setup"])) {
+        let mut world = match World::set_up(&database, &setup(&database, &case["setup"])) {
             Ok(world) => world,
             Err(_) => {
                 check.text("refused", "true", &answer["refused"]);
@@ -352,6 +355,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
             }
         };
         world.priority_sets = priority_sets;
+        special::place(&database, &mut world, &case["setup"]);
         world.fog_lifted = integer(&case["setup"]["fogLifted"]);
         step::sides(&mut world, &case["setup"]);
         let After { made, deploys, uses, held, looks, scans, fires, calls, asked, moved } =
@@ -399,6 +403,7 @@ pub fn compare(cases: &[Value], tally: &mut Tally) {
         build::check(&mut check, &database, &world, &asked, &answer["builds"]);
         step::check(&mut check, &world, &answer["step"]);
         groups::check(&mut check, &world, &moved, answer);
+        special::check(&mut check, &database, &world, answer);
         sight::world(&mut check, &world, answer);
         let income: Vec<f64> = world.income_mod_units.iter().map(|&id| f64::from(id)).collect();
         check.numbers("income modifying units", &income, &answer["incomeModUnits"]);

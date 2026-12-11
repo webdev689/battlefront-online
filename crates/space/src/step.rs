@@ -114,6 +114,9 @@ impl World {
             self.tick_bonuses(database);
         }
         self.expire_projectile_mods(database);
+        for weapon in 0..self.special_weapons.len() {
+            self.update_special(database, weapon);
+        }
         if self.skirmish {
             self.bonus_timer -= dt;
             if self.bonus_timer <= 0.0 {

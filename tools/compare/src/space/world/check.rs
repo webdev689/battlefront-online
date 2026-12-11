@@ -313,57 +313,54 @@ pub fn unit(check: &mut Check<'_>, database: &Database, port: &Unit, reference: 
 }
 
 /// What an event names, as the reference writes them.
-const EVENT_KEYS: [&str; 10] =
-    ["unit", "killer", "team", "winner", "level", "player", "by", "replaced", "station", "old"];
+const EVENT_KEYS: [&str; 12] =
+    ["unit", "killer", "team", "winner", "level", "player", "by", "replaced", "station", "old", "weapon", "target"];
+
+/// The numbers of what an event names, by [`EVENT_KEYS`], from those it names.
+fn named(given: &[(&str, Option<f64>)]) -> [Option<f64>; 12] {
+    EVENT_KEYS.map(|key| given.iter().find(|(named, _)| *named == key).and_then(|&(_, number)| number))
+}
 
 /// An event as the reference names it, with the numbers of what it names, by [`EVENT_KEYS`]; whether it says
 /// something was switched on, where it does; and the type it names, where it names one.
-fn event(port: &Event) -> (&'static str, [Option<f64>; 10], Option<bool>, Option<usize>) {
+fn event(port: &Event) -> (&'static str, [Option<f64>; 12], Option<bool>, Option<usize>) {
     let id = |id: u32| Some(f64::from(id));
     let player = |id: i32| Some(f64::from(id));
+    #[expect(clippy::cast_precision_loss, reason = "a list's place, far below 2^52")]
+    let place = |at: usize| Some(at as f64);
     let (name, numbers) = match *port {
-        Event::Interdict { unit, on } => {
-            return ("interdict", [id(unit), None, None, None, None, None, None, None, None, None], Some(on), None);
-        }
+        Event::Interdict { unit, on } => return ("interdict", named(&[("unit", id(unit))]), Some(on), None),
         Event::Built { player: by, kind, unit, replaced } => {
-            let numbers =
-                [unit.and_then(id), None, None, None, None, player(by), None, replaced.and_then(id), None, None];
-            return ("built", numbers, None, Some(kind));
+            let numbers = [("unit", unit.and_then(id)), ("player", player(by)), ("replaced", replaced.and_then(id))];
+            return ("built", named(&numbers), None, Some(kind));
         }
-        Event::Upgrade { player: by, kind } => {
-            return ("upgrade", [None, None, None, None, None, player(by), None, None, None, None], None, Some(kind));
-        }
+        Event::Upgrade { player: by, kind } => return ("upgrade", named(&[("player", player(by))]), None, Some(kind)),
         Event::ReinforcementReady { player: by, kind } => {
-            let numbers = [None, None, None, None, None, player(by), None, None, None, None];
-            return ("reinforcementReady", numbers, None, Some(kind));
+            return ("reinforcementReady", named(&[("player", player(by))]), None, Some(kind));
         }
         Event::StationUpgraded { player: by, station, old } => {
-            ("stationUpgraded", [None, None, None, None, None, player(by), None, None, id(station), id(old)])
+            ("stationUpgraded", named(&[("player", player(by)), ("station", id(station)), ("old", id(old))]))
         }
-        Event::BaseAttacked { unit } => {
-            ("baseAttacked", [id(unit), None, None, None, None, None, None, None, None, None])
-        }
+        Event::BaseAttacked { unit } => ("baseAttacked", named(&[("unit", id(unit))])),
         Event::StationLevelLost { unit, level } => {
-            ("stationLevelLost", [id(unit), None, None, None, Some(level), None, None, None, None, None])
+            ("stationLevelLost", named(&[("unit", id(unit)), ("level", Some(level))]))
         }
-        Event::Killed { unit, killer } => {
-            ("killed", [id(unit), killer.and_then(player), None, None, None, None, None, None, None, None])
-        }
-        Event::Died { unit } => ("died", [id(unit), None, None, None, None, None, None, None, None, None]),
+        Event::Killed { unit, killer } => ("killed", named(&[("unit", id(unit)), ("killer", killer.and_then(player))])),
+        Event::Died { unit } => ("died", named(&[("unit", id(unit))])),
         Event::TeamDefeated { team, winner } => {
-            ("teamDefeated", [None, None, player(team), player(winner), None, None, None, None, None, None])
+            ("teamDefeated", named(&[("team", player(team)), ("winner", player(winner))]))
         }
-        Event::Overrun { team } => ("overrun", [None, None, player(team), None, None, None, None, None, None, None]),
-        Event::GameOver { winner } => {
-            ("gameover", [None, None, None, player(winner), None, None, None, None, None, None])
-        }
-        Event::Healed { unit, by } => ("healed", [id(unit), None, None, None, None, None, id(by), None, None, None]),
-        Event::Captured { pad, player: taker } => {
-            ("captured", [id(pad), None, None, None, None, player(taker), None, None, None, None])
-        }
+        Event::Overrun { team } => ("overrun", named(&[("team", player(team))])),
+        Event::GameOver { winner } => ("gameover", named(&[("winner", player(winner))])),
+        Event::Healed { unit, by } => ("healed", named(&[("unit", id(unit)), ("by", id(by))])),
+        Event::Captured { pad, player: taker } => ("captured", named(&[("unit", id(pad)), ("player", player(taker))])),
         Event::Neutralised { pad, player: holder } => {
-            ("neutralised", [id(pad), None, None, None, None, player(holder), None, None, None, None])
+            ("neutralised", named(&[("unit", id(pad)), ("player", player(holder))]))
         }
+        Event::SpecialWeaponFired { weapon, target } => {
+            ("specialWeaponFired", named(&[("weapon", place(weapon)), ("target", id(target))]))
+        }
+        Event::SpecialWeaponOnline { weapon } => ("specialWeaponOnline", named(&[("weapon", place(weapon))])),
     };
     (name, numbers, None, None)
 }
