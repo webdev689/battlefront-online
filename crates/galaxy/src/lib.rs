@@ -35,6 +35,7 @@ mod record;
 mod relation;
 mod sabotage;
 mod sell;
+mod settings;
 mod slicer;
 mod speed;
 mod spy;
@@ -127,6 +128,10 @@ pub use sabotage::{
     sabotage_structure, structures_of,
 };
 pub use sell::{can_sell, is_hero, locate_record, sell_price, sell_record};
+pub use settings::{
+    CampaignLimits, CampaignSettings, SetupOptions, apply_campaign_settings, apply_ground_auto_resolve,
+    campaign_defaults, campaign_limits, credit_steps, credits_at, set_pop_caps, tech_adjust, tech_range,
+};
 pub use slicer::{
     Curve, SliceActivation, SliceOutcome, SliceRow, activate_slicer, can_slice, engine_roll, execute_slice, pool,
     raise_tech, respawn_roll, slice_options, vigilant,

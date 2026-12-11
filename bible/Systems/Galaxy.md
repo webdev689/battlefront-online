@@ -570,6 +570,22 @@ The rest of `galacticcorruption.js`. Factions compare trimmed, in capitals.
   (`story_victory`). Each frame (`update`) heroes come back, credits changed test 2, each second tests 8, and the
   winner's frames run down until the campaign ends.
 
+## Campaign settings
+
+`campaignsettings.js`'s rules; its dialog controls (`popCapRowsLayout`, `popCapSliders`, `optionBoxes`) are the
+client's. Faction names compare trimmed, in capitals.
+
+- **Limits and defaults** (`campaign_limits`, `campaign_defaults`): whether the campaign supports custom settings
+  (yes), its custom tech levels (1 to 5) and starting credits (0 to 10,000); a faction's Starting_Credits (0),
+  Starting_Tech_Level (0) and Max_Tech_Level (5) rows, read as `+` reads them (0 where not a number), auto-resolve 2
+  and random events on.
+- **The slider and tech** (`credit_steps`, `credits_at`, `tech_range`): steps of 1,000; the credits at a place rounded
+  up to a thousand; the tech levels shifted by the faction's Displayed_Tech_Level_Adjustment.
+- **Applying** (`apply_ground_auto_resolve`, `set_pop_caps`, `apply_campaign_settings`): a shared setup's ground
+  auto-resolve, random events and pop caps (land in steps of 5 up to 1,000, space in steps of 50 up to 10,000, 0 where
+  not finite), each where given; custom settings give every player the credits and tech levels, a level lower for a
+  faction whose levels are shown shifted, unlock the types below, and set the campaign's auto-resolve.
+
 ## Campaign data
 
 `xml`'s `CampaignData` is `galaxy.js`'s `loadCampaignData`: the campaigns of the files CampaignFiles.xml lists, the
@@ -960,3 +976,14 @@ cases were widened for four first missed (a leader dead before a save, an active
 a target and the whole below it, credits not a number); one more by a crate test (a share met only at a single's
 precision); five cannot change a result: a planet of a type there is not, a Basic_AI written empty, a record's frames
 (always 30), a leader company written empty, and time running back or a player joining, which do not happen.
+
+`galaxy-settings` at seeds 1 to 3, 10,000 random cases each, through the reference's own `campaignsettings.js` (the
+campaign's tags read off an object of the database, as the reference reads a campaign's): campaigns that support
+custom settings or not, with tech and credit limits and per-faction starting credits, tech levels and most tech levels
+written every way (hexadecimal, exponents, spaces, not numbers); factions with displayed tech adjustments; types locked
+for the slicer at tech levels; then up to 8 steps of limits, defaults, the credits slider, tech ranges, shared setups
+with options missing, of every kind and infinite, and custom settings applied or not; with the galaxy after each.
+135,004 checks, no difference.
+
+Thirty-four faults put in on purpose: all caught by the comparison, after the cases were widened for one first missed
+(an infinite pop cap).

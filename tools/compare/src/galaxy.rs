@@ -13,6 +13,7 @@ pub mod production;
 pub mod respawn;
 pub mod sabotage;
 pub mod sell;
+pub mod settings;
 pub mod slicer;
 pub mod start;
 pub mod stealth;

@@ -45,6 +45,15 @@ pub struct Galaxy {
     pub next_id: u32,
     /// The population every player may hold, where a campaign sets it; 0 where it does not (`popCapOverride`).
     pub pop_cap_override: f64,
+    /// The land and space pop caps its battles are fought with, where set; 0 for the game's own (`landPopCap`,
+    /// `spacePopCap`).
+    pub land_pop_cap: f64,
+    pub space_pop_cap: f64,
+    /// Whether ground battles are auto-resolved, random events happen, and how battles auto-resolve, where set
+    /// (`groundAutoResolve`, `randomEvents`, `campaignAutoResolve`).
+    pub ground_auto_resolve: Option<bool>,
+    pub random_events: Option<bool>,
+    pub campaign_auto_resolve: Option<f64>,
     /// What the player whose view the galaxy holds knows of each planet, where the fog runs (`visibility`), and, in a
     /// game of humans, every other human's, by faction in capitals (`visibilityByFaction`).
     pub visibility: Option<Visibility>,
@@ -119,6 +128,11 @@ impl Default for Galaxy {
             ai_pathfinders: false,
             next_id: 0,
             pop_cap_override: 0.0,
+            land_pop_cap: 0.0,
+            space_pop_cap: 0.0,
+            ground_auto_resolve: None,
+            random_events: None,
+            campaign_auto_resolve: None,
             visibility: None,
             visibility_by_faction: None,
             observer: false,

@@ -16,6 +16,7 @@ mod production;
 mod respawn;
 mod sabotage;
 mod sell;
+mod settings;
 mod slicer;
 mod start;
 mod stealth;
