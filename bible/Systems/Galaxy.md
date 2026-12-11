@@ -800,6 +800,35 @@ under way; none for a land battle, whose `landBattleSetup` waits). Types are hel
   own: each `SetupUnit` of a side's ships into a `Roster` field by field (id as `gid`), the station's type and each
   orbital structure into an `Orbital` by its type's name, and the upgrades and planet's weapons as they are.
 
+## A space battle's result
+
+`galactic.js`'s `applyResult` for a space battle (`Game::apply_space_result`, on a `SpaceResult`), with
+`applyTacticalCredits`, `battleTally` and `battlepowers.js`'s `takeBattlePowers`, in the reference's order:
+
+- **Powers and upgrades**: each player's story powers are taken back by its faction's id, trimmed in capitals
+  (`take_battle_powers`), the galaxy marked as having switches; each upgrade built is kept on the planet once, by type
+  and owner (`upgrades`).
+- **Credits**: each player with an entry by its id in capitals holds what the battle gives, never below 0; a computer's
+  budget is told its parts and change (`Told::Budget`).
+- **Victory**: superweapons destroyed (`superweapon_battle`), which leaves them out of the ids alive for what follows,
+  then the heroes and leaders killed (`tactical_deaths`).
+- **The log's tally** (`battle_tally`, `Told::Logged`), counted before anything is taken out: the ships of the sides
+  in orbit not alive, as lost by the seat's side (the seat's where it fought, else the attacker) or the others, and
+  whether that side or an ally won; none without sides or a winner.
+- **Ships lost**: of the fleets in orbit, not in a jump, the ships of the sides not alive are taken out, then every
+  empty fleet; each dies for the story (killed by the other side, else the defender) where the result has sides and the
+  fleet's owner is one of them. Won by retreat (victory types 11 and 12), the loser's fleets retreat.
+- **The station**: only the defender's fought, and only the type the result names where it names one. It is lost
+  where none stands or its level is 0 or less, its owner then forgotten; lowered by its Prev_Level_Base, a level at a
+  time, to a level given below its own; its level kept. The story is told of a change, by the side that is not its
+  holder. The orbital structures go down with it, else those that fought and are not alive, each dying for the story.
+- **The planet destroyed** where the result says (`destroy_planet`, its story events not fired: `Told::Destroyed`'s
+  `notify`), then the AI told the battle ended, the deaths, and the battle finished (`Fought::Finished`, the attacker 0
+  where it won, else 1).
+- **Waiting**: the story's global values, rewards, delayed events and battle context; the result kept (`lastResult`)
+  and the land battle's part. Space's `BattleResult` gives the planet, ids alive, station and orbital structures and
+  who won; the room adds the sides, how it was won, credits, powers, upgrades, superweapons and the planet destroyed.
+
 ## History
 
 `galacticlogdata.js`'s `sampleHistory` and `updateHistory`: each faction's history, for the galactic log's chart
@@ -1025,6 +1054,10 @@ its place among the trade routes.
   would be.
 - `ridesFlagship` (`campaignbattle.js`'s) is ported in galaxy for the battle's record, as galaxy does not depend on
   space; space has its own (`campaign_fleet`). The two could meet in `tactical`.
+- A battle's tally for the log is counted for the room's own faction (`me`); the reference counts it for its one
+  local player, and each seat's waits on the room serving each its own.
+- A result's station type that fought, and its station level, are given or not: the reference tells `null` from
+  left out there, which a battle room does not send.
 - What the reference keeps for the page is the galaxy's: its relations set by stories, whether abilities were switched,
   and its types' effects. The reference also caches each relation worked out until a story sets one; working each out
   again gives the same answer.
@@ -1789,3 +1822,20 @@ kept; a company needing both its ship and the flagship; the AI's pathfinder not 
 structures brought whoever holds them; an index of 0 refused; ships by their fleet's owner only; the planet's owner
 taken before the station's. One cannot change a result here: ships in a jump brought, as a fleet in a jump has no
 planet in these galaxies.
+
+`galaxy-result` at seeds 1 to 3, 10,000 random cases each, through `galactic.js`'s own `applyResult`,
+`applyTacticalCredits`, `battleTally`, `inBattle` and `shipInBattle` on `turn.mjs`'s stand-in game, with the real
+victory, battles and `destroyPlanet`, the AI's budget, the story and the log stood in: `world.mjs`'s galaxies with
+stations falling back by Prev_Level_Base, missing, to themselves and to types not there; results with and without
+sides, won by either side or neither, ids alive and not and of no ship, retreats, stations standing or not at levels
+-1 to 3 and halves, the type fought named or not, orbital structures fought, planets destroyed, credits of every kind
+and of no player, powers of factions there or not, upgrades built twice, superweapons; a story or none, a battle
+under way at the planet or not. 75,004 results, 46,957 deaths; 150,008 checks, no difference (one case at seed 3
+first differed: the superweapons destroyed are left out of the ids alive, as the reference writes them back).
+
+Twenty-one faults put in on purpose, all caught at seed 1: the galaxy not marked; powers by the faction as written;
+upgrades kept twice; credits below 0; every faction's budget told; the tally always the attacker's; won without
+allies; ships killed by the attacker where no other side; no retreat, or the winner's; the station never lowered; its
+level kept or its owner kept when lost; the orbital structures standing; any station fought, or any type; no winner
+read as the attacker's; empty fleets kept; superweapons destroyed kept alive (11 differences); a destroyed planet not
+followed up; the AI told without sides.

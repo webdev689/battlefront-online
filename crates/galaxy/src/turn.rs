@@ -2,6 +2,7 @@
 //! its rules): asked through [`TurnHooks`], told in order as [`Told`].
 
 use crate::autoresolve::Contrast;
+use crate::battle_result::BattleTally;
 use crate::battles::{BattleRequest, Engagement};
 use crate::battles_fight::{Fought, Resolved};
 use crate::corruption_step::CorruptionChanged;
@@ -80,10 +81,21 @@ pub enum Told {
         planet: usize,
         picked: Picked,
     },
-    /// A planet destroyed, and what died there, for the story to mark its objects dead.
+    /// A planet destroyed, and what died there, for the story to mark its objects dead, and whether its events of a
+    /// planet destroyed fire (`notify`; not where a battle destroyed it).
     Destroyed {
         planet: usize,
         dead: Vec<GalacticUnit>,
+        notify: bool,
+    },
+    /// A fought battle's losses as the seat sees them, for the galaxy's log (`logBattle`).
+    Logged(BattleTally),
+    /// A computer faction's credits after a battle, for its budget (`applyTacticalCredits`): its id in capitals, the
+    /// parts spent by budget category, and the change spread by the categories' weights.
+    Budget {
+        faction: String,
+        parts: Vec<(String, f64)>,
+        delta: f64,
     },
     /// A seat's player left (`takeOver`), for the battle rooms (`mpBattles.left`) and, where the computer took the
     /// side over, the AI (`ai.reconcile`).
