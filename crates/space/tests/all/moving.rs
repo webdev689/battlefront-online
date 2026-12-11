@@ -7,7 +7,7 @@ use std::f64::consts::{FRAC_PI_2, PI};
 use xml::Database;
 
 use space::side_firepower;
-use space::{Order, OrderKind, PlayerEntry, Setup, TeamSetup, World};
+use space::{Order, OrderKind, PlayerEntry, Setup, Standing, TeamSetup, World};
 
 const UNITS: &str = r#"<Units>
 <SpaceUnit Name="Cruiser"><Behavior>STARSHIP_LOCOMOTOR</Behavior><Tactical_Health>100</Tactical_Health>
@@ -477,7 +477,7 @@ fn a_field_stands_in_no_ships_way_and_a_move_to_a_point_not_finite_is_not_held_t
     unit(&mut world, &database, "Field", -1, [500.0, 0.0, 0.0]);
     let rock = unit(&mut world, &database, "Rock", -1, [1500.0, 0.0, 0.0]);
     world.file_solids(&database);
-    assert_eq!(world.solid, [cruiser, rock]);
+    assert_eq!(world.solid, [Standing::At(cruiser), Standing::At(rock)]);
     world.set_order(cruiser, moving_to(f64::INFINITY, 50.0), false);
     assert_eq!(world.units[cruiser].order.point, Some([f64::INFINITY, 50.0]));
 }

@@ -125,3 +125,4 @@ pub use unit_type::{
 };
 pub use wings::GroupWing;
 pub use world::{Refused, World};
+pub use world_paths::Standing;

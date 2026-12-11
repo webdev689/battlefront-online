@@ -7,10 +7,18 @@ use xml::Database;
 use crate::unit::Unit;
 use crate::world::World;
 
-/// The units that stand in ships' way, by place (`world.solid`), each read as it is now.
+/// A unit that stands in ships' way as the step began (`world.solid`): at its place, or, once let go dead at the
+/// step's end, as it was then, for the reference keeps the unit itself until the next step files them again.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Standing {
+    At(usize),
+    Gone(Solid),
+}
+
+/// The units that stand in ships' way (`world.solid`), each read as it is now.
 pub(crate) struct SolidUnits<'a> {
     pub units: &'a [Unit],
-    pub places: &'a [usize],
+    pub places: &'a [Standing],
 }
 
 impl Solids for SolidUnits<'_> {
@@ -19,22 +27,29 @@ impl Solids for SolidUnits<'_> {
     }
 
     fn solid(&self, index: usize) -> Solid {
-        let unit = &self.units[self.places[index]];
-        Solid {
-            id: u64::from(unit.id),
-            x: unit.x,
-            y: unit.y,
-            heading: unit.heading,
-            speed: unit.speed,
-            max_speed: unit.max_speed,
-            extent: unit.path_extent.unwrap_or_default(),
-            layer: unit.layer,
-            structure: unit.is_structure,
-            offset: unit.path_offset,
-            dead: unit.dead,
-            hyper: unit.hyper.is_some(),
-            order_goal: unit.order.point,
+        match self.places[index] {
+            Standing::At(place) => solid_of(&self.units[place]),
+            Standing::Gone(solid) => solid,
         }
+    }
+}
+
+/// A unit as the path finder reads it.
+pub(crate) fn solid_of(unit: &Unit) -> Solid {
+    Solid {
+        id: u64::from(unit.id),
+        x: unit.x,
+        y: unit.y,
+        heading: unit.heading,
+        speed: unit.speed,
+        max_speed: unit.max_speed,
+        extent: unit.path_extent.unwrap_or_default(),
+        layer: unit.layer,
+        structure: unit.is_structure,
+        offset: unit.path_offset,
+        dead: unit.dead,
+        hyper: unit.hyper.is_some(),
+        order_goal: unit.order.point,
     }
 }
 
@@ -58,6 +73,27 @@ fn keep_body(database: &Database, unit: &mut Unit) {
 }
 
 impl World {
+    /// As the dead are let go (`updateEnd`), those that stood in ships' way stay there as they are now, and the rest
+    /// keep their new places: the reference's list holds the units themselves until the next step files them.
+    pub(crate) fn hold_dropped_solids(&mut self) {
+        let mut kept = 0;
+        let places: Vec<Option<usize>> = self
+            .units
+            .iter()
+            .map(|unit| {
+                (!unit.dead).then(|| {
+                    kept += 1;
+                    kept - 1
+                })
+            })
+            .collect();
+        for standing in &mut self.solid {
+            if let Standing::At(place) = *standing {
+                *standing = places[place].map_or_else(|| Standing::Gone(solid_of(&self.units[place])), Standing::At);
+            }
+        }
+    }
+
     /// The units that stand in ships' way as the step begins (`updateBegin`'s `solid`): live, out of hyperspace,
     /// neither fighters nor build pads, and not flown through; the path finder files those that stand still
     /// ([`paths::Pathfinder::sync`]).
@@ -73,7 +109,7 @@ impl World {
                 continue;
             }
             keep_body(database, unit);
-            self.solid.push(place);
+            self.solid.push(Standing::At(place));
         }
         let Self { paths, units, solid, time, min, max, fields, .. } = self;
         let solid = SolidUnits { units, places: solid };

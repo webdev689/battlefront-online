@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use space::{AbilityTarget, Event, Jump, Status, StatusSource, World};
+use space::{AbilityTarget, Event, Jump, Standing, Status, StatusSource, World};
 use xml::Database;
 
 use crate::building::{unit, world};
@@ -231,6 +231,41 @@ fn the_dead_are_dropped_every_three_seconds_that_more_than_64_units_are_held() {
     let place = world.place_of(other).unwrap();
     world.tick_abilities(&database, place, 0.1);
     assert!(world.units[place].statuses.is_empty());
+}
+
+#[test]
+fn the_dead_dropped_that_stood_in_ships_way_stay_there_as_they_died_until_the_next_step_files_them() {
+    let database = database_with("");
+    let mut world = world(&database, false);
+    let ships: Vec<usize> = (0..66)
+        .map(|index| {
+            let player = if index % 2 == 1 { 2 } else { 1 };
+            let at = [f64::from(index % 2) * 4000.0, index as f64 * 50.0, 0.0];
+            unit(&mut world, &database, "Frigate", player, at)
+        })
+        .collect();
+    let ids: Vec<u32> = ships.iter().map(|&place| world.units[place].id).collect();
+    world.file_solids(&database);
+    for dead in [ids[1], ids[9]] {
+        world.kill(&database, dead, None);
+    }
+    for _ in 0..4 {
+        world.time += 1.0;
+        world.update_end(&database, 1.0);
+    }
+    assert_eq!(world.units.len(), 64);
+    let standing: Vec<(u32, Option<[f64; 3]>)> = world
+        .solid
+        .iter()
+        .map(|standing| match *standing {
+            Standing::At(place) => (world.units[place].id, None),
+            Standing::Gone(solid) => {
+                (u32::try_from(solid.id).unwrap(), Some([solid.x, solid.y, f64::from(solid.dead)]))
+            }
+        })
+        .collect();
+    let gone = |index: usize| [1, 9].contains(&index).then_some([4000.0, index as f64 * 50.0, 1.0]);
+    assert_eq!(standing, ids.iter().enumerate().map(|(index, &id)| (id, gone(index))).collect::<Vec<_>>());
 }
 
 #[test]
